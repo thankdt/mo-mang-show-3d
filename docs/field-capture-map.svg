@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" width="1100" height="760">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#08101C"/>
+      <stop offset="100%" stop-color="#0C1728"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F9DE91"/>
+      <stop offset="100%" stop-color="#D49B2A"/>
+    </linearGradient>
+    <marker id="arrowGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F9DE91"/>
+    </marker>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+    <marker id="arrowPink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#F472B6"/>
+    </marker>
+  </defs>
+
+  <rect width="1100" height="760" fill="url(#bg)"/>
+
+  <!-- Header -->
+  <text x="550" y="38" text-anchor="middle" fill="#F9DE91" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="bold">
+    SƠ ĐỒ ĐIỂM ĐỨNG CHỤP KHẢO SÁT THỰC TẾ — MƠ MÀNG SHOW TAM ĐẢO
+  </text>
+  <text x="550" y="60" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+    Chụp NGANG (16:9) • Giờ vàng 16:00–18:15 (vừa đủ sáng thấy cột/mái, vừa lên đèn dây) • 0.5x cho toàn cảnh, 1x cho tầm nhìn ngồi thử
+  </text>
+
+  <!-- Valley cliff left -->
+  <rect x="26" y="84" width="120" height="540" rx="14" fill="#0B1D36" stroke="#1E3A5F" stroke-dasharray="6,6"/>
+  <text x="86" y="340" text-anchor="middle" fill="#60A5FA" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" transform="rotate(-90 86 340)">
+    THUNG LŨNG TAM ĐẢO (VÁCH NÚI THẤP)
+  </text>
+
+  <!-- Stage -->
+  <path d="M 162 245 Q 290 250 290 365 Q 290 480 162 485 Z" fill="#4A331E" stroke="#E8B951" stroke-width="3"/>
+  <text x="218" y="352" text-anchor="middle" fill="#F9DE91" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold">SÂN KHẤU</text>
+  <text x="218" y="374" text-anchor="middle" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="11">(Bậc gỗ cong)</text>
+
+  <!-- Hero Pine Tree on Stage -->
+  <circle cx="242" cy="312" r="14" fill="#166534" stroke="#4ADE80" stroke-width="2"/>
+  <text x="242" y="290" text-anchor="middle" fill="#86EFAC" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold">Cây thông</text>
+
+  <!-- Zone A3 / A6 (Top-left back of stage) -->
+  <rect x="275" y="102" width="145" height="68" rx="10" fill="#1E293B" stroke="#FB923C" stroke-width="1.5"/>
+  <text x="347" y="132" text-anchor="middle" fill="#FDBA74" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">KHU A6 (Tầng cao trái)</text>
+  <text x="347" y="150" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="10">Ghế cam</text>
+
+  <rect x="295" y="180" width="140" height="68" rx="10" fill="#2A1D3D" stroke="#EC4899" stroke-width="1.5"/>
+  <text x="365" y="210" text-anchor="middle" fill="#F9A8D4" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">KHU A3 (LƯỚI)</text>
+  <text x="365" y="228" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="10">Lưới võng + Gối lười</text>
+
+  <!-- Zone A4-A5 -->
+  <rect x="316" y="258" width="128" height="64" rx="10" fill="#1E293B" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="380" y="287" text-anchor="middle" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">KHU A4 – A5</text>
+  <text x="380" y="305" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="10">Ghế sắt trắng</text>
+
+  <!-- Zone A1-A2 -->
+  <rect x="316" y="332" width="128" height="94" rx="10" fill="#3B1D14" stroke="#F97316" stroke-width="2"/>
+  <text x="380" y="375" text-anchor="middle" fill="#FDBA74" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold">KHU A1 – A2</text>
+  <text x="380" y="395" text-anchor="middle" fill="#FDE68A" font-family="Segoe UI, Arial, sans-serif" font-size="10">VVIP • Ghế cam sát sân khấu</text>
+
+  <!-- Zone A7-A9 -->
+  <rect x="316" y="438" width="136" height="84" rx="10" fill="#1E293B" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="384" y="476" text-anchor="middle" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">KHU A7 – A9</text>
+  <text x="384" y="494" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="10">Ghế xếp / Ghế bên phải</text>
+
+  <!-- Bar & Entrance (Bottom center-left) -->
+  <rect x="275" y="544" width="215" height="68" rx="10" fill="#2A2015" stroke="#E8B951" stroke-width="1.5"/>
+  <text x="382" y="574" text-anchor="middle" fill="#F9DE91" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">QUẦY BAR • QUẦY VÉ • LỐI VÀO</text>
+  <text x="382" y="592" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="10">Tầng trệt bên phải sân khấu</text>
+
+  <!-- Mid Gallery B7-B12 & B1-B4 -->
+  <rect x="485" y="195" width="165" height="165" rx="10" fill="#132238" stroke="#60A5FA" stroke-width="1.5"/>
+  <text x="567" y="268" text-anchor="middle" fill="#93C5FD" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold">KHU B7 – B12</text>
+  <text x="567" y="288" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="10">Tầng giữa mái che • Ghế trắng</text>
+
+  <rect x="485" y="372" width="165" height="150" rx="10" fill="#17253B" stroke="#E879F9" stroke-width="1.5"/>
+  <text x="567" y="432" text-anchor="middle" fill="#F0ABFC" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold">KHU B1 – B3 &amp; B4</text>
+  <text x="567" y="452" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="10">Đèn lồng • Ghế trắng</text>
+  <text x="567" y="468" text-anchor="middle" fill="#F9DE91" font-family="Segoe UI, Arial, sans-serif" font-size="10">+ Ghế băng đệm B4</text>
+
+  <rect x="515" y="534" width="135" height="72" rx="10" fill="#1E293B" stroke="#F87171" stroke-width="1.5"/>
+  <text x="582" y="566" text-anchor="middle" fill="#FCA5A5" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">KHU B5 – B6</text>
+  <text x="582" y="584" text-anchor="middle" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="10">Ban công tầng 2 trên Bar</text>
+
+  <!-- Upper Tiers D1-D10 & E0-E12 & C -->
+  <rect x="690" y="102" width="185" height="225" rx="12" fill="#3B1F14" stroke="#FB923C" stroke-width="2"/>
+  <text x="782" y="205" text-anchor="middle" fill="#FDBA74" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold">KHU D1 – D10</text>
+  <text x="782" y="226" text-anchor="middle" fill="#FDE68A" font-family="Segoe UI, Arial, sans-serif" font-size="11">Khán đài bậc thang ngoài trời</text>
+  <text x="782" y="244" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="10">Ghế cam + Bàn nước + Bạt cam</text>
+
+  <rect x="690" y="345" width="185" height="255" rx="12" fill="#17233B" stroke="#38BDF8" stroke-width="1.5"/>
+  <text x="782" y="458" text-anchor="middle" fill="#7DD3FC" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold">KHU E0 – E5</text>
+  <text x="782" y="480" text-anchor="middle" fill="#FDBA74" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold">&amp; KHU E7 – E12</text>
+  <text x="782" y="502" text-anchor="middle" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="10">Hành lang vòm trắng + Tầng cam</text>
+
+  <rect x="905" y="145" width="165" height="390" rx="12" fill="#291B12" stroke="#F9DE91" stroke-width="2.2"/>
+  <text x="987" y="330" text-anchor="middle" fill="#F9DE91" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold">KHU C</text>
+  <text x="987" y="352" text-anchor="middle" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="11">(Tầng cao nhất</text>
+  <text x="987" y="368" text-anchor="middle" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="11">hoặc vị trí thực tế)</text>
+
+  <!-- ==================== CAMERA STANDING POINTS ==================== -->
+  <!-- GROUP 1: GOLD (P1 - P4) WIDE OVERVIEW LOCKS -->
+  <!-- P1: Classic Front-Left Hero Angle -->
+  <line x1="205" y1="560" x2="435" y2="390" stroke="#F9DE91" stroke-width="2.6" marker-end="url(#arrowGold)"/>
+  <circle cx="205" cy="560" r="19" fill="#E8B951" stroke="#FFFBEB" stroke-width="2"/>
+  <text x="205" y="565" text-anchor="middle" fill="#141008" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">P1</text>
+
+  <!-- P2: From Bar / Right Entrance looking across Stage & A -->
+  <line x1="468" y1="572" x2="290" y2="395" stroke="#F9DE91" stroke-width="2.6" marker-end="url(#arrowGold)"/>
+  <circle cx="468" cy="572" r="19" fill="#E8B951" stroke="#FFFBEB" stroke-width="2"/>
+  <text x="468" y="577" text-anchor="middle" fill="#141008" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">P2</text>
+
+  <!-- P3: Top Crown Panorama looking down at roofs & stage -->
+  <line x1="948" y1="220" x2="725" y2="295" stroke="#F9DE91" stroke-width="2.6" marker-end="url(#arrowGold)"/>
+  <circle cx="948" cy="220" r="19" fill="#E8B951" stroke="#FFFBEB" stroke-width="2"/>
+  <text x="948" y="225" text-anchor="middle" fill="#141008" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">P3</text>
+
+  <!-- P4: Center Stage 180° Sweep out to Audience -->
+  <line x1="268" y1="368" x2="408" y2="368" stroke="#F9DE91" stroke-width="2.6" marker-end="url(#arrowGold)"/>
+  <line x1="268" y1="368" x2="390" y2="295" stroke="#F9DE91" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrowGold)"/>
+  <line x1="268" y1="368" x2="390" y2="442" stroke="#F9DE91" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arrowGold)"/>
+  <circle cx="268" cy="368" r="19" fill="#E8B951" stroke="#FFFBEB" stroke-width="2"/>
+  <text x="268" y="373" text-anchor="middle" fill="#141008" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">P4</text>
+
+  <!-- GROUP 2: CYAN (S1 - S7) SEATED EYE-LEVEL SIGHTLINES (1x lens!) -->
+  <!-- S1: A1 Center -->
+  <line x1="340" y1="378" x2="275" y2="368" stroke="#38BDF8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <circle cx="340" cy="378" r="15" fill="#0284C7" stroke="#E0F2FE" stroke-width="1.8"/>
+  <text x="340" y="382" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold">S1</text>
+
+  <!-- S2: A3 Hammock -->
+  <line x1="335" y1="215" x2="265" y2="310" stroke="#38BDF8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <circle cx="335" cy="215" r="15" fill="#0284C7" stroke="#E0F2FE" stroke-width="1.8"/>
+  <text x="335" y="219" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold">S2</text>
+
+  <!-- S3: A4-A5 & A7-A9 -->
+  <line x1="350" y1="472" x2="272" y2="412" stroke="#38BDF8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <circle cx="350" cy="472" r="15" fill="#0284C7" stroke="#E0F2FE" stroke-width="1.8"/>
+  <text x="350" y="476" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold">S3</text>
+
+  <!-- S4: B1-B3 & B4 Bench -->
+  <line x1="535" y1="448" x2="430" y2="410" stroke="#38BDF8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <circle cx="535" cy="448" r="15" fill="#0284C7" stroke="#E0F2FE" stroke-width="1.8"/>
+  <text x="535" y="452" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold">S4</text>
+
+  <!-- S5: B7-B12 -->
+  <line x1="535" y1="278" x2="425" y2="315" stroke="#38BDF8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <circle cx="535" cy="278" r="15" fill="#0284C7" stroke="#E0F2FE" stroke-width="1.8"/>
+  <text x="535" y="282" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold">S5</text>
+
+  <!-- S6: E0 & E3-E5 -->
+  <line x1="735" y1="455" x2="615" y2="420" stroke="#38BDF8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <circle cx="735" cy="455" r="15" fill="#0284C7" stroke="#E0F2FE" stroke-width="1.8"/>
+  <text x="735" y="459" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold">S6</text>
+
+  <!-- S7: D1, D5, D10 & C -->
+  <line x1="742" y1="185" x2="625" y2="245" stroke="#38BDF8" stroke-width="2.2" marker-end="url(#arrowCyan)"/>
+  <circle cx="742" cy="185" r="15" fill="#0284C7" stroke="#E0F2FE" stroke-width="1.8"/>
+  <text x="742" y="189" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold">S7</text>
+
+  <!-- GROUP 3: PINK (X1 - X4) CROSS-SECTION / CLEARANCE / TREE HEIGHT -->
+  <!-- X1: Side Cross-Section showing roof clearance between B and D/E -->
+  <line x1="668" y1="115" x2="668" y2="325" stroke="#F472B6" stroke-width="2.2" stroke-dasharray="5,3" marker-end="url(#arrowPink)"/>
+  <circle cx="668" cy="115" r="15" fill="#DB2777" stroke="#FCE7F3" stroke-width="1.8"/>
+  <text x="668" y="119" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold">X1</text>
+
+  <!-- X2: Pine Tree Trunk to Lowest Branch Clearance -->
+  <line x1="196" y1="215" x2="236" y2="296" stroke="#F472B6" stroke-width="2.2" marker-end="url(#arrowPink)"/>
+  <circle cx="196" cy="215" r="15" fill="#DB2777" stroke="#FCE7F3" stroke-width="1.8"/>
+  <text x="196" y="219" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold">X2</text>
+
+  <!-- X3: Stairs & Roof Gap Right Side -->
+  <line x1="668" y1="598" x2="668" y2="495" stroke="#F472B6" stroke-width="2.2" stroke-dasharray="5,3" marker-end="url(#arrowPink)"/>
+  <circle cx="668" cy="598" r="15" fill="#DB2777" stroke="#FCE7F3" stroke-width="1.8"/>
+  <text x="668" y="602" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="bold">X3</text>
+
+  <!-- Legend Box at Bottom -->
+  <rect x="26" y="640" width="1048" height="98" rx="14" fill="#0A1424" stroke="#334155" stroke-width="1.5"/>
+
+  <circle cx="60" cy="672" r="12" fill="#E8B951" stroke="#FFFBEB" stroke-width="1.5"/>
+  <text x="60" y="676" text-anchor="middle" fill="#141008" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold">P</text>
+  <text x="82" y="676" fill="#F9DE91" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">Nhóm P1–P4 (Toàn cảnh 0.5x + 1x):</text>
+  <text x="315" y="676" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">Khóa vị trí tương đối giữa sân khấu, các tầng, quầy Bar và độ mở không gian</text>
+
+  <circle cx="60" cy="708" r="12" fill="#0284C7" stroke="#E0F2FE" stroke-width="1.5"/>
+  <text x="60" y="712" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold">S</text>
+  <text x="82" y="712" fill="#7DD3FC" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">Nhóm S1–S7 (Ngồi thử 1x tầm mắt):</text>
+  <text x="315" y="712" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="12">Ngồi hẳn xuống ghế, giữ máy ngang chân trời hướng về sân khấu để chốt tầm nhìn thật</text>
+
+  <circle cx="808" cy="672" r="12" fill="#DB2777" stroke="#FCE7F3" stroke-width="1.5"/>
+  <text x="808" y="676" text-anchor="middle" fill="#FFFFFF" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="bold">X</text>
+  <text x="828" y="676" fill="#F9A8D4" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold">X1–X3 (Mặt cắt &amp; Độ cao):</text>
+  <text x="828" y="696" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="11">Khoảng hở mái B ↔ sàn D/E,</text>
+  <text x="828" y="712" fill="#CBD5E1" font-family="Segoe UI, Arial, sans-serif" font-size="11">chiều cao cành thông &amp; cầu thang</text>
+</svg>

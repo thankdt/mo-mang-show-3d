@@ -1,0 +1,623 @@
+import { create } from 'zustand';
+import { CAMERA_PRESETS, EXTRA_CAMERA_VIEWS } from '@/config/cameraPresets';
+import { VENUE_CONFIG, VOUCHERS } from '@/config/venueConfig';
+import { ALL_SEATS, buildInitialShowStatuses, SEATS_BY_ID } from '@/data/seatsData';
+import { DEMO_SHOWS } from '@/data/showsData';
+import {
+  confirmDemoOrderApi,
+  fetchShowSeatStates,
+  releaseSeatHold,
+  requestSeatHold,
+} from '@/services/bookingApi';
+import type {
+  BookingOrder,
+  CameraMode,
+  GraphicsQuality,
+  LightingMood,
+  NavSection,
+  RenderViewMode,
+  SeatStatus,
+  TicketTier,
+} from '@/types/venue';
+
+const ORDERS_STORAGE_KEY = 'momang_demo_orders_v2';
+
+function loadSavedOrders(): BookingOrder[] {
+  try {
+    const raw = localStorage.getItem(ORDERS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function detectInitialGraphicsQuality(): GraphicsQuality {
+  if (typeof window === 'undefined') return 'HIGH';
+  const isMobileScreen = window.innerWidth < 820;
+  if (isMobileScreen) return 'MOBILE';
+  const cores = navigator.hardwareConcurrency || 4;
+  return cores >= 8 ? 'ULTRA' : 'HIGH';
+}
+
+export interface CameraRequest {
+  seq: number;
+  position: [number, number, number];
+  target: [number, number, number];
+  fov?: number;
+  instant?: boolean;
+}
+
+interface VenueState {
+  // Navigation & UI panels
+  activeNav: NavSection;
+  sidebarTab: 'map' | 'list';
+  isMobileDrawerOpen: boolean;
+  isZenFullscreen: boolean;
+  showZoneLabels: boolean;
+  showPerformanceStats: boolean;
+  toastMessage: string | null;
+
+  // 3D Visual Settings
+  lightingMood: LightingMood;
+  renderViewMode: RenderViewMode;
+  graphicsQuality: GraphicsQuality;
+  webglFailed: boolean;
+  sceneLoaded: boolean;
+
+  // Camera & Interaction
+  cameraMode: CameraMode;
+  activePresetId: string;
+  cameraRequest: CameraRequest;
+  zoomStepRequest: { seq: number; delta: number };
+  tourStopIndex: number;
+
+  // Show & Seat Data
+  selectedShowId: string;
+  seatStatusesByShow: Record<string, Record<string, SeatStatus>>;
+  activeSeatId: string | null;
+  hoveredSeatId: string | null;
+  cartSeatIds: string[];
+  holdExpiresAt: number | null;
+  backendConnected: boolean;
+
+  // Filters & Search
+  filterZone: string;
+  filterTier: TicketTier | 'ALL';
+  onlyAvailable: boolean;
+  searchQuery: string;
+
+  // Seat Comparison
+  isCompareOpen: boolean;
+  compareSeatA: string;
+  compareSeatB: string;
+
+  // Booking & Orders
+  isBookingModalOpen: boolean;
+  appliedVoucher: string | null;
+  orders: BookingOrder[];
+
+  // Actions
+  setActiveNav: (nav: NavSection) => void;
+  setSidebarTab: (tab: 'map' | 'list') => void;
+  setMobileDrawerOpen: (open: boolean) => void;
+  setZenFullscreen: (val: boolean) => void;
+  toggleZoneLabels: () => void;
+  setToast: (msg: string | null) => void;
+
+  setLightingMood: (mood: LightingMood) => void;
+  setRenderViewMode: (mode: RenderViewMode) => void;
+  setGraphicsQuality: (q: GraphicsQuality) => void;
+  setWebglFailed: (failed: boolean) => void;
+  setSceneLoaded: (loaded: boolean) => void;
+
+  setCameraMode: (mode: CameraMode) => void;
+  goToPreset: (presetId: string) => void;
+  goToExtraView: (key: 'top-down' | 'from-stage' | 'bar-walkway') => void;
+  resetCamera: () => void;
+  nudgeZoom: (delta: number) => void;
+  setTourStopIndex: (idx: number) => void;
+
+  selectShow: (showId: string) => void;
+  syncServerShowState: (showId: string) => Promise<void>;
+  applyRemoteStatusUpdate: (showId: string, statuses: Record<string, SeatStatus>) => void;
+
+  focusSeat: (seatId: string | null, moveCamera?: boolean) => void;
+  enterSeatView: (seatId?: string) => void;
+  exitSeatView: () => void;
+  setHoveredSeat: (seatId: string | null) => void;
+
+  toggleSeatInCart: (seatId: string) => Promise<void>;
+  removeSeatFromCart: (seatId: string) => Promise<void>;
+  clearCart: () => Promise<void>;
+  findAdjacentSeats: (count: number) => void;
+  expireHoldIfNeeded: () => void;
+
+  setFilterZone: (zone: string) => void;
+  setFilterTier: (tier: TicketTier | 'ALL') => void;
+  setOnlyAvailable: (v: boolean) => void;
+  setSearchQuery: (q: string) => void;
+
+  openCompareModal: (seatA?: string, seatB?: string) => void;
+  closeCompareModal: () => void;
+  setCompareSeats: (seatA: string, seatB: string) => void;
+
+  setBookingModalOpen: (open: boolean) => void;
+  applyVoucherCode: (code: string | null) => { ok: boolean; message: string };
+  completeDemoCheckout: (customer: {
+    name: string;
+    phone: string;
+    email: string;
+  }) => Promise<{ ok: boolean; order?: BookingOrder; error?: string }>;
+}
+
+const initialStatuses: Record<string, Record<string, SeatStatus>> = {};
+for (const show of DEMO_SHOWS) {
+  initialStatuses[show.id] = buildInitialShowStatuses(show.soldSeedOffset);
+}
+
+const defaultPreset = CAMERA_PRESETS[0];
+
+export const useVenueStore = create<VenueState>((set, get) => ({
+  activeNav: 'seats',
+  sidebarTab: 'map',
+  isMobileDrawerOpen: false,
+  isZenFullscreen: false,
+  showZoneLabels: true,
+  showPerformanceStats: false,
+  toastMessage: null,
+
+  lightingMood: 'night',
+  renderViewMode: 'realistic',
+  graphicsQuality: detectInitialGraphicsQuality(),
+  webglFailed: false,
+  sceneLoaded: false,
+
+  cameraMode: 'overview',
+  activePresetId: 'overview',
+  cameraRequest: {
+    seq: 1,
+    position: defaultPreset.position,
+    target: defaultPreset.target,
+    fov: defaultPreset.fov ?? 46,
+    instant: true,
+  },
+  zoomStepRequest: { seq: 0, delta: 0 },
+  tourStopIndex: 0,
+
+  selectedShowId: DEMO_SHOWS[0].id,
+  seatStatusesByShow: initialStatuses,
+  activeSeatId: 'A1-10',
+  hoveredSeatId: null,
+  cartSeatIds: [],
+  holdExpiresAt: null,
+  backendConnected: false,
+
+  filterZone: 'ALL',
+  filterTier: 'ALL',
+  onlyAvailable: false,
+  searchQuery: '',
+
+  isCompareOpen: false,
+  compareSeatA: 'A1-10',
+  compareSeatB: 'D5-10',
+
+  isBookingModalOpen: false,
+  appliedVoucher: null,
+  orders: loadSavedOrders(),
+
+  setActiveNav: (nav) => set({ activeNav: nav }),
+  setSidebarTab: (tab) => set({ sidebarTab: tab }),
+  setMobileDrawerOpen: (open) => set({ isMobileDrawerOpen: open }),
+  setZenFullscreen: (val) => set({ isZenFullscreen: val }),
+  toggleZoneLabels: () => set((s) => ({ showZoneLabels: !s.showZoneLabels })),
+  setToast: (msg) => set({ toastMessage: msg }),
+
+  setLightingMood: (mood) => set({ lightingMood: mood }),
+  setRenderViewMode: (mode) => set({ renderViewMode: mode }),
+  setGraphicsQuality: (q) => set({ graphicsQuality: q }),
+  setWebglFailed: (failed) => set({ webglFailed: failed }),
+  setSceneLoaded: (loaded) => set({ sceneLoaded: loaded }),
+
+  setCameraMode: (mode) => {
+    if (mode === 'seat-view') {
+      get().enterSeatView(get().activeSeatId ?? 'A1-10');
+      return;
+    }
+    set({ cameraMode: mode });
+  },
+
+  goToPreset: (presetId) => {
+    const preset = CAMERA_PRESETS.find((p) => p.id === presetId) ?? CAMERA_PRESETS[0];
+    set((s) => ({
+      cameraMode: 'overview',
+      activePresetId: preset.id,
+      cameraRequest: {
+        seq: s.cameraRequest.seq + 1,
+        position: preset.position,
+        target: preset.target,
+        fov: preset.fov ?? 46,
+      },
+    }));
+  },
+
+  goToExtraView: (key) => {
+    const view = EXTRA_CAMERA_VIEWS[key];
+    set((s) => ({
+      cameraMode: 'overview',
+      activePresetId: key,
+      cameraRequest: {
+        seq: s.cameraRequest.seq + 1,
+        position: view.position,
+        target: view.target,
+        fov: view.fov,
+      },
+    }));
+  },
+
+  resetCamera: () => {
+    get().goToPreset('overview');
+  },
+
+  nudgeZoom: (delta) =>
+    set((s) => ({
+      zoomStepRequest: { seq: s.zoomStepRequest.seq + 1, delta },
+    })),
+
+  setTourStopIndex: (idx) => set({ tourStopIndex: idx }),
+
+  selectShow: (showId) => {
+    const prevShow = get().selectedShowId;
+    const prevCart = get().cartSeatIds;
+    if (prevCart.length > 0) {
+      void releaseSeatHold(prevShow, prevCart);
+    }
+    set({
+      selectedShowId: showId,
+      cartSeatIds: [],
+      holdExpiresAt: null,
+      appliedVoucher: null,
+    });
+    void get().syncServerShowState(showId);
+  },
+
+  syncServerShowState: async (showId) => {
+    const serverState = await fetchShowSeatStates(showId);
+    if (!serverState) return;
+    set((s) => ({
+      backendConnected: true,
+      seatStatusesByShow: {
+        ...s.seatStatusesByShow,
+        [showId]: {
+          ...s.seatStatusesByShow[showId],
+          ...serverState.statuses,
+        },
+      },
+    }));
+  },
+
+  applyRemoteStatusUpdate: (showId, statuses) => {
+    set((s) => ({
+      backendConnected: true,
+      seatStatusesByShow: {
+        ...s.seatStatusesByShow,
+        [showId]: {
+          ...s.seatStatusesByShow[showId],
+          ...statuses,
+        },
+      },
+    }));
+  },
+
+  focusSeat: (seatId, moveCamera = false) => {
+    if (!seatId) {
+      set({ activeSeatId: null });
+      return;
+    }
+    const seat = SEATS_BY_ID[seatId];
+    if (!seat) return;
+    if (moveCamera) {
+      // Smoothly move camera near the seat (or right to eye-level if already in seat-view)
+      const isSitting = get().cameraMode === 'seat-view';
+      if (isSitting) {
+        get().enterSeatView(seatId);
+        return;
+      }
+      // Subtle focus glide looking toward the seat & stage
+      const dx = seat.position.x - seat.lookTarget.x;
+      const dz = seat.position.z - seat.lookTarget.z;
+      const len = Math.max(0.01, Math.hypot(dx, dz));
+      const camPos: [number, number, number] = [
+        seat.position.x + (dx / len) * 3.8,
+        seat.position.y + 2.4,
+        seat.position.z + (dz / len) * 3.8,
+      ];
+      set((s) => ({
+        activeSeatId: seatId,
+        cameraRequest: {
+          seq: s.cameraRequest.seq + 1,
+          position: camPos,
+          target: [seat.position.x, seat.position.y + 0.55, seat.position.z],
+          fov: 46,
+        },
+      }));
+    } else {
+      set({ activeSeatId: seatId });
+    }
+  },
+
+  enterSeatView: (seatId) => {
+    const targetId = seatId ?? get().activeSeatId ?? 'A1-10';
+    const seat = SEATS_BY_ID[targetId];
+    if (!seat) return;
+    set((s) => ({
+      activeSeatId: seat.id,
+      cameraMode: 'seat-view',
+      activePresetId: `seat:${seat.id}`,
+      cameraRequest: {
+        seq: s.cameraRequest.seq + 1,
+        position: [seat.eyePosition.x, seat.eyePosition.y, seat.eyePosition.z],
+        target: [seat.lookTarget.x, seat.lookTarget.y, seat.lookTarget.z],
+        fov: 54,
+      },
+    }));
+  },
+
+  exitSeatView: () => {
+    get().goToPreset('overview');
+  },
+
+  setHoveredSeat: (seatId) => set({ hoveredSeatId: seatId }),
+
+  toggleSeatInCart: async (seatId) => {
+    const state = get();
+    const seat = SEATS_BY_ID[seatId];
+    if (!seat) return;
+
+    const showId = state.selectedShowId;
+    const statusMap = state.seatStatusesByShow[showId] ?? {};
+    const isInCart = state.cartSeatIds.includes(seatId);
+
+    if (isInCart) {
+      await get().removeSeatFromCart(seatId);
+      return;
+    }
+
+    const currentStatus = statusMap[seatId] ?? 'available';
+    if (currentStatus !== 'available') {
+      set({
+        toastMessage: `Ghế ${seatId} hiện không khả dụng (${
+          currentStatus === 'sold'
+            ? 'Đã bán'
+            : currentStatus === 'reserved'
+              ? 'Đang được giữ chỗ'
+              : 'Tạm khóa'
+        }).`,
+      });
+      return;
+    }
+
+    if (state.cartSeatIds.length >= VENUE_CONFIG.maxSeatsPerOrder) {
+      set({
+        toastMessage: `Mỗi đơn hàng chọn tối đa ${VENUE_CONFIG.maxSeatsPerOrder} ghế.`,
+      });
+      return;
+    }
+
+    const nextCart = [...state.cartSeatIds, seatId];
+    const holdRes = await requestSeatHold(showId, nextCart);
+    if (!holdRes.ok) {
+      set({
+        toastMessage:
+          holdRes.error ||
+          `Ghế ${holdRes.conflictSeats?.join(', ') || seatId} vừa được khách khác giữ chỗ.`,
+      });
+      return;
+    }
+
+    set({
+      activeSeatId: seatId,
+      cartSeatIds: nextCart,
+      holdExpiresAt: holdRes.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
+      toastMessage: `Đã thêm ghế ${seatId} (${seat.tier}) vào giỏ vé.`,
+    });
+  },
+
+  removeSeatFromCart: async (seatId) => {
+    const state = get();
+    const nextCart = state.cartSeatIds.filter((id) => id !== seatId);
+    await releaseSeatHold(state.selectedShowId, [seatId]);
+    set({
+      cartSeatIds: nextCart,
+      holdExpiresAt: nextCart.length > 0 ? state.holdExpiresAt : null,
+      toastMessage: `Đã bỏ ghế ${seatId} khỏi giỏ vé.`,
+    });
+  },
+
+  clearCart: async () => {
+    const state = get();
+    if (state.cartSeatIds.length > 0) {
+      await releaseSeatHold(state.selectedShowId, state.cartSeatIds);
+    }
+    set({ cartSeatIds: [], holdExpiresAt: null, appliedVoucher: null });
+  },
+
+  findAdjacentSeats: (count) => {
+    const state = get();
+    const statusMap = state.seatStatusesByShow[state.selectedShowId] ?? {};
+    const targetTier = state.filterTier;
+    const targetZone = state.filterZone;
+
+    // Group seats by groupCode in seatNumber order
+    const byGroup = new Map<string, typeof ALL_SEATS>();
+    for (const s of ALL_SEATS) {
+      if (targetTier !== 'ALL' && s.tier !== targetTier) continue;
+      if (targetZone !== 'ALL' && s.zoneLabel !== targetZone) continue;
+      const arr = byGroup.get(s.groupCode) ?? [];
+      arr.push(s);
+      byGroup.set(s.groupCode, arr);
+    }
+
+    for (const [, seats] of byGroup) {
+      seats.sort((a, b) => a.seatNumber - b.seatNumber);
+      for (let i = 0; i <= seats.length - count; i++) {
+        const slice = seats.slice(i, i + count);
+        const consecutive = slice.every(
+          (s, idx) =>
+            (idx === 0 || s.seatNumber === slice[idx - 1].seatNumber + 1) &&
+            (statusMap[s.id] ?? 'available') === 'available'
+        );
+        if (consecutive) {
+          const ids = slice.map((s) => s.id);
+          void requestSeatHold(state.selectedShowId, ids).then((res) => {
+            if (!res.ok) return;
+            set({
+              activeSeatId: ids[0],
+              cartSeatIds: ids,
+              holdExpiresAt: res.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
+              toastMessage: `Đã chọn ${count} ghế liền nhau: ${ids.join(', ')}`,
+            });
+            get().focusSeat(ids[0], true);
+          });
+          return;
+        }
+      }
+    }
+    set({ toastMessage: `Không tìm thấy ${count} ghế liền nhau còn trống theo bộ lọc hiện tại.` });
+  },
+
+  expireHoldIfNeeded: () => {
+    const state = get();
+    if (state.holdExpiresAt && Date.now() >= state.holdExpiresAt && state.cartSeatIds.length > 0) {
+      void releaseSeatHold(state.selectedShowId, state.cartSeatIds);
+      set({
+        cartSeatIds: [],
+        holdExpiresAt: null,
+        isBookingModalOpen: false,
+        toastMessage: 'Hết thời gian giữ chỗ — các ghế đã được tự động giải phóng.',
+      });
+    }
+  },
+
+  setFilterZone: (zone) => set({ filterZone: zone }),
+  setFilterTier: (tier) => set({ filterTier: tier }),
+  setOnlyAvailable: (v) => set({ onlyAvailable: v }),
+  setSearchQuery: (q) => set({ searchQuery: q }),
+
+  openCompareModal: (seatA, seatB) =>
+    set((s) => ({
+      isCompareOpen: true,
+      compareSeatA: seatA ?? s.activeSeatId ?? s.compareSeatA,
+      compareSeatB: seatB ?? (s.activeSeatId === 'D5-10' ? 'A1-10' : s.compareSeatB),
+    })),
+  closeCompareModal: () => set({ isCompareOpen: false }),
+  setCompareSeats: (seatA, seatB) => set({ compareSeatA: seatA, compareSeatB: seatB }),
+
+  setBookingModalOpen: (open) => set({ isBookingModalOpen: open }),
+
+  applyVoucherCode: (rawCode) => {
+    if (!rawCode || !rawCode.trim()) {
+      set({ appliedVoucher: null });
+      return { ok: true, message: 'Đã gỡ mã ưu đãi.' };
+    }
+    const norm = rawCode.trim().toUpperCase();
+    const found = VOUCHERS[norm];
+    if (!found) {
+      return {
+        ok: false,
+        message: 'Mã không hợp lệ. Thử mã mẫu: MOMANG10, TAMDAO50K hoặc VVIP2026.',
+      };
+    }
+    set({ appliedVoucher: found.code });
+    return { ok: true, message: `Áp dụng thành công: ${found.label}` };
+  },
+
+  completeDemoCheckout: async (customer) => {
+    const state = get();
+    const show = DEMO_SHOWS.find((x) => x.id === state.selectedShowId) ?? DEMO_SHOWS[0];
+    if (state.cartSeatIds.length === 0) {
+      return { ok: false, error: 'Giỏ vé đang trống.' };
+    }
+
+    const subtotal = state.cartSeatIds.reduce((acc, id) => {
+      const seat = SEATS_BY_ID[id];
+      return acc + (seat ? show.tierPrices[seat.tier] : 0);
+    }, 0);
+
+    let discount = 0;
+    if (state.appliedVoucher && VOUCHERS[state.appliedVoucher]) {
+      const v = VOUCHERS[state.appliedVoucher];
+      discount = v.type === 'percent' ? Math.round((subtotal * v.value) / 100) : v.value;
+    }
+    const total = Math.max(0, subtotal - discount);
+
+    const apiRes = await confirmDemoOrderApi({
+      showId: show.id,
+      seatIds: state.cartSeatIds,
+      customerName: customer.name,
+      customerPhone: customer.phone,
+      customerEmail: customer.email,
+      voucherCode: state.appliedVoucher,
+    });
+
+    if (!apiRes.ok && !apiRes.offlineFallback) {
+      return { ok: false, error: apiRes.error || 'Không thể xác nhận giữ ghế từ máy chủ.' };
+    }
+
+    const orderCode =
+      apiRes.order?.orderCode ??
+      `MM-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+
+    const order: BookingOrder = apiRes.order ?? {
+      orderCode,
+      showId: show.id,
+      showTitle: show.title,
+      showDateLabel: show.dateLabel,
+      showTimeLabel: show.timeLabel,
+      seatIds: [...state.cartSeatIds],
+      customerName: customer.name,
+      customerPhone: customer.phone,
+      customerEmail: customer.email,
+      voucherCode: state.appliedVoucher,
+      subtotal,
+      discount,
+      total,
+      createdAt: new Date().toISOString(),
+      isDemoOrder: true,
+      qrPayload: JSON.stringify({
+        code: orderCode,
+        show: show.id,
+        seats: state.cartSeatIds,
+        venue: 'MO-MANG-SHOW-TAM-DAO',
+        demo: true,
+      }),
+    };
+
+    const nextOrders = [order, ...state.orders];
+    try {
+      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(nextOrders));
+    } catch {
+      // ignore storage quota errors
+    }
+
+    const updatedShowStatuses = { ...(state.seatStatusesByShow[show.id] ?? {}) };
+    for (const id of state.cartSeatIds) {
+      updatedShowStatuses[id] = 'sold';
+    }
+
+    set({
+      orders: nextOrders,
+      cartSeatIds: [],
+      holdExpiresAt: null,
+      appliedVoucher: null,
+      seatStatusesByShow: {
+        ...state.seatStatusesByShow,
+        [show.id]: updatedShowStatuses,
+      },
+      toastMessage: `Đặt vé mẫu thành công! Mã đơn: ${order.orderCode}`,
+    });
+
+    return { ok: true, order };
+  },
+}));
