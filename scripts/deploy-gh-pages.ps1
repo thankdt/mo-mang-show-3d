@@ -24,7 +24,7 @@ try {
     git add -A
     git commit -m "Deploy Mơ Màng Show 3D Demo" | Out-Null
     git remote add origin $remoteUrl
-    git push --force origin gh-pages
+    git -c credential.helper= -c "credential.helper=!gh auth git-credential" push --force origin gh-pages
 } finally {
     Pop-Location
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $stage
