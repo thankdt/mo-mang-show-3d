@@ -80,29 +80,32 @@ export function MountainTerrain() {
     return geom;
   }, []);
 
-  // Layered distant Tam Đảo ridges framing the North (-Z) and West (-X) valley horizons
+  // Smooth sweeping 128-segment undulating Tam Đảo mountain ridgelines (zero jagged triangles!)
   const mountainRidges = useMemo(() => {
-    const makeRidge = (radius: number, height: number, seed: number) => {
+    const makeSmoothRidge = (radius: number, height: number, seed: number) => {
       const pts: THREE.Vector2[] = [];
-      const segs = 48;
-      pts.push(new THREE.Vector2(-radius, -30));
+      const segs = 128;
+      pts.push(new THREE.Vector2(-radius, -36));
       for (let i = 0; i <= segs; i++) {
         const t = i / segs;
         const x = -radius + t * radius * 2;
+        const env = Math.sin(t * Math.PI); // softly tapers at outer horizon edges
         const h =
           height *
-          (0.45 +
-            0.35 * Math.sin(t * Math.PI * 3.1 + seed) +
-            0.2 * Math.cos(t * Math.PI * 7.2 + seed * 1.9));
-        pts.push(new THREE.Vector2(x, h));
+          env *
+          (0.55 +
+            0.24 * Math.sin(t * Math.PI * 2.4 + seed) +
+            0.14 * Math.cos(t * Math.PI * 5.2 + seed * 1.7) +
+            0.07 * Math.sin(t * Math.PI * 9.5 + seed * 2.9));
+        pts.push(new THREE.Vector2(x, h - 2));
       }
-      pts.push(new THREE.Vector2(radius, -30));
+      pts.push(new THREE.Vector2(radius, -36));
       return new THREE.ShapeGeometry(new THREE.Shape(pts));
     };
     return [
-      { geom: makeRidge(145, 22, 0.7), pos: [0, -6, -86] as [number, number, number], rotY: 0, color: '#14294A' },
-      { geom: makeRidge(165, 32, 2.2), pos: [0, -5, -112] as [number, number, number], rotY: 0, color: '#0F203D' },
-      { geom: makeRidge(140, 24, 3.8), pos: [-88, -6, -10] as [number, number, number], rotY: Math.PI / 2, color: '#122444' },
+      { geom: makeSmoothRidge(165, 22, 0.7), pos: [0, -7, -86] as [number, number, number], rotY: 0, color: '#0A162D' },
+      { geom: makeSmoothRidge(185, 31, 2.2), pos: [0, -6, -114] as [number, number, number], rotY: 0, color: '#071124' },
+      { geom: makeSmoothRidge(160, 23, 3.8), pos: [-88, -7, -10] as [number, number, number], rotY: Math.PI / 2, color: '#09142A' },
     ];
   }, []);
 
@@ -185,9 +188,9 @@ export function MountainTerrain() {
               vec3 col = h > 0.0
                 ? mix(uMid, uTop, pow(clamp(h, 0.0, 1.0), 0.52))
                 : mix(uMid, uBottom, clamp(-h * 2.2, 0.0, 1.0));
-              // Subtle jewel-box twilight glow along the North (-Z) Tam Đảo mountain horizon (exact from photo 2620!)
-              float northGlow = smoothstep(0.1, 0.9, -normalize(vWorldPos).z) * exp(-abs(h - 0.03) * 7.0);
-              col += vec3(0.14, 0.12, 0.22) * northGlow;
+              // Subtle velvety Tam Đảo indigo twilight glow along the North (-Z) mountain horizon
+              float northGlow = smoothstep(0.12, 0.92, -normalize(vWorldPos).z) * exp(-abs(h - 0.025) * 8.5);
+              col += vec3(0.06, 0.08, 0.16) * northGlow;
               gl_FragColor = vec4(col, 1.0);
             }
           `}
@@ -224,14 +227,29 @@ export function MountainTerrain() {
         </mesh>
       ))}
 
+      {/* Soft Layered Tam Đảo Valley Cloud Mist Drifting Far Below the Cliff */}
+      {lightingMood !== 'day' && (
+        <group position={[-12, -10.5, -42]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[150, 90]} />
+            <meshBasicMaterial
+              color={lightingMood === 'sunset' ? '#6D435A' : '#11223E'}
+              transparent
+              opacity={0.28}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
+      )}
+
       {valleyOpacity > 0.02 && (
         <instancedMesh
           ref={valleyLightsRef}
           args={[undefined, undefined, valleyCount]}
           frustumCulled={false}
         >
-          <sphereGeometry args={[0.36, 6, 6]} />
-          <meshBasicMaterial toneMapped={false} transparent opacity={valleyOpacity} />
+          <sphereGeometry args={[0.26, 6, 6]} />
+          <meshBasicMaterial toneMapped={false} transparent opacity={valleyOpacity * 0.85} />
         </instancedMesh>
       )}
     </group>

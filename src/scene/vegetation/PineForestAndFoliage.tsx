@@ -163,7 +163,7 @@ export function PineForestAndFoliage() {
   const ivyInstances = useMemo(() => {
     const items: Array<{ pos: [number, number, number]; rotY: number; scale: [number, number, number]; tint: string }> = [];
     const rnd = createRng(5555);
-    const greens = ['#7BC66F', '#8ED37E', '#67B35F', '#95D984', '#72BE6A'];
+    const greens = ['#5C9A52', '#68A85B', '#4A8442', '#70AE60', '#538F4B'];
 
     const addLineIvy = (
       start: [number, number],
@@ -328,8 +328,8 @@ export function PineForestAndFoliage() {
       for (let i = 1; i < count; i++) {
         const pt = curve.getPoint(i / count);
         bulbs.push({
-          pos: new THREE.Vector3(pt.x, pt.y - 0.04, pt.z),
-          radius: 0.048,
+          pos: new THREE.Vector3(pt.x, pt.y - 0.036, pt.z),
+          radius: 0.036,
           warmShift: rnd(),
         });
       }
@@ -349,7 +349,7 @@ export function PineForestAndFoliage() {
       dummy.scale.setScalar(b.radius / 0.045);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
-      color.setHSL(0.095 + b.warmShift * 0.032, 0.96, 0.72 + b.warmShift * 0.16);
+      color.setHSL(0.088 + b.warmShift * 0.028, 0.96, 0.68 + b.warmShift * 0.14);
       mesh.setColorAt(i, color);
     });
     mesh.instanceMatrix.needsUpdate = true;
@@ -364,10 +364,10 @@ export function PineForestAndFoliage() {
             <meshStandardMaterial
               map={textures.barkMap}
               normalMap={textures.barkNormal}
-              normalScale={new THREE.Vector2(1.15, 1.15)}
+              normalScale={new THREE.Vector2(1.4, 1.4)}
               roughnessMap={textures.barkRoughness}
-              roughness={0.92}
-              color="#7E644C"
+              roughness={0.94}
+              color="#684E3A"
             />
           </mesh>
         </group>
@@ -395,9 +395,9 @@ export function PineForestAndFoliage() {
           map={textures.hangingIvyMap}
           alphaTest={0.32}
           side={THREE.DoubleSide}
-          roughness={0.84}
-          emissive={isDay ? '#000000' : '#2C5926'}
-          emissiveIntensity={isDay ? 0 : 0.35}
+          roughness={0.86}
+          emissive={isDay ? '#000000' : '#1E3F1A'}
+          emissiveIntensity={isDay ? 0 : 0.16}
           metalness={0.0}
         />
       </instancedMesh>
@@ -409,10 +409,10 @@ export function PineForestAndFoliage() {
       ))}
 
       <instancedMesh ref={bulbsRef} args={[undefined, undefined, fairyBulbs.length]} frustumCulled={false}>
-        <sphereGeometry args={[0.046, 6, 6]} />
+        <sphereGeometry args={[0.040, 6, 6]} />
         <meshStandardMaterial
-          color={isDay ? '#BCC6D4' : '#FFF6D6'}
-          emissive={isDay ? '#000000' : '#FFC04D'}
+          color={isDay ? '#BCC6D4' : '#FFEBC4'}
+          emissive={isDay ? '#000000' : '#FFB03B'}
           emissiveIntensity={cfg.fairyEmissiveIntensity}
           roughness={isDay ? 0.3 : 0.55}
           toneMapped={isDay}

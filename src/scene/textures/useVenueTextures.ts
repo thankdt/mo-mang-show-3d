@@ -20,6 +20,11 @@ export interface VenueTextureSet {
   tropicalMuralMap: THREE.Texture;
   hangingIvyMap: THREE.Texture;
   hydrangeaMap: THREE.Texture;
+  slattedWoodMap: THREE.Texture;
+  slattedWoodNormal: THREE.Texture;
+  slattedWoodRoughness: THREE.Texture;
+  contactShadowMap: THREE.Texture;
+  cafeInteriorMap: THREE.Texture;
 }
 
 function configureRepeat(tex: THREE.Texture, rx: number, ry: number, isColor = true) {
@@ -53,6 +58,11 @@ export function useVenueTextures(): VenueTextureSet {
     tropicalMuralMap: assetUrl('textures/tropical-mural-albedo.png'),
     hangingIvyMap: assetUrl('textures/hanging-ivy-albedo.png'),
     hydrangeaMap: assetUrl('textures/hydrangea-cluster-albedo.png'),
+    slattedWoodMap: assetUrl('textures/slatted-wood-albedo.png'),
+    slattedWoodNormal: assetUrl('textures/slatted-wood-normal.png'),
+    slattedWoodRoughness: assetUrl('textures/slatted-wood-roughness.png'),
+    contactShadowMap: assetUrl('textures/contact-shadow.png'),
+    cafeInteriorMap: assetUrl('textures/cafe-interior-albedo.png'),
   });
 
   return useMemo(() => {
@@ -82,6 +92,17 @@ export function useVenueTextures(): VenueTextureSet {
     loaded.hydrangeaMap.colorSpace = THREE.SRGBColorSpace;
     loaded.hydrangeaMap.anisotropy = 4;
     loaded.hydrangeaMap.needsUpdate = true;
+
+    configureRepeat(loaded.slattedWoodMap, 3, 1, true);
+    configureRepeat(loaded.slattedWoodNormal, 3, 1, false);
+    configureRepeat(loaded.slattedWoodRoughness, 3, 1, false);
+
+    loaded.contactShadowMap.colorSpace = THREE.SRGBColorSpace;
+    loaded.contactShadowMap.needsUpdate = true;
+
+    loaded.cafeInteriorMap.colorSpace = THREE.SRGBColorSpace;
+    loaded.cafeInteriorMap.anisotropy = 4;
+    loaded.cafeInteriorMap.needsUpdate = true;
 
     return loaded;
   }, [loaded]);

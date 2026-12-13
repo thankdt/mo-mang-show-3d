@@ -52,7 +52,7 @@
       "E11",
       "E12"
     ],
-    "generatedAt": "2026-12-13T15:43:31.258Z"
+    "generatedAt": "2026-12-13T16:20:14.288Z"
   },
   "seats": [
     {
@@ -1818,7 +1818,7 @@
         "x": 112,
         "y": 162
       },
-      "realisticAccentHex": "#EAB308"
+      "realisticAccentHex": "#B87A2A"
     },
     {
       "id": "A3-02",
@@ -1855,7 +1855,7 @@
         "x": 123.8,
         "y": 162
       },
-      "realisticAccentHex": "#EF4444"
+      "realisticAccentHex": "#9E3446"
     },
     {
       "id": "A3-03",
@@ -1892,7 +1892,7 @@
         "x": 135.6,
         "y": 162
       },
-      "realisticAccentHex": "#EC4899"
+      "realisticAccentHex": "#8C3B5E"
     },
     {
       "id": "A3-04",
@@ -1929,7 +1929,7 @@
         "x": 147.3,
         "y": 162
       },
-      "realisticAccentHex": "#38BDF8"
+      "realisticAccentHex": "#325E75"
     },
     {
       "id": "A3-05",
@@ -1966,7 +1966,7 @@
         "x": 159.1,
         "y": 162
       },
-      "realisticAccentHex": "#F97316"
+      "realisticAccentHex": "#B5522F"
     },
     {
       "id": "A3-06",
@@ -2003,7 +2003,7 @@
         "x": 170.9,
         "y": 162
       },
-      "realisticAccentHex": "#A855F7"
+      "realisticAccentHex": "#67436B"
     },
     {
       "id": "A3-07",
@@ -2040,7 +2040,7 @@
         "x": 182.7,
         "y": 162
       },
-      "realisticAccentHex": "#EAB308"
+      "realisticAccentHex": "#B87A2A"
     },
     {
       "id": "A3-08",
@@ -2077,7 +2077,7 @@
         "x": 194.4,
         "y": 162
       },
-      "realisticAccentHex": "#EF4444"
+      "realisticAccentHex": "#9E3446"
     },
     {
       "id": "A3-09",
@@ -2114,7 +2114,7 @@
         "x": 206.2,
         "y": 162
       },
-      "realisticAccentHex": "#EC4899"
+      "realisticAccentHex": "#8C3B5E"
     },
     {
       "id": "A3-10",
@@ -2151,7 +2151,7 @@
         "x": 218,
         "y": 162
       },
-      "realisticAccentHex": "#38BDF8"
+      "realisticAccentHex": "#325E75"
     },
     {
       "id": "A4-01",

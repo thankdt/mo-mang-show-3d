@@ -2,12 +2,12 @@ import { VENUE_CONFIG } from '@/config/venueConfig';
 import type { SeatModelType, SeatRecord, SeatStatus, TicketTier } from '@/types/venue';
 
 const BEANBAG_COLORS = [
-  '#EAB308', // warm golden yellow
-  '#EF4444', // crimson red
-  '#EC4899', // magenta pink
-  '#38BDF8', // turquoise cyan
-  '#F97316', // sunset orange
-  '#A855F7', // violet
+  '#B87A2A', // warm matte ochre linen
+  '#9E3446', // deep wine burgundy
+  '#8C3B5E', // muted rosewood plum
+  '#325E75', // alpine slate teal
+  '#B5522F', // burnt terracotta velvet
+  '#67436B', // deep velvet aubergine
 ];
 
 const S = VENUE_CONFIG.stageCenter;

@@ -149,43 +149,45 @@ function heightToNormal(heightMap, w, h, strength = 2.4) {
   return out;
 }
 
-// ---- 1. Warm Stage & Deck Timber Planks (Albedo, Normal, Roughness) ----
+// ---- 1. Rich Oiled Teak / Walnut Stage & Deck Timber Planks (1024x1024 Albedo, Normal, Roughness) ----
 function generateStageWood() {
-  const w = 512;
-  const h = 512;
+  const w = 1024;
+  const h = 1024;
   const albedo = Buffer.alloc(w * h * 4);
   const rough = Buffer.alloc(w * h * 4);
   const height = new Float32Array(w * h);
-  const planks = 10;
+  const planks = 12;
 
   for (let y = 0; y < h; y++) {
     const v = y / h;
     const plankRow = Math.floor(v * planks);
     const plankLocalV = (v * planks) % 1;
-    const rowSeed = plankRow * 31 + 7;
-    const buttOffset = hash2(plankRow, 3, 991) * 0.7;
+    const rowSeed = plankRow * 37 + 11;
+    const buttOffset = hash2(plankRow, 3, 991) * 0.72;
 
     for (let x = 0; x < w; x++) {
       const u = x / w;
       const plankCol = Math.floor((u + buttOffset) * 2);
       const colLocalU = ((u + buttOffset) * 2) % 1;
-      const plankTone = hash2(plankRow, plankCol, 421) * 0.16 - 0.08;
+      const plankTone = hash2(plankRow, plankCol, 421) * 0.24 - 0.12;
+      const plankWarm = hash2(plankRow, plankCol, 733) * 0.10 - 0.05;
 
-      const grainBase = fbm(u, v, 4, 32, 4, rowSeed);
-      const ring = Math.sin((v * planks * 7.5 + grainBase * 4.2 + plankTone * 9.0) * Math.PI) * 0.5 + 0.5;
-      const fineFiber = fbm(u, v, 32, 64, 3, rowSeed + 19);
+      const grainBase = fbm(u, v, 4, 36, 4, rowSeed);
+      const ring = Math.sin((v * planks * 8.5 + grainBase * 4.8 + plankTone * 10.0) * Math.PI) * 0.5 + 0.5;
+      const fineFiber = fbm(u, v, 40, 88, 3, rowSeed + 19);
+      const dampSheen = fbm(u, v, 6, 6, 3, 211);
 
       const seamV = Math.min(plankLocalV, 1 - plankLocalV);
       const seamU = Math.min(colLocalU, 1 - colLocalU);
-      const grooveV = seamV < 0.032 ? seamV / 0.032 : 1.0;
-      const grooveU = seamU < 0.008 ? seamU / 0.008 : 1.0;
+      const grooveV = seamV < 0.042 ? Math.pow(seamV / 0.042, 0.75) : 1.0;
+      const grooveU = seamU < 0.01 ? Math.pow(seamU / 0.01, 0.75) : 1.0;
       const groove = Math.min(grooveV, grooveU);
 
-      // Rich warm golden-teak outdoor deck tone matching target reference
-      const shade = (0.76 + ring * 0.18 + (fineFiber - 0.5) * 0.1 + plankTone) * (0.38 + 0.62 * groove);
-      const r = clampByte(178 * shade);
-      const g = clampByte(124 * shade);
-      const b = clampByte(74 * shade);
+      // Deep rich oiled walnut-teak architectural decking (catches golden 2700K highlights without washing out!)
+      const shade = (0.70 + ring * 0.22 + (fineFiber - 0.5) * 0.14 + plankTone) * (0.20 + 0.80 * groove);
+      const r = clampByte((142 + plankWarm * 30) * shade);
+      const g = clampByte((92 + plankWarm * 14) * shade);
+      const b = clampByte((54 - plankWarm * 10) * shade);
 
       const idx = (y * w + x) * 4;
       albedo[idx] = r;
@@ -193,20 +195,22 @@ function generateStageWood() {
       albedo[idx + 2] = b;
       albedo[idx + 3] = 255;
 
-      // Satin outdoor sealed wood (slightly glossy under stage lights!)
-      const rVal = clampByte((0.46 + (1 - ring) * 0.16 + (1 - groove) * 0.35 + (fineFiber - 0.5) * 0.08) * 255);
+      // Satin oiled mountain wood with natural Tam Đảo evening dew gloss variation
+      const rVal = clampByte(
+        (0.32 + (1 - ring) * 0.16 + dampSheen * 0.18 + (1 - groove) * 0.44 + (fineFiber - 0.5) * 0.07) * 255
+      );
       rough[idx] = rVal;
       rough[idx + 1] = rVal;
       rough[idx + 2] = rVal;
       rough[idx + 3] = 255;
 
-      height[y * w + x] = groove * 0.72 + ring * 0.14 + fineFiber * 0.14;
+      height[y * w + x] = groove * 0.78 + ring * 0.12 + fineFiber * 0.1;
     }
   }
 
   writePNG(path.join(OUT_DIR, 'stage-wood-albedo.png'), w, h, albedo);
   writePNG(path.join(OUT_DIR, 'stage-wood-roughness.png'), w, h, rough);
-  writePNG(path.join(OUT_DIR, 'stage-wood-normal.png'), w, h, heightToNormal(height, w, h, 3.2));
+  writePNG(path.join(OUT_DIR, 'stage-wood-normal.png'), w, h, heightToNormal(height, w, h, 4.2));
 }
 
 // ---- 2. Deep Furrowed Tam Đảo Pine Bark ----
@@ -405,19 +409,20 @@ function generateHangingIvy() {
     }
   }
 
-  // Draw 22 cascading vine tendrils hanging downward from top beam
-  for (let v = 0; v < 22; v++) {
-    const baseX = (v / 22) * w + (rand() - 0.5) * 18;
-    const vineLen = 190 + rand() * 290;
-    const leavesOnVine = Math.floor(vineLen / 14);
+  // Draw 26 cascading vine tendrils hanging downward from top beam (deep lush Tam Đảo olive-emerald)
+  for (let v = 0; v < 26; v++) {
+    const baseX = (v / 26) * w + (rand() - 0.5) * 16;
+    const vineLen = 210 + rand() * 280;
+    const leavesOnVine = Math.floor(vineLen / 13);
     for (let k = 0; k < leavesOnVine; k++) {
       const t = k / Math.max(1, leavesOnVine);
-      const y = 14 + t * vineLen;
+      const y = 12 + t * vineLen;
       const sway = Math.sin(t * 7 + v) * 14;
       const x = ((baseX + sway) % w + w) % w;
       const side = k % 2 === 0 ? 1 : -1;
-      const size = (1 - t * 0.38) * (13 + rand() * 9);
+      const size = (1 - t * 0.36) * (13 + rand() * 9);
       const warm = rand();
+      const depthShade = 0.65 + (1 - t) * 0.25 + rand() * 0.2;
       stampLeaf(
         x + side * (6 + rand() * 8),
         y,
@@ -425,23 +430,24 @@ function generateHangingIvy() {
         size,
         side * (0.4 + rand() * 0.6),
         [
-          clampByte(48 + warm * 46),
-          clampByte(108 + warm * 54),
-          clampByte(38 + warm * 24),
+          clampByte((38 + warm * 46) * depthShade),
+          clampByte((84 + warm * 52) * depthShade),
+          clampByte((26 + warm * 20) * depthShade),
         ]
       );
     }
   }
-  // Dense crown cluster along very top edge
-  for (let i = 0; i < 160; i++) {
+  // Dense shadowed crown cluster along top edge
+  for (let i = 0; i < 190; i++) {
     const x = rand() * w;
-    const y = rand() * 110;
+    const y = rand() * 118;
     const sz = 12 + rand() * 11;
     const warm = rand();
+    const sh = 0.58 + rand() * 0.45;
     stampLeaf(x, y, sz * 0.8, sz, (rand() - 0.5) * Math.PI, [
-      clampByte(42 + warm * 48),
-      clampByte(98 + warm * 56),
-      clampByte(34 + warm * 22),
+      clampByte((34 + warm * 44) * sh),
+      clampByte((78 + warm * 48) * sh),
+      clampByte((24 + warm * 18) * sh),
     ]);
   }
 
@@ -627,10 +633,10 @@ function generateHammockNet() {
   writePNG(path.join(OUT_DIR, 'hammock-net-albedo.png'), w, h, rgba);
 }
 
-// ---- 6. Architectural Concrete / Damp Mountain Slate Floor ----
+// ---- 6. Architectural Damp Mountain Slate / Stone Floor (1024x1024) ----
 function generateConcrete() {
-  const w = 512;
-  const h = 512;
+  const w = 1024;
+  const h = 1024;
   const albedo = Buffer.alloc(w * h * 4);
   const rough = Buffer.alloc(w * h * 4);
   const height = new Float32Array(w * h);
@@ -639,34 +645,187 @@ function generateConcrete() {
     const v = y / h;
     for (let x = 0; x < w; x++) {
       const u = x / w;
+      const tileX = Math.floor(u * 4);
+      const tileY = Math.floor(v * 4);
+      const tileShift = hash2(tileX, tileY, 881) * 14 - 7;
       const base = fbm(u, v, 8, 8, 4, 515);
-      const fine = fbm(u, v, 48, 48, 3, 616);
-      const damp = fbm(u, v, 4, 4, 3, 717);
+      const fine = fbm(u, v, 56, 56, 3, 616);
+      const damp = fbm(u, v, 5, 5, 3, 717);
       const seamX = Math.min((u * 4) % 1, 1 - ((u * 4) % 1));
       const seamY = Math.min((v * 4) % 1, 1 - ((v * 4) % 1));
-      const tileSeam = Math.min(seamX, seamY) < 0.01 ? 0.72 : 1.0;
+      const tileSeam = Math.min(seamX, seamY) < 0.012 ? 0.52 : 1.0;
 
-      const lum = (74 + base * 28 + (fine - 0.5) * 16) * tileSeam;
+      const lum = (56 + tileShift + base * 26 + (fine - 0.5) * 16) * tileSeam;
       const idx = (y * w + x) * 4;
       albedo[idx] = clampByte(lum * 1.02);
       albedo[idx + 1] = clampByte(lum * 0.99);
-      albedo[idx + 2] = clampByte(lum * 0.94);
+      albedo[idx + 2] = clampByte(lum * 0.96);
       albedo[idx + 3] = 255;
 
-      // Tam Đảo subtle evening mist creates slightly reflective wet patches
-      const rVal = clampByte((0.52 + damp * 0.34 + (1 - tileSeam) * 0.3) * 255);
+      // Tam Đảo mountain evening mist creates subtle reflective slate wet sheen!
+      const rVal = clampByte((0.30 + damp * 0.44 + (1 - tileSeam) * 0.42) * 255);
       rough[idx] = rVal;
       rough[idx + 1] = rVal;
       rough[idx + 2] = rVal;
       rough[idx + 3] = 255;
 
-      height[y * w + x] = (base * 0.5 + fine * 0.5) * tileSeam;
+      height[y * w + x] = (base * 0.55 + fine * 0.45) * tileSeam;
     }
   }
 
   writePNG(path.join(OUT_DIR, 'concrete-albedo.png'), w, h, albedo);
   writePNG(path.join(OUT_DIR, 'concrete-roughness.png'), w, h, rough);
-  writePNG(path.join(OUT_DIR, 'concrete-normal.png'), w, h, heightToNormal(height, w, h, 1.8));
+  writePNG(path.join(OUT_DIR, 'concrete-normal.png'), w, h, heightToNormal(height, w, h, 2.8));
+}
+
+// ---- 10. Architectural Vertical Timber Slats (Stage Apron, Coffee Facade, Bar Counter!) ----
+function generateSlattedWood() {
+  const w = 512;
+  const h = 512;
+  const albedo = Buffer.alloc(w * h * 4);
+  const rough = Buffer.alloc(w * h * 4);
+  const height = new Float32Array(w * h);
+  const slats = 18;
+
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      const slatCol = Math.floor(u * slats);
+      const localU = (u * slats) % 1;
+      const slatTone = hash2(slatCol, 19, 317) * 0.2 - 0.1;
+      const grain = fbm(u, v, 32, 6, 3, slatCol * 13 + 5);
+
+      // Deep dark recessed channel between raised vertical wood slats
+      const isGap = localU < 0.14 || localU > 0.86;
+      const bevel = isGap
+        ? 0.08
+        : localU < 0.22
+          ? 0.08 + ((localU - 0.14) / 0.08) * 0.92
+          : localU > 0.78
+            ? 0.08 + ((0.86 - localU) / 0.08) * 0.92
+            : 1.0;
+
+      const shade = (0.68 + grain * 0.24 + slatTone) * bevel;
+      const idx = (y * w + x) * 4;
+      albedo[idx] = clampByte(138 * shade);
+      albedo[idx + 1] = clampByte(86 * shade);
+      albedo[idx + 2] = clampByte(46 * shade);
+      albedo[idx + 3] = 255;
+
+      const rv = clampByte((isGap ? 0.95 : 0.44 + (1 - grain) * 0.2) * 255);
+      rough[idx] = rv;
+      rough[idx + 1] = rv;
+      rough[idx + 2] = rv;
+      rough[idx + 3] = 255;
+
+      height[y * w + x] = bevel * 0.9 + grain * 0.1;
+    }
+  }
+
+  writePNG(path.join(OUT_DIR, 'slatted-wood-albedo.png'), w, h, albedo);
+  writePNG(path.join(OUT_DIR, 'slatted-wood-roughness.png'), w, h, rough);
+  writePNG(path.join(OUT_DIR, 'slatted-wood-normal.png'), w, h, heightToNormal(height, w, h, 4.8));
+}
+
+// ---- 11. Smooth Radial Contact Shadow / Ground AO Disc (Grounds ALL 868 Chairs & Tables!) ----
+function generateContactShadow() {
+  const w = 128;
+  const h = 128;
+  const rgba = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const dy = (y / (h - 1)) * 2 - 1;
+    for (let x = 0; x < w; x++) {
+      const dx = (x / (w - 1)) * 2 - 1;
+      const r = Math.min(1, Math.hypot(dx, dy));
+      // Smooth bell-curve ambient occlusion shadow directly beneath chair/table center
+      const alpha = Math.pow(Math.max(0, 1 - r), 2.15) * 0.88;
+      const idx = (y * w + x) * 4;
+      rgba[idx] = 8;
+      rgba[idx + 1] = 6;
+      rgba[idx + 2] = 5;
+      rgba[idx + 3] = clampByte(alpha * 255);
+    }
+  }
+  writePNG(path.join(OUT_DIR, 'contact-shadow.png'), w, h, rgba);
+}
+
+// ---- 12. Warm Glowing Alpine Café & Bar Interior Depth Map (Mơ Màng Coffee Glass Facade!) ----
+function generateCafeInterior() {
+  const w = 512;
+  const h = 256;
+  const rgba = Buffer.alloc(w * h * 4);
+
+  for (let y = 0; y < h; y++) {
+    const v = y / h;
+    for (let x = 0; x < w; x++) {
+      const u = x / w;
+      // Warm cozy golden-amber interior gradient
+      let r = 74 + (1 - v) * 86;
+      let g = 42 + (1 - v) * 52;
+      let b = 22 + (1 - v) * 20;
+
+      // Three glowing horizontal backlit bar shelves with subtle glass/bottle silhouettes
+      const shelfYs = [0.34, 0.56, 0.78];
+      for (const sy of shelfYs) {
+        const distY = Math.abs(v - sy);
+        if (distY < 0.018) {
+          // Dark wood shelf plank
+          r *= 0.25;
+          g *= 0.25;
+          b *= 0.25;
+        } else if (v < sy && sy - v < 0.13) {
+          // Warm backlit glow directly above shelf
+          const glow = Math.exp(-(sy - v) * 16) * 1.15;
+          r += 155 * glow;
+          g += 102 * glow;
+          b += 42 * glow;
+          // Subtle bottle/glass vertical silhouettes
+          const bPhase = (u * 26) % 1;
+          const bH = 0.055 + hash2(Math.floor(u * 26), Math.round(sy * 100), 99) * 0.055;
+          if (bPhase > 0.24 && bPhase < 0.68 && sy - v < bH) {
+            r *= 0.52;
+            g *= 0.45;
+            b *= 0.35;
+          }
+        }
+      }
+
+      // Warm hanging Edison pendant orbs along upper glass panes
+      const lampXs = [0.14, 0.38, 0.62, 0.86];
+      for (const lx of lampXs) {
+        const d = Math.hypot((u - lx) * 2.0, v - 0.16);
+        if (d < 0.24) {
+          const halo = Math.exp(-d * 10.5);
+          r += 235 * halo;
+          g += 175 * halo;
+          b += 84 * halo;
+        }
+      }
+
+      // Crisp dark industrial steel window mullions (4 glass bays + transom bar)
+      const isMullionX =
+        Math.abs(u - 0.25) < 0.011 ||
+        Math.abs(u - 0.5) < 0.011 ||
+        Math.abs(u - 0.75) < 0.011 ||
+        u < 0.014 ||
+        u > 0.986;
+      const isMullionY = v < 0.035 || v > 0.955 || Math.abs(v - 0.22) < 0.016;
+      if (isMullionX || isMullionY) {
+        r = 22;
+        g = 24;
+        b = 28;
+      }
+
+      const idx = (y * w + x) * 4;
+      rgba[idx] = clampByte(r);
+      rgba[idx + 1] = clampByte(g);
+      rgba[idx + 2] = clampByte(b);
+      rgba[idx + 3] = 255;
+    }
+  }
+
+  writePNG(path.join(OUT_DIR, 'cafe-interior-albedo.png'), w, h, rgba);
 }
 
 // ---- 7. Khu B1-B4 Tropical Botanical Mural Wall ----
@@ -734,4 +893,7 @@ generateConcrete();
 generateTropicalMural();
 generateHangingIvy();
 generateHydrangeaCluster();
+generateSlattedWood();
+generateContactShadow();
+generateCafeInterior();
 console.log('All PBR textures generated in:', OUT_DIR);

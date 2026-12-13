@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer } from '@react-three/drei';
+import { Environment, Lightformer, Sparkles } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
@@ -82,7 +82,7 @@ export function CinematicLighting() {
     if (warmFillRef.current) {
       warmFillRef.current.intensity = THREE.MathUtils.lerp(
         warmFillRef.current.intensity,
-        cfg.warmFillIntensity * 28,
+        cfg.warmFillIntensity * 22,
         t
       );
     }
@@ -90,7 +90,7 @@ export function CinematicLighting() {
     if (galleryLightRef.current) {
       galleryLightRef.current.intensity = THREE.MathUtils.lerp(
         galleryLightRef.current.intensity,
-        cfg.warmFillIntensity * 24,
+        cfg.warmFillIntensity * 20,
         t
       );
     }
@@ -98,7 +98,7 @@ export function CinematicLighting() {
     if (stageBlueRef.current) {
       stageBlueRef.current.intensity = THREE.MathUtils.lerp(
         stageBlueRef.current.intensity,
-        cfg.stageWashIntensity * 25,
+        cfg.stageWashIntensity * 21,
         t
       );
     }
@@ -106,7 +106,7 @@ export function CinematicLighting() {
     if (rightWingWarmRef.current) {
       rightWingWarmRef.current.intensity = THREE.MathUtils.lerp(
         rightWingWarmRef.current.intensity,
-        cfg.warmFillIntensity * 26,
+        cfg.warmFillIntensity * 22,
         t
       );
     }
@@ -117,28 +117,36 @@ export function CinematicLighting() {
 
   return (
     <group name="CinematicLightingV3">
-      {/* Procedural PBR Reflections Environment (zero external HDRI fetches) */}
-      <Environment resolution={128} frames={1} environmentIntensity={lightingMood === 'day' ? 0.65 : 0.36}>
+      {/* Procedural PBR Reflections Environment (warm 2700K golden specular sheen + deep indigo twilight!) */}
+      <Environment resolution={128} frames={1} environmentIntensity={lightingMood === 'day' ? 0.62 : 0.44}>
         <Lightformer
           form="ring"
-          intensity={lightingMood === 'day' ? 1.8 : 0.9}
-          color={lightingMood === 'day' ? '#C4E0FF' : '#263B66'}
+          intensity={lightingMood === 'day' ? 1.8 : 0.7}
+          color={lightingMood === 'day' ? '#C4E0FF' : '#1E335C'}
           scale={[30, 30, 1]}
           position={[0, 18, 0]}
           rotation={[Math.PI / 2, 0, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={lightingMood === 'day' ? 0.6 : 2.2}
-          color="#FFB65C"
-          scale={[24, 8, 1]}
-          position={[6, 6, 4]}
+          intensity={lightingMood === 'day' ? 0.55 : 2.8}
+          color="#FFA845"
+          scale={[26, 8, 1]}
+          position={[7, 6, 4]}
           target={[0, 1, -4]}
         />
         <Lightformer
           form="rect"
-          intensity={lightingMood === 'day' ? 0.45 : 2.0}
-          color="#5F6EFF"
+          intensity={lightingMood === 'day' ? 0.5 : 2.2}
+          color="#FFAE4D"
+          scale={[20, 6, 1]}
+          position={[-9, 5, 3]}
+          target={[0, 1, -4]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={lightingMood === 'day' ? 0.4 : 2.4}
+          color="#6A6EFF"
           scale={[12, 6, 1]}
           position={[0, 5, -10]}
           target={[0, 1, -4]}
@@ -170,50 +178,63 @@ export function CinematicLighting() {
         shadow-bias={-0.0006}
       />
 
-      {/* Strictly Capped 4 Strategic Dynamic Venue Lights aligned to V4.1 True-Scale 1:1 Layout */}
+      {/* Strictly Capped 4 Strategic Dynamic Venue Lights (Rich 2700K Tungsten Pools + Cobalt Concert Stage Accent!) */}
       <pointLight
         ref={stageBlueRef}
-        position={[S.x, S.y + 3.4, S.z - 0.5]}
-        color="#5C7BFF"
-        intensity={68}
-        distance={26}
-        decay={1.48}
+        position={[S.x - 0.6, S.y + 3.2, S.z - 0.9]}
+        color="#6670FF"
+        intensity={54}
+        distance={22}
+        decay={1.68}
       />
       <pointLight
         ref={warmFillRef}
-        position={[0.0, 5.8, -3.2]}
-        color="#FFBE63"
-        intensity={82}
-        distance={40}
-        decay={1.42}
+        position={[0.4, 5.2, -3.0]}
+        color="#FFA440"
+        intensity={52}
+        distance={32}
+        decay={1.65}
       />
       <pointLight
         ref={galleryLightRef}
-        position={[-1.4, 10.6, 8.2]}
-        color="#FFC26A"
-        intensity={78}
-        distance={44}
-        decay={1.42}
+        position={[-1.4, 9.8, 8.2]}
+        color="#FFAE4A"
+        intensity={48}
+        distance={36}
+        decay={1.65}
       />
       <pointLight
         ref={rightWingWarmRef}
-        position={[12.8, 9.6, -5.4]}
-        color="#FFBE63"
-        intensity={82}
-        distance={44}
-        decay={1.42}
+        position={[12.4, 8.8, -5.2]}
+        color="#FFA642"
+        intensity={52}
+        distance={36}
+        decay={1.65}
       />
 
-      {/* Selective Cinematic Bloom + Subtle Vignette */}
+      {/* Delicate Warm Evening Mountain Atmosphere Motes drifting gently over stage & courtyard */}
+      {lightingMood === 'night' && graphicsQuality !== 'MOBILE' && (
+        <Sparkles
+          count={75}
+          scale={[28, 9, 26]}
+          position={[0, 5.2, -2]}
+          size={1.5}
+          speed={0.18}
+          opacity={0.32}
+          color="#FFD694"
+        />
+      )}
+
+      {/* Selective Cinematic Bloom + Subtle Vignette (zero negative-RGB BrightnessContrast NaN clipping!) */}
       {graphicsQuality !== 'MOBILE' && (
         <EffectComposer multisampling={graphicsQuality === 'ULTRA' ? 4 : 0}>
           <Bloom
             mipmapBlur
             luminanceThreshold={cfg.bloomThreshold}
             intensity={cfg.bloomIntensity}
-            radius={0.68}
+            radius={0.56}
           />
-          <Vignette offset={0.26} darkness={lightingMood === 'day' ? 0.25 : 0.46} />
+          <Vignette offset={0.28} darkness={lightingMood === 'day' ? 0.20 : 0.44} />
         </EffectComposer>
       )}
     </group>

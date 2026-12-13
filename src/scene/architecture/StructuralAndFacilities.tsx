@@ -174,39 +174,78 @@ export function StructuralAndFacilities() {
         isDay={isDay}
       />
 
-      {/* Ground-Left Café Bar ("Mơ Màng Coffee & Acoustic" directly under B5–B6) */}
+      {/* Ground-Left Café Bar ("Mơ Màng Coffee & Acoustic" directly under B5–B6 — Slatted Wood & Warm Backlit Interior!) */}
       <group name="CafeBarPavilion" position={[-9.6, 0.0, 1.3]}>
         <mesh position={[0, 0.05, 0]} receiveShadow>
           <boxGeometry args={[6.6, 0.12, 2.7]} />
           <meshStandardMaterial
             map={textures.woodMap}
+            normalMap={textures.woodNormal}
             roughnessMap={textures.woodRoughness}
-            color="#966A43"
-            roughness={0.62}
+            color="#7B5638"
+            roughness={0.48}
           />
         </mesh>
+        {/* Vertical Slatted-Timber Front Bar Counter */}
         <mesh position={[0, 0.58, -0.88]} castShadow receiveShadow>
           <boxGeometry args={[5.6, 1.08, 0.7]} />
-          <meshStandardMaterial color="#1F1915" roughness={0.72} />
+          <meshStandardMaterial
+            map={textures.slattedWoodMap}
+            normalMap={textures.slattedWoodNormal}
+            normalScale={new THREE.Vector2(1.0, 1.0)}
+            roughnessMap={textures.slattedWoodRoughness}
+            color="#8F633F"
+            roughness={0.68}
+          />
         </mesh>
         <mesh position={[0, 1.15, -0.88]} castShadow>
           <boxGeometry args={[5.8, 0.08, 0.88]} />
-          <meshStandardMaterial map={textures.woodMap} color="#CF985F" roughness={0.4} />
+          <meshStandardMaterial
+            map={textures.woodMap}
+            roughnessMap={textures.woodRoughness}
+            color="#A67649"
+            roughness={0.34}
+          />
         </mesh>
         <mesh position={[0, 1.08, -1.28]}>
-          <boxGeometry args={[5.55, 0.032, 0.032]} />
+          <boxGeometry args={[5.55, 0.026, 0.026]} />
           <meshStandardMaterial
-            color="#FFE5A4"
-            emissive="#FFB43E"
-            emissiveIntensity={cfg.ledStripIntensity * 1.1}
+            color="#FFD98E"
+            emissive="#FFA638"
+            emissiveIntensity={cfg.ledStripIntensity}
             toneMapped={isDay}
           />
         </mesh>
 
-        <mesh position={[0, 1.4, 1.12]} castShadow>
-          <boxGeometry args={[5.8, 2.75, 0.28]} />
-          <meshStandardMaterial color="#181310" roughness={0.82} />
+        {/* Warm glowing backlit alpine bar interior backdrop */}
+        <mesh position={[0, 1.44, 1.08]} castShadow>
+          <boxGeometry args={[5.8, 2.75, 0.22]} />
+          <meshStandardMaterial
+            map={textures.cafeInteriorMap}
+            emissiveMap={textures.cafeInteriorMap}
+            emissive={isDay ? '#000000' : '#FFAD4D'}
+            emissiveIntensity={isDay ? 0 : 0.92}
+            roughness={0.48}
+          />
         </mesh>
+        {/* Hanging Warm Edison Pendant Globes along Bar Front */}
+        {[-1.95, -0.65, 0.65, 1.95].map((px, i) => (
+          <group key={`bar-lamp-${i}`} position={[px, 2.38, -0.85]}>
+            <mesh position={[0, 0.24, 0]}>
+              <cylinderGeometry args={[0.005, 0.005, 0.48, 4]} />
+              <meshBasicMaterial color="#181B20" />
+            </mesh>
+            <mesh>
+              <sphereGeometry args={[0.055, 8, 8]} />
+              <meshStandardMaterial
+                color="#FFEAC2"
+                emissive={isDay ? '#000000' : '#FFB347'}
+                emissiveIntensity={isDay ? 0 : 2.1}
+                toneMapped={isDay}
+              />
+            </mesh>
+          </group>
+        ))}
         {[0.92, 1.54, 2.1].map((sy, idx) => (
           <group key={idx} position={[0, sy, 0.85]}>
             <mesh>
@@ -258,11 +297,17 @@ export function StructuralAndFacilities() {
       <group name="TicketBooth" position={[6.8, 0.0, 2.2]} rotation={[0, -0.45, 0]}>
         <mesh position={[0, 0.54, 0]} castShadow>
           <boxGeometry args={[1.95, 1.08, 0.78]} />
-          <meshStandardMaterial color="#231D19" roughness={0.72} />
+          <meshStandardMaterial
+            map={textures.slattedWoodMap}
+            normalMap={textures.slattedWoodNormal}
+            roughnessMap={textures.slattedWoodRoughness}
+            color="#885E3B"
+            roughness={0.70}
+          />
         </mesh>
         <mesh position={[0, 1.11, 0]}>
           <boxGeometry args={[2.1, 0.07, 0.92]} />
-          <meshStandardMaterial color="#CF985F" roughness={0.44} />
+          <meshStandardMaterial map={textures.woodMap} color="#A67649" roughness={0.38} />
         </mesh>
         <mesh position={[0, 2.15, 0]}>
           <planeGeometry args={[1.85, 0.52]} />

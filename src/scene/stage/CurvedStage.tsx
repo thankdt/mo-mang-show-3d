@@ -134,36 +134,84 @@ function VintageWhiteLampPost({
   );
 }
 
-function StageLotusAccent({
+function StageFloralStand({
   position,
   rotY = 0,
   isDay,
+  hydrangeaMap,
 }: {
   position: [number, number, number];
   rotY?: number;
   isDay: boolean;
+  hydrangeaMap: THREE.Texture;
 }) {
-  const petals = [
-    { pos: [0, 0.85, 0] as [number, number, number], rot: [0.15, 0, 0] as [number, number, number], col: '#FBCFE8' },
-    { pos: [-0.34, 0.62, 0.07] as [number, number, number], rot: [0.22, 0.35, 0.45] as [number, number, number], col: '#FDE68A' },
-    { pos: [0.34, 0.62, 0.07] as [number, number, number], rot: [0.22, -0.35, -0.45] as [number, number, number], col: '#F9A8D4' },
-    { pos: [-0.2, 1.15, -0.05] as [number, number, number], rot: [0.1, 0.2, 0.22] as [number, number, number], col: '#E9D5FF' },
-    { pos: [0.2, 1.15, -0.05] as [number, number, number], rot: [0.1, -0.2, -0.22] as [number, number, number], col: '#FDE68A' },
+  // Multi-tiered botanical hydrangea floral column with subtle warm fairy micro-sparkles (zero stretched spheres!)
+  const tiers = [
+    { y: 0.48, w: 0.92, h: 0.88, rot: 0.0 },
+    { y: 0.96, w: 0.82, h: 0.84, rot: 0.65 },
+    { y: 1.46, w: 0.72, h: 0.78, rot: 1.2 },
+    { y: 1.92, w: 0.56, h: 0.66, rot: 0.35 },
   ];
+  const sparkles: Array<[number, number, number]> = [
+    [-0.18, 0.72, 0.24],
+    [0.2, 1.12, 0.22],
+    [-0.14, 1.54, 0.18],
+    [0.14, 1.88, 0.14],
+    [0.0, 0.42, 0.28],
+    [0.24, 0.64, -0.14],
+  ];
+
   return (
     <group position={position} rotation={[0, rotY, 0]}>
-      {petals.map((p, i) => (
-        <mesh key={i} position={p.pos} rotation={p.rot} scale={[0.34, 0.66, 0.1]}>
-          <sphereGeometry args={[0.48, 12, 10]} />
-          <meshStandardMaterial
-            color={p.col}
-            emissive={isDay ? '#000000' : p.col}
-            emissiveIntensity={isDay ? 0 : 0.92}
-            roughness={0.5}
-            toneMapped={isDay}
-          />
-        </mesh>
+      {/* Forged dark iron base & botanical stem */}
+      <mesh position={[0, 0.16, 0]} castShadow>
+        <cylinderGeometry args={[0.18, 0.22, 0.32, 12]} />
+        <meshStandardMaterial color="#1B1E24" roughness={0.62} metalness={0.35} />
+      </mesh>
+      <mesh position={[0, 1.05, 0]}>
+        <cylinderGeometry args={[0.022, 0.028, 1.9, 6]} />
+        <meshStandardMaterial color="#1A1D22" roughness={0.55} metalness={0.5} />
+      </mesh>
+      {tiers.map((t, idx) => (
+        <group key={idx} position={[0, t.y, 0]} rotation={[0, t.rot, 0]}>
+          <mesh>
+            <planeGeometry args={[t.w, t.h]} />
+            <meshStandardMaterial
+              map={hydrangeaMap}
+              alphaTest={0.32}
+              side={THREE.DoubleSide}
+              roughness={0.86}
+              color={isDay ? '#F3ECEE' : '#E2C9D6'}
+              emissive={isDay ? '#000000' : '#4E2A3C'}
+              emissiveIntensity={isDay ? 0 : 0.22}
+            />
+          </mesh>
+          <mesh rotation={[0, Math.PI / 2, 0]}>
+            <planeGeometry args={[t.w, t.h]} />
+            <meshStandardMaterial
+              map={hydrangeaMap}
+              alphaTest={0.32}
+              side={THREE.DoubleSide}
+              roughness={0.86}
+              color={isDay ? '#F3ECEE' : '#DEC3D2'}
+              emissive={isDay ? '#000000' : '#4E2A3C'}
+              emissiveIntensity={isDay ? 0 : 0.22}
+            />
+          </mesh>
+        </group>
       ))}
+      {!isDay &&
+        sparkles.map((sp, i) => (
+          <mesh key={i} position={sp}>
+            <sphereGeometry args={[0.018, 6, 6]} />
+            <meshStandardMaterial
+              color="#FFF4D2"
+              emissive="#FFB94A"
+              emissiveIntensity={2.1}
+              toneMapped={false}
+            />
+          </mesh>
+        ))}
     </group>
   );
 }
@@ -329,39 +377,30 @@ export function CurvedStage() {
   const signTexture = useStageSignTexture(['Mơ Màng', 'Show'], 1024, 420);
   const tamDaoSignTex = useStageSignTexture(['TAM ĐẢO', 'Music in the mist'], 768, 256);
 
+  // Subtle cinematic stage wash (soft cobalt-violet rear concert glow blending into warm amber front!)
   const goboTexture = useMemo(() => {
     const c = document.createElement('canvas');
     c.width = 512;
     c.height = 512;
     const ctx = c.getContext('2d')!;
     ctx.clearRect(0, 0, 512, 512);
-    const grd = ctx.createRadialGradient(256, 256, 10, 256, 256, 240);
-    grd.addColorStop(0, 'rgba(94, 234, 212, 0.24)');
-    grd.addColorStop(0.55, 'rgba(56, 189, 248, 0.14)');
-    grd.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = grd;
+
+    // Cool indigo-violet rear concert wash matching target reference stage deck
+    const backWash = ctx.createRadialGradient(210, 175, 16, 230, 195, 225);
+    backWash.addColorStop(0, 'rgba(116, 98, 255, 0.34)');
+    backWash.addColorStop(0.55, 'rgba(84, 118, 255, 0.16)');
+    backWash.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = backWash;
     ctx.fillRect(0, 0, 512, 512);
 
-    let seed = 4242;
-    const rnd = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return seed / 4294967295;
-    };
-    for (let i = 0; i < 65; i++) {
-      const ang = rnd() * Math.PI * 2;
-      const rad = Math.sqrt(rnd()) * 205;
-      const x = 256 + Math.cos(ang) * rad;
-      const y = 256 + Math.sin(ang) * rad;
-      const r = 6 + rnd() * 14;
-      const dg = ctx.createRadialGradient(x, y, 0, x, y, r);
-      const col = i % 3 === 0 ? '134, 239, 172' : i % 3 === 1 ? '125, 211, 252' : '253, 224, 71';
-      dg.addColorStop(0, `rgba(${col}, 0.55)`);
-      dg.addColorStop(1, `rgba(${col}, 0)`);
-      ctx.fillStyle = dg;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Warm golden front tungsten pool around curved stairs & center mic
+    const frontWarm = ctx.createRadialGradient(265, 340, 14, 265, 340, 210);
+    frontWarm.addColorStop(0, 'rgba(255, 184, 86, 0.26)');
+    frontWarm.addColorStop(0.6, 'rgba(255, 158, 62, 0.10)');
+    frontWarm.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = frontWarm;
+    ctx.fillRect(0, 0, 512, 512);
+
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
@@ -433,64 +472,75 @@ export function CurvedStage() {
 
   return (
     <group name="CurvedStageV41" position={[S.x, S.y, S.z]}>
-      {/* === TRUE-SCALE Ø7.20m CIRCULAR WOODEN STAGE DECK === */}
+      {/* === TRUE-SCALE Ø7.20m CIRCULAR OILED-TEAK WOODEN STAGE DECK === */}
       <mesh position={[0, -0.16, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[R, R + 0.08, 0.32, 48]} />
+        <cylinderGeometry args={[R, R + 0.08, 0.32, 56]} />
         <meshStandardMaterial
           map={textures.woodMap}
           normalMap={textures.woodNormal}
+          normalScale={new THREE.Vector2(0.85, 0.85)}
           roughnessMap={textures.woodRoughness}
-          roughness={0.48}
-          color={isDay ? '#CFA06E' : '#BA8F69'}
+          roughness={0.36}
+          metalness={0.07}
+          color={isDay ? '#C8986A' : '#9E734E'}
         />
       </mesh>
       <mesh position={[0, -0.01, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[R + 0.025, 0.022, 6, 64]} />
+        <torusGeometry args={[R + 0.022, 0.018, 6, 64]} />
         <meshStandardMaterial
-          color="#FFE3A4"
-          emissive="#FFB740"
-          emissiveIntensity={cfg.ledStripIntensity}
+          color="#FFD98E"
+          emissive="#FFA93B"
+          emissiveIntensity={cfg.ledStripIntensity * 0.95}
           toneMapped={isDay}
         />
       </mesh>
       <mesh position={[0, -0.28, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[R + 0.09, 0.02, 6, 64]} />
+        <torusGeometry args={[R + 0.088, 0.016, 6, 64]} />
         <meshStandardMaterial
-          color="#FFE3A4"
-          emissive="#FFB740"
-          emissiveIntensity={cfg.ledStripIntensity * 0.9}
+          color="#FFD98E"
+          emissive="#FFA93B"
+          emissiveIntensity={cfg.ledStripIntensity * 0.82}
           toneMapped={isDay}
         />
       </mesh>
 
       {!isDay && (
-        <mesh position={[0, 0.012, 0.12]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[R - 0.22, 44]} />
+        <mesh position={[0, 0.008, 0.05]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[R - 0.12, 48]} />
           <meshBasicMaterial
             map={goboTexture}
             transparent
-            opacity={lightingMood === 'night' ? 0.88 : 0.4}
+            opacity={lightingMood === 'night' ? 0.92 : 0.42}
             blending={THREE.AdditiveBlending}
             depthWrite={false}
           />
         </mesh>
       )}
 
-      {/* Compact Lower Front Apron hugging the stage (NOT an oversized pancake!) */}
+      {/* Compact Lower Front Apron hugging the stage */}
       <mesh position={[0, -0.31, 0.72]} receiveShadow>
-        <cylinderGeometry args={[R + 0.48, R + 0.52, 0.26, 44]} />
+        <cylinderGeometry args={[R + 0.48, R + 0.52, 0.26, 48]} />
         <meshStandardMaterial
           map={textures.woodMap}
+          normalMap={textures.woodNormal}
           roughnessMap={textures.woodRoughness}
-          color="#AE8156"
-          roughness={0.56}
+          color="#8A613E"
+          roughness={0.46}
+          metalness={0.05}
         />
       </mesh>
 
-      {/* Fluted warm timber cliff foundation beneath cantilevered stage */}
+      {/* Architectural Vertical Slatted-Timber Foundation beneath Cantilevered Stage */}
       <mesh position={[0, -2.4, -0.35]} receiveShadow>
-        <cylinderGeometry args={[R + 0.45, R + 0.7, 4.2, 32]} />
-        <meshStandardMaterial map={textures.woodMap} color="#5B3F28" roughness={0.82} />
+        <cylinderGeometry args={[R + 0.45, R + 0.68, 4.2, 40]} />
+        <meshStandardMaterial
+          map={textures.slattedWoodMap}
+          normalMap={textures.slattedWoodNormal}
+          normalScale={new THREE.Vector2(1.1, 1.1)}
+          roughnessMap={textures.slattedWoodRoughness}
+          color="#8C6444"
+          roughness={0.76}
+        />
       </mesh>
 
       {/* === 5 TRUE-SCALE HUMAN-STEP GOLDEN S-WAVE STAIRS === */}
@@ -500,78 +550,70 @@ export function CurvedStage() {
             <meshStandardMaterial
               map={textures.woodMap}
               normalMap={textures.woodNormal}
+              normalScale={new THREE.Vector2(0.75, 0.75)}
               roughnessMap={textures.woodRoughness}
-              roughness={0.52}
-              color="#CE9862"
+              roughness={0.40}
+              metalness={0.06}
+              color="#A5774D"
             />
           </mesh>
           <mesh geometry={st.ledGeo}>
             <meshStandardMaterial
-              color="#FFE7AB"
-              emissive="#FFB73F"
-              emissiveIntensity={cfg.ledStripIntensity * 1.1}
+              color="#FFD98E"
+              emissive="#FFA638"
+              emissiveIntensity={cfg.ledStripIntensity}
               toneMapped={isDay}
             />
           </mesh>
         </group>
       ))}
 
-      {/* === FRONT FERNS + SPARKLING DANDELION STARBURST LED REEDS === */}
+      {/* === FRONT FERNS + DELICATE WARM MICRO-SPARKLE REEDS (Natural Ceramic Planters) === */}
       {Array.from({ length: 9 }).map((_, i) => {
         const x = -1.68 + i * 0.42;
         const z = Math.sqrt(Math.max(1, R * R - x * x)) + 0.14;
-        const reedH = 0.54 + (i % 3) * 0.09;
+        const reedH = 0.48 + ((i * 7) % 3) * 0.08;
         return (
           <group key={i} position={[x, -0.17, z]}>
-            <mesh position={[0, 0.09, 0]}>
-              <cylinderGeometry args={[0.09, 0.068, 0.18, 10]} />
-              <meshStandardMaterial color="#E6E4DE" roughness={0.55} />
+            <mesh position={[0, 0.085, 0]} castShadow>
+              <cylinderGeometry args={[0.095, 0.072, 0.17, 12]} />
+              <meshStandardMaterial color="#252220" roughness={0.68} />
             </mesh>
             <mesh position={[0, 0.24, 0]} rotation={[0, i * 0.7, 0]}>
-              <planeGeometry args={[0.38, 0.3]} />
+              <planeGeometry args={[0.38, 0.30]} />
               <meshStandardMaterial
                 map={textures.pineFoliageMap}
-                color="#5CA84F"
+                color="#4A8642"
                 alphaTest={0.32}
                 side={THREE.DoubleSide}
-                roughness={0.85}
+                roughness={0.86}
               />
             </mesh>
             <mesh position={[0, 0.24, 0]} rotation={[0, i * 0.7 + Math.PI / 2, 0]}>
-              <planeGeometry args={[0.38, 0.3]} />
+              <planeGeometry args={[0.38, 0.30]} />
               <meshStandardMaterial
                 map={textures.pineFoliageMap}
-                color="#4E9643"
+                color="#3E7437"
                 alphaTest={0.32}
                 side={THREE.DoubleSide}
-                roughness={0.85}
+                roughness={0.86}
               />
             </mesh>
             <mesh position={[0, reedH * 0.5 + 0.1, 0]}>
-              <cylinderGeometry args={[0.004, 0.005, reedH, 4]} />
-              <meshBasicMaterial color="#CBD5E1" transparent opacity={0.65} />
+              <cylinderGeometry args={[0.003, 0.004, reedH, 4]} />
+              <meshBasicMaterial color="#94A3B8" transparent opacity={0.48} />
             </mesh>
-            <group position={[0, reedH + 0.1, 0]}>
-              <mesh>
-                <octahedronGeometry args={[0.05, 1]} />
+            {!isDay && (
+              <mesh position={[0, reedH + 0.1, 0]}>
+                <sphereGeometry args={[0.02, 6, 6]} />
                 <meshStandardMaterial
-                  color="#FFFDF5"
-                  emissive={isDay ? '#000000' : '#FFE8A3'}
-                  emissiveIntensity={isDay ? 0 : 2.8}
-                  toneMapped={isDay}
-                  wireframe={!isDay}
+                  color="#FFF2CC"
+                  emissive="#FFB74D"
+                  emissiveIntensity={2.1}
+                  toneMapped={false}
                 />
               </mesh>
-              <mesh>
-                <sphereGeometry args={[0.022, 6, 6]} />
-                <meshStandardMaterial
-                  color="#FFFFFF"
-                  emissive={isDay ? '#000000' : '#FFF3C4'}
-                  emissiveIntensity={isDay ? 0 : 3.2}
-                  toneMapped={isDay}
-                />
-              </mesh>
-            </group>
+            )}
           </group>
         );
       })}
@@ -689,60 +731,33 @@ export function CurvedStage() {
             />
           </mesh>
 
-          {[-2.1, -1.05, 0, 1.05, 2.1].map((lx, idx) => {
-            const col = idx % 3 === 0 ? '#38BDF8' : idx % 3 === 1 ? '#6366F1' : '#E879F9';
+          {/* Slim Rear Overhead Lighting Bar + Compact LED Stage Fixtures (ZERO primitive cones!) */}
+          <mesh position={[0, 3.74, 0.08]} material={steelMat}>
+            <boxGeometry args={[4.6, 0.045, 0.045]} />
+          </mesh>
+          {[-2.0, -1.0, 0, 1.0, 2.0].map((lx, idx) => {
+            const col = idx % 3 === 0 ? '#5B8CFF' : idx % 3 === 1 ? '#8B7BFF' : '#FFD180';
             return (
-              <group key={idx} position={[lx, 3.72, 0.14]}>
-                <mesh>
-                  <sphereGeometry args={[0.08, 8, 8]} />
+              <group key={idx} position={[lx, 3.66, 0.14]} rotation={[0.42, 0, 0]}>
+                <mesh material={steelMat}>
+                  <cylinderGeometry args={[0.068, 0.085, 0.18, 10]} />
+                </mesh>
+                <mesh position={[0, -0.092, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                  <circleGeometry args={[0.062, 12]} />
                   <meshStandardMaterial
                     color={col}
                     emissive={col}
-                    emissiveIntensity={isDay ? 0.2 : 3.2}
+                    emissiveIntensity={isDay ? 0.1 : 2.35}
                     toneMapped={isDay}
                   />
                 </mesh>
-                {!isDay && idx % 2 === 0 && (
-                  <mesh position={[0, -1.75, 1.1]} rotation={[0.55, 0, 0]}>
-                    <coneGeometry args={[1.15, 3.7, 16, 1, true]} />
-                    <meshBasicMaterial
-                      color={col}
-                      transparent
-                      opacity={lightingMood === 'night' ? 0.055 : 0.028}
-                      blending={THREE.AdditiveBlending}
-                      depthWrite={false}
-                      side={THREE.DoubleSide}
-                    />
-                  </mesh>
-                )}
               </group>
             );
           })}
 
-          <StageLotusAccent position={[-2.48, 0.0, 0.4]} rotY={0.35} isDay={isDay} />
-          <StageLotusAccent position={[2.48, 0.0, 0.4]} rotY={-0.35} isDay={isDay} />
-          {[-2.05, 2.05].map((fx, i) => (
-            <group key={i} position={[fx, 1.2, 0.12]}>
-              <mesh>
-                <planeGeometry args={[1.05, 2.05]} />
-                <meshStandardMaterial
-                  map={textures.hydrangeaMap}
-                  alphaTest={0.32}
-                  side={THREE.DoubleSide}
-                  roughness={0.8}
-                />
-              </mesh>
-              <mesh rotation={[0, Math.PI / 2, 0]}>
-                <planeGeometry args={[1.05, 2.05]} />
-                <meshStandardMaterial
-                  map={textures.hydrangeaMap}
-                  alphaTest={0.32}
-                  side={THREE.DoubleSide}
-                  roughness={0.8}
-                />
-              </mesh>
-            </group>
-          ))}
+          {/* Multi-layered Botanical Floral Arches flanking the Mơ Màng Show sign (replaces plastic lotus spheres!) */}
+          <StageFloralStand position={[-2.35, 0.0, 0.36]} rotY={0.35} isDay={isDay} hydrangeaMap={textures.hydrangeaMap} />
+          <StageFloralStand position={[2.35, 0.0, 0.36]} rotY={-0.35} isDay={isDay} hydrangeaMap={textures.hydrangeaMap} />
         </group>
       </group>
 

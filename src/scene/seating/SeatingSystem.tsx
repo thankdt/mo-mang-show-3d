@@ -48,11 +48,11 @@ function extractModelParts(scene: THREE.Object3D, primaryNames: string[]): Extra
 }
 
 const REALISTIC_BASE_COLORS: Record<SeatModelType, string> = {
-  'orange-shell': '#EB5B1B',
-  'white-ornate': '#EFECE5',
-  'director-fold': '#303641',
-  'bench-cushion': '#DCE3F5', // tinted cleanly with indigo floral texture map!
-  'hammock-beanbag': '#EC4899',
+  'orange-shell': '#CC4814',
+  'white-ornate': '#D8D1C4',
+  'director-fold': '#252A33',
+  'bench-cushion': '#CCD5EC', // tinted cleanly with indigo floral texture map!
+  'hammock-beanbag': '#9E3446',
 };
 
 function computeSeatColor(
@@ -246,16 +246,64 @@ export function SeatingSystem() {
   const beanGltf = useGLTF(assetUrl('models/beanbag-cushion.glb'));
   const benchGltf = useGLTF(assetUrl('models/bench-cushion-unit.glb'));
 
-  const modelParts = useMemo(
-    () => ({
+  const modelParts = useMemo(() => {
+    const map = {
       'orange-shell': extractModelParts(orangeGltf.scene, ['OrangeShellPlastic', 'Shell']),
       'white-ornate': extractModelParts(whiteGltf.scene, ['WhitePainted']),
       'director-fold': extractModelParts(foldGltf.scene, ['DarkCharcoalCanvas']),
       'hammock-beanbag': extractModelParts(beanGltf.scene, ['BeanbagFabric']),
       'bench-cushion': extractModelParts(benchGltf.scene, ['IndigoBenchFabric']),
-    }),
-    [orangeGltf.scene, whiteGltf.scene, foldGltf.scene, beanGltf.scene, benchGltf.scene]
-  );
+    };
+    // Refine PBR material response per seat material (satin shell, painted iron, matte velvet/canvas)
+    map['orange-shell'].forEach((p) => {
+      if (p.isPrimaryBody) {
+        p.material.roughness = 0.36;
+        p.material.metalness = 0.04;
+      }
+    });
+    map['white-ornate'].forEach((p) => {
+      if (p.isPrimaryBody) {
+        p.material.roughness = 0.44;
+        p.material.metalness = 0.22;
+      }
+    });
+    map['director-fold'].forEach((p) => {
+      if (p.isPrimaryBody) {
+        p.material.roughness = 0.88;
+        p.material.metalness = 0.02;
+      }
+    });
+    map['hammock-beanbag'].forEach((p) => {
+      if (p.isPrimaryBody) {
+        p.material.roughness = 0.94;
+        p.material.metalness = 0.0;
+      }
+    });
+    return map;
+  }, [orangeGltf.scene, whiteGltf.scene, foldGltf.scene, beanGltf.scene, benchGltf.scene]);
+
+  // Single-draw-call Ambient Occlusion Contact Shadows grounding ALL 868 seats onto wooden decks!
+  const seatShadowRef = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const mesh = seatShadowRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    ALL_SEATS.forEach((s, i) => {
+      const sz =
+        s.seatType === 'hammock-beanbag'
+          ? 1.06
+          : s.seatType === 'bench-cushion'
+            ? 0.96
+            : 0.84;
+      dummy.position.set(s.position.x, s.position.y + 0.008, s.position.z);
+      dummy.rotation.set(-Math.PI / 2, 0, 0);
+      dummy.scale.set(sz, sz, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, []);
 
   // Partition all 868 seats cleanly into 5 arrays by seat model type
   const seatsByType = useMemo(() => {
@@ -337,6 +385,21 @@ export function SeatingSystem() {
           onSeatHover={setHoveredSeat}
         />
       ))}
+
+      {/* Single-Draw-Call Contact Shadows (AO) Grounding ALL 868 Seats onto Wood & Stone Decks */}
+      <instancedMesh
+        ref={seatShadowRef}
+        args={[undefined, undefined, ALL_SEATS.length]}
+        frustumCulled={false}
+      >
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial
+          map={textures.contactShadowMap}
+          transparent
+          opacity={0.58}
+          depthWrite={false}
+        />
+      </instancedMesh>
 
       {/* Non-Color-Only Floor Status Rings for Sold / Reserved Seats */}
       {soldSeats.length > 0 && (
