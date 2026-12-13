@@ -6,12 +6,14 @@ import {
   Compass,
   Eye,
   Footprints,
+  Map as MapIcon,
   Pause,
   Plus,
   Ruler,
   ShieldCheck,
   Sparkles,
-  Umbrella,
+  Ticket,
+  X,
 } from 'lucide-react';
 import { CINEMATIC_TOUR_STOPS } from '@/config/cameraPresets';
 import { TIER_META } from '@/config/venueConfig';
@@ -20,88 +22,89 @@ import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 
 const SHELTER_TEXT = {
-  covered: 'Dưới mái che',
-  'semi-covered': 'Mái bạt / Bán ngoài trời',
+  covered: 'Có mái che',
+  'semi-covered': 'Bán ngoài trời',
   'open-air': 'Ngoài trời',
 };
 
-const AISLE_TEXT = {
-  aisle: 'Sát lối đi',
-  'near-aisle': 'Gần lối đi',
-  middle: 'Giữa hàng',
-};
-
 /**
- * Floating Context HUD over the 3D Viewport:
- * - In Seat View: Shows seated eye-level stats, modeled obstruction warning, 360° head-look tip,
- *   Add to Cart, Compare Seat, and Exit back to Overview!
- * - In Overview (when a seat is clicked): Compact floating Seat Quick-Action Pill!
- * - In Free Explore / First Person: Navigation key hint bar!
- * - In Cinematic Tour: Active stop caption + Exit Tour button!
+ * V4.0 SPATIAL CONTEXT HUD:
+ * 1. First-impression Editorial Hero Watermark (top-left, auto-fades when interacting!)
+ * 2. Immersive Seat View: SINGLE ultra-slim bottom glass bar (ZERO top obstruction over the stage!)
+ * 3. Selected Seat in Overview: Refined floating Luxury Seat Card at bottom-right (zero duplicate pills!)
+ * 4. Tour / Walk Modes: Compact glass caption cleanly positioned beneath floating header.
  */
 export function SeatViewHud() {
+  const activeNav = useVenueStore((s) => s.activeNav);
   const cameraMode = useVenueStore((s) => s.cameraMode);
+  const activePresetId = useVenueStore((s) => s.activePresetId);
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const tourStopIndex = useVenueStore((s) => s.tourStopIndex);
+  const isMapPanelOpen = useVenueStore((s) => s.isMapPanelOpen);
+  const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
 
+  const focusSeat = useVenueStore((s) => s.focusSeat);
   const enterSeatView = useVenueStore((s) => s.enterSeatView);
   const exitSeatView = useVenueStore((s) => s.exitSeatView);
   const setCameraMode = useVenueStore((s) => s.setCameraMode);
   const toggleSeatInCart = useVenueStore((s) => s.toggleSeatInCart);
   const openCompareModal = useVenueStore((s) => s.openCompareModal);
+  const setMapPanelOpen = useVenueStore((s) => s.setMapPanelOpen);
+  const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
+
+  if (isZenFullscreen || activeNav !== 'seats') return null;
 
   const seat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
   const show = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
 
-  // 1. Cinematic Tour Overlay Banner
+  // 1. Cinematic Tour Caption Pill
   if (cameraMode === 'cinematic-tour') {
     const stop = CINEMATIC_TOUR_STOPS[tourStopIndex] ?? CINEMATIC_TOUR_STOPS[0];
     return (
-      <div className="pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-lg">
-        <div className="glass-panel rounded-2xl px-4 py-3 flex items-center justify-between gap-4 border border-[#E8B951]/45 shadow-gold">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-[#E8B951]/20 border border-[#E8B951]/50 flex items-center justify-center shrink-0">
-              <Sparkles className="w-4 h-4 text-[#F9DE91]" />
+      <div className="pointer-events-auto fixed top-20 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-lg">
+        <div className="spatial-glass rounded-full pl-3 pr-2 py-2 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-full bg-[#E8B951]/20 border border-[#E8B951]/50 flex items-center justify-center shrink-0">
+              <Sparkles className="w-3.5 h-3.5 text-[#F9DE91]" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-wider text-[#E8B951] font-semibold">
-                Cinematic Tour • Điểm {tourStopIndex + 1}/{CINEMATIC_TOUR_STOPS.length}
+              <div className="text-[10px] uppercase tracking-[0.18em] text-[#E8B951] font-semibold">
+                Cinematic Tour • {tourStopIndex + 1}/{CINEMATIC_TOUR_STOPS.length}
               </div>
-              <div className="text-sm font-bold text-white truncate">{stop.title}</div>
-              <div className="text-[11px] text-[#A1A8B3] truncate">{stop.subtitle}</div>
+              <div className="text-xs font-semibold text-white truncate">{stop.title}</div>
             </div>
           </div>
           <button
             type="button"
-            onClick={() => exitSeatView()}
-            className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/15 transition"
+            onClick={exitSeatView}
+            className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition cursor-pointer"
           >
-            <Pause className="w-3.5 h-3.5 text-[#F9DE91]" /> Dừng tour
+            <Pause className="w-3 h-3 text-[#F9DE91]" /> Dừng
           </button>
         </div>
       </div>
     );
   }
 
-  // 2. Free Explore / First Person Hint Bar
+  // 2. Walk / Free-Explore Hint Pill
   if (cameraMode === 'free-explore' || cameraMode === 'first-person') {
     return (
-      <div className="pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-20">
-        <div className="glass-panel rounded-full px-4 py-2 flex items-center gap-3 border border-[#E8B951]/40 text-xs">
-          <Footprints className="w-4 h-4 text-[#F9DE91]" />
+      <div className="pointer-events-auto fixed top-20 left-1/2 -translate-x-1/2 z-20">
+        <div className="spatial-glass rounded-full px-4 py-2 flex items-center gap-3 text-xs">
+          <Footprints className="w-3.5 h-3.5 text-[#F9DE91]" />
           <span className="text-white font-medium">
-            {cameraMode === 'first-person' ? 'Chế độ Đi bộ góc nhìn người thật' : 'Chế độ Tự do khám phá 3D'}
+            {cameraMode === 'first-person' ? 'Đi dạo 360°' : 'Bay tự do'}
           </span>
-          <span className="hidden sm:inline text-[#A1A8B3]">
-            • Dùng phím <kbd className="px-1.5 py-0.5 bg-white/10 rounded text-[#F9DE91]">W A S D</kbd> + kéo chuột xoay 360°
+          <span className="hidden sm:inline text-white/65">
+            Phím <kbd className="px-1.5 py-0.5 bg-white/10 rounded text-[#F9DE91] text-[10px]">W A S D</kbd> + kéo chuột
           </span>
           <button
             type="button"
             onClick={() => setCameraMode('overview')}
-            className="px-2.5 py-1 rounded-full bg-[#E8B951]/20 hover:bg-[#E8B951]/35 text-[#F9DE91] font-semibold transition"
+            className="px-2.5 py-1 rounded-full bg-[#E8B951]/20 hover:bg-[#E8B951]/35 text-[#F9DE91] font-semibold transition cursor-pointer"
           >
             Thoát
           </button>
@@ -110,56 +113,89 @@ export function SeatViewHud() {
     );
   }
 
-  // 3. Immersive Seat View HUD (Eye-level inside selected chair!)
+  // 3. IMMERSIVE SEAT VIEW — SINGLE ULTRA-SLIM BOTTOM GLASS BAR (ZERO OBSTRUCTION OVER THE STAGE!)
   if (cameraMode === 'seat-view' && seat) {
     const status = statuses[seat.id] ?? 'available';
     const inCart = cartSeatIds.includes(seat.id);
     const price = show.tierPrices[seat.tier];
 
     return (
-      <div className="pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-2xl">
-        <div className="glass-panel rounded-2xl p-3.5 border border-[#E8B951]/50 shadow-gold">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
+      <>
+        {/* Subtle whisper-quiet 360° look hint at top */}
+        <div className="pointer-events-none fixed top-[68px] left-1/2 -translate-x-1/2 z-20 hidden sm:flex">
+          <div className="px-3.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/10 text-[11px] text-white/75 tracking-wide">
+            Kéo chuột hoặc chạm để nhìn quanh 360° • Cuộn để phóng nhẹ
+          </div>
+        </div>
+
+        {/* Ultra-slim Bottom Eye-Level Telemetry & Booking Bar (keeps 94% of viewport unobstructed!) */}
+        <div className="pointer-events-auto fixed bottom-4 lg:bottom-5 left-1/2 -translate-x-1/2 z-30 w-[95%] max-w-4xl">
+          <div className="spatial-dock rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            {/* Left: Back + Seat Identity */}
+            <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={exitSeatView}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white border border-white/15 transition"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition cursor-pointer shrink-0"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Toàn cảnh
+                <ArrowLeft className="w-3.5 h-3.5 text-[#F9DE91]" /> Toàn cảnh
               </button>
-              <div>
+
+              <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-[#F9DE91]">Góc nhìn ghế {seat.id}</span>
+                  <span className="text-sm font-bold text-white tracking-tight">Ghế {seat.id}</span>
                   <span
                     className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
                     style={{ backgroundColor: TIER_META[seat.tier].color }}
                   >
                     {seat.tier}
                   </span>
-                  <span className="text-xs font-bold text-white">{price.toLocaleString('vi-VN')}đ</span>
+                  <span className="text-sm font-bold text-[#F9DE91]">
+                    {price.toLocaleString('vi-VN')}đ
+                  </span>
                 </div>
-                <div className="text-[11px] text-[#A1A8B3]">
-                  Kéo chuột hoặc chạm để xoay đầu 360° • Cuộn để phóng nhẹ • Thông số bên dưới là dữ liệu mô phỏng
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-white/70 mt-0.5">
+                  <span className="inline-flex items-center gap-1">
+                    <Ruler className="w-3 h-3 text-[#E8B951]" /> ~{seat.distanceToStage}m
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Compass className="w-3 h-3 text-[#E8B951]" /> Cao +{seat.elevation.toFixed(1)}m • {seat.viewAngleOffsetDeg}°
+                  </span>
+                  <span className="hidden sm:inline">{SHELTER_TEXT[seat.shelter]}</span>
+                  {seat.obstructionNote ? (
+                    <span className="inline-flex items-center gap-1 text-amber-300">
+                      <AlertTriangle className="w-3 h-3 text-amber-400" /> {seat.obstructionNote}
+                    </span>
+                  ) : (
+                    <span
+                      className="inline-flex items-center gap-1 text-emerald-300"
+                      title="Thông số tầm nhìn mô phỏng từ mô hình 3D tham khảo"
+                    >
+                      <ShieldCheck className="w-3 h-3" /> Tầm nhìn thông thoáng
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            {/* Right: Compare + Add / Checkout */}
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => openCompareModal(seat.id)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white border border-white/15 transition"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/18 text-xs font-medium text-white transition cursor-pointer"
               >
-                <ArrowLeftRight className="w-3.5 h-3.5 text-[#F9DE91]" /> So sánh
+                <ArrowLeftRight className="w-3.5 h-3.5 text-[#F9DE91]" />
+                <span className="hidden sm:inline">So sánh</span>
               </button>
+
               <button
                 type="button"
                 disabled={status !== 'available' && !inCart}
                 onClick={() => void toggleSeatInCart(seat.id)}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                   inCart
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/45'
+                    ? 'bg-emerald-500/22 text-emerald-200 border border-emerald-400/50'
                     : status === 'available'
                       ? 'gold-cta'
                       : 'bg-white/5 text-white/35 cursor-not-allowed'
@@ -167,95 +203,148 @@ export function SeatViewHud() {
               >
                 {inCart ? (
                   <>
-                    <Check className="w-3.5 h-3.5" /> Đã chọn
+                    <Check className="w-3.5 h-3.5" /> Đã giữ
                   </>
                 ) : (
                   <>
-                    <Plus className="w-3.5 h-3.5" /> Thêm vào giỏ
+                    <Plus className="w-3.5 h-3.5" /> Chọn ghế này
                   </>
                 )}
+              </button>
+
+              {cartSeatIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setBookingModalOpen(true)}
+                  className="gold-cta px-3.5 py-2 rounded-xl text-xs font-bold hidden sm:flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Ticket className="w-3.5 h-3.5" /> Đặt vé ({cartSeatIds.length})
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // 4. SELECTED SEAT FLOATING LUXURY CARD (Bottom-Right in Overview when user clicked a chair)
+  if (seat && !isMapPanelOpen) {
+    const status = statuses[seat.id] ?? 'available';
+    const inCart = cartSeatIds.includes(seat.id);
+    const price = show.tierPrices[seat.tier];
+
+    return (
+      <div className="pointer-events-auto hidden md:block fixed bottom-[76px] right-5 z-20 w-[312px]">
+        <div className="spatial-glass rounded-2xl p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl font-bold text-white tracking-tight leading-none">
+                  {seat.id}
+                </span>
+                <span
+                  className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
+                  style={{ backgroundColor: TIER_META[seat.tier].color }}
+                >
+                  {seat.tier}
+                </span>
+              </div>
+              <div className="text-[11px] text-white/65 mt-1">
+                Khu {seat.zoneLabel} • ~{seat.distanceToStage}m • {SHELTER_TEXT[seat.shelter]}
+              </div>
+            </div>
+            <div className="flex items-start gap-2">
+              <div className="text-right">
+                <div className="text-base font-bold text-[#F9DE91] leading-none">
+                  {price.toLocaleString('vi-VN')}đ
+                </div>
+                <div className="text-[10px] text-white/50 mt-0.5">gồm 01 đồ uống</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => focusSeat(null)}
+                className="p-1 rounded-full bg-white/[0.06] hover:bg-white/15 text-white/60 hover:text-white transition"
+                aria-label="Đóng thẻ ghế"
+              >
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          {/* Simulated Sightline Telemetry Strip */}
-          <div className="mt-2.5 pt-2.5 border-t border-white/10 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#D1D5DB]">
-            <span className="inline-flex items-center gap-1">
-              <Ruler className="w-3.5 h-3.5 text-[#E8B951]" /> ~{seat.distanceToStage}m tới sân khấu (mô phỏng)
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Compass className="w-3.5 h-3.5 text-[#E8B951]" /> Góc lệch {seat.viewAngleOffsetDeg}° • Cao độ +{seat.elevation.toFixed(1)}m
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Umbrella className="w-3.5 h-3.5 text-[#E8B951]" /> {SHELTER_TEXT[seat.shelter]} • {AISLE_TEXT[seat.aisleProximity]}
-            </span>
-            {seat.obstructionNote ? (
-              <span className="inline-flex items-center gap-1 text-amber-300 font-medium">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-400" /> {seat.obstructionNote}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-emerald-300">
-                <ShieldCheck className="w-3.5 h-3.5" /> Tầm nhìn mô phỏng thông thoáng (chưa xác minh đo thực tế)
-              </span>
-            )}
+          {seat.obstructionNote && (
+            <div className="flex items-center gap-1.5 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-400/25 rounded-lg px-2.5 py-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+              <span className="truncate">{seat.obstructionNote}</span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => enterSeatView(seat.id)}
+              className="flex-1 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/18 border border-[#E8B951]/45 text-xs font-semibold text-[#F9DE91] flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" /> Ngồi thử 360°
+            </button>
+            <button
+              type="button"
+              onClick={() => openCompareModal(seat.id)}
+              title="So sánh góc nhìn hai ghế"
+              className="p-2 rounded-xl bg-white/8 hover:bg-white/16 border border-white/12 text-white/85 hover:text-[#F9DE91] transition cursor-pointer"
+            >
+              <ArrowLeftRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              disabled={status !== 'available' && !inCart}
+              onClick={() => void toggleSeatInCart(seat.id)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                inCart
+                  ? 'bg-emerald-500/22 text-emerald-200 border border-emerald-400/50'
+                  : status === 'available'
+                    ? 'gold-cta'
+                    : 'bg-white/5 text-white/35 cursor-not-allowed'
+              }`}
+            >
+              {inCart ? 'Đã chọn' : '+ Chọn'}
+            </button>
           </div>
         </div>
       </div>
     );
   }
 
-  // 4. Overview Selected Seat Compact Pill (top-right inside 3D stage area)
-  if (seat) {
-    const status = statuses[seat.id] ?? 'available';
-    const inCart = cartSeatIds.includes(seat.id);
-    const price = show.tierPrices[seat.tier];
+  // 5. EDITORIAL FIRST-IMPRESSION WATERMARK (Top-Left over Sky — pure luxury cinema!)
+  if (cameraMode === 'overview' && activePresetId === 'overview' && !seat && !isMapPanelOpen) {
     return (
-      <div className="pointer-events-auto hidden md:flex absolute top-3 right-3 z-20">
-        <div className="glass-panel rounded-xl px-3 py-2 flex items-center gap-3 border border-[#E8B951]/35 shadow-glass">
-          <div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-white">
-              <span
-                className="w-2.5 h-2.5 rounded-full"
-                style={{ backgroundColor: TIER_META[seat.tier].color }}
-              />
-              <span>Ghế {seat.id}</span>
-              <span className="text-[#F9DE91]">• {price.toLocaleString('vi-VN')}đ</span>
-            </div>
-            <div className="text-[10px] text-[#A1A8B3]">
-              Khu {seat.zoneLabel} • ~{seat.distanceToStage}m (mô phỏng) • {SHELTER_TEXT[seat.shelter]}
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => enterSeatView(seat.id)}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#E8B951]/20 hover:bg-[#E8B951]/35 border border-[#E8B951]/50 text-[11px] font-semibold text-[#F9DE91] transition"
-            >
-              <Eye className="w-3.5 h-3.5" /> Trải nghiệm ghế
-            </button>
-            <button
-              type="button"
-              onClick={() => openCompareModal(seat.id)}
-              title="So sánh góc nhìn hai ghế"
-              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/10 transition"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5 text-[#F9DE91]" />
-            </button>
-            <button
-              type="button"
-              disabled={status !== 'available' && !inCart}
-              onClick={() => void toggleSeatInCart(seat.id)}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${
-                inCart
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/45'
-                  : status === 'available'
-                    ? 'gold-cta'
-                    : 'bg-white/5 text-white/30 cursor-not-allowed'
-              }`}
-            >
-              {inCart ? 'Đã chọn' : '+ Chọn'}
-            </button>
-          </div>
+      <div className="pointer-events-none hidden lg:flex fixed top-[78px] left-7 z-10 flex-col items-start max-w-[340px]">
+        <div className="text-[10px] uppercase tracking-[0.28em] text-[#F9DE91]/90 font-semibold drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+          Tam Đảo • Live in the Mist
+        </div>
+        <h1 className="font-editorial text-[42px] leading-[1.04] font-semibold text-white tracking-tight mt-1 drop-shadow-[0_6px_28px_rgba(0,0,0,0.8)]">
+          {show.artist}
+        </h1>
+        <p className="text-xs text-white/80 mt-1.5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+          {show.dateLabel} • {show.timeLabel}
+        </p>
+
+        {/* Whisper-light Quick Entry Actions */}
+        <div className="pointer-events-auto flex items-center gap-2 mt-3.5">
+          <button
+            type="button"
+            onClick={() => enterSeatView('A1-10')}
+            className="glass-pill hover:border-[#E8B951]/70 px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-[#F9DE91] flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <Eye className="w-3.5 h-3.5" /> Ngồi thử 360°
+          </button>
+          <button
+            type="button"
+            onClick={() => setMapPanelOpen(true)}
+            className="glass-pill hover:border-white/40 px-3.5 py-1.5 rounded-full text-[11px] font-medium text-white/90 flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <MapIcon className="w-3.5 h-3.5 text-[#E8B951]" /> Chọn trên sơ đồ 2D
+          </button>
         </div>
       </div>
     );

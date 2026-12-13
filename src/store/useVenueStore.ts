@@ -53,6 +53,7 @@ interface VenueState {
   // Navigation & UI panels
   activeNav: NavSection;
   sidebarTab: 'map' | 'list';
+  isMapPanelOpen: boolean;
   isMobileDrawerOpen: boolean;
   isZenFullscreen: boolean;
   showZoneLabels: boolean;
@@ -101,6 +102,8 @@ interface VenueState {
   // Actions
   setActiveNav: (nav: NavSection) => void;
   setSidebarTab: (tab: 'map' | 'list') => void;
+  setMapPanelOpen: (open: boolean) => void;
+  toggleMapPanel: () => void;
   setMobileDrawerOpen: (open: boolean) => void;
   setZenFullscreen: (val: boolean) => void;
   toggleZoneLabels: () => void;
@@ -162,9 +165,10 @@ const defaultPreset = CAMERA_PRESETS[0];
 export const useVenueStore = create<VenueState>((set, get) => ({
   activeNav: 'seats',
   sidebarTab: 'map',
+  isMapPanelOpen: false,
   isMobileDrawerOpen: false,
   isZenFullscreen: false,
-  showZoneLabels: true,
+  showZoneLabels: false,
   showPerformanceStats: false,
   toastMessage: null,
 
@@ -188,7 +192,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
   selectedShowId: DEMO_SHOWS[0].id,
   seatStatusesByShow: initialStatuses,
-  activeSeatId: 'A1-10',
+  activeSeatId: null,
   hoveredSeatId: null,
   cartSeatIds: [],
   holdExpiresAt: null,
@@ -209,6 +213,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
   setActiveNav: (nav) => set({ activeNav: nav }),
   setSidebarTab: (tab) => set({ sidebarTab: tab }),
+  setMapPanelOpen: (open) => set({ isMapPanelOpen: open }),
+  toggleMapPanel: () => set((s) => ({ isMapPanelOpen: !s.isMapPanelOpen })),
   setMobileDrawerOpen: (open) => set({ isMobileDrawerOpen: open }),
   setZenFullscreen: (val) => set({ isZenFullscreen: val }),
   toggleZoneLabels: () => set((s) => ({ showZoneLabels: !s.showZoneLabels })),
@@ -324,22 +330,25 @@ export const useVenueStore = create<VenueState>((set, get) => ({
         get().enterSeatView(seatId);
         return;
       }
-      // Subtle focus glide looking toward the seat & stage
-      const dx = seat.position.x - seat.lookTarget.x;
-      const dz = seat.position.z - seat.lookTarget.z;
+      // Glide smoothly to an elevated showroom spotlight vantage on the open courtyard side of the seat
+      // (NEVER behind steep stadium risers so camera never clips underneath back-row chairs!)
+      const dx = seat.lookTarget.x - seat.position.x;
+      const dz = seat.lookTarget.z - seat.position.z;
       const len = Math.max(0.01, Math.hypot(dx, dz));
+      const distOut = seat.shelter === 'covered' ? 2.8 : 3.5;
+      const heightUp = seat.shelter === 'covered' ? 1.55 : 2.35;
       const camPos: [number, number, number] = [
-        seat.position.x + (dx / len) * 3.8,
-        seat.position.y + 2.4,
-        seat.position.z + (dz / len) * 3.8,
+        seat.position.x + (dx / len) * distOut,
+        seat.position.y + heightUp,
+        seat.position.z + (dz / len) * distOut,
       ];
       set((s) => ({
         activeSeatId: seatId,
         cameraRequest: {
           seq: s.cameraRequest.seq + 1,
           position: camPos,
-          target: [seat.position.x, seat.position.y + 0.55, seat.position.z],
-          fov: 46,
+          target: [seat.position.x, seat.position.y + 0.52, seat.position.z],
+          fov: 48,
         },
       }));
     } else {
@@ -354,6 +363,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     set((s) => ({
       activeSeatId: seat.id,
       cameraMode: 'seat-view',
+      isMapPanelOpen: false,
       activePresetId: `seat:${seat.id}`,
       cameraRequest: {
         seq: s.cameraRequest.seq + 1,

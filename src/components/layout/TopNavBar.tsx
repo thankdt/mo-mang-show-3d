@@ -1,79 +1,189 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   Calendar,
-  Cpu,
-  Eye,
-  Home,
-  Info,
-  Layers,
-  MapPin,
-  SlidersHorizontal,
+  Check,
+  ChevronDown,
+  Map as MapIcon,
+  Moon,
+  Sun,
+  Sunrise,
   Ticket,
-  User,
-  Armchair,
+  X,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
+import { SEATS_BY_ID } from '@/data/seatsData';
+import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
-import type { GraphicsQuality, NavSection } from '@/types/venue';
+import { assetUrl } from '@/utils/assetUrl';
+import type { LightingMood, NavSection } from '@/types/venue';
 
-const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof Home }> = [
-  { id: 'home', label: 'Trang chủ', icon: Home },
-  { id: 'schedule', label: 'Lịch diễn', icon: Calendar },
-  { id: 'seats', label: 'Chọn ghế', icon: Armchair },
-  { id: 'my-tickets', label: 'Vé của tôi', icon: Ticket },
-  { id: 'about', label: 'Giới thiệu', icon: Info },
+const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
+  { id: 'seats', label: 'Khám phá 3D' },
+  { id: 'schedule', label: 'Lịch diễn' },
+  { id: 'about', label: 'Giới thiệu' },
+  { id: 'my-tickets', label: 'Vé của tôi' },
 ];
 
+const MOOD_ITEMS: Array<{ id: LightingMood; label: string; icon: typeof Moon }> = [
+  { id: 'night', label: 'Đêm', icon: Moon },
+  { id: 'sunset', label: 'Chiều', icon: Sunrise },
+  { id: 'day', label: 'Ngày', icon: Sun },
+];
+
+/**
+ * V4.0 Floating Transparent Spatial Header:
+ * Zero opaque black bar cutting the 3D scene — delicate liquid-glass pills floating over the sky!
+ */
 export function TopNavBar() {
   const activeNav = useVenueStore((s) => s.activeNav);
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
-  const renderViewMode = useVenueStore((s) => s.renderViewMode);
-  const setRenderViewMode = useVenueStore((s) => s.setRenderViewMode);
-  const graphicsQuality = useVenueStore((s) => s.graphicsQuality);
-  const setGraphicsQuality = useVenueStore((s) => s.setGraphicsQuality);
-  const ordersCount = useVenueStore((s) => s.orders.length);
-  const cartCount = useVenueStore((s) => s.cartSeatIds.length);
+  const selectedShowId = useVenueStore((s) => s.selectedShowId);
+  const selectShow = useVenueStore((s) => s.selectShow);
+  const lightingMood = useVenueStore((s) => s.lightingMood);
+  const setLightingMood = useVenueStore((s) => s.setLightingMood);
+  const isMapPanelOpen = useVenueStore((s) => s.isMapPanelOpen);
+  const toggleMapPanel = useVenueStore((s) => s.toggleMapPanel);
   const setMobileDrawerOpen = useVenueStore((s) => s.setMobileDrawerOpen);
+  const ordersCount = useVenueStore((s) => s.orders.length);
+  const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
+  const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
+  const resetCamera = useVenueStore((s) => s.resetCamera);
+
+  const [showDropdownOpen, setShowDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
 
   if (isZenFullscreen) return null;
 
-  const cycleQuality = () => {
-    const order: GraphicsQuality[] = ['ULTRA', 'HIGH', 'MOBILE'];
-    const next = order[(order.indexOf(graphicsQuality) + 1) % order.length];
-    setGraphicsQuality(next);
-  };
+  const activeShow = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
+  const cartTotal = cartSeatIds.reduce((sum, id) => {
+    const s = SEATS_BY_ID[id];
+    return sum + (s ? activeShow.tierPrices[s.tier] : 0);
+  }, 0);
 
   return (
-    <header className="h-14 shrink-0 z-30 px-3 lg:px-5 flex items-center justify-between gap-2 bg-gradient-to-b from-[#070B10]/98 via-[#0A1018]/92 to-[#0A1018]/80 border-b border-[#E8B951]/18 backdrop-blur-xl">
-      {/* Left: Brand Cloud Logo */}
-      <button
-        type="button"
-        onClick={() => setActiveNav('seats')}
-        className="flex items-center hover:opacity-95 transition shrink-0"
-      >
-        <MoMangLogo compact={false} />
-      </button>
+    <header className="pointer-events-none fixed top-0 inset-x-0 z-30 px-4 lg:px-6 pt-3.5 pb-2 flex items-center justify-between gap-3">
+      {/* Left: Brand Cloud Logo + Inline Official Show Switcher Pill */}
+      <div className="pointer-events-auto flex items-center gap-2.5 min-w-0">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveNav('seats');
+            resetCamera();
+          }}
+          className="flex items-center hover:opacity-95 transition shrink-0 drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
+          title="Mơ Màng Show — Về toàn cảnh 3D"
+        >
+          <MoMangLogo compact={false} />
+        </button>
 
-      {/* Center: Main Navigation Pills */}
-      <nav className="hidden md:flex items-center gap-1 lg:gap-2">
+        {/* Inline 5-Show Switcher Pill (Desktop/Tablet) */}
+        <div ref={dropdownRef} className="relative hidden sm:block">
+          <button
+            type="button"
+            onClick={() => setShowDropdownOpen((v) => !v)}
+            className="glass-pill hover:border-[#E8B951]/50 rounded-full pl-1.5 pr-3 py-1 flex items-center gap-2 transition cursor-pointer max-w-[235px]"
+          >
+            <img
+              src={assetUrl(activeShow.posterImage)}
+              alt={activeShow.artist}
+              className="w-7 h-7 rounded-full object-cover border border-[#E8B951]/50 shrink-0"
+            />
+            <div className="text-left min-w-0 leading-tight">
+              <div className="text-[11px] font-semibold text-white truncate">{activeShow.artist}</div>
+              <div className="text-[10px] text-[#F9DE91]/90 truncate">{activeShow.dateLabel}</div>
+            </div>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-[#A1A8B3] shrink-0 transition-transform ${
+                showDropdownOpen ? 'rotate-180 text-[#F9DE91]' : ''
+              }`}
+            />
+          </button>
+
+          {showDropdownOpen && (
+            <div className="absolute left-0 top-full mt-2 w-[340px] spatial-glass rounded-2xl p-2 space-y-1 z-50">
+              <div className="flex items-center justify-between px-2.5 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#E8B951] font-semibold">
+                <span>5 Đêm nhạc sắp diễn ra</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowDropdownOpen(false);
+                    setActiveNav('schedule');
+                  }}
+                  className="text-white/70 hover:text-[#F9DE91] normal-case tracking-normal font-medium"
+                >
+                  Xem lịch →
+                </button>
+              </div>
+              {DEMO_SHOWS.map((sh) => {
+                const selected = sh.id === selectedShowId;
+                return (
+                  <button
+                    key={sh.id}
+                    type="button"
+                    onClick={() => {
+                      selectShow(sh.id);
+                      setShowDropdownOpen(false);
+                    }}
+                    className={`w-full text-left p-1.5 rounded-xl flex items-center gap-2.5 transition ${
+                      selected
+                        ? 'bg-[#E8B951]/18 border border-[#E8B951]/45'
+                        : 'hover:bg-white/[0.07] border border-transparent'
+                    }`}
+                  >
+                    <img
+                      src={assetUrl(sh.posterImage)}
+                      alt={sh.artist}
+                      className="w-14 h-9 rounded-lg object-cover shrink-0 border border-white/15"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-xs font-semibold text-white truncate">{sh.artist}</div>
+                      <div className="flex items-center gap-1 text-[10px] text-[#F9DE91] truncate">
+                        <Calendar className="w-2.5 h-2.5 shrink-0" />
+                        <span>{sh.dateLabel}</span>
+                      </div>
+                    </div>
+                    {selected && <Check className="w-4 h-4 text-[#F9DE91] shrink-0 mr-1" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Center: Floating Minimal Navigation Pill */}
+      <nav className="pointer-events-auto hidden md:flex items-center gap-0.5 p-1 rounded-full glass-pill">
         {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
           const active = activeNav === item.id;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => setActiveNav(item.id)}
-              className={`relative flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-[13px] font-medium transition-all ${
+              className={`relative px-4 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer ${
                 active
-                  ? 'gold-tab-active font-semibold'
-                  : 'text-[#C8CDD6] hover:text-white hover:bg-white/[0.06] border border-transparent'
+                  ? 'bg-[#E8B951] text-[#141008] font-semibold shadow-[0_2px_14px_rgba(232,185,81,0.45)]'
+                  : 'text-white/80 hover:text-white hover:bg-white/[0.08]'
               }`}
             >
-              <Icon className="w-4 h-4" />
               <span>{item.label}</span>
               {item.id === 'my-tickets' && ordersCount > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#E8B951] text-[#141008]">
+                <span
+                  className={`ml-1.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold ${
+                    active ? 'bg-[#141008]/20 text-[#141008]' : 'bg-[#E8B951] text-[#141008]'
+                  }`}
+                >
                   {ordersCount}
                 </span>
               )}
@@ -82,83 +192,84 @@ export function TopNavBar() {
         })}
       </nav>
 
-      {/* Right: Realistic/Ticket Mode, Graphics Quality, Venue Location Pill & Account */}
-      <div className="flex items-center gap-2">
-        {/* Realistic vs Ticket View Switcher */}
+      {/* Right: Sleek Lighting Mood Segmented Pill + Floating 2D Map Toggle + Live Cart CTA */}
+      <div className="pointer-events-auto flex items-center gap-2 shrink-0">
+        {/* Compact 3-Icon Lighting Mood Capsule (Night / Sunset / Day) */}
         <div
-          className="hidden xl:flex items-center rounded-full p-0.5 bg-[#0D1520] border border-white/12 text-[11px]"
-          title="Chuyển giữa màu ghế thực tế và lớp màu phân hạng vé"
+          className="hidden sm:flex items-center p-1 rounded-full glass-pill"
+          title="Chuyển ánh sáng Đêm / Hoàng hôn / Ban ngày"
         >
-          <button
-            type="button"
-            onClick={() => setRenderViewMode('realistic')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition ${
-              renderViewMode === 'realistic'
-                ? 'bg-[#E8B951]/25 text-[#F9DE91] font-semibold'
-                : 'text-[#A1A8B3] hover:text-white'
-            }`}
-          >
-            <Eye className="w-3 h-3" /> Chân thực
-          </button>
-          <button
-            type="button"
-            onClick={() => setRenderViewMode('ticket')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition ${
-              renderViewMode === 'ticket'
-                ? 'bg-[#EC008C]/30 text-pink-200 font-semibold'
-                : 'text-[#A1A8B3] hover:text-white'
-            }`}
-          >
-            <Layers className="w-3 h-3" /> Hạng vé
-          </button>
+          {MOOD_ITEMS.map((m) => {
+            const Icon = m.icon;
+            const active = lightingMood === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setLightingMood(m.id)}
+                title={`Chế độ ${m.label}`}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#E8B951]/25 text-[#F9DE91] border border-[#E8B951]/55'
+                    : 'text-white/65 hover:text-white border border-transparent'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline">{m.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Graphics Quality Preset Cycle Pill */}
+        {/* Floating 2D Seat Map Drawer Toggle (Desktop) */}
         <button
           type="button"
-          onClick={cycleQuality}
-          title="Đổi cấu hình đồ họa (ULTRA / HIGH / MOBILE)"
-          className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/12 text-[11px] font-semibold text-[#D6DCE6] transition"
+          onClick={() => {
+            if (activeNav !== 'seats') setActiveNav('seats');
+            toggleMapPanel();
+          }}
+          className={`hidden lg:flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            isMapPanelOpen
+              ? 'bg-[#E8B951] text-[#141008] shadow-[0_4px_20px_rgba(232,185,81,0.45)]'
+              : 'glass-pill text-white hover:border-[#E8B951]/60 hover:text-[#F9DE91]'
+          }`}
         >
-          <Cpu className="w-3.5 h-3.5 text-[#E8B951]" />
-          <span>{graphicsQuality}</span>
+          {isMapPanelOpen ? (
+            <>
+              <X className="w-3.5 h-3.5" />
+              <span>Đóng sơ đồ</span>
+            </>
+          ) : (
+            <>
+              <MapIcon className="w-3.5 h-3.5 text-[#F9DE91]" />
+              <span>Sơ đồ 2D</span>
+            </>
+          )}
         </button>
 
-        {/* Venue Badge Pill matching reference screenshot */}
-        <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E1622] border border-white/15 text-xs text-[#E5E7EB]">
-          <MapPin className="w-3.5 h-3.5 text-[#F9DE91]" />
-          <span>Mơ Màng Show - Tam Đảo</span>
-        </div>
-
-        {/* Mobile Quick Sidebar/Map Drawer Toggle */}
+        {/* Mobile Quick 2D Map Button */}
         <button
           type="button"
           onClick={() => setMobileDrawerOpen(true)}
-          className="lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-full glass-pill text-xs font-semibold text-[#F9DE91]"
+          className="lg:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-pill text-xs font-semibold text-[#F9DE91]"
         >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span>Sơ đồ</span>
-          {cartCount > 0 && (
-            <span className="px-1.5 rounded-full bg-[#E8B951] text-[#141008] text-[10px] font-bold">
-              {cartCount}
-            </span>
-          )}
+          <MapIcon className="w-3.5 h-3.5" />
+          <span>Sơ đồ 2D</span>
         </button>
 
-        {/* Account / My Tickets Avatar Button */}
-        <button
-          type="button"
-          onClick={() => setActiveNav('my-tickets')}
-          title="Tài khoản & Vé của tôi"
-          className="relative w-9 h-9 rounded-full bg-[#111A27] hover:bg-[#1A2738] border border-white/20 flex items-center justify-center text-[#E5E7EB] hover:text-[#F9DE91] transition"
-        >
-          <User className="w-4 h-4" />
-          {ordersCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#E8B951] text-[#141008] text-[9px] font-bold flex items-center justify-center">
-              {ordersCount}
+        {/* Gleaming Golden Cart Pill (Only appears when user has picked >= 1 seat!) */}
+        {cartSeatIds.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setBookingModalOpen(true)}
+            className="gold-cta px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <Ticket className="w-3.5 h-3.5" />
+            <span>
+              {cartSeatIds.length} ghế • {cartTotal.toLocaleString('vi-VN')}đ
             </span>
-          )}
-        </button>
+          </button>
+        )}
       </div>
     </header>
   );

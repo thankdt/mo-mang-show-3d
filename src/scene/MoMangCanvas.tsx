@@ -65,7 +65,7 @@ export function MoMangCanvas() {
       <Canvas
         shadows={graphicsQuality !== 'MOBILE'}
         dpr={dpr}
-        camera={{ fov: 52, near: 0.15, far: 260, position: [-10.2, 7.6, 5.6] }}
+        camera={{ fov: 52, near: 0.15, far: 260, position: [-8.6, 7.2, 3.2] }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',

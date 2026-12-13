@@ -1,7 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode, useEffect } from 'react';
 import { AlertTriangle, Minimize2 } from 'lucide-react';
 import { BottomPresetStrip } from '@/components/layout/BottomPresetStrip';
-import { LeftToolbar } from '@/components/layout/LeftToolbar';
 import { MobileExperience } from '@/components/layout/MobileExperience';
 import { RightBookingSidebar } from '@/components/layout/RightBookingSidebar';
 import { TopNavBar } from '@/components/layout/TopNavBar';
@@ -44,6 +43,11 @@ class WebGLErrorBoundary extends Component<
   }
 }
 
+/**
+ * V4.0 FULL-BLEED SPATIAL CINEMA ARCHITECTURE:
+ * The 3D Digital Twin Stage occupies 100vw × 100vh edge-to-edge as the undisputed hero!
+ * Every UI control floats as whisper-thin liquid glass overlays with zero permanent sidebar wall.
+ */
 export function App() {
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const webglFailed = useVenueStore((s) => s.webglFailed);
@@ -55,7 +59,6 @@ export function App() {
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
   const setZenFullscreen = useVenueStore((s) => s.setZenFullscreen);
 
-  // Sync live seat state with local backend API & WebSocket anti-double-booking broadcast
   useEffect(() => {
     void syncServerShowState(selectedShowId);
     const disconnect = connectSeatSyncSocket((msg) => {
@@ -66,14 +69,12 @@ export function App() {
     return disconnect;
   }, [selectedShowId, syncServerShowState, applyRemoteStatusUpdate]);
 
-  // Auto-dismiss transient toast notifications
   useEffect(() => {
     if (!toastMessage) return;
-    const t = setTimeout(() => setToast(null), 3800);
+    const t = setTimeout(() => setToast(null), 3600);
     return () => clearTimeout(t);
   }, [toastMessage, setToast]);
 
-  // Expose lightweight QA hook on window for automated screenshot angle verification
   useEffect(() => {
     const win = window as unknown as Record<string, unknown>;
     win.__MOMANG_STORE__ = useVenueStore;
@@ -83,68 +84,70 @@ export function App() {
   }, []);
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-[#070B10] text-[#F5F5F5] overflow-hidden select-none">
-      {/* Top Luxury Navigation Bar */}
-      <TopNavBar />
-
-      {/* Main Workspace: 75-80% Full 3D Viewport + 20-25% Right Interactive Booking Sidebar */}
-      <main className="relative flex-1 flex min-h-0 overflow-hidden">
-        {/* Center 3D Digital Twin Stage Viewport */}
-        <section className="relative flex-1 h-full min-w-0 bg-[#050A14]">
-          {webglFailed ? (
-            <div className="w-full h-full flex flex-col items-center justify-center p-4">
-              <div className="max-w-xl w-full space-y-3">
-                <div className="text-center text-xs text-amber-300">
-                  Chế độ dự phòng 2D (WebGL tạm ngưng) — Toàn bộ 868 ghế vẫn chọn và đặt bình thường.
-                </div>
-                <InteractiveSeatMap2D />
+    <div className="relative w-screen h-screen bg-[#050912] text-[#F5F5F5] overflow-hidden select-none">
+      {/* 1. 100% FULL-BLEED EDGE-TO-EDGE 3D WORLD */}
+      <main className="fixed inset-0 w-screen h-screen z-0">
+        {webglFailed ? (
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 pt-20">
+            <div className="max-w-xl w-full space-y-3">
+              <div className="text-center text-xs text-amber-300">
+                Chế độ dự phòng 2D (WebGL tạm ngưng) — Toàn bộ 868 ghế vẫn chọn và đặt bình thường.
               </div>
+              <InteractiveSeatMap2D />
             </div>
-          ) : (
-            <WebGLErrorBoundary onFail={() => setWebglFailed(true)}>
-              <MoMangCanvas />
-            </WebGLErrorBoundary>
-          )}
+          </div>
+        ) : (
+          <WebGLErrorBoundary onFail={() => setWebglFailed(true)}>
+            <MoMangCanvas />
+          </WebGLErrorBoundary>
+        )}
 
-          {/* Progressive Asset Loading Indicator */}
-          <LoadingOverlay />
-
-          {/* Floating Left Vertical 360° & Lighting Toolbar */}
-          <LeftToolbar />
-
-          {/* Context HUD (Seat View Eye-Level Info / Selected Seat Quick Actions / Tour Banner) */}
-          <SeatViewHud />
-
-          {/* Bottom 9-Card Camera Preset Thumbnail Strip */}
-          <BottomPresetStrip />
-
-          {/* Restore UI Button when in Zen Fullscreen Mode */}
-          {isZenFullscreen && (
-            <button
-              type="button"
-              onClick={() => setZenFullscreen(false)}
-              className="pointer-events-auto absolute top-4 right-4 z-30 glass-panel px-3.5 py-2 rounded-xl text-xs font-semibold text-[#F9DE91] border border-[#E8B951]/45 flex items-center gap-1.5"
-            >
-              <Minimize2 className="w-4 h-4" /> Thoát toàn màn hình
-            </button>
-          )}
-
-          {/* Subtle Transient Toast Notification */}
-          {toastMessage && (
-            <div className="pointer-events-none fixed bottom-16 lg:bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full glass-panel border border-[#E8B951]/55 text-xs font-medium text-[#F9DE91] shadow-gold">
-              {toastMessage}
-            </div>
-          )}
-        </section>
-
-        {/* Right Desktop Booking & 2D Interactive Seat Map Sidebar (~22-24% width) */}
-        <RightBookingSidebar />
+        {/* Delicate Top & Bottom Cinema Vignettes for effortless glass legibility */}
+        {!isZenFullscreen && (
+          <>
+            <div className="pointer-events-none fixed top-0 inset-x-0 h-28 spatial-vignette-top z-10" />
+            <div className="pointer-events-none fixed bottom-0 inset-x-0 h-24 spatial-vignette-bottom z-10" />
+          </>
+        )}
       </main>
 
-      {/* Dedicated Mobile Experience (< 1024px) */}
+      {/* Progressive Asset Loading Splash */}
+      <LoadingOverlay />
+
+      {/* 2. FLOATING TRANSPARENT LUXURY NAVIGATION */}
+      <TopNavBar />
+
+      {/* 3. EDITORIAL HERO WATERMARK / SEAT INSPECTOR / ULTRA-SLIM BOTTOM SEAT-VIEW HUD */}
+      <SeatViewHud />
+
+      {/* 4. UNIFIED FLOATING SPATIAL BOTTOM DOCK (9 Viewpoints + Spatial Tools + Settings Popover) */}
+      <BottomPresetStrip />
+
+      {/* 5. FLOATING ROUNDED LIQUID-GLASS 2D SEAT MAP PANEL (Desktop: toggleable, never blocks initial 3D!) */}
+      <RightBookingSidebar />
+
+      {/* Zen Fullscreen Restore Pill */}
+      {isZenFullscreen && (
+        <button
+          type="button"
+          onClick={() => setZenFullscreen(false)}
+          className="pointer-events-auto fixed top-4 right-4 z-40 spatial-glass px-4 py-2 rounded-full text-xs font-semibold text-[#F9DE91] flex items-center gap-1.5 cursor-pointer"
+        >
+          <Minimize2 className="w-3.5 h-3.5" /> Hiện lại giao diện
+        </button>
+      )}
+
+      {/* Subtle Transient Toast Notification */}
+      {toastMessage && (
+        <div className="pointer-events-none fixed top-[74px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full spatial-glass border border-[#E8B951]/55 text-xs font-medium text-[#F9DE91]">
+          {toastMessage}
+        </div>
+      )}
+
+      {/* 6. DEDICATED MOBILE SPATIAL EXPERIENCE (< 1024px) */}
       <MobileExperience />
 
-      {/* Overlays & Modals */}
+      {/* 7. MODALS & EDITORIAL OVERLAYS */}
       <SecondaryViews />
       <SeatComparisonModal />
       <BookingModal />
