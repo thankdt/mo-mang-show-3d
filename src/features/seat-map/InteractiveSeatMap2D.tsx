@@ -11,8 +11,7 @@ interface InteractiveSeatMap2DProps {
 
 /**
  * Interactive Zoom/Pan 2D SVG Seat Map ("SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW")
- * Synchronized 2-way with the 3D WebGL Digital Twin via Zustand single-source-of-truth.
- * Renders all 868 individual interactive seats across all 44 groups (ZERO static JPG map!).
+ * Layout matches official floorplan `2778.png` 1-to-1 with all 868 exact seats across 44 groups.
  */
 export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: InteractiveSeatMap2DProps) {
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
@@ -42,7 +41,6 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
   const cartSet = useMemo(() => new Set(cartSeatIds), [cartSeatIds]);
   const queryNorm = searchQuery.trim().toUpperCase();
 
-  // Compute live available/total count matching active filters
   const stats = useMemo(() => {
     let total = 0;
     let available = 0;
@@ -58,7 +56,7 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
-    setZoom((z) => Math.max(1, Math.min(3.4, z - Math.sign(e.deltaY) * 0.25)));
+    setZoom((z) => Math.max(1, Math.min(3.5, z - Math.sign(e.deltaY) * 0.28)));
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -71,8 +69,8 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
     const dx = (e.clientX - dragRef.current.sx) / zoom;
     const dy = (e.clientY - dragRef.current.sy) / zoom;
     setPan({
-      x: Math.max(-220, Math.min(220, dragRef.current.px + dx)),
-      y: Math.max(-180, Math.min(180, dragRef.current.py + dy)),
+      x: Math.max(-240, Math.min(240, dragRef.current.px + dx)),
+      y: Math.max(-190, Math.min(190, dragRef.current.py + dy)),
     });
   };
 
@@ -87,7 +85,7 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
 
   return (
     <div className="rounded-xl overflow-hidden bg-gradient-to-b from-[#071534] via-[#07142F] to-[#050E24] border border-[#2B4886]/55 shadow-inner flex flex-col">
-      {/* Header matching the blue floorplan card in target-ui-night.png */}
+      {/* Header */}
       <div className="px-2.5 py-1.5 flex items-center justify-between gap-1.5 border-b border-white/10">
         <span className="text-[10px] font-bold tracking-wide text-white uppercase whitespace-nowrap truncate">
           SƠ ĐỒ MƠ MÀNG SHOW
@@ -98,7 +96,7 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
           </span>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(3.4, z + 0.45))}
+            onClick={() => setZoom((z) => Math.min(3.5, z + 0.5))}
             title="Phóng to sơ đồ 2D"
             className="p-1 rounded bg-white/10 hover:bg-white/20 text-white"
           >
@@ -106,7 +104,7 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
           </button>
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.max(1, z - 0.45))}
+            onClick={() => setZoom((z) => Math.max(1, z - 0.5))}
             title="Thu nhỏ sơ đồ 2D"
             className="p-1 rounded bg-white/10 hover:bg-white/20 text-white"
           >
@@ -123,9 +121,9 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
         </div>
       </div>
 
-      {/* Interactive Zoom/Pan SVG Floorplan Canvas */}
+      {/* Interactive Zoom/Pan SVG mirroring official 2778.png floorplan */}
       <div
-        className={`relative w-full select-none overflow-hidden ${compact ? 'h-[235px]' : 'h-[285px]'} ${
+        className={`relative w-full select-none overflow-hidden ${compact ? 'h-[245px]' : 'h-[300px]'} ${
           zoom > 1.02 ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
         }`}
         onWheel={handleWheel}
@@ -134,25 +132,15 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
       >
-        <svg
-          viewBox="0 0 600 432"
-          className="w-full h-full"
-          preserveAspectRatio="xMidYMid meet"
-        >
+        <svg viewBox="0 0 640 460" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
           <g
-            transform={`translate(${300 + pan.x * zoom}, ${216 + pan.y * zoom}) scale(${zoom}) translate(-300, -216)`}
+            transform={`translate(${320 + pan.x * zoom}, ${230 + pan.y * zoom}) scale(${zoom}) translate(-320, -230)`}
           >
-            {/* Architectural Zone Containers & Walkways */}
-            {/* Stage Curved Emblem ("SÂN KHẤU") */}
-            <path
-              d="M235 46 C235 28, 365 28, 365 46 L365 98 C345 128, 255 128, 235 98 Z"
-              fill="#3F3223"
-              stroke="#E8B951"
-              strokeWidth="2.2"
-            />
+            {/* === STAGE ("SÂN KHẤU" — Circular Cloud Emblem matching 2778.png!) === */}
+            <ellipse cx="348" cy="140" rx="64" ry="44" fill="#3C2F22" stroke="#E8B951" strokeWidth="2.4" />
             <text
-              x="300"
-              y="72"
+              x="348"
+              y="134"
               textAnchor="middle"
               fill="#F9DE91"
               fontSize="16"
@@ -161,87 +149,123 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
             >
               Mơ Màng
             </text>
-            <text
-              x="300"
-              y="92"
-              textAnchor="middle"
-              fill="#FFFFFF"
-              fontSize="11"
-              fontWeight="700"
-              letterSpacing="1.2"
-            >
+            <text x="348" y="154" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800" letterSpacing="1.2">
               SÂN KHẤU
             </text>
+            {/* Stage front wave steps connecting down to LỐI ĐI */}
+            <rect x="328" y="185" width="40" height="34" rx="2" fill="#714C2C" stroke="#E8B951" strokeWidth="0.8" />
 
-            {/* Zone backdrop rectangles */}
-            {/* Khu Lưới A3 + A4-A5 */}
-            <rect x="64" y="54" width="132" height="84" rx="6" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="126" y="67" textAnchor="middle" fill="#93C5FD" fontSize="9" fontWeight="700">
-              A3 (LƯỚI TRÁI)
+            {/* === MAIN HORIZONTAL PROMENADE ("LỐI ĐI") === */}
+            <rect x="166" y="218" width="444" height="16" rx="3" fill="#E2E8F0" opacity="0.9" />
+            <text x="280" y="229" textAnchor="middle" fill="#0F172A" fontSize="9.5" fontWeight="800" letterSpacing="1.2">
+              LỐI ĐI
             </text>
-            <text x="186" y="111" textAnchor="end" fill="#CBD5E1" fontSize="8.5" fontWeight="700">A4</text>
-            <text x="186" y="127" textAnchor="end" fill="#CBD5E1" fontSize="8.5" fontWeight="700">A5</text>
-
-            {/* A6 left outer terrace */}
-            <rect x="26" y="54" width="32" height="122" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="42" y="172" textAnchor="middle" fill="#FDE68A" fontSize="9" fontWeight="700">A6</text>
-
-            {/* A7-A9 & D1-D10 right-top grandstand */}
-            <rect x="404" y="42" width="180" height="118" rx="6" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="430" y="156" textAnchor="middle" fill="#E2E8F0" fontSize="8.5" fontWeight="700">A7-A9</text>
-            <text x="516" y="156" textAnchor="middle" fill="#FDE68A" fontSize="9" fontWeight="700">D1 – D10</text>
-
-            {/* Main horizontal walkway ("LỐI ĐI") */}
-            <rect x="148" y="148" width="312" height="20" rx="4" fill="#23488C" opacity="0.85" />
-            <text x="304" y="161" textAnchor="middle" fill="#DBEAFE" fontSize="9.5" fontWeight="700" letterSpacing="1.5">
-              LỐI ĐI CHÍNH
+            <text x="486" y="229" textAnchor="middle" fill="#0F172A" fontSize="9.5" fontWeight="800" letterSpacing="1.2">
+              LỐI ĐI
             </text>
 
-            {/* Center A1-A2 & Yellow LƯỚI VÕNG */}
-            <rect x="150" y="174" width="304" height="58" rx="6" fill="#0C224D" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="157" y="187" fill="#F9A8D4" fontSize="8.5" fontWeight="700">A1</text>
-            <text x="157" y="201" fill="#F9A8D4" fontSize="8.5" fontWeight="700">A2</text>
-            <rect x="206" y="209" width="192" height="16" rx="4" fill="#D4A617" />
-            <text x="302" y="220" textAnchor="middle" fill="#171206" fontSize="8.5" fontWeight="800" letterSpacing="0.8">
+            {/* === LEFT CLIFF ZONES: B7-B12, A6, KHU LƯỚI A3, A4-A5 === */}
+            <rect x="6" y="140" width="66" height="148" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
+            <text x="39" y="282" textAnchor="middle" fill="#93C5FD" fontSize="7.5" fontWeight="700">
+              B12 – B7
+            </text>
+
+            <rect x="76" y="138" width="24" height="96" rx="4" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
+            <text x="88" y="232" textAnchor="middle" fill="#CBD5E1" fontSize="8" fontWeight="700">
+              A6
+            </text>
+
+            <rect x="104" y="144" width="124" height="32" rx="5" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
+            <text x="160" y="155" textAnchor="middle" fill="#FDE68A" fontSize="8.5" fontWeight="800">
+              KHU LƯỚI (A3)
+            </text>
+
+            <rect x="102" y="180" width="160" height="38" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
+            <text x="256" y="196" textAnchor="end" fill="#FCA5A5" fontSize="8" fontWeight="700">
+              A4
+            </text>
+            <text x="256" y="213" textAnchor="end" fill="#93C5FD" fontSize="8" fontWeight="700">
+              A5
+            </text>
+
+            {/* QUẦY VÉ & QUẦY BAR + B5-B6 + B1-B3 LEFT */}
+            <rect x="166" y="238" width="90" height="24" rx="4" fill="#D4A617" />
+            <text x="211" y="253" textAnchor="middle" fill="#171206" fontSize="8" fontWeight="800">
+              QUẦY VÉ • QUẦY BAR
+            </text>
+
+            <rect x="166" y="266" width="94" height="24" rx="4" fill="#0B214B" stroke="#3B5B9A" strokeWidth="0.9" />
+            <text x="172" y="276" fill="#CBD5E1" fontSize="7" fontWeight="700">
+              B5
+            </text>
+            <text x="172" y="286" fill="#CBD5E1" fontSize="7" fontWeight="700">
+              B6
+            </text>
+
+            <rect x="200" y="288" width="60" height="34" rx="4" fill="#0B214B" stroke="#3B5B9A" strokeWidth="0.9" />
+            <text x="206" y="297" fill="#FCA5A5" fontSize="6.8" fontWeight="700">B1</text>
+            <text x="206" y="307" fill="#93C5FD" fontSize="6.8" fontWeight="700">B2</text>
+            <text x="206" y="317" fill="#93C5FD" fontSize="6.8" fontWeight="700">B3</text>
+
+            {/* === CENTER: A1-A2, LƯỚI VÕNG, B1-B3 MAIN, B4, E0-E5 === */}
+            <rect x="272" y="236" width="234" height="40" rx="5" fill="#0C224D" stroke="#EC008C" strokeWidth="1" />
+            <text x="276" y="251" fill="#F9A8D4" fontSize="7.5" fontWeight="700">A1</text>
+            <text x="276" y="271" fill="#F9A8D4" fontSize="7.5" fontWeight="700">A2</text>
+
+            <rect x="282" y="278" width="160" height="11" rx="3" fill="#EAB308" />
+            <text x="362" y="286" textAnchor="middle" fill="#171206" fontSize="7.5" fontWeight="800">
               LƯỚI VÕNG TRUNG TÂM
             </text>
 
-            {/* Left wing B7-B12 & B5-B6 */}
-            <rect x="24" y="186" width="116" height="222" rx="6" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="66" y="420" textAnchor="middle" fill="#93C5FD" fontSize="9" fontWeight="700">B7 – B12</text>
-            <text x="119" y="290" textAnchor="middle" fill="#FCA5A5" fontSize="8.5" fontWeight="700">B5-6</text>
+            <rect x="272" y="290" width="256" height="32" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
+            <rect x="272" y="334" width="268" height="30" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
+            <text x="276" y="352" fill="#E2E8F0" fontSize="8" fontWeight="700">B4</text>
 
-            {/* Center B1-B4 covered gallery & bench */}
-            <rect x="150" y="236" width="304" height="68" rx="6" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="157" y="247" fill="#FCA5A5" fontSize="8" fontWeight="700">B1</text>
-            <text x="157" y="261" fill="#FCA5A5" fontSize="8" fontWeight="700">B2</text>
-            <text x="157" y="275" fill="#FCA5A5" fontSize="8" fontWeight="700">B3</text>
-            <text x="157" y="295" fill="#F9A8D4" fontSize="8.5" fontWeight="700">B4</text>
+            {/* E0 - E5 Center Floor 2 */}
+            <rect x="184" y="370" width="360" height="76" rx="6" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
+            {['E0', 'E1', 'E2', 'E3', 'E4', 'E5'].map((lbl, idx) => (
+              <text key={lbl} x="188" y={383 + idx * 11} fill="#FDE68A" fontSize="7" fontWeight="700">
+                {lbl}
+              </text>
+            ))}
 
-            {/* Center bottom E0-E5 */}
-            <rect x="150" y="310" width="304" height="94" rx="6" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="157" y="323" fill="#FCA5A5" fontSize="8" fontWeight="700">E0</text>
-            <text x="157" y="337" fill="#FCA5A5" fontSize="8" fontWeight="700">E1</text>
-            <text x="157" y="365" fill="#93C5FD" fontSize="8" fontWeight="700">E3</text>
-            <text x="157" y="393" fill="#93C5FD" fontSize="8" fontWeight="700">E5</text>
-
-            {/* Right C (Tầng trên) + Stairs + E7-E12 */}
-            <rect x="462" y="186" width="122" height="60" rx="6" fill="#0B214B" stroke="#E8B951" strokeWidth="1.2" />
-            <text x="523" y="198" textAnchor="middle" fill="#F9DE91" fontSize="9.5" fontWeight="700">
-              KHU C (TẦNG TRÊN)
+            {/* E7 - E12 Left Floor 3 */}
+            <rect x="88" y="290" width="66" height="146" rx="5" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
+            <text x="121" y="446" textAnchor="middle" fill="#FDBA74" fontSize="7.5" fontWeight="700">
+              E12 – E7
             </text>
 
-            <rect x="462" y="254" width="122" height="48" rx="5" fill="#1E3A6E" opacity="0.8" />
-            <text x="523" y="282" textAnchor="middle" fill="#FDE68A" fontSize="9.5" fontWeight="700" letterSpacing="1.2">
+            {/* === RIGHT WING: A7-A9, C (TẦNG TRÊN), D1-D2, D3-D10 === */}
+            <text x="444" y="208" textAnchor="middle" fill="#FCA5A5" fontSize="8" fontWeight="700">
+              A7–A9
+            </text>
+
+            <rect x="476" y="96" width="46" height="76" rx="5" fill="#0B214B" stroke="#E8B951" strokeWidth="1.2" />
+            <text x="499" y="92" textAnchor="middle" fill="#F9DE91" fontSize="8.5" fontWeight="800">
+              TẦNG TRÊN C
+            </text>
+
+            <rect x="478" y="208" width="52" height="24" rx="4" fill="#0B214B" stroke="#F97316" strokeWidth="0.9" />
+            <text x="533" y="218" fill="#FCA5A5" fontSize="7" fontWeight="700">D1</text>
+            <text x="533" y="228" fill="#FCA5A5" fontSize="7" fontWeight="700">D2</text>
+
+            {/* D3-D10 Steep Right Grandstand + Center Aisle */}
+            <rect x="530" y="48" width="90" height="172" rx="5" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
+            <rect x="532" y="136" width="86" height="10" rx="2" fill="#23488C" opacity="0.9" />
+            <text x="575" y="143" textAnchor="middle" fill="#DBEAFE" fontSize="6.8" fontWeight="700">
+              LỐI ĐI D
+            </text>
+            <text x="575" y="232" textAnchor="middle" fill="#FDBA74" fontSize="8" fontWeight="700">
+              D3 – D10
+            </text>
+
+            {/* Stairs label right */}
+            <rect x="562" y="242" width="44" height="58" rx="4" fill="#714C2C" opacity="0.85" />
+            <text x="584" y="274" textAnchor="middle" fill="#FDE68A" fontSize="7.5" fontWeight="800">
               CẦU THANG
             </text>
 
-            <rect x="462" y="310" width="122" height="94" rx="6" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="523" y="418" textAnchor="middle" fill="#FCD34D" fontSize="9" fontWeight="700">
-              E7 – E12
-            </text>
-
-            {/* === ALL 868 INTERACTIVE INDIVIDUAL SVG SEATS === */}
+            {/* === ALL 868 EXACT INTERACTIVE SVG SEATS FROM 2778.png === */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
               const isInCart = cartSet.has(seat.id);
@@ -265,13 +289,13 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
                       ? '#1E293B'
                       : tierColor;
 
-              const r = isInCart || isActive || isHovered ? 4.4 : 3.2;
+              const r = isInCart || isActive || isHovered ? 4.2 : 2.9;
 
               return (
                 <g
                   key={seat.id}
                   className="cursor-pointer"
-                  opacity={matchesFilter ? (status === 'sold' ? 0.45 : 1) : 0.14}
+                  opacity={matchesFilter ? (status === 'sold' ? 0.42 : 1) : 0.14}
                   onMouseEnter={() => setHoveredSeat(seat.id)}
                   onMouseLeave={() => setHoveredSeat(null)}
                   onClick={(e) => {
@@ -291,10 +315,10 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
                     <circle
                       cx={seat.map2D.x}
                       cy={seat.map2D.y}
-                      r={6.8}
+                      r={6.4}
                       fill="none"
                       stroke={isInCart ? '#F9DE91' : '#FFFFFF'}
-                      strokeWidth="1.6"
+                      strokeWidth="1.5"
                     />
                   )}
                   <circle
@@ -303,13 +327,13 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
                     r={r}
                     fill={fill}
                     stroke={isInCart ? '#141008' : 'rgba(255,255,255,0.28)'}
-                    strokeWidth={isInCart ? 0.9 : 0.5}
+                    strokeWidth={isInCart ? 0.8 : 0.4}
                   />
                   {status === 'sold' && (
                     <path
-                      d={`M${seat.map2D.x - 1.8} ${seat.map2D.y - 1.8} L${seat.map2D.x + 1.8} ${seat.map2D.y + 1.8}`}
+                      d={`M${seat.map2D.x - 1.6} ${seat.map2D.y - 1.6} L${seat.map2D.x + 1.6} ${seat.map2D.y + 1.6}`}
                       stroke="#EF4444"
-                      strokeWidth="0.9"
+                      strokeWidth="0.8"
                     />
                   )}
                   <title>{`${seat.id} (${seat.zoneLabel} • ${seat.tier}) — ${
@@ -327,7 +351,6 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
           </g>
         </svg>
 
-        {/* Zoom level badge */}
         {zoom > 1.05 && (
           <div className="pointer-events-none absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-black/65 text-[9px] text-[#F9DE91] flex items-center gap-1">
             <Maximize2 className="w-2.5 h-2.5" /> {zoom.toFixed(1)}x (Kéo để di chuyển)
@@ -335,7 +358,7 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
         )}
       </div>
 
-      {/* Ticket Tier Color Legend matching Target UI Screenshot */}
+      {/* Ticket Tier Legend */}
       <div className="px-2.5 py-2 bg-[#071127]/95 border-t border-white/10 grid grid-cols-4 gap-1 text-[10px]">
         {(['VVIP', 'VIP', 'Standard', 'Economy'] as const).map((tier) => (
           <div key={tier} className="flex items-center gap-1.5 min-w-0">

@@ -10,9 +10,9 @@ import { useVenueStore } from '@/store/useVenueStore';
 const S = VENUE_CONFIG.stageCenter;
 
 /**
- * Smoothly transitioning Night / Sunset / Day Cinematic Lighting Rig,
- * Procedural IBL Environment Reflections (<Lightformer> — zero broken HDRI fetches),
- * Atmospheric Tam Đảo Mountain Fog, and Selective Bloom + Vignette Post-Processing.
+ * V3.0 Smoothly Transitioning Night / Sunset / Day Cinematic Lighting Rig,
+ * Procedural IBL Reflections (<Lightformer>), Tam Đảo Mountain Fog, and Selective Bloom.
+ * Strictly capped at 4 strategic pointLights aligned to the 3-wing U-shaped courtyard.
  */
 export function CinematicLighting() {
   const lightingMood = useVenueStore((s) => s.lightingMood);
@@ -23,9 +23,9 @@ export function CinematicLighting() {
   const hemiRef = useRef<THREE.HemisphereLight>(null);
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const warmFillRef = useRef<THREE.PointLight>(null);
-  const barLightRef = useRef<THREE.PointLight>(null);
+  const galleryLightRef = useRef<THREE.PointLight>(null);
   const stageBlueRef = useRef<THREE.PointLight>(null);
-  const upperWarmRef = useRef<THREE.PointLight>(null);
+  const rightWingWarmRef = useRef<THREE.PointLight>(null);
 
   const tmpColor = useMemo(() => new THREE.Color(), []);
   const tmpFogColor = useMemo(() => new THREE.Color(), []);
@@ -35,10 +35,8 @@ export function CinematicLighting() {
     const cfg = LIGHTING_CONFIGS[lightingMood];
     const t = Math.min(1, delta * 2.8);
 
-    // Smoothly update ACES Filmic exposure
     gl.toneMappingExposure = THREE.MathUtils.lerp(gl.toneMappingExposure, cfg.exposure, t);
 
-    // Atmospheric Tam Đảo Exponential Fog
     if (!(scene.fog instanceof THREE.FogExp2)) {
       scene.fog = new THREE.FogExp2(cfg.fogColor, cfg.fogDensity);
     } else {
@@ -89,10 +87,10 @@ export function CinematicLighting() {
       );
     }
 
-    if (barLightRef.current) {
-      barLightRef.current.intensity = THREE.MathUtils.lerp(
-        barLightRef.current.intensity,
-        cfg.warmFillIntensity * 18,
+    if (galleryLightRef.current) {
+      galleryLightRef.current.intensity = THREE.MathUtils.lerp(
+        galleryLightRef.current.intensity,
+        cfg.warmFillIntensity * 24,
         t
       );
     }
@@ -100,14 +98,14 @@ export function CinematicLighting() {
     if (stageBlueRef.current) {
       stageBlueRef.current.intensity = THREE.MathUtils.lerp(
         stageBlueRef.current.intensity,
-        cfg.stageWashIntensity * 22,
+        cfg.stageWashIntensity * 25,
         t
       );
     }
 
-    if (upperWarmRef.current) {
-      upperWarmRef.current.intensity = THREE.MathUtils.lerp(
-        upperWarmRef.current.intensity,
+    if (rightWingWarmRef.current) {
+      rightWingWarmRef.current.intensity = THREE.MathUtils.lerp(
+        rightWingWarmRef.current.intensity,
         cfg.warmFillIntensity * 26,
         t
       );
@@ -118,9 +116,9 @@ export function CinematicLighting() {
   const shadowMapSize = graphicsQuality === 'ULTRA' ? 2048 : graphicsQuality === 'HIGH' ? 1024 : 512;
 
   return (
-    <group name="CinematicLighting">
-      {/* Procedural PBR Reflections Environment (zero external HDRI network failures!) */}
-      <Environment resolution={128} frames={1} environmentIntensity={lightingMood === 'day' ? 0.65 : 0.35}>
+    <group name="CinematicLightingV3">
+      {/* Procedural PBR Reflections Environment (zero external HDRI fetches) */}
+      <Environment resolution={128} frames={1} environmentIntensity={lightingMood === 'day' ? 0.65 : 0.36}>
         <Lightformer
           form="ring"
           intensity={lightingMood === 'day' ? 1.8 : 0.9}
@@ -133,21 +131,20 @@ export function CinematicLighting() {
           form="rect"
           intensity={lightingMood === 'day' ? 0.6 : 2.2}
           color="#FFB65C"
-          scale={[22, 8, 1]}
-          position={[6, 5, 4]}
-          target={[0, 1, 0]}
+          scale={[24, 8, 1]}
+          position={[6, 6, 4]}
+          target={[0, 1, -4]}
         />
         <Lightformer
           form="rect"
-          intensity={lightingMood === 'day' ? 0.4 : 1.8}
-          color="#6C74FF"
-          scale={[10, 6, 1]}
-          position={[-10, 4, -3]}
-          target={[0, 1, 0]}
+          intensity={lightingMood === 'day' ? 0.45 : 2.0}
+          color="#5F6EFF"
+          scale={[12, 6, 1]}
+          position={[0, 5, -10]}
+          target={[0, 1, -4]}
         />
       </Environment>
 
-      {/* Balanced Base Ambient + Sky/Ground Bounce */}
       <ambientLight ref={ambientRef} color={cfg.ambientColor} intensity={cfg.ambientIntensity} />
       <hemisphereLight
         ref={hemiRef}
@@ -156,7 +153,7 @@ export function CinematicLighting() {
         intensity={cfg.hemiIntensity}
       />
 
-      {/* Primary Key Directional Light (Moonlight at night, Golden Sun at sunset, Highland Sun at day) */}
+      {/* Primary Key Directional Light */}
       <directionalLight
         ref={keyLightRef}
         position={cfg.keyPosition}
@@ -164,54 +161,54 @@ export function CinematicLighting() {
         intensity={cfg.keyIntensity}
         castShadow={graphicsQuality !== 'MOBILE'}
         shadow-mapSize={[shadowMapSize, shadowMapSize]}
-        shadow-camera-left={-26}
-        shadow-camera-right={30}
-        shadow-camera-top={26}
+        shadow-camera-left={-24}
+        shadow-camera-right={24}
+        shadow-camera-top={24}
         shadow-camera-bottom={-22}
         shadow-camera-near={2}
         shadow-camera-far={85}
         shadow-bias={-0.0006}
       />
 
-      {/* Strictly Capped Strategic Dynamic Venue Lights (4 total — ZERO PointLight spam!) */}
-      {/* 1. Warm Golden Stage & Lower Courtyard Canopy Glow */}
-      <pointLight
-        ref={warmFillRef}
-        position={[-1.5, 6.2, 0.2]}
-        color="#FFB85C"
-        intensity={62}
-        distance={30}
-        decay={1.6}
-      />
-      {/* 2. Cool Blue-Violet Theatrical Stage Backdrop Wash */}
+      {/* Strictly Capped 4 Strategic Dynamic Venue Lights aligned to V3.1 Open-Air 3-Wing U-Shape */}
+      {/* 1. Cool Royal Blue-Cyan Theatrical Stage Wash under high clear canopy */}
       <pointLight
         ref={stageBlueRef}
-        position={[S.x - 1.2, S.y + 3.6, S.z]}
-        color="#6D6BFF"
-        intensity={54}
-        distance={18}
-        decay={1.65}
+        position={[S.x, S.y + 3.6, S.z - 0.6]}
+        color="#5C7BFF"
+        intensity={68}
+        distance={24}
+        decay={1.5}
       />
-      {/* 3. Foreground Café Bar & Promenade Warm Glow */}
+      {/* 2. Warm Golden Stage Steps, Circular Canopy & Promenade Glow */}
       <pointLight
-        ref={barLightRef}
-        position={[3.4, 3.0, 8.2]}
-        color="#FFAE4A"
-        intensity={42}
-        distance={20}
-        decay={1.65}
-      />
-      {/* 4. Mid & Upper Grandstand (B / D / E / C) Warm Architectural Uplight */}
-      <pointLight
-        ref={upperWarmRef}
-        position={[11.2, 9.2, -1.8]}
-        color="#FFBC62"
-        intensity={64}
+        ref={warmFillRef}
+        position={[0.0, 5.8, -2.6]}
+        color="#FFBE63"
+        intensity={78}
         distance={36}
-        decay={1.55}
+        decay={1.45}
+      />
+      {/* 3. Center Gallery B1-B4, Floor 2 E0-E5 & Left Bar Warm Glow (elevated cleanly above E5 -> zero hotspot!) */}
+      <pointLight
+        ref={galleryLightRef}
+        position={[-1.8, 10.2, 5.4]}
+        color="#FFC26A"
+        intensity={72}
+        distance={40}
+        decay={1.45}
+      />
+      {/* 4. Right Wing Steep D3-D10 & Upper C Warm Architectural Glow */}
+      <pointLight
+        ref={rightWingWarmRef}
+        position={[10.8, 9.2, -4.8]}
+        color="#FFBE63"
+        intensity={78}
+        distance={40}
+        decay={1.45}
       />
 
-      {/* Selective Cinematic Bloom + Subtle Vignette (ULTRA & HIGH modes) */}
+      {/* Selective Cinematic Bloom + Subtle Vignette */}
       {graphicsQuality !== 'MOBILE' && (
         <EffectComposer multisampling={graphicsQuality === 'ULTRA' ? 4 : 0}>
           <Bloom
@@ -220,7 +217,7 @@ export function CinematicLighting() {
             intensity={cfg.bloomIntensity}
             radius={0.68}
           />
-          <Vignette offset={0.26} darkness={lightingMood === 'day' ? 0.25 : 0.48} />
+          <Vignette offset={0.26} darkness={lightingMood === 'day' ? 0.25 : 0.46} />
         </EffectComposer>
       )}
     </group>

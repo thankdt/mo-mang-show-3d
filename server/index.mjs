@@ -17,24 +17,38 @@ const PORT = Number(process.env.PORT || 4001);
 const HOLD_TTL_MS = Number(process.env.HOLD_TTL_MS || 10 * 60 * 1000); // 10 minutes
 
 const SHOW_CATALOG = {
-  'show-thanh-dat-2026-12-19': {
-    id: 'show-thanh-dat-2026-12-19',
-    title: 'Minishow Thành Đạt',
-    dateLabel: 'Thứ 7, 19/12/2026',
+  '6b1285f4293eb55cec12f656': {
+    id: '6b1285f4293eb55cec12f656',
+    title: 'Thành Vá — Minishow "Bên Em Mùa Giáng Sinh"',
+    dateLabel: 'Thứ Bảy, 19/12/2026',
     timeLabel: '20:00 – 22:30',
     tierPrices: { VVIP: 550000, VIP: 450000, Standard: 350000, Economy: 250000 },
   },
-  'show-ha-nhi-2026-12-26': {
-    id: 'show-ha-nhi-2026-12-26',
-    title: 'Liveshow Hà Nhi — Chưa Quên Người Yêu Cũ',
-    dateLabel: 'Thứ 7, 26/12/2026',
-    timeLabel: '19:30 – 22:00',
+  '6afe9f8f293eb55cec12f548': {
+    id: '6afe9f8f293eb55cec12f548',
+    title: 'Khắc Việt & Nam Em — "Chạy Về Nơi Phía Anh"',
+    dateLabel: 'Thứ Sáu, 01/01/2027',
+    timeLabel: '20:00 – 22:30',
     tierPrices: { VVIP: 650000, VIP: 520000, Standard: 390000, Economy: 280000 },
   },
-  'show-trung-quan-2027-01-02': {
-    id: 'show-trung-quan-2027-01-02',
-    title: 'Đêm Nhạc Trung Quân — Bướm Mặt Trăng',
-    dateLabel: 'Thứ 7, 02/01/2027',
+  '6afea06e293eb55cec12f566': {
+    id: '6afea06e293eb55cec12f566',
+    title: 'Phương Linh — Minishow "Mùa Yêu Đầu"',
+    dateLabel: 'Thứ Bảy, 02/01/2027',
+    timeLabel: '20:00 – 22:30',
+    tierPrices: { VVIP: 650000, VIP: 520000, Standard: 390000, Economy: 280000 },
+  },
+  '6b0e4fb2293eb55cec12f5c5': {
+    id: '6b0e4fb2293eb55cec12f5c5',
+    title: 'Quốc Thiên — Minishow "Kẻ Say Tình"',
+    dateLabel: 'Thứ Năm, 11/02/2027 (Mùng 6 Tết)',
+    timeLabel: '20:00 – 22:30',
+    tierPrices: { VVIP: 700000, VIP: 550000, Standard: 420000, Economy: 300000 },
+  },
+  '6b128679293eb55cec12f66c': {
+    id: '6b128679293eb55cec12f66c',
+    title: 'Ưng Hoàng Phúc — "Chàng Khờ Thủy Chung"',
+    dateLabel: 'Thứ Bảy, 13/02/2027 (Mùng 8 Tết)',
     timeLabel: '20:00 – 22:30',
     tierPrices: { VVIP: 700000, VIP: 550000, Standard: 420000, Economy: 300000 },
   },

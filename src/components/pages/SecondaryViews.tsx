@@ -7,14 +7,16 @@ import {
   Compass,
   Info,
   MapPin,
+  Phone,
   Sparkles,
   Ticket,
   X,
 } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEAT_GROUPS } from '@/data/seatsData';
-import { DEMO_SHOWS } from '@/data/showsData';
+import { DEMO_SHOWS, OFFICIAL_BRAND_INFO } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
+import { assetUrl } from '@/utils/assetUrl';
 import type { BookingOrder } from '@/types/venue';
 
 function TicketOrderCard({ order }: { order: BookingOrder }) {
@@ -53,8 +55,8 @@ function TicketOrderCard({ order }: { order: BookingOrder }) {
 }
 
 /**
- * Overlay Panels for Trang chủ / Lịch diễn / Vé của tôi / Giới thiệu
- * while keeping the live 3D Digital Twin engine warm in the background!
+ * Overlay Panels for Trang chủ / Lịch diễn (5 official momangshow.vn shows + posters!)
+ * / Vé của tôi / Giới thiệu (official gallery & venue policies).
  */
 export function SecondaryViews() {
   const activeNav = useVenueStore((s) => s.activeNav);
@@ -67,8 +69,8 @@ export function SecondaryViews() {
   if (activeNav === 'seats') return null;
 
   return (
-    <div className="fixed inset-x-0 top-14 bottom-0 z-30 bg-[#070B10]/85 backdrop-blur-lg overflow-y-auto p-4 md:p-8 flex justify-center">
-      <div className="w-full max-w-4xl my-auto">
+    <div className="fixed inset-x-0 top-14 bottom-0 z-30 bg-[#070B10]/88 backdrop-blur-lg overflow-y-auto p-4 md:p-8 flex justify-center">
+      <div className="w-full max-w-5xl my-auto">
         <div className="glass-panel rounded-2xl border border-[#E8B951]/35 overflow-hidden shadow-2xl">
           <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-[#0A1018]/90">
             <h2 className="text-lg font-bold text-[#F9DE91] flex items-center gap-2">
@@ -76,10 +78,10 @@ export function SecondaryViews() {
               {activeNav === 'schedule' && <Calendar className="w-5 h-5" />}
               {activeNav === 'my-tickets' && <Ticket className="w-5 h-5" />}
               {activeNav === 'about' && <Info className="w-5 h-5" />}
-              {activeNav === 'home' && 'Mơ Màng Show Tam Đảo — Digital Twin 3D Experience'}
-              {activeNav === 'schedule' && 'Lịch diễn dự kiến (Dữ liệu mẫu)'}
+              {activeNav === 'home' && 'Mơ Màng Coffee & Show — Digital Twin 3D Experience'}
+              {activeNav === 'schedule' && `Lịch diễn sắp tới (${DEMO_SHOWS.length} đêm nhạc chính thức)`}
               {activeNav === 'my-tickets' && `Vé của tôi (${orders.length})`}
-              {activeNav === 'about' && 'Về nền tảng Digital Twin 3D Mơ Màng Show'}
+              {activeNav === 'about' && 'Về Mơ Màng Coffee & Show — Tam Đảo'}
             </h2>
             <button
               type="button"
@@ -93,38 +95,84 @@ export function SecondaryViews() {
           <div className="p-6">
             {activeNav === 'home' && (
               <div className="space-y-6">
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8B951]/15 border border-[#E8B951]/40 text-xs font-semibold text-[#F9DE91]">
-                    <MapPin className="w-3.5 h-3.5" /> Đỉnh núi Tam Đảo • Vĩnh Phúc
+                {/* Featured Upcoming Show Banner */}
+                <div className="relative rounded-2xl overflow-hidden border border-[#E8B951]/35 bg-[#0A111C]">
+                  <img
+                    src={assetUrl(DEMO_SHOWS[0].posterImage)}
+                    alt={DEMO_SHOWS[0].title}
+                    className="w-full h-44 sm:h-60 object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#070B10] via-[#070B10]/45 to-transparent flex flex-col justify-end p-5">
+                    <div className="inline-flex items-center gap-1.5 w-fit px-2.5 py-0.5 rounded-full bg-[#E8B951]/25 border border-[#E8B951]/55 text-[11px] font-semibold text-[#F9DE91] mb-2">
+                      <MapPin className="w-3.5 h-3.5" /> {OFFICIAL_BRAND_INFO.address}
+                    </div>
+                    <h1 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
+                      Tận hưởng đêm nhạc giữa biển mây Tam Đảo — Ngồi thử 360° trước khi chọn ghế.
+                    </h1>
                   </div>
-                  <h1 className="font-display text-3xl md:text-4xl font-bold text-white leading-tight">
-                    Bước vào không gian âm nhạc giữa mây ngàn — trước khi bạn đặt vé.
-                  </h1>
-                  <p className="text-sm text-[#C4CAD4] max-w-2xl leading-relaxed">
-                    Khám phá trọn vẹn sân khấu gỗ cong, cây thông ánh đèn vàng đặc trưng, khu lưới võng, ghế băng đệm B4 và khán đài bậc thang nhiều tầng ở góc xoay 360° thực thụ. Ngồi thử tại từng vị trí trong {ALL_SEATS.length} ghế mô phỏng và so sánh góc nhìn trực tiếp.
-                  </p>
+                </div>
+
+                {/* Quick 5 Upcoming Shows Strip */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#F9DE91]">
+                      5 Đêm Nhạc Sắp Diễn Ra Tại Mơ Màng Show
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveNav('schedule')}
+                      className="text-xs text-[#93C5FD] hover:underline"
+                    >
+                      Xem chi tiết lịch diễn →
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    {DEMO_SHOWS.map((sh) => (
+                      <button
+                        key={sh.id}
+                        type="button"
+                        onClick={() => {
+                          selectShow(sh.id);
+                          setActiveNav('seats');
+                        }}
+                        className="group text-left rounded-xl overflow-hidden bg-[#0D1521] border border-white/10 hover:border-[#E8B951]/60 transition"
+                      >
+                        <div className="aspect-[16/9] overflow-hidden">
+                          <img
+                            src={assetUrl(sh.posterImage)}
+                            alt={sh.artist}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          />
+                        </div>
+                        <div className="p-2">
+                          <div className="text-[11px] font-bold text-white truncate">{sh.artist}</div>
+                          <div className="text-[10px] text-[#F9DE91] truncate">{sh.dateLabel}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div className="rounded-xl p-4 bg-white/[0.04] border border-white/10">
                     <div className="text-xl font-bold text-[#F9DE91]">{ALL_SEATS.length}</div>
-                    <div className="font-semibold text-white mt-0.5">Mã ghế mô phỏng 3D</div>
+                    <div className="font-semibold text-white mt-0.5">Mã ghế chuẩn sơ đồ gốc</div>
                     <div className="text-[#A1A8B3] mt-1">
-                      Thuộc {SEAT_GROUPS.length} nhóm ghế (A1–A9, B1–B12, C, D1–D10, E0–E5, E7–E12) đồng bộ 2 chiều với sơ đồ 2D.
+                      Đủ đúng {SEAT_GROUPS.length} nhóm (A1–A9, B1–B12, C, D1–D10, E0–E5, E7–E12) đồng bộ 2 chiều 3D ↔ 2D.
                     </div>
                   </div>
                   <div className="rounded-xl p-4 bg-white/[0.04] border border-white/10">
-                    <div className="text-xl font-bold text-[#F9DE91]">5 chế độ</div>
-                    <div className="font-semibold text-white mt-0.5">Camera 360° & Ngồi thử</div>
+                    <div className="text-xl font-bold text-[#F9DE91]">3 Cánh • 3 Tầng</div>
+                    <div className="font-semibold text-white mt-0.5">Hiệu chỉnh từ 53 ảnh thực địa</div>
                     <div className="text-[#A1A8B3] mt-1">
-                      Overview 360°, Tự do WASD, Đi bộ góc nhìn người thật, Seat View tầm mắt & Cinematic Tour.
+                      Sân khấu mái kính tròn treo mây, bậc sóng LED, khán đài D/E/B/A bố trí đúng thực tế không che khuất.
                     </div>
                   </div>
                   <div className="rounded-xl p-4 bg-white/[0.04] border border-white/10">
-                    <div className="text-xl font-bold text-[#F9DE91]">3 thời điểm</div>
-                    <div className="font-semibold text-white mt-0.5">Ánh sáng Tam Đảo</div>
+                    <div className="text-xl font-bold text-[#F9DE91]">5 Chế Độ</div>
+                    <div className="font-semibold text-white mt-0.5">Ngồi thử & So sánh 2 ghế</div>
                     <div className="text-[#A1A8B3] mt-1">
-                      Chuyển mượt giữa Ban đêm đèn dây lung linh, Hoàng hôn mây tím và Ban ngày trong lành.
+                      Xoay 360°, đi bộ góc nhìn người thật, ngồi thử từng vị trí tầm mắt & so sánh song song.
                     </div>
                   </div>
                 </div>
@@ -153,71 +201,85 @@ export function SecondaryViews() {
 
             {activeNav === 'schedule' && (
               <div className="space-y-4">
-                <p className="text-xs text-[#A1A8B3]">
-                  Chọn đêm diễn để cập nhật trạng thái ghế và bảng giá tương ứng (dữ liệu lịch diễn & giá vé mẫu phục vụ trình diễn hệ thống).
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#A1A8B3]">
+                  <span>
+                    Lịch diễn cập nhật trực tiếp từ <strong className="text-[#F9DE91]">momangshow.vn</strong> • Giá vé đã bao gồm 01 đồ uống.
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[#F9DE91] font-semibold">
+                    <Phone className="w-3.5 h-3.5" /> Hotline/Zalo: {OFFICIAL_BRAND_INFO.hotline}
+                  </span>
+                </div>
                 <div className="space-y-3">
                   {DEMO_SHOWS.map((sh) => {
                     const isSelected = sh.id === selectedShowId;
                     return (
                       <div
                         key={sh.id}
-                        className={`rounded-2xl p-4 border transition flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+                        className={`rounded-2xl overflow-hidden border transition flex flex-col md:flex-row ${
                           isSelected
                             ? 'bg-[#E8B951]/10 border-[#E8B951]/60'
                             : 'bg-[#0D1521] border-white/10 hover:border-white/25'
                         }`}
                       >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-base font-bold text-white">{sh.title}</span>
-                            <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/10 text-[#D1D5DB]">
-                              {sh.genre}
-                            </span>
-                            {isSelected && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#E8B951] text-[#141008] font-bold">
-                                Đang xem
+                        <div className="md:w-[240px] shrink-0 bg-[#080D14]">
+                          <img
+                            src={assetUrl(sh.posterImage)}
+                            alt={sh.title}
+                            className="w-full h-40 md:h-full object-cover"
+                          />
+                        </div>
+                        <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-base font-bold text-white">{sh.title}</span>
+                              {isSelected && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#E8B951] text-[#141008] font-bold">
+                                  Đang xem trên 3D
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-4 text-xs text-[#C5CBD5]">
+                              <span className="inline-flex items-center gap-1 text-[#F9DE91] font-semibold">
+                                <Calendar className="w-3.5 h-3.5" /> {sh.dateLabel}
                               </span>
-                            )}
+                              <span className="inline-flex items-center gap-1">
+                                <Clock className="w-3.5 h-3.5 text-[#E8B951]" /> {sh.timeLabel}
+                              </span>
+                              <span className="text-[11px] text-[#94A3B8]">Check-in: {sh.checkInLabel}</span>
+                            </div>
+                            <p className="text-xs text-[#A1A8B3]">{sh.description}</p>
                           </div>
-                          <div className="flex flex-wrap items-center gap-4 text-xs text-[#C5CBD5]">
-                            <span className="inline-flex items-center gap-1">
-                              <Calendar className="w-3.5 h-3.5 text-[#E8B951]" /> {sh.dateLabel}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="w-3.5 h-3.5 text-[#E8B951]" /> {sh.timeLabel}
-                            </span>
-                          </div>
-                          <p className="text-xs text-[#A1A8B3]">{sh.description}</p>
-                          <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
-                            {(['VVIP', 'VIP', 'Standard', 'Economy'] as const).map((tier) => (
-                              <span
-                                key={tier}
-                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-white/[0.06]"
-                              >
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <div className="flex flex-wrap gap-1.5 text-[11px]">
+                              {(['VVIP', 'VIP', 'Standard', 'Economy'] as const).map((tier) => (
                                 <span
-                                  className="w-2 h-2 rounded-full"
-                                  style={{ backgroundColor: TIER_META[tier].color }}
-                                />
-                                <span className="text-[#CBD5E1]">{tier}:</span>
-                                <strong className="text-[#F9DE91]">
-                                  {sh.tierPrices[tier].toLocaleString('vi-VN')}đ
-                                </strong>
-                              </span>
-                            ))}
+                                  key={tier}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.06]"
+                                >
+                                  <span
+                                    className="w-2 h-2 rounded-full"
+                                    style={{ backgroundColor: TIER_META[tier].color }}
+                                  />
+                                  <span className="text-[#CBD5E1]">{tier}:</span>
+                                  <strong className="text-[#F9DE91]">
+                                    {sh.tierPrices[tier].toLocaleString('vi-VN')}đ
+                                  </strong>
+                                </span>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                selectShow(sh.id);
+                                setActiveNav('seats');
+                              }}
+                              className="gold-cta shrink-0 px-4 py-2 rounded-xl text-xs font-bold"
+                            >
+                              Chọn ghế đêm này
+                            </button>
                           </div>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            selectShow(sh.id);
-                            setActiveNav('seats');
-                          }}
-                          className="gold-cta shrink-0 px-4 py-2.5 rounded-xl text-xs font-bold"
-                        >
-                          Chọn ghế đêm này
-                        </button>
                       </div>
                     );
                   })}
@@ -232,7 +294,7 @@ export function SecondaryViews() {
                     <Ticket className="w-10 h-10 text-[#E8B951]/50 mx-auto" />
                     <div className="text-sm font-semibold text-white">Bạn chưa có đơn đặt vé nào</div>
                     <p className="text-xs text-[#A1A8B3]">
-                      Hãy chọn vị trí ghế trên sân khấu 3D và hoàn tất quy trình đặt vé mẫu để nhận mã QR.
+                      Hãy chọn vị trí ghế trên sân khấu 3D và hoàn tất quy trình đặt vé để nhận mã QR.
                     </p>
                     <button
                       type="button"
@@ -255,23 +317,57 @@ export function SecondaryViews() {
             {activeNav === 'about' && (
               <div className="space-y-4 text-xs text-[#CBD5E1] leading-relaxed">
                 <p>
-                  <strong className="text-[#F9DE91]">Mơ Màng Show — Digital Twin 3D Experience (V2.0)</strong> là nền tảng tham quan không gian biểu diễn ngoài trời tại Tam Đảo được dựng hoàn toàn bằng môi trường 3D WebGL 2 thực thụ (Three.js + React Three Fiber + mô hình GLB PBR), không sử dụng ảnh nền tĩnh giả lập 360°.
+                  <strong className="text-[#F9DE91]">{OFFICIAL_BRAND_INFO.name}</strong> tọa lạc tại{' '}
+                  <strong className="text-white">{OFFICIAL_BRAND_INFO.address}</strong> — không gian âm nhạc ngoài trời giữa mây ngàn Tam Đảo với hệ thống âm thanh L-Acoustics đẳng cấp.
                 </p>
+
+                {/* Official Venue Photo Gallery from momangshow.vn (8 master venue photos) */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                  {[
+                    'gallery-05-twilight-wide.jpg',
+                    'gallery-06-night-bowl.jpg',
+                    'gallery-07-audience-3tier.jpg',
+                    'gallery-08-glass-canopy.jpg',
+                    'gallery-01.jpg',
+                    'gallery-02.jpg',
+                    'gallery-03.jpg',
+                    'gallery-04.jpg',
+                  ].map((g, i) => (
+                    <div key={g} className="rounded-xl overflow-hidden border border-white/10 aspect-[4/3]">
+                      <img
+                        src={assetUrl(`images/official/${g}`)}
+                        alt={`Không gian thực tế Mơ Màng Show ${i + 1}`}
+                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                  ))}
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="rounded-xl p-3.5 bg-white/[0.04] border border-white/10 space-y-1">
-                    <div className="font-bold text-white">Nguồn dữ liệu đã đối chiếu</div>
+                  <div className="rounded-xl p-3.5 bg-white/[0.04] border border-white/10 space-y-1.5">
+                    <div className="font-bold text-white">Quy định & Trải nghiệm chính thức</div>
                     <ul className="list-disc list-inside space-y-1 text-[#A1A8B3]">
-                      <li>Video tham quan thực tế các khu ghế Mơ Màng Show Tam Đảo (A1–A9, B1–B12, C, D1–D10, E0–E5, E7–E12).</li>
-                      <li>Ảnh thiết kế giao diện 3D mục tiêu ban đêm làm chuẩn ánh sáng, bố cục và nhận diện ghế.</li>
-                      <li>5 dòng tài sản ghế GLB riêng biệt: ghế nhựa cam cong, ghế sắt trắng hoa văn, ghế xếp A7–A9, gối lười lưới võng và đệm hoa văn B4.</li>
+                      {OFFICIAL_BRAND_INFO.policies.map((p, idx) => (
+                        <li key={idx}>{p}</li>
+                      ))}
                     </ul>
                   </div>
-                  <div className="rounded-xl p-3.5 bg-amber-500/8 border border-amber-400/25 space-y-1">
-                    <div className="font-bold text-amber-200">Minh bạch dữ liệu mô phỏng</div>
-                    <ul className="list-disc list-inside space-y-1 text-amber-100/80">
-                      <li>Kích thước mét, cao độ từng tầng, khoảng cách tới sân khấu và phân tích vật cản là ước lượng mô phỏng kỹ thuật (chi tiết trong <code>docs/ASSUMPTIONS.md</code>).</li>
-                      <li>868 mã ghế thuộc 44 nhóm là bộ dữ liệu số hóa mô phỏng, cần đối chiếu sơ đồ đo đạc chính thức trước khi mở bán thương mại.</li>
-                      <li>Lịch diễn, giá vé và quy trình thanh toán QR là dữ liệu mẫu demo.</li>
+                  <div className="rounded-xl p-3.5 bg-white/[0.04] border border-[#E8B951]/25 space-y-1.5">
+                    <div className="font-bold text-[#F9DE91]">Kênh liên hệ chính thức & Minh bạch 3D</div>
+                    <ul className="list-disc list-inside space-y-1 text-[#A1A8B3]">
+                      <li>
+                        Hotline / Zalo: <strong className="text-white">{OFFICIAL_BRAND_INFO.hotline}</strong>
+                      </li>
+                      <li>
+                        Website: <strong className="text-white">{OFFICIAL_BRAND_INFO.website}</strong> • Email:{' '}
+                        <strong className="text-white">{OFFICIAL_BRAND_INFO.email}</strong>
+                      </li>
+                      <li>
+                        Môi trường 3D Digital Twin V3.0 được hiệu chỉnh từ 53 ảnh thực địa & sơ đồ gốc 868 ghế (`2778.png`).
+                      </li>
+                      <li>
+                        Khoảng cách mét & phân tích vật cản là thông số mô phỏng tham khảo; giá vé hiển thị mang tính tham khảo cho bản trải nghiệm đặt vé demo.
+                      </li>
                     </ul>
                   </div>
                 </div>

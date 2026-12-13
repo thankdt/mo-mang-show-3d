@@ -10,15 +10,29 @@ import { useVenueStore } from '@/store/useVenueStore';
 
 /**
  * Approximate venue walkable ground elevation at world (x, z) for First-Person & Free-Explore collision clamping
+ * Calibrated to V3.0 3-wing U-shaped courtyard (Stage North -Z, Center B/E South +Z, Right D/C East +X, Left A3/B7/E7 West -X).
  */
 function estimateFloorElevation(x: number, z: number): number {
   const S = VENUE_CONFIG.stageCenter;
-  const r = Math.hypot(x - S.x, z - S.z);
-  if (r < 5.2) return 0.92; // on stage
-  if (r < 11.5) return Math.max(0.05, (r - 5.2) * 0.14);
-  if (r < 17.0) return 1.45 + (r - 11.5) * 0.36;
-  if (r < 25.2) return 3.6 + (r - 17.0) * 0.45;
-  return 7.9 + Math.min(2.2, (r - 25.2) * 0.4);
+  const distStage = Math.hypot(x - S.x, z - S.z);
+  if (distStage < 4.9) return 0.85; // Circular stage deck
+  if (x > 7.4 && z > -14.5 && z < 2.6) {
+    // Right Wing D3-D10 steep bleachers & C terrace
+    return 3.85 + Math.max(0, Math.min(2.8, (x - 8.0) * 0.42));
+  }
+  if (x < -11.5 && z > -2.8 && z < 8.5) {
+    // Left Wing B7-B12 cliff gallery
+    return 2.7 + Math.max(0, Math.min(0.85, (-11.8 - x) * 0.18));
+  }
+  if (z > 3.6 && x > -9.2 && x < 10.0) {
+    // Center Gallery B1-B4 lower ground floor
+    return 1.15 + Math.max(0, Math.min(1.0, (z - 4.0) * 0.22));
+  }
+  if (z > -0.4 && z <= 3.6 && x > -5.5 && x < 7.2) {
+    // A1-A2 & Center Hammock stepped deck
+    return 0.25 + Math.max(0, (z + 0.4) * 0.24);
+  }
+  return 0.1; // Main horizontal concrete promenade & boardwalk
 }
 
 /**

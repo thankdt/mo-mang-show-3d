@@ -2,659 +2,20 @@ import { VENUE_CONFIG } from '@/config/venueConfig';
 import type { SeatModelType, SeatRecord, SeatStatus, TicketTier } from '@/types/venue';
 
 const BEANBAG_COLORS = [
-  '#E91E63', // magenta pink
-  '#FF9800', // warm amber orange
-  '#29B6F6', // sky turquoise
-  '#EF4444', // coral red
-  '#FACC15', // sunny yellow
-  '#8B5CF6', // violet
-  '#22C55E', // meadow green
-  '#FB7185', // rose
+  '#EAB308', // warm golden yellow (photo 17)
+  '#EF4444', // crimson red
+  '#EC4899', // magenta pink
+  '#38BDF8', // turquoise cyan
+  '#F97316', // sunset orange
+  '#A855F7', // violet
 ];
-
-interface ArcGroupSpec {
-  groupCode: string;
-  zoneLabel: string;
-  section: 'A' | 'B' | 'C' | 'D' | 'E';
-  count: number;
-  tier: TicketTier;
-  seatType: SeatModelType;
-  radius: number;
-  elevation: number;
-  thetaStart: number;
-  thetaEnd: number;
-  shelter: 'covered' | 'semi-covered' | 'open-air';
-  rowIndex?: number;
-  /** 2D SVG map row layout */
-  map2D: {
-    x0: number;
-    y0: number;
-    x1: number;
-    y1: number;
-  };
-}
 
 const S = VENUE_CONFIG.stageCenter;
 
 /**
- * Exact 44 seat groups summing to 868 simulated seats (matching Master Spec Section 9).
- * Groups: A1–A9 (9), B1–B12 (12), C (1, split into 3 physical arcs), D1–D10 (10), E0–E5 (6), E7–E12 (6) => 44 groups.
+ * Compute modeled sightline ray check against Hero Stage Pine & slim perimeter steel columns.
+ * Never claims legally guaranteed unobstructed view; always surfaces modeled approximation transparently.
  */
-const ARC_GROUP_SPECS: ArcGroupSpec[] = [
-  // ======================== KHU A (A1–A9: 166 seats) ========================
-  {
-    groupCode: 'A1',
-    zoneLabel: 'A1 - A2',
-    section: 'A',
-    count: 22,
-    tier: 'VVIP',
-    seatType: 'orange-shell',
-    radius: 6.3,
-    elevation: 0.08,
-    thetaStart: -0.36,
-    thetaEnd: 0.64,
-    shelter: 'open-air',
-    map2D: { x0: 170, y0: 184, x1: 432, y1: 184 },
-  },
-  {
-    groupCode: 'A2',
-    zoneLabel: 'A1 - A2',
-    section: 'A',
-    count: 24,
-    tier: 'VVIP',
-    seatType: 'orange-shell',
-    radius: 7.3,
-    elevation: 0.24,
-    thetaStart: -0.39,
-    thetaEnd: 0.67,
-    shelter: 'open-air',
-    map2D: { x0: 164, y0: 198, x1: 438, y1: 198 },
-  },
-  {
-    groupCode: 'A3',
-    zoneLabel: 'A3 (Lưới)',
-    section: 'A',
-    count: 12,
-    tier: 'VVIP',
-    seatType: 'hammock-beanbag',
-    radius: 8.85,
-    elevation: 1.15,
-    thetaStart: -0.98,
-    thetaEnd: -0.53,
-    shelter: 'open-air',
-    map2D: { x0: 76, y0: 80, x1: 168, y1: 80 },
-  },
-  {
-    groupCode: 'A4',
-    zoneLabel: 'A4 - A5',
-    section: 'A',
-    count: 18,
-    tier: 'VIP',
-    seatType: 'white-ornate',
-    radius: 8.5,
-    elevation: 0.64,
-    thetaStart: -0.54,
-    thetaEnd: -0.10,
-    shelter: 'open-air',
-    map2D: { x0: 76, y0: 108, x1: 184, y1: 108 },
-  },
-  {
-    groupCode: 'A5',
-    zoneLabel: 'A4 - A5',
-    section: 'A',
-    count: 18,
-    tier: 'VIP',
-    seatType: 'white-ornate',
-    radius: 9.45,
-    elevation: 0.84,
-    thetaStart: -0.56,
-    thetaEnd: -0.10,
-    shelter: 'open-air',
-    map2D: { x0: 76, y0: 124, x1: 184, y1: 124 },
-  },
-  {
-    groupCode: 'A6',
-    zoneLabel: 'A6',
-    section: 'A',
-    count: 18,
-    tier: 'Standard',
-    seatType: 'orange-shell',
-    radius: 11.75,
-    elevation: 2.55,
-    thetaStart: -1.04,
-    thetaEnd: -0.56,
-    shelter: 'open-air',
-    map2D: { x0: 42, y0: 72, x1: 42, y1: 162 },
-  },
-  {
-    groupCode: 'A7',
-    zoneLabel: 'A7 - A9',
-    section: 'A',
-    count: 18,
-    tier: 'VIP',
-    seatType: 'director-fold',
-    radius: 8.45,
-    elevation: 0.42,
-    thetaStart: -0.05,
-    thetaEnd: 0.68,
-    shelter: 'open-air',
-    map2D: { x0: 416, y0: 68, x1: 416, y1: 144 },
-  },
-  {
-    groupCode: 'A8',
-    zoneLabel: 'A7 - A9',
-    section: 'A',
-    count: 18,
-    tier: 'VIP',
-    seatType: 'director-fold',
-    radius: 9.45,
-    elevation: 0.60,
-    thetaStart: -0.06,
-    thetaEnd: 0.70,
-    shelter: 'open-air',
-    map2D: { x0: 430, y0: 68, x1: 430, y1: 144 },
-  },
-  {
-    groupCode: 'A9',
-    zoneLabel: 'A7 - A9',
-    section: 'A',
-    count: 18,
-    tier: 'VIP',
-    seatType: 'director-fold',
-    radius: 10.45,
-    elevation: 0.78,
-    thetaStart: -0.06,
-    thetaEnd: 0.72,
-    shelter: 'open-air',
-    map2D: { x0: 444, y0: 68, x1: 444, y1: 144 },
-  },
-
-  // ======================== KHU B (B1–B12: 236 seats) ========================
-  {
-    groupCode: 'B1',
-    zoneLabel: 'B1 - B4',
-    section: 'B',
-    count: 20,
-    tier: 'VIP',
-    seatType: 'white-ornate',
-    radius: 12.6,
-    elevation: 1.56,
-    thetaStart: 0.20,
-    thetaEnd: 0.62,
-    shelter: 'covered',
-    map2D: { x0: 168, y0: 244, x1: 436, y1: 244 },
-  },
-  {
-    groupCode: 'B2',
-    zoneLabel: 'B1 - B4',
-    section: 'B',
-    count: 20,
-    tier: 'VIP',
-    seatType: 'white-ornate',
-    radius: 13.55,
-    elevation: 1.74,
-    thetaStart: 0.20,
-    thetaEnd: 0.62,
-    shelter: 'covered',
-    map2D: { x0: 168, y0: 258, x1: 436, y1: 258 },
-  },
-  {
-    groupCode: 'B3',
-    zoneLabel: 'B1 - B4',
-    section: 'B',
-    count: 20,
-    tier: 'VIP',
-    seatType: 'white-ornate',
-    radius: 14.5,
-    elevation: 1.92,
-    thetaStart: 0.20,
-    thetaEnd: 0.62,
-    shelter: 'covered',
-    map2D: { x0: 168, y0: 272, x1: 436, y1: 272 },
-  },
-  {
-    groupCode: 'B4',
-    zoneLabel: 'B1 - B4',
-    section: 'B',
-    count: 20,
-    tier: 'VVIP',
-    seatType: 'bench-cushion',
-    radius: 15.6,
-    elevation: 2.26,
-    thetaStart: 0.19,
-    thetaEnd: 0.63,
-    shelter: 'covered',
-    map2D: { x0: 168, y0: 292, x1: 436, y1: 292 },
-  },
-  {
-    groupCode: 'B5',
-    zoneLabel: 'B5 - B6',
-    section: 'B',
-    count: 16,
-    tier: 'VIP',
-    seatType: 'white-ornate',
-    radius: 12.6,
-    elevation: 2.88,
-    thetaStart: 0.64,
-    thetaEnd: 0.87,
-    shelter: 'covered',
-    map2D: { x0: 112, y0: 202, x1: 112, y1: 274 },
-  },
-  {
-    groupCode: 'B6',
-    zoneLabel: 'B5 - B6',
-    section: 'B',
-    count: 16,
-    tier: 'VIP',
-    seatType: 'white-ornate',
-    radius: 13.55,
-    elevation: 3.06,
-    thetaStart: 0.64,
-    thetaEnd: 0.87,
-    shelter: 'covered',
-    map2D: { x0: 126, y0: 202, x1: 126, y1: 274 },
-  },
-  {
-    groupCode: 'B7',
-    zoneLabel: 'B7 - B12',
-    section: 'B',
-    count: 20,
-    tier: 'Standard',
-    seatType: 'white-ornate',
-    radius: 12.3,
-    elevation: 2.15,
-    thetaStart: -0.45,
-    thetaEnd: 0.17,
-    shelter: 'covered',
-    map2D: { x0: 36, y0: 200, x1: 36, y1: 396 },
-  },
-  {
-    groupCode: 'B8',
-    zoneLabel: 'B7 - B12',
-    section: 'B',
-    count: 20,
-    tier: 'Standard',
-    seatType: 'white-ornate',
-    radius: 13.2,
-    elevation: 2.31,
-    thetaStart: -0.45,
-    thetaEnd: 0.17,
-    shelter: 'covered',
-    map2D: { x0: 48, y0: 200, x1: 48, y1: 396 },
-  },
-  {
-    groupCode: 'B9',
-    zoneLabel: 'B7 - B12',
-    section: 'B',
-    count: 20,
-    tier: 'Standard',
-    seatType: 'white-ornate',
-    radius: 14.1,
-    elevation: 2.47,
-    thetaStart: -0.45,
-    thetaEnd: 0.17,
-    shelter: 'covered',
-    map2D: { x0: 60, y0: 200, x1: 60, y1: 396 },
-  },
-  {
-    groupCode: 'B10',
-    zoneLabel: 'B7 - B12',
-    section: 'B',
-    count: 22,
-    tier: 'Standard',
-    seatType: 'white-ornate',
-    radius: 15.0,
-    elevation: 2.63,
-    thetaStart: -0.46,
-    thetaEnd: 0.18,
-    shelter: 'covered',
-    map2D: { x0: 72, y0: 200, x1: 72, y1: 396 },
-  },
-  {
-    groupCode: 'B11',
-    zoneLabel: 'B7 - B12',
-    section: 'B',
-    count: 22,
-    tier: 'Standard',
-    seatType: 'white-ornate',
-    radius: 15.9,
-    elevation: 2.79,
-    thetaStart: -0.46,
-    thetaEnd: 0.18,
-    shelter: 'covered',
-    map2D: { x0: 84, y0: 200, x1: 84, y1: 396 },
-  },
-  {
-    groupCode: 'B12',
-    zoneLabel: 'B7 - B12',
-    section: 'B',
-    count: 20,
-    tier: 'Standard',
-    seatType: 'white-ornate',
-    radius: 16.8,
-    elevation: 2.95,
-    thetaStart: -0.45,
-    thetaEnd: 0.17,
-    shelter: 'covered',
-    map2D: { x0: 96, y0: 200, x1: 96, y1: 396 },
-  },
-
-  // ======================== KHU D (D1–D10: 200 seats — steep unobstructed rake!) ========================
-  {
-    groupCode: 'D1',
-    zoneLabel: 'D1 - D2',
-    section: 'D',
-    count: 18,
-    tier: 'VIP',
-    seatType: 'orange-shell',
-    radius: 17.7,
-    elevation: 5.25,
-    thetaStart: -0.60,
-    thetaEnd: 0.02,
-    shelter: 'semi-covered',
-    map2D: { x0: 462, y0: 56, x1: 462, y1: 146 },
-  },
-  {
-    groupCode: 'D2',
-    zoneLabel: 'D1 - D2',
-    section: 'D',
-    count: 18,
-    tier: 'VIP',
-    seatType: 'orange-shell',
-    radius: 18.5,
-    elevation: 5.61,
-    thetaStart: -0.60,
-    thetaEnd: 0.02,
-    shelter: 'semi-covered',
-    map2D: { x0: 474, y0: 56, x1: 474, y1: 146 },
-  },
-  {
-    groupCode: 'D3',
-    zoneLabel: 'D3 - D10',
-    section: 'D',
-    count: 20,
-    tier: 'Standard',
-    seatType: 'orange-shell',
-    radius: 19.3,
-    elevation: 5.97,
-    thetaStart: -0.61,
-    thetaEnd: 0.03,
-    shelter: 'semi-covered',
-    map2D: { x0: 486, y0: 56, x1: 486, y1: 146 },
-  },
-  {
-    groupCode: 'D4',
-    zoneLabel: 'D3 - D10',
-    section: 'D',
-    count: 20,
-    tier: 'Standard',
-    seatType: 'orange-shell',
-    radius: 20.1,
-    elevation: 6.33,
-    thetaStart: -0.61,
-    thetaEnd: 0.03,
-    shelter: 'semi-covered',
-    map2D: { x0: 498, y0: 56, x1: 498, y1: 146 },
-  },
-  {
-    groupCode: 'D5',
-    zoneLabel: 'D3 - D10',
-    section: 'D',
-    count: 20,
-    tier: 'Standard',
-    seatType: 'orange-shell',
-    radius: 20.9,
-    elevation: 6.69,
-    thetaStart: -0.61,
-    thetaEnd: 0.03,
-    shelter: 'semi-covered',
-    map2D: { x0: 510, y0: 56, x1: 510, y1: 146 },
-  },
-  {
-    groupCode: 'D6',
-    zoneLabel: 'D3 - D10',
-    section: 'D',
-    count: 20,
-    tier: 'Standard',
-    seatType: 'orange-shell',
-    radius: 21.7,
-    elevation: 7.05,
-    thetaStart: -0.61,
-    thetaEnd: 0.03,
-    shelter: 'semi-covered',
-    map2D: { x0: 522, y0: 56, x1: 522, y1: 146 },
-  },
-  {
-    groupCode: 'D7',
-    zoneLabel: 'D3 - D10',
-    section: 'D',
-    count: 20,
-    tier: 'Economy',
-    seatType: 'orange-shell',
-    radius: 22.5,
-    elevation: 7.41,
-    thetaStart: -0.61,
-    thetaEnd: 0.03,
-    shelter: 'semi-covered',
-    map2D: { x0: 534, y0: 56, x1: 534, y1: 146 },
-  },
-  {
-    groupCode: 'D8',
-    zoneLabel: 'D3 - D10',
-    section: 'D',
-    count: 20,
-    tier: 'Economy',
-    seatType: 'orange-shell',
-    radius: 23.3,
-    elevation: 7.77,
-    thetaStart: -0.61,
-    thetaEnd: 0.03,
-    shelter: 'semi-covered',
-    map2D: { x0: 546, y0: 56, x1: 546, y1: 146 },
-  },
-  {
-    groupCode: 'D9',
-    zoneLabel: 'D3 - D10',
-    section: 'D',
-    count: 22,
-    tier: 'Economy',
-    seatType: 'orange-shell',
-    radius: 24.1,
-    elevation: 8.13,
-    thetaStart: -0.62,
-    thetaEnd: 0.04,
-    shelter: 'semi-covered',
-    map2D: { x0: 558, y0: 56, x1: 558, y1: 146 },
-  },
-  {
-    groupCode: 'D10',
-    zoneLabel: 'D3 - D10',
-    section: 'D',
-    count: 22,
-    tier: 'Economy',
-    seatType: 'orange-shell',
-    radius: 24.9,
-    elevation: 8.49,
-    thetaStart: -0.62,
-    thetaEnd: 0.04,
-    shelter: 'semi-covered',
-    map2D: { x0: 570, y0: 56, x1: 570, y1: 146 },
-  },
-
-  // ======================== KHU E0–E5 (114 seats) ========================
-  {
-    groupCode: 'E0',
-    zoneLabel: 'E0 - E5',
-    section: 'E',
-    count: 19,
-    tier: 'VIP',
-    seatType: 'orange-shell',
-    radius: 16.5,
-    elevation: 3.30,
-    thetaStart: 0.08,
-    thetaEnd: 0.60,
-    shelter: 'semi-covered',
-    map2D: { x0: 168, y0: 320, x1: 436, y1: 320 },
-  },
-  {
-    groupCode: 'E1',
-    zoneLabel: 'E0 - E5',
-    section: 'E',
-    count: 19,
-    tier: 'VIP',
-    seatType: 'white-ornate',
-    radius: 17.4,
-    elevation: 3.55,
-    thetaStart: 0.08,
-    thetaEnd: 0.60,
-    shelter: 'covered',
-    map2D: { x0: 168, y0: 334, x1: 436, y1: 334 },
-  },
-  {
-    groupCode: 'E2',
-    zoneLabel: 'E0 - E5',
-    section: 'E',
-    count: 19,
-    tier: 'Standard',
-    seatType: 'white-ornate',
-    radius: 18.2,
-    elevation: 3.75,
-    thetaStart: 0.08,
-    thetaEnd: 0.60,
-    shelter: 'covered',
-    map2D: { x0: 168, y0: 348, x1: 436, y1: 348 },
-  },
-  {
-    groupCode: 'E3',
-    zoneLabel: 'E0 - E5',
-    section: 'E',
-    count: 19,
-    tier: 'Standard',
-    seatType: 'white-ornate',
-    radius: 19.0,
-    elevation: 3.95,
-    thetaStart: 0.08,
-    thetaEnd: 0.60,
-    shelter: 'covered',
-    map2D: { x0: 168, y0: 362, x1: 436, y1: 362 },
-  },
-  {
-    groupCode: 'E4',
-    zoneLabel: 'E0 - E5',
-    section: 'E',
-    count: 19,
-    tier: 'Standard',
-    seatType: 'white-ornate',
-    radius: 19.8,
-    elevation: 4.15,
-    thetaStart: 0.08,
-    thetaEnd: 0.60,
-    shelter: 'covered',
-    map2D: { x0: 168, y0: 376, x1: 436, y1: 376 },
-  },
-  {
-    groupCode: 'E5',
-    zoneLabel: 'E0 - E5',
-    section: 'E',
-    count: 19,
-    tier: 'Standard',
-    seatType: 'white-ornate',
-    radius: 20.6,
-    elevation: 4.35,
-    thetaStart: 0.08,
-    thetaEnd: 0.60,
-    shelter: 'covered',
-    map2D: { x0: 168, y0: 390, x1: 436, y1: 390 },
-  },
-
-  // ======================== KHU E7–E12 (110 seats) ========================
-  {
-    groupCode: 'E7',
-    zoneLabel: 'E7 - E12',
-    section: 'E',
-    count: 18,
-    tier: 'Economy',
-    seatType: 'orange-shell',
-    radius: 21.5,
-    elevation: 5.05,
-    thetaStart: 0.08,
-    thetaEnd: 0.56,
-    shelter: 'semi-covered',
-    map2D: { x0: 472, y0: 320, x1: 576, y1: 320 },
-  },
-  {
-    groupCode: 'E8',
-    zoneLabel: 'E7 - E12',
-    section: 'E',
-    count: 18,
-    tier: 'Economy',
-    seatType: 'orange-shell',
-    radius: 22.3,
-    elevation: 5.38,
-    thetaStart: 0.08,
-    thetaEnd: 0.56,
-    shelter: 'semi-covered',
-    map2D: { x0: 472, y0: 334, x1: 576, y1: 334 },
-  },
-  {
-    groupCode: 'E9',
-    zoneLabel: 'E7 - E12',
-    section: 'E',
-    count: 18,
-    tier: 'Economy',
-    seatType: 'orange-shell',
-    radius: 23.1,
-    elevation: 5.71,
-    thetaStart: 0.08,
-    thetaEnd: 0.56,
-    shelter: 'semi-covered',
-    map2D: { x0: 472, y0: 348, x1: 576, y1: 348 },
-  },
-  {
-    groupCode: 'E10',
-    zoneLabel: 'E7 - E12',
-    section: 'E',
-    count: 18,
-    tier: 'Economy',
-    seatType: 'orange-shell',
-    radius: 23.9,
-    elevation: 6.04,
-    thetaStart: 0.08,
-    thetaEnd: 0.56,
-    shelter: 'semi-covered',
-    map2D: { x0: 472, y0: 362, x1: 576, y1: 362 },
-  },
-  {
-    groupCode: 'E11',
-    zoneLabel: 'E7 - E12',
-    section: 'E',
-    count: 19,
-    tier: 'Economy',
-    seatType: 'orange-shell',
-    radius: 24.7,
-    elevation: 6.37,
-    thetaStart: 0.08,
-    thetaEnd: 0.57,
-    shelter: 'semi-covered',
-    map2D: { x0: 472, y0: 376, x1: 576, y1: 376 },
-  },
-  {
-    groupCode: 'E12',
-    zoneLabel: 'E7 - E12',
-    section: 'E',
-    count: 19,
-    tier: 'Economy',
-    seatType: 'orange-shell',
-    radius: 25.5,
-    elevation: 6.70,
-    thetaStart: 0.08,
-    thetaEnd: 0.57,
-    shelter: 'semi-covered',
-    map2D: { x0: 472, y0: 390, x1: 576, y1: 390 },
-  },
-];
-
-/** Compute modeled sightline intersection against Hero Pine & Structural Steel Columns */
 function evaluateSightlineObstruction(sx: number, sy: number, sz: number): string | null {
   const tx = S.x;
   const tz = S.z;
@@ -667,203 +28,697 @@ function evaluateSightlineObstruction(sx: number, sy: number, sz: number): strin
     const t = Math.max(0.05, Math.min(0.95, ((cx - sx) * dx + (cz - sz) * dz) / segLenSq));
     const px = sx + dx * t;
     const pz = sz + dz * t;
-    const py = sy + (S.y + 1.1 - sy) * t;
+    const py = sy + (S.y + 1.15 - sy) * t;
     const dist = Math.hypot(px - cx, pz - cz);
     return dist < rad && py >= minY && py <= maxY;
   };
 
   for (const pine of VENUE_CONFIG.heroPines) {
-    if (checkCylinder(pine.x, pine.z, pine.y, pine.y + pine.height * 0.72, pine.trunkRadius + 0.56)) {
+    if (checkCylinder(pine.x, pine.z, pine.y, pine.y + pine.height * 0.72, pine.trunkRadius + 0.34)) {
       return `Gần trục ${pine.name.toLowerCase()} (ước lượng mô phỏng)`;
     }
   }
   for (const col of VENUE_CONFIG.structuralColumns) {
-    if (checkCylinder(col.x, col.z, col.y, col.y + col.height, col.radius + 0.24)) {
+    if (checkCylinder(col.x, col.z, col.y, col.y + col.height, col.radius + 0.20)) {
       return 'Gần trục cột kết cấu thép (ước lượng mô phỏng)';
     }
-  }
-  // Note front-row stage monitor proximity on center A1 seats
-  const dist2D = Math.hypot(sx - S.x, sz - S.z);
-  if (dist2D < 6.6 && sy < 1.35) {
-    return 'Sát mép trước sân khấu & loa monitor (thông số mô phỏng)';
   }
   return null;
 }
 
-function buildSeatRecord(
-  spec: {
-    id: string;
-    groupCode: string;
-    zoneLabel: string;
-    section: 'A' | 'B' | 'C' | 'D' | 'E';
-    seatNumber: number;
-    rowIndex: number;
-    seatType: SeatModelType;
-    tier: TicketTier;
-    x: number;
-    y: number;
-    z: number;
-    shelter: 'covered' | 'semi-covered' | 'open-air';
-    aisleProximity: 'aisle' | 'near-aisle' | 'middle';
-    mapX: number;
-    mapY: number;
-    realisticAccentHex?: string;
-  }
-): SeatRecord {
-  const dx = S.x - spec.x;
-  const dz = S.z - spec.z;
+function makeSeat(params: {
+  groupCode: string;
+  seatNumber: number;
+  zoneLabel: string;
+  section: 'A' | 'B' | 'C' | 'D' | 'E';
+  rowIndex: number;
+  seatType: SeatModelType;
+  tier: TicketTier;
+  x: number;
+  y: number;
+  z: number;
+  shelter: 'covered' | 'semi-covered' | 'open-air';
+  aisleProximity: 'aisle' | 'near-aisle' | 'middle';
+  mapX: number;
+  mapY: number;
+  realisticAccentHex?: string;
+}): SeatRecord {
+  const padded = params.seatNumber < 10 ? `0${params.seatNumber}` : `${params.seatNumber}`;
+  const dx = S.x - params.x;
+  const dz = S.z - params.z;
   const yaw = Math.atan2(dx, dz);
   const eyeOffset =
-    spec.seatType === 'hammock-beanbag'
-      ? 0.74
-      : spec.seatType === 'bench-cushion'
+    params.seatType === 'hammock-beanbag'
+      ? 0.72
+      : params.seatType === 'bench-cushion'
         ? 0.88
-        : 1.08;
-  const eyeY = spec.y + eyeOffset;
-  const distanceToStage = Math.round(Math.hypot(dx, eyeY - (S.y + 0.8), dz) * 10) / 10;
+        : 1.06;
+  const eyeY = params.y + eyeOffset;
+  const distanceToStage = Math.round(Math.hypot(dx, eyeY - (S.y + 0.9), dz) * 10) / 10;
 
-  // Compute angle relative to stage forward axis (+X rotated by stageForwardYaw)
-  const seatAngle = Math.atan2(spec.z - S.z, spec.x - S.x);
+  // Angle from stage straight-ahead South axis (+Z)
+  const seatAngle = Math.atan2(params.z - S.z, params.x - S.x);
   const offsetDeg = Math.round(Math.abs(((seatAngle - VENUE_CONFIG.stageForwardYaw) * 180) / Math.PI));
 
   return {
-    id: spec.id,
-    groupCode: spec.groupCode,
-    zoneLabel: spec.zoneLabel,
-    section: spec.section,
-    seatNumber: spec.seatNumber,
-    rowIndex: spec.rowIndex,
-    seatType: spec.seatType,
-    tier: spec.tier,
+    id: `${params.groupCode}-${padded}`,
+    groupCode: params.groupCode,
+    zoneLabel: params.zoneLabel,
+    section: params.section,
+    seatNumber: params.seatNumber,
+    rowIndex: params.rowIndex,
+    seatType: params.seatType,
+    tier: params.tier,
     position: {
-      x: Math.round(spec.x * 1000) / 1000,
-      y: Math.round(spec.y * 1000) / 1000,
-      z: Math.round(spec.z * 1000) / 1000,
+      x: Math.round(params.x * 1000) / 1000,
+      y: Math.round(params.y * 1000) / 1000,
+      z: Math.round(params.z * 1000) / 1000,
     },
     yaw: Math.round(yaw * 1000) / 1000,
-    elevation: Math.round(spec.y * 100) / 100,
+    elevation: Math.round(params.y * 100) / 100,
     eyePosition: {
-      x: Math.round((spec.x + Math.sin(yaw) * 0.08) * 1000) / 1000,
+      x: Math.round((params.x + Math.sin(yaw) * 0.08) * 1000) / 1000,
       y: Math.round(eyeY * 1000) / 1000,
-      z: Math.round((spec.z + Math.cos(yaw) * 0.08) * 1000) / 1000,
+      z: Math.round((params.z + Math.cos(yaw) * 0.08) * 1000) / 1000,
     },
     lookTarget: {
-      x: S.x + 0.5,
-      y: S.y + 1.15,
-      z: S.z + 0.1,
+      x: S.x,
+      y: S.y + 1.25,
+      z: S.z,
     },
     distanceToStage,
-    viewAngleOffsetDeg: offsetDeg,
-    shelter: spec.shelter,
-    aisleProximity: spec.aisleProximity,
-    obstructionNote: evaluateSightlineObstruction(spec.x, eyeY, spec.z),
+    viewAngleOffsetDeg: Math.min(90, offsetDeg),
+    shelter: params.shelter,
+    aisleProximity: params.aisleProximity,
+    obstructionNote: evaluateSightlineObstruction(params.x, eyeY, params.z),
     map2D: {
-      x: Math.round(spec.mapX * 10) / 10,
-      y: Math.round(spec.mapY * 10) / 10,
+      x: Math.round(params.mapX * 10) / 10,
+      y: Math.round(params.mapY * 10) / 10,
     },
-    realisticAccentHex: spec.realisticAccentHex,
+    realisticAccentHex: params.realisticAccentHex,
   };
 }
 
+/**
+ * Generates ALL 868 EXACT SEATS across ALL 44 OFFICIAL GROUPS matching `2778.png`
+ * and calibrated to the real 3-Wing U-Shaped Mơ Màng Show Tam Đảo architecture (53 site photos).
+ */
 function generateAllSeats(): SeatRecord[] {
-  const result: SeatRecord[] = [];
+  const seats: SeatRecord[] = [];
   let beanIdx = 0;
 
-  // 1. All single-arc groups (43 groups: A1..A9, B1..B12, D1..D10, E0..E5, E7..E12)
-  for (const spec of ARC_GROUP_SPECS) {
+  // =========================================================================
+  // 1. CENTER FRONT: A1 (36: 1..18 front, 36..19 back) & A2 (12: 1..12) — VVIP Orange Shells
+  // =========================================================================
+  for (let i = 0; i < 18; i++) {
+    const t = i / 17;
+    const x = -4.2 + t * 10.6;
+    const mapX = 286 + t * 206;
+    const prox = i === 0 || i === 17 ? 'aisle' : i <= 2 || i >= 15 ? 'near-aisle' : 'middle';
+    // Row 1: A1-01..A1-18
+    seats.push(
+      makeSeat({
+        groupCode: 'A1',
+        seatNumber: i + 1,
+        zoneLabel: 'A1 - A2',
+        section: 'A',
+        rowIndex: 0,
+        seatType: 'orange-shell',
+        tier: 'VVIP',
+        x,
+        y: 0.25,
+        z: -0.15,
+        shelter: 'open-air',
+        aisleProximity: prox,
+        mapX,
+        mapY: 244,
+      })
+    );
+    // Row 2: A1-36 down to A1-19 left-to-right (exact numbering on 2778.png!)
+    seats.push(
+      makeSeat({
+        groupCode: 'A1',
+        seatNumber: 36 - i,
+        zoneLabel: 'A1 - A2',
+        section: 'A',
+        rowIndex: 1,
+        seatType: 'orange-shell',
+        tier: 'VVIP',
+        x,
+        y: 0.48,
+        z: 0.65,
+        shelter: 'open-air',
+        aisleProximity: prox,
+        mapX,
+        mapY: 256,
+      })
+    );
+  }
+  for (let i = 0; i < 12; i++) {
+    const t = i / 11;
+    seats.push(
+      makeSeat({
+        groupCode: 'A2',
+        seatNumber: i + 1,
+        zoneLabel: 'A1 - A2',
+        section: 'A',
+        rowIndex: 0,
+        seatType: 'orange-shell',
+        tier: 'VVIP',
+        x: -4.2 + t * 7.2,
+        y: 0.72,
+        z: 1.42,
+        shelter: 'open-air',
+        aisleProximity: i === 0 || i === 11 ? 'aisle' : 'middle',
+        mapX: 286 + t * 136,
+        mapY: 268,
+      })
+    );
+  }
+
+  // =========================================================================
+  // 2. LEFT CLIFF WING: A3 (10 Net Beanbags), A4 (40: 1..20, 21..40), A5 (12), A6 (17)
+  // =========================================================================
+  for (let i = 0; i < 10; i++) {
+    const t = i / 9;
+    seats.push(
+      makeSeat({
+        groupCode: 'A3',
+        seatNumber: i + 1,
+        zoneLabel: 'A3 (Lưới)',
+        section: 'A',
+        rowIndex: 0,
+        seatType: 'hammock-beanbag',
+        tier: 'VIP',
+        x: -13.2 + t * 7.4,
+        y: 0.36,
+        z: -7.45,
+        shelter: 'open-air',
+        aisleProximity: i === 0 || i === 9 ? 'aisle' : 'middle',
+        mapX: 112 + t * 106,
+        mapY: 162,
+        realisticAccentHex: BEANBAG_COLORS[beanIdx++ % BEANBAG_COLORS.length],
+      })
+    );
+  }
+  for (let i = 0; i < 20; i++) {
+    const t = i / 19;
+    const x = -13.8 + t * 8.4;
+    const mapX = 108 + t * 144;
+    const prox = i === 0 || i === 19 ? 'aisle' : i <= 2 || i >= 17 ? 'near-aisle' : 'middle';
+    seats.push(
+      makeSeat({
+        groupCode: 'A4',
+        seatNumber: i + 1,
+        zoneLabel: 'A4 - A5',
+        section: 'A',
+        rowIndex: 0,
+        seatType: 'white-ornate',
+        tier: 'VIP',
+        x,
+        y: 0.36,
+        z: -5.45,
+        shelter: 'open-air',
+        aisleProximity: prox,
+        mapX,
+        mapY: 189,
+      })
+    );
+    seats.push(
+      makeSeat({
+        groupCode: 'A4',
+        seatNumber: 21 + i,
+        zoneLabel: 'A4 - A5',
+        section: 'A',
+        rowIndex: 1,
+        seatType: 'white-ornate',
+        tier: 'VIP',
+        x,
+        y: 0.54,
+        z: -4.45,
+        shelter: 'open-air',
+        aisleProximity: prox,
+        mapX,
+        mapY: 200,
+      })
+    );
+  }
+  for (let i = 0; i < 12; i++) {
+    const t = i / 11;
+    seats.push(
+      makeSeat({
+        groupCode: 'A5',
+        seatNumber: i + 1,
+        zoneLabel: 'A4 - A5',
+        section: 'A',
+        rowIndex: 0,
+        seatType: 'director-fold',
+        tier: 'Standard',
+        x: -11.4 + t * 6.0,
+        y: 0.66,
+        z: -3.45,
+        shelter: 'open-air',
+        aisleProximity: i === 0 || i === 11 ? 'aisle' : 'middle',
+        mapX: 156 + t * 96,
+        mapY: 211,
+      })
+    );
+  }
+  // A6: 17 seats (right col 1..9 bottom-to-top, left col 10..17 bottom-to-top per 2778.png!)
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    seats.push(
+      makeSeat({
+        groupCode: 'A6',
+        seatNumber: i + 1,
+        zoneLabel: 'A6',
+        section: 'A',
+        rowIndex: 0,
+        seatType: 'orange-shell',
+        tier: 'Standard',
+        x: -15.2,
+        y: 1.48,
+        z: -3.0 - t * 4.6,
+        shelter: 'open-air',
+        aisleProximity: i === 0 || i === 8 ? 'aisle' : 'middle',
+        mapX: 92,
+        mapY: 224 - t * 76,
+      })
+    );
+  }
+  for (let i = 0; i < 8; i++) {
+    const t = i / 7;
+    seats.push(
+      makeSeat({
+        groupCode: 'A6',
+        seatNumber: 10 + i,
+        zoneLabel: 'A6',
+        section: 'A',
+        rowIndex: 1,
+        seatType: 'orange-shell',
+        tier: 'Standard',
+        x: -16.05,
+        y: 1.72,
+        z: -3.2 - t * 4.2,
+        shelter: 'open-air',
+        aisleProximity: i === 0 || i === 7 ? 'aisle' : 'middle',
+        mapX: 82,
+        mapY: 224 - t * 66,
+      })
+    );
+  }
+
+  // =========================================================================
+  // 3. RIGHT GROUND DECK BESIDE STAGE: A7 (9), A8 (10), A9 (12) — VIP Director Chairs
+  // =========================================================================
+  const rightA = [
+    { code: 'A7', count: 9, x: 5.5, y: 0.25, mapX: 432 },
+    { code: 'A8', count: 10, x: 6.25, y: 0.42, mapX: 444 },
+    { code: 'A9', count: 12, x: 7.0, y: 0.58, mapX: 456 },
+  ];
+  for (const spec of rightA) {
     for (let i = 0; i < spec.count; i++) {
-      const t = spec.count > 1 ? i / (spec.count - 1) : 0.5;
-      const theta = spec.thetaStart + (spec.thetaEnd - spec.thetaStart) * t;
-
-      // Subtle organic curvature wave on B4 curved lounge bench!
-      const radiusOffset =
-        spec.groupCode === 'B4' ? Math.sin(t * Math.PI * 2.5) * 0.24 : 0;
-      const r = spec.radius + radiusOffset;
-      const x = S.x + Math.cos(theta) * r;
-      const z = S.z + Math.sin(theta) * r;
-
-      const mapX = spec.map2D.x0 + (spec.map2D.x1 - spec.map2D.x0) * t;
-      const mapY = spec.map2D.y0 + (spec.map2D.y1 - spec.map2D.y0) * t;
-
-      const seatNum = i + 1;
-      const padded = seatNum < 10 ? `0${seatNum}` : `${seatNum}`;
-      const aisleProximity: 'aisle' | 'near-aisle' | 'middle' =
-        i === 0 || i === spec.count - 1
-          ? 'aisle'
-          : i <= 2 || i >= spec.count - 3
-            ? 'near-aisle'
-            : 'middle';
-
-      result.push(
-        buildSeatRecord({
-          id: `${spec.groupCode}-${padded}`,
-          groupCode: spec.groupCode,
-          zoneLabel: spec.zoneLabel,
-          section: spec.section,
-          seatNumber: seatNum,
-          rowIndex: spec.rowIndex ?? 0,
-          seatType: spec.seatType,
-          tier: spec.tier,
-          x,
-          y: spec.elevation,
-          z,
-          shelter: spec.shelter,
-          aisleProximity,
-          mapX,
-          mapY,
-          realisticAccentHex:
-            spec.seatType === 'hammock-beanbag'
-              ? BEANBAG_COLORS[beanIdx++ % BEANBAG_COLORS.length]
-              : undefined,
+      const t = i / (spec.count - 1);
+      seats.push(
+        makeSeat({
+          groupCode: spec.code,
+          seatNumber: i + 1,
+          zoneLabel: 'A7 - A9',
+          section: 'A',
+          rowIndex: 0,
+          seatType: 'director-fold',
+          tier: 'VIP',
+          x: spec.x,
+          y: spec.y,
+          z: -3.2 - t * 6.4,
+          shelter: 'semi-covered',
+          aisleProximity: i === 0 || i === spec.count - 1 ? 'aisle' : 'middle',
+          mapX: spec.mapX + t * 14,
+          mapY: 196 - t * (spec.count * 7.5),
         })
       );
     }
   }
 
-  // 2. Group C (Top Roofed Grandstand — 42 seats arranged in 3 dramatic elevated rows of 14 each)
-  const cRows = [
-    { rowIndex: 0, radius: 25.8, elevation: 8.90, count: 14, mapY: 204 },
-    { rowIndex: 1, radius: 26.75, elevation: 9.35, count: 14, mapY: 218 },
-    { rowIndex: 2, radius: 27.7, elevation: 9.80, count: 14, mapY: 232 },
+  // =========================================================================
+  // 4. CENTER GROUND COVERED GALLERY: B1–B3 (23 each: 1..4 left + 5..23 main) & B4 (41: 2 bench rows!)
+  // =========================================================================
+  const bRows = [
+    { code: 'B1', z: 4.15, y: 1.32, mapY: 294, centerTier: 'VIP' as TicketTier },
+    { code: 'B2', z: 5.10, y: 1.58, mapY: 304, centerTier: 'Standard' as TicketTier },
+    { code: 'B3', z: 6.05, y: 1.84, mapY: 314, centerTier: 'Standard' as TicketTier },
   ];
-  let cNum = 1;
-  for (const row of cRows) {
-    for (let i = 0; i < row.count; i++) {
-      const t = i / (row.count - 1);
-      const theta = -0.44 + (0.34 - -0.44) * t;
-      const x = S.x + Math.cos(theta) * row.radius;
-      const z = S.z + Math.sin(theta) * row.radius;
-      const padded = cNum < 10 ? `0${cNum}` : `${cNum}`;
-      const aisleProximity: 'aisle' | 'near-aisle' | 'middle' =
-        i === 0 || i === row.count - 1
-          ? 'aisle'
-          : i <= 1 || i >= row.count - 2
-            ? 'near-aisle'
-            : 'middle';
-      result.push(
-        buildSeatRecord({
-          id: `C-${padded}`,
+  for (const br of bRows) {
+    // Left sub-block 1..4
+    for (let i = 0; i < 4; i++) {
+      const t = i / 3;
+      seats.push(
+        makeSeat({
+          groupCode: br.code,
+          seatNumber: i + 1,
+          zoneLabel: 'B1 - B4',
+          section: 'B',
+          rowIndex: 0,
+          seatType: 'white-ornate',
+          tier: 'Standard',
+          x: -7.8 + t * 1.9,
+          y: br.y,
+          z: br.z,
+          shelter: 'covered',
+          aisleProximity: i === 0 || i === 3 ? 'aisle' : 'middle',
+          mapX: 215 + t * 34,
+          mapY: br.mapY,
+        })
+      );
+    }
+    // Center main block 5..23 (19 seats!)
+    for (let i = 0; i < 19; i++) {
+      const t = i / 18;
+      seats.push(
+        makeSeat({
+          groupCode: br.code,
+          seatNumber: 5 + i,
+          zoneLabel: 'B1 - B4',
+          section: 'B',
+          rowIndex: 0,
+          seatType: 'white-ornate',
+          tier: br.centerTier,
+          x: -4.4 + t * 10.6,
+          y: br.y,
+          z: br.z,
+          shelter: 'covered',
+          aisleProximity: i === 0 || i === 18 ? 'aisle' : 'middle',
+          mapX: 280 + t * 238,
+          mapY: br.mapY,
+        })
+      );
+    }
+  }
+  // B4: Curved stepped wooden lounge bench (20 upper Standard + 21 lower VIP = 41 seats exact from 2778.png!)
+  for (let i = 0; i < 20; i++) {
+    const t = i / 19;
+    seats.push(
+      makeSeat({
+        groupCode: 'B4',
+        seatNumber: i + 1,
+        zoneLabel: 'B1 - B4',
+        section: 'B',
+        rowIndex: 0,
+        seatType: 'bench-cushion',
+        tier: 'Standard',
+        x: -4.6 + t * 11.0,
+        y: 2.15,
+        z: 7.45 + Math.sin(t * Math.PI * 2) * 0.16,
+        shelter: 'covered',
+        aisleProximity: i === 0 || i === 19 ? 'aisle' : 'middle',
+        mapX: 286 + t * 234,
+        mapY: 344,
+      })
+    );
+  }
+  for (let i = 0; i < 21; i++) {
+    const t = i / 20;
+    seats.push(
+      makeSeat({
+        groupCode: 'B4',
+        seatNumber: 41 - i,
+        zoneLabel: 'B1 - B4',
+        section: 'B',
+        rowIndex: 1,
+        seatType: 'bench-cushion',
+        tier: 'VIP',
+        x: -4.7 + t * 11.2,
+        y: 2.45,
+        z: 8.35 + Math.sin(t * Math.PI * 2) * 0.16,
+        shelter: 'covered',
+        aisleProximity: i === 0 || i === 20 ? 'aisle' : 'middle',
+        mapX: 286 + t * 244,
+        mapY: 356,
+      })
+    );
+  }
+
+  // =========================================================================
+  // 5. LEFT FLOOR-2 BALCONY ABOVE BAR: B5 (10), B6 (10) & LEFT GALLERY: B7–B12 (84 seats)
+  // =========================================================================
+  for (const [idx, code] of (['B5', 'B6'] as const).entries()) {
+    for (let i = 0; i < 10; i++) {
+      const t = i / 9;
+      seats.push(
+        makeSeat({
+          groupCode: code,
+          seatNumber: i + 1,
+          zoneLabel: 'B5 - B6',
+          section: 'B',
+          rowIndex: idx,
+          seatType: 'white-ornate',
+          tier: i < 3 ? 'Standard' : 'VIP',
+          x: -11.2 + t * 5.0,
+          y: 2.95 + idx * 0.28,
+          z: 0.75 + idx * 0.95,
+          shelter: 'covered',
+          aisleProximity: i === 0 || i === 9 ? 'aisle' : 'middle',
+          mapX: 180 + t * 72,
+          mapY: 274 + idx * 10,
+        })
+      );
+    }
+  }
+  const bLeftCols: Array<{ code: string; count: number; x: number; y: number; mapX: number }> = [
+    { code: 'B7', count: 15, x: -12.2, y: 2.85, mapX: 60 },
+    { code: 'B8', count: 15, x: -13.0, y: 3.07, mapX: 50 },
+    { code: 'B9', count: 15, x: -13.8, y: 3.29, mapX: 40 },
+    { code: 'B10', count: 13, x: -14.6, y: 3.51, mapX: 30 },
+    { code: 'B11', count: 13, x: -15.4, y: 3.73, mapX: 20 },
+    { code: 'B12', count: 13, x: -16.2, y: 3.95, mapX: 10 },
+  ];
+  for (const col of bLeftCols) {
+    for (let i = 0; i < col.count; i++) {
+      const t = i / (col.count - 1);
+      const seatNum = i + 1;
+      let tier: TicketTier = 'Standard';
+      if (col.code === 'B7' || col.code === 'B8') {
+        tier = seatNum >= 9 ? 'VIP' : 'Standard';
+      } else if (col.code === 'B9') {
+        tier = seatNum >= 11 ? 'VIP' : 'Standard';
+      } else {
+        // B10, B11, B12: Economy orange ends + Standard blue mid (exact 2778.png!)
+        tier = seatNum >= 7 && seatNum <= 10 ? 'Standard' : 'Economy';
+      }
+      seats.push(
+        makeSeat({
+          groupCode: col.code,
+          seatNumber: seatNum,
+          zoneLabel: 'B7 - B12',
+          section: 'B',
+          rowIndex: 0,
+          seatType: 'white-ornate',
+          tier,
+          x: col.x,
+          y: col.y,
+          z: 5.2 - t * 7.4,
+          shelter: 'covered',
+          aisleProximity: i === 0 || i === col.count - 1 ? 'aisle' : 'middle',
+          mapX: col.mapX + 4,
+          mapY: 266 - t * 116,
+        })
+      );
+    }
+  }
+
+  // =========================================================================
+  // 6. RIGHT WING UPPER TERRACE C (32 seats: 4 cols x 8 rows) + D1 (4), D2 (4) + D3–D10 (177 seats!)
+  // =========================================================================
+  for (let cCol = 0; cCol < 4; cCol++) {
+    for (let cRow = 0; cRow < 8; cRow++) {
+      const seatNum = cCol * 8 + cRow + 1;
+      seats.push(
+        makeSeat({
           groupCode: 'C',
+          seatNumber: seatNum,
           zoneLabel: 'C (Tầng trên)',
           section: 'C',
-          seatNumber: cNum,
-          rowIndex: row.rowIndex,
-          seatType: 'orange-shell',
-          tier: row.rowIndex === 0 ? 'Standard' : 'Economy',
-          x,
-          y: row.elevation,
-          z,
-          shelter: 'covered',
-          aisleProximity,
-          mapX: 470 + t * 104,
-          mapY: row.mapY,
+          rowIndex: cCol,
+          seatType: 'white-ornate',
+          tier: cCol === 0 ? 'VIP' : 'Standard',
+          x: 7.9 + cCol * 0.78,
+          y: 4.35 + cCol * 0.28,
+          z: -10.8 - (cRow / 7) * 3.2,
+          shelter: 'open-air',
+          aisleProximity: cRow === 0 || cRow === 7 ? 'aisle' : 'middle',
+          mapX: 484 + cCol * 10,
+          mapY: 162 - (cRow / 7) * 56,
         })
       );
-      cNum++;
+    }
+  }
+  // D1 (1..4) & D2 (1..4) front right stairs terrace (VIP red)
+  for (let r = 0; r < 2; r++) {
+    const code = r === 0 ? 'D1' : 'D2';
+    for (let i = 0; i < 4; i++) {
+      seats.push(
+        makeSeat({
+          groupCode: code,
+          seatNumber: i + 1,
+          zoneLabel: 'D1 - D2',
+          section: 'D',
+          rowIndex: r,
+          seatType: 'orange-shell',
+          tier: 'VIP',
+          x: 7.9 + i * 0.72,
+          y: 4.22 + r * 0.34,
+          z: 0.65 + r * 0.72,
+          shelter: 'open-air',
+          aisleProximity: i === 0 || i === 3 ? 'aisle' : 'middle',
+          mapX: 486 + i * 11,
+          mapY: 215 + r * 10,
+        })
+      );
+    }
+  }
+  // D3–D9 (7 rows x 22 seats) & D10 (23 seats) — Steeply Stepped Orange Bleachers with Center Aisle!
+  for (let rowIdx = 0; rowIdx < 8; rowIdx++) {
+    const code = `D${rowIdx + 3}`;
+    const count = rowIdx === 7 ? 23 : 22;
+    const x = 8.15 + rowIdx * 0.86;
+    const y = 4.25 + rowIdx * 0.52;
+    const mapX = 538 + rowIdx * 10;
+
+    for (let i = 0; i < count; i++) {
+      const seatNum = i + 1;
+      // Exact center aisle gap between seat 12 and seat 13 (matching photo 40 & 2778.png!)
+      const aisleGap = seatNum >= 13 ? 0.85 : 0;
+      const z = -10.9 + i * 0.50 + aisleGap;
+      const mapAisle = seatNum >= 13 ? 12 : 0;
+      const mapY = 58 + i * 6.5 + mapAisle;
+
+      let tier: TicketTier = 'VIP';
+      if (code === 'D10') {
+        tier = 'Standard';
+      } else if (seatNum <= 4) {
+        tier = 'Standard';
+      } else {
+        tier = 'VIP';
+      }
+
+      seats.push(
+        makeSeat({
+          groupCode: code,
+          seatNumber: seatNum,
+          zoneLabel: 'D3 - D10',
+          section: 'D',
+          rowIndex: rowIdx,
+          seatType: 'orange-shell',
+          tier,
+          x,
+          y,
+          z,
+          shelter: 'open-air',
+          aisleProximity:
+            seatNum === 1 || seatNum === 12 || seatNum === 13 || seatNum === count
+              ? 'aisle'
+              : 'middle',
+          mapX,
+          mapY,
+        })
+      );
     }
   }
 
-  return result;
+  // =========================================================================
+  // 7. FLOOR 2 CENTER GRANDSTAND ABOVE B1–B4: E0–E5 (6 rows x 32 seats = 192 seats!)
+  // =========================================================================
+  for (let rowIdx = 0; rowIdx < 6; rowIdx++) {
+    const code = `E${rowIdx}`;
+    const z = 4.12 + rowIdx * 0.86;
+    const y = 5.05 + rowIdx * 0.48;
+    const mapY = 380 + rowIdx * 11;
+    const seatType: SeatModelType = rowIdx === 0 ? 'orange-shell' : 'white-ornate';
+
+    for (let i = 0; i < 32; i++) {
+      const seatNum = i + 1;
+      const t = i / 31;
+      const x = -8.4 + t * 17.6;
+      const mapX = 198 + t * 336;
+
+      let tier: TicketTier = 'VIP';
+      if (rowIdx === 0) {
+        tier = 'VIP';
+      } else if (rowIdx <= 3) {
+        tier = seatNum === 13 || seatNum === 14 || seatNum === 27 || seatNum === 28 ? 'Standard' : 'VIP';
+      } else if (rowIdx === 4) {
+        tier = seatNum <= 14 || seatNum === 27 || seatNum === 28 ? 'Standard' : 'VIP';
+      } else {
+        tier = seatNum === 13 || seatNum === 14 || seatNum === 27 || seatNum === 28 ? 'Standard' : 'Economy';
+      }
+
+      seats.push(
+        makeSeat({
+          groupCode: code,
+          seatNumber: seatNum,
+          zoneLabel: 'E0 - E5',
+          section: 'E',
+          rowIndex: rowIdx,
+          seatType,
+          tier,
+          x,
+          y,
+          z,
+          shelter: 'open-air',
+          aisleProximity:
+            seatNum === 1 || seatNum === 13 || seatNum === 14 || seatNum === 27 || seatNum === 28 || seatNum === 32
+              ? 'aisle'
+              : 'middle',
+          mapX,
+          mapY,
+        })
+      );
+    }
+  }
+
+  // =========================================================================
+  // 8. FLOOR 3 LEFT HIGH GRANDSTAND ABOVE B7–B12: E7–E12 (87 seats: 15,15,15,14,14,14)
+  // =========================================================================
+  const eLeftCols: Array<{ code: string; count: number; x: number; y: number; mapX: number }> = [
+    { code: 'E7', count: 15, x: -12.3, y: 5.75, mapX: 146 },
+    { code: 'E8', count: 15, x: -13.15, y: 6.25, mapX: 136 },
+    { code: 'E9', count: 15, x: -14.0, y: 6.75, mapX: 126 },
+    { code: 'E10', count: 14, x: -14.85, y: 7.25, mapX: 116 },
+    { code: 'E11', count: 14, x: -15.7, y: 7.75, mapX: 106 },
+    { code: 'E12', count: 14, x: -16.55, y: 8.25, mapX: 96 },
+  ];
+  for (const col of eLeftCols) {
+    for (let i = 0; i < col.count; i++) {
+      const seatNum = i + 1;
+      const t = i / (col.count - 1);
+      let tier: TicketTier = 'Standard';
+      if (['E7', 'E8', 'E9', 'E10'].includes(col.code)) {
+        tier = seatNum >= 5 ? 'VIP' : 'Standard';
+      } else {
+        tier = 'Standard';
+      }
+      seats.push(
+        makeSeat({
+          groupCode: col.code,
+          seatNumber: seatNum,
+          zoneLabel: 'E7 - E12',
+          section: 'E',
+          rowIndex: 0,
+          seatType: 'orange-shell',
+          tier,
+          x: col.x,
+          y: col.y,
+          z: 7.4 - t * 8.2,
+          shelter: 'semi-covered',
+          aisleProximity: i === 0 || i === col.count - 1 ? 'aisle' : 'middle',
+          mapX: col.mapX,
+          mapY: 422 - t * 124,
+        })
+      );
+    }
+  }
+
+  return seats;
 }
 
 export const ALL_SEATS: SeatRecord[] = generateAllSeats();
@@ -887,10 +742,6 @@ export const MACRO_ZONES: Array<{ label: string; section: SeatRecord['section'];
   return Array.from(map.entries()).map(([label, v]) => ({ label, ...v }));
 })();
 
-/**
- * Generate deterministic per-show demo availability map (available / sold / reserved / unavailable)
- * so every concert displays realistic lively booking state without randomness flicker.
- */
 export function buildInitialShowStatuses(seedOffset: number): Record<string, SeatStatus> {
   const map: Record<string, SeatStatus> = {};
   for (let i = 0; i < ALL_SEATS.length; i++) {
@@ -906,12 +757,9 @@ export function buildInitialShowStatuses(seedOffset: number): Record<string, Sea
       map[seat.id] = 'available';
     }
   }
-  // Ensure showcase highlight seat A1-10 (from reference screenshot!) is always initially available
-  map['A1-10'] = 'available';
-  map['A1-11'] = 'available';
-  map['A3-05'] = 'available';
-  map['B4-10'] = 'available';
-  map['D5-10'] = 'available';
-  map['C-07'] = 'available';
+  // Keep showcase reference seats available initially
+  for (const id of ['A1-10', 'A1-11', 'A3-05', 'B4-10', 'D5-10', 'E0-15', 'C-04']) {
+    if (map[id]) map[id] = 'available';
+  }
   return map;
 }

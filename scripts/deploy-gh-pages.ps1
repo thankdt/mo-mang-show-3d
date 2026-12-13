@@ -1,4 +1,4 @@
-﻿# One-click GitHub Pages Redeploy Script for Mơ Màng Show 3D Demo
+# One-click GitHub Pages Redeploy Script for Mơ Màng Show 3D Demo
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $ErrorActionPreference = "Stop"
 

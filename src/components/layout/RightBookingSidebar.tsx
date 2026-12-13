@@ -19,6 +19,7 @@ import { ALL_SEATS, MACRO_ZONES, SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { useVenueStore } from '@/store/useVenueStore';
+import { assetUrl } from '@/utils/assetUrl';
 import type { TicketTier } from '@/types/venue';
 
 function formatCountdown(msRemaining: number): string {
@@ -279,39 +280,34 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
           </div>
         )}
 
-        {/* Show Info Card matching target-ui-night.png ("Minishow Thành Đạt") */}
+        {/* Official Show Card with Real Artist Poster from momangshow.vn */}
         <button
           type="button"
           onClick={() => {
             if (isDrawer) setMobileDrawerOpen(false);
             setActiveNav('schedule');
           }}
-          className="w-full text-left rounded-xl p-2.5 bg-[#101824] hover:bg-[#142030] border border-white/12 transition flex items-center gap-3 group"
+          className="w-full text-left rounded-xl p-2 bg-[#101824] hover:bg-[#142030] border border-[#E8B951]/25 transition flex items-center gap-2.5 group"
         >
-          {/* Artist Styled Portrait Emblem */}
-          <div
-            className="w-14 h-14 rounded-lg shrink-0 flex flex-col items-center justify-center font-display text-lg font-bold text-white border border-[#E8B951]/40 shadow-inner"
-            style={{
-              background: `radial-gradient(circle at 30% 25%, ${show.accentColor}55, #0B121D 78%)`,
-            }}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#F9DE91] mb-0.5" />
-            <span>{show.artistInitials}</span>
+          <div className="w-[78px] h-[52px] rounded-lg shrink-0 overflow-hidden border border-[#E8B951]/40 bg-[#0B121D]">
+            <img
+              src={assetUrl(show.posterImage)}
+              alt={show.title}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5">
-              <div className="text-xs font-bold text-white truncate">{show.title}</div>
-            </div>
-            <div className="flex items-center gap-1.5 text-[11px] text-[#C5CBD5] mt-0.5">
-              <Calendar className="w-3 h-3 text-[#E8B951] shrink-0" />
+            <div className="text-xs font-bold text-white truncate">{show.artist}</div>
+            <div className="flex items-center gap-1 text-[10px] text-[#F9DE91] mt-0.5 truncate">
+              <Calendar className="w-3 h-3 shrink-0" />
               <span className="truncate">{show.dateLabel}</span>
             </div>
-            <div className="flex items-center justify-between gap-2 text-[11px] text-[#A1A8B3] mt-0.5">
+            <div className="flex items-center justify-between gap-1 text-[10px] text-[#A1A8B3] mt-0.5">
               <span className="inline-flex items-center gap-1">
                 <Clock className="w-3 h-3 text-[#E8B951]" /> {show.timeLabel}
               </span>
-              <span className="text-[9px] px-1.5 py-0.2 rounded bg-white/10 text-[#CBD5E1]">
-                Dữ liệu mẫu
+              <span className="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
+                Sắp diễn ra
               </span>
             </div>
           </div>

@@ -31,17 +31,17 @@ describe('Mơ Màng Show Digital Twin — 868-Seat & 44-Group Data Integrity', (
     expect(elevations.size).toBeGreaterThan(20);
     const minY = Math.min(...ALL_SEATS.map((s) => s.elevation));
     const maxY = Math.max(...ALL_SEATS.map((s) => s.elevation));
-    expect(maxY - minY).toBeGreaterThan(7.5);
+    expect(maxY - minY).toBeGreaterThan(6.0);
   });
 
   it('assigns valid eye-level camera coordinates above each seat looking toward stage', () => {
     for (const seat of ALL_SEATS) {
       expect(seat.eyePosition.y).toBeGreaterThan(seat.position.y + 0.6);
       expect(seat.distanceToStage).toBeGreaterThan(4.5);
-      expect(seat.map2D.x).toBeGreaterThan(10);
-      expect(seat.map2D.x).toBeLessThan(595);
+      expect(seat.map2D.x).toBeGreaterThan(5);
+      expect(seat.map2D.x).toBeLessThan(635);
       expect(seat.map2D.y).toBeGreaterThan(30);
-      expect(seat.map2D.y).toBeLessThan(430);
+      expect(seat.map2D.y).toBeLessThan(455);
     }
   });
 
@@ -54,10 +54,11 @@ describe('Mơ Màng Show Digital Twin — 868-Seat & 44-Group Data Integrity', (
     expect(types.has('bench-cushion')).toBe(true);
   });
 
-  it('has showcase reference seat A1-10 available initially across all demo shows', () => {
+  it('has showcase reference seat A1-10 available initially across all official upcoming shows', () => {
     expect(SEATS_BY_ID['A1-10']).toBeDefined();
+    expect(DEMO_SHOWS.length).toBeGreaterThanOrEqual(5);
     for (const show of DEMO_SHOWS) {
-      expect(show.isDemoData).toBe(true);
+      expect(show.posterImage).toBeTruthy();
       const statuses = buildInitialShowStatuses(show.soldSeedOffset);
       expect(statuses['A1-10']).toBe('available');
     }

@@ -25,10 +25,10 @@ try {
 
   const jsonOut = {
     meta: {
-      venue: 'Mơ Màng Show Tam Đảo',
-      version: '2.0.0',
+      venue: 'Mơ Màng Coffee & Show Tam Đảo',
+      version: '3.0.0',
       isSimulatedEstimate: true,
-      note: '868 simulated seat codes across 44 groups calibrated from reference tour video and target UI map. Verify against measured CAD floorplan before commercial sale.',
+      note: '868 seat codes across 44 groups digitized directly from official floorplan 2778.png and calibrated in 3D from 53 field-capture photos. Physical meter dimensions remain simulated estimates until laser survey.',
       totalSeats: ALL_SEATS.length,
       totalGroups: SEAT_GROUPS.length,
       groups: SEAT_GROUPS,
@@ -42,20 +42,20 @@ try {
     'utf-8'
   );
 
-  // Build standalone vector SVG matching InteractiveSeatMap2D.tsx
+  // Build standalone vector SVG matching InteractiveSeatMap2D.tsx (exact 2778.png layout)
   const seatCircles = ALL_SEATS.map((s) => {
     const color = TIER_META[s.tier].color;
     return `  <circle id="seat-${s.id}" data-seat-id="${s.id}" data-group="${s.groupCode}" data-tier="${s.tier}" cx="${s.map2D.x}" cy="${s.map2D.y}" r="3.4" fill="${color}" stroke="#ffffff44" stroke-width="0.5"><title>${s.id} (${s.zoneLabel} • ${s.tier})</title></circle>`;
   }).join('\n');
 
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 432" width="1200" height="864">
-  <rect width="600" height="432" fill="#07142F"/>
-  <text x="300" y="22" text-anchor="middle" fill="#F9DE91" font-family="sans-serif" font-size="12" font-weight="bold">SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW TAM ĐẢO (868 GHẾ • 44 NHÓM — MÔ PHỎNG)</text>
-  <path d="M235 46 C235 28, 365 28, 365 46 L365 98 C345 128, 255 128, 235 98 Z" fill="#3F3223" stroke="#E8B951" stroke-width="2.2"/>
-  <text x="300" y="80" text-anchor="middle" fill="#F9DE91" font-family="serif" font-size="14" font-weight="bold">SÂN KHẤU</text>
-  <rect x="206" y="209" width="192" height="16" rx="4" fill="#D4A617"/>
-  <text x="302" y="220" text-anchor="middle" fill="#171206" font-family="sans-serif" font-size="9" font-weight="bold">LƯỚI VÕNG</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 460" width="1280" height="920">
+  <rect width="640" height="460" fill="#07142F"/>
+  <text x="320" y="22" text-anchor="middle" fill="#F9DE91" font-family="sans-serif" font-size="12" font-weight="bold">SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW TAM ĐẢO (868 GHẾ • 44 NHÓM — CHÍNH THỨC 2778.PNG)</text>
+  <circle cx="315" cy="96" r="52" fill="#3F3223" stroke="#E8B951" stroke-width="2.2"/>
+  <text x="315" y="99" text-anchor="middle" fill="#F9DE91" font-family="serif" font-size="14" font-weight="bold">SÂN KHẤU</text>
+  <rect x="200" y="218" width="218" height="17" rx="4" fill="#D4A617"/>
+  <text x="309" y="230" text-anchor="middle" fill="#171206" font-family="sans-serif" font-size="9" font-weight="bold">LƯỚI VÕNG</text>
 ${seatCircles}
 </svg>
 `;

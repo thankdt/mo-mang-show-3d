@@ -1,29 +1,24 @@
 import { Html } from '@react-three/drei';
-import { VENUE_CONFIG } from '@/config/venueConfig';
 import { useVenueStore } from '@/store/useVenueStore';
-
-const S = VENUE_CONFIG.stageCenter;
 
 const ZONE_PINS: Array<{
   label: string;
   presetId: string;
   pos: [number, number, number];
 }> = [
-  { label: 'A1 - A2', presetId: 'zone-a1-a2', pos: [S.x + 6.7, 1.35, S.z + 1.4] },
-  { label: 'A3', presetId: 'zone-a3', pos: [S.x + 6.2, 2.35, S.z - 6.3] },
-  { label: 'A4 - A5', presetId: 'zone-a4-a5', pos: [S.x + 8.3, 1.95, S.z - 2.9] },
-  { label: 'A6', presetId: 'zone-a3', pos: [S.x + 7.4, 3.85, S.z - 9.0] },
-  { label: 'A7 - A9', presetId: 'zone-a1-a2', pos: [S.x + 8.6, 1.85, S.z + 3.6] },
-  { label: 'B', presetId: 'zone-b', pos: [S.x + 12.2, 3.45, S.z + 5.2] },
-  { label: 'E', presetId: 'zone-e', pos: [S.x + 16.4, 5.25, S.z + 5.4] },
-  { label: 'D', presetId: 'zone-d', pos: [S.x + 19.6, 8.2, S.z - 5.2] },
-  { label: 'C', presetId: 'zone-c', pos: [S.x + 25.5, 11.4, S.z - 1.8] },
+  { label: 'A1 - A2', presetId: 'zone-a1-a2', pos: [0.8, 1.5, 0.4] },
+  { label: 'A3 (Lưới)', presetId: 'zone-a3', pos: [-9.4, 1.55, -7.4] },
+  { label: 'A4 - A5', presetId: 'zone-a4-a5', pos: [-9.2, 1.5, -4.6] },
+  { label: 'A6', presetId: 'zone-a4-a5', pos: [-15.4, 2.7, -5.2] },
+  { label: 'A7 - A9', presetId: 'zone-a1-a2', pos: [6.2, 1.55, -6.0] },
+  { label: 'B (Đèn lồng)', presetId: 'zone-b', pos: [0.6, 3.0, 5.4] },
+  { label: 'C (Tầng trên)', presetId: 'zone-c', pos: [9.1, 5.8, -12.3] },
+  { label: 'D (Tầng 2–3)', presetId: 'zone-d', pos: [11.4, 7.3, -5.0] },
+  { label: 'E (Tầng 2–3)', presetId: 'zone-e', pos: [0.4, 7.3, 6.2] },
 ];
 
 /**
- * Floating dark-glass 3D Zone Badges matching target-ui-night.png.
- * Fixed compact screen-space sizing (no runaway distanceFactor blow-up) and auto-hidden
- * on close-up zone presets / from-stage / seat-view so labels never obstruct the scene.
+ * Floating dark-glass 3D Zone Badges calibrated to V3.1 steep open-air tiers.
  */
 export function ZoneLabels3D() {
   const showZoneLabels = useVenueStore((s) => s.showZoneLabels);

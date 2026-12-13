@@ -5,8 +5,9 @@ import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { useVenueStore } from '@/store/useVenueStore';
 
 /**
- * Sky Dome with smooth vertical atmospheric gradient (Night / Sunset / Day)
- * + Twinkling starfield + Tam Đảo layered misty mountain ridges + Valley distant town lights!
+ * V3.0 Tam Đảo Mountain Valley Terrain aligned to real venue orientation:
+ * -Z (North behind stage) & -X (West below A3 cliff net & B7-B12 glass balcony) drop sharply
+ * into the misty Tam Đảo valley with distant glowing town lights & layered mountain ridges!
  */
 export function MountainTerrain() {
   const lightingMood = useVenueStore((s) => s.lightingMood);
@@ -23,7 +24,6 @@ export function MountainTerrain() {
     []
   );
 
-  // Target colors for smooth mood transitions
   const targetTop = useMemo(() => new THREE.Color(), []);
   const targetMid = useMemo(() => new THREE.Color(), []);
   const targetBottom = useMemo(() => new THREE.Color(), []);
@@ -47,34 +47,33 @@ export function MountainTerrain() {
     }
   });
 
-  // Procedural sloped mountainside terrain mesh (rises steeply behind amphitheater, drops into cliff valley behind stage!)
+  // Hillside terrain dropping sharply into valley behind stage (-Z < -10.5) & left cliff (-X < -13)
   const terrainGeometry = useMemo(() => {
-    const geom = new THREE.PlaneGeometry(170, 170, 64, 64);
+    const geom = new THREE.PlaneGeometry(180, 180, 64, 64);
     geom.rotateX(-Math.PI / 2);
     const pos = geom.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const z = pos.getZ(i);
-      // Amphitheater footprint around x in [-10..24], z in [-16..15]
-      // Steep Tam Đảo hillside rising toward +X / -Z, dropping off to misty valley toward -X
-      let y = -1.6;
-      if (x < -10.5) {
-        // Dramatic Tam Đảo cliff drop behind stage overlooking the valley!
-        const drop = (-10.5 - x) * 0.58;
-        y = -1.2 - drop + Math.sin(z * 0.14) * 1.4 + Math.cos(x * 0.12) * 1.1;
-      } else if (x > 16) {
-        // Mountain slope continuing upward behind top grandstand C
-        y = 7.4 + (x - 16) * 0.36 + Math.sin(z * 0.16) * 1.2;
+      let y = -1.4;
+      if (z < -10.2) {
+        // Dramatic Tam Đảo cliff drop behind stage overlooking the town & mist!
+        const drop = (-10.2 - z) * 0.62;
+        y = -1.4 - drop + Math.sin(x * 0.12) * 1.5;
+      } else if (x < -16.5 && z < 4) {
+        // Steep valley drop off the left cliff edge beside A3/B7-B12
+        const drop = (-16.5 - x) * 0.55;
+        y = -1.2 - drop + Math.cos(z * 0.14) * 1.2;
+      } else if (z > 10.5 || x > 15.0) {
+        // Mountain hillside rising naturally behind E5 and D10
+        const riseZ = Math.max(0, z - 10.5) * 0.34;
+        const riseX = Math.max(0, x - 15.0) * 0.36;
+        y = 4.2 + riseZ + riseX + Math.sin(x * 0.1 + z * 0.1) * 1.2;
       } else {
-        // Under-venue terraced slope connecting cliff to upper ridge
-        const frac = (x + 10.5) / 26.5;
-        y = -1.2 + frac * frac * 8.2 - 1.1;
-      }
-
-      // Flanking hills left/right
-      if (Math.abs(z) > 16) {
-        const edge = Math.abs(z) - 16;
-        y += Math.sin(x * 0.09 + z * 0.08) * 2.6 + (x > 0 ? edge * 0.12 : -edge * 0.16);
+        // Gentle under-structure terrain beneath U-shaped decks
+        const slopeZ = Math.max(0, (z + 6) / 18) * 2.2;
+        const slopeX = Math.max(0, (x - 5) / 14) * 2.4;
+        y = -1.4 + slopeZ + slopeX;
       }
       pos.setY(i, y);
     }
@@ -82,36 +81,34 @@ export function MountainTerrain() {
     return geom;
   }, []);
 
-  // Distant layered Tam Đảo mountain ridge silhouettes across the valley
+  // Layered distant Tam Đảo ridges framing the North (-Z) and West (-X) valley horizons
   const mountainRidges = useMemo(() => {
     const makeRidge = (radius: number, height: number, seed: number) => {
       const pts: THREE.Vector2[] = [];
       const segs = 48;
-      pts.push(new THREE.Vector2(-radius, -26));
+      pts.push(new THREE.Vector2(-radius, -30));
       for (let i = 0; i <= segs; i++) {
         const t = i / segs;
         const x = -radius + t * radius * 2;
         const h =
           height *
           (0.45 +
-            0.35 * Math.sin(t * Math.PI * 3.2 + seed) +
-            0.2 * Math.cos(t * Math.PI * 7.5 + seed * 2.1));
+            0.35 * Math.sin(t * Math.PI * 3.1 + seed) +
+            0.2 * Math.cos(t * Math.PI * 7.2 + seed * 1.9));
         pts.push(new THREE.Vector2(x, h));
       }
-      pts.push(new THREE.Vector2(radius, -26));
-      const shape = new THREE.Shape(pts);
-      return new THREE.ShapeGeometry(shape);
+      pts.push(new THREE.Vector2(radius, -30));
+      return new THREE.ShapeGeometry(new THREE.Shape(pts));
     };
     return [
-      { geom: makeRidge(130, 19, 0.8), pos: [-78, -6, -15] as [number, number, number], rotY: Math.PI / 2, color: '#0E1C31' },
-      { geom: makeRidge(155, 29, 2.3), pos: [-106, -4, 0] as [number, number, number], rotY: Math.PI / 2, color: '#0A1526' },
-      { geom: makeRidge(130, 22, 4.1), pos: [-22, -4, -84] as [number, number, number], rotY: 0.28, color: '#0C182B' },
+      { geom: makeRidge(145, 22, 0.7), pos: [0, -6, -86] as [number, number, number], rotY: 0, color: '#14294A' },
+      { geom: makeRidge(165, 32, 2.2), pos: [0, -5, -112] as [number, number, number], rotY: 0, color: '#0F203D' },
+      { geom: makeRidge(140, 24, 3.8), pos: [-88, -6, -10] as [number, number, number], rotY: Math.PI / 2, color: '#122444' },
     ];
   }, []);
 
-  // Starfield points
   const starsGeometry = useMemo(() => {
-    const count = graphicsQuality === 'MOBILE' ? 220 : 520;
+    const count = graphicsQuality === 'MOBILE' ? 200 : 500;
     const positions = new Float32Array(count * 3);
     let s = 9001;
     const rnd = () => {
@@ -121,7 +118,7 @@ export function MountainTerrain() {
     for (let i = 0; i < count; i++) {
       const theta = rnd() * Math.PI * 2;
       const phi = Math.acos(0.18 + rnd() * 0.82);
-      const r = 135;
+      const r = 138;
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = r * Math.cos(phi);
       positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -131,8 +128,8 @@ export function MountainTerrain() {
     return g;
   }, [graphicsQuality]);
 
-  // Twinkling distant valley town lights (visible far left beyond stage cliff!)
-  const valleyCount = graphicsQuality === 'MOBILE' ? 90 : 220;
+  // Distant twinkling Tam Đảo town & homestay lights visible below the cliff (-Z & -X, photos 14, 16, 51!)
+  const valleyCount = graphicsQuality === 'MOBILE' ? 95 : 230;
   useEffect(() => {
     const mesh = valleyLightsRef.current;
     if (!mesh) return;
@@ -143,11 +140,12 @@ export function MountainTerrain() {
       s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
       return s / 4294967295;
     };
-    const palette = ['#FFD38A', '#FFF2CC', '#FFA84C', '#93C5FD', '#FDE68A'];
+    const palette = ['#FFD38A', '#FFF2CC', '#FFA84C', '#7DD3FC', '#FDE68A'];
     for (let i = 0; i < valleyCount; i++) {
-      const x = -28 - rnd() * 68;
-      const z = (rnd() - 0.5) * 105;
-      const y = -13 - rnd() * 11;
+      const onWest = i % 3 === 0;
+      const x = onWest ? -26 - rnd() * 58 : (rnd() - 0.5) * 110;
+      const z = onWest ? -55 + rnd() * 68 : -24 - rnd() * 68;
+      const y = -11 - rnd() * 14;
       dummy.position.set(x, y, z);
       const sc = 0.16 + rnd() * 0.34;
       dummy.scale.set(sc, sc, sc);
@@ -164,9 +162,8 @@ export function MountainTerrain() {
 
   return (
     <group name="MountainTerrainAndSky">
-      {/* Procedural Gradient Sky Dome */}
       <mesh scale={[-1, 1, 1]} frustumCulled={false}>
-        <sphereGeometry args={[155, 32, 24]} />
+        <sphereGeometry args={[158, 32, 24]} />
         <shaderMaterial
           side={THREE.BackSide}
           depthWrite={false}
@@ -187,15 +184,17 @@ export function MountainTerrain() {
             void main() {
               float h = normalize(vWorldPos).y;
               vec3 col = h > 0.0
-                ? mix(uMid, uTop, pow(clamp(h, 0.0, 1.0), 0.62))
-                : mix(uMid, uBottom, clamp(-h * 2.5, 0.0, 1.0));
+                ? mix(uMid, uTop, pow(clamp(h, 0.0, 1.0), 0.52))
+                : mix(uMid, uBottom, clamp(-h * 2.2, 0.0, 1.0));
+              // Subtle jewel-box twilight glow along the North (-Z) Tam Đảo mountain horizon (exact from photo 2620!)
+              float northGlow = smoothstep(0.1, 0.9, -normalize(vWorldPos).z) * exp(-abs(h - 0.03) * 7.0);
+              col += vec3(0.14, 0.12, 0.22) * northGlow;
               gl_FragColor = vec4(col, 1.0);
             }
           `}
         />
       </mesh>
 
-      {/* Stars */}
       <points geometry={starsGeometry}>
         <pointsMaterial
           ref={starsMatRef}
@@ -208,23 +207,16 @@ export function MountainTerrain() {
         />
       </points>
 
-      {/* Sloped Hillside Terrain */}
       <mesh geometry={terrainGeometry} receiveShadow>
         <meshStandardMaterial
-          color={lightingMood === 'day' ? '#364A33' : '#151E18'}
+          color={lightingMood === 'day' ? '#3B5237' : '#141D17'}
           roughness={0.96}
           metalness={0.02}
         />
       </mesh>
 
-      {/* Layered Distant Mountain Silhouettes */}
       {mountainRidges.map((ridge, idx) => (
-        <mesh
-          key={idx}
-          geometry={ridge.geom}
-          position={ridge.pos}
-          rotation={[0, ridge.rotY, 0]}
-        >
+        <mesh key={idx} geometry={ridge.geom} position={ridge.pos} rotation={[0, ridge.rotY, 0]}>
           <meshBasicMaterial
             color={lightingMood === 'day' ? '#6D92B5' : lightingMood === 'sunset' ? '#2A223B' : ridge.color}
             side={THREE.DoubleSide}
@@ -233,19 +225,14 @@ export function MountainTerrain() {
         </mesh>
       ))}
 
-      {/* Twinkling Distant Tam Đảo Valley Town Lights */}
       {valleyOpacity > 0.02 && (
         <instancedMesh
           ref={valleyLightsRef}
           args={[undefined, undefined, valleyCount]}
           frustumCulled={false}
         >
-          <sphereGeometry args={[0.35, 6, 6]} />
-          <meshBasicMaterial
-            toneMapped={false}
-            transparent
-            opacity={valleyOpacity}
-          />
+          <sphereGeometry args={[0.36, 6, 6]} />
+          <meshBasicMaterial toneMapped={false} transparent opacity={valleyOpacity} />
         </instancedMesh>
       )}
     </group>

@@ -35,23 +35,23 @@ export interface SeatRecord {
   id: string;
   /** Group code e.g. "A1", "B4", "C", "D3", "E0", "E12" */
   groupCode: string;
-  /** Display macro zone for filtering e.g. "A1 - A2", "A3 (Lưới)", "B1 - B4", "D1 - D10", "E0 - E5", "C" */
+  /** Display macro zone for filtering */
   zoneLabel: string;
   /** High-level letter section */
   section: 'A' | 'B' | 'C' | 'D' | 'E';
-  /** Seat number within group (1-indexed) */
+  /** Seat number within group (exact number printed on official floorplan 2778.png!) */
   seatNumber: number;
   /** Row index inside group */
   rowIndex: number;
   /** Physical 3D chair asset type */
   seatType: SeatModelType;
-  /** Ticket tier */
+  /** Official ticket tier matching 2778.png colors */
   tier: TicketTier;
-  /** World 3D coordinates (meters, simulated) */
+  /** World 3D coordinates (meters, calibrated to 53 real field photos) */
   position: Vec3;
   /** Chair yaw facing stage (radians) */
   yaw: number;
-  /** Elevation above lower courtyard datum (meters, simulated) */
+  /** Elevation above promenade datum (meters) */
   elevation: number;
   /** Eye-level camera coordinate when seated */
   eyePosition: Vec3;
@@ -59,7 +59,7 @@ export interface SeatRecord {
   lookTarget: Vec3;
   /** Simulated straight-line distance to stage center (meters) */
   distanceToStage: number;
-  /** Horizontal off-axis angle from stage center line (degrees, simulated) */
+  /** Horizontal off-axis angle from stage center line (degrees) */
   viewAngleOffsetDeg: number;
   /** Whether seat is under roof/awning or open-air */
   shelter: 'covered' | 'semi-covered' | 'open-air';
@@ -67,7 +67,7 @@ export interface SeatRecord {
   aisleProximity: 'aisle' | 'near-aisle' | 'middle';
   /** Modeled sightline obstruction note if ray intersects hero pine or structural steel */
   obstructionNote: string | null;
-  /** 2D SVG map coordinates (viewBox 0 0 600 460) */
+  /** 2D SVG map coordinates (viewBox 0 0 640 460 matching official 2778.png!) */
   map2D: {
     x: number;
     y: number;
@@ -78,16 +78,21 @@ export interface SeatRecord {
 
 export interface ShowEvent {
   id: string;
+  slug: string;
   title: string;
   artist: string;
   subtitle: string;
   dateLabel: string;
   timeLabel: string;
+  checkInLabel: string;
   venue: string;
+  hotline: string;
   isDemoData: boolean;
-  /** Tier pricing in VND (per-show configurable) */
+  /** Official poster path relative to public/ */
+  posterImage: string;
+  /** Reference tier pricing in VND (includes 01 drink per official show policy) */
   tierPrices: Record<TicketTier, number>;
-  /** Initial deterministic demo sold/reserved seat seeds for this show */
+  /** Initial deterministic availability seed for preview */
   soldSeedOffset: number;
   accentColor: string;
   artistInitials: string;
@@ -103,7 +108,6 @@ export interface CameraPreset {
   position: [number, number, number];
   target: [number, number, number];
   fov?: number;
-  /** Reference caption clarifying simulated 3D preset view */
   thumbnailNote: string;
   accentZone?: string;
 }

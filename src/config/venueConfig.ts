@@ -1,114 +1,125 @@
 import type { TicketTier } from '@/types/venue';
 
 /**
- * Mơ Màng Show Tam Đảo — Centralized Spatial & Architectural Configuration
- * All dimensions and elevations are calibrated simulated estimates derived from
- * reference imagery & venue walkthrough footage (see docs/ASSUMPTIONS.md).
- * Adjust values here to recalibrate the Digital Twin without modifying scene logic.
+ * Mơ Màng Show Tam Đảo — Real-Venue U-Shaped 3-Wing Open-Air Architectural Configuration (V3.1)
+ * Calibrated directly against 53 site photos + 28 official momangshow.vn master venue photos + 2778.png.
+ * Coordinate system matches official floorplan 2778.png:
+ *   -Z (North)  = Stage & Open Tam Đảo Twilight Mountain Valley Drop
+ *   +Z (South)  = Center Main Audience (A1/A2 -> Lưới Võng -> B1-B4 Ground, High-Rake E0-E5 Floor 2)
+ *   +X (East)   = Right Wing (A7-A9/Mơ Màng Coffee Ground, Steep Open-Air D3-D10 + C Floor 2-3 facing West -X)
+ *   -X (West)   = Left Cliff Wing (A3 Net/A4-A5/Bar Ground, B5-B12 Floor 2, Steep Open-Air E7-E12 Floor 3)
  */
 export const VENUE_CONFIG = {
-  /** Primary focal center of the curved wooden stage */
-  stageCenter: { x: -7.2, y: 0.92, z: -2.4 },
-  /** Stage deck outer radius (meters) */
-  stageRadius: 4.95,
-  /** Stage front lip forward-facing direction vector (toward amphitheater center) */
-  stageForwardYaw: 0.24, // faces roughly +X with slight +Z sweep
-  /** Number of concentric curved wooden steps descending from stage */
+  /** Center of the circular wooden stage beneath the ultra-clear LED-rimmed circular glass canopy */
+  stageCenter: { x: 0.0, y: 0.85, z: -7.2 },
+  stageRadius: 4.35,
+  /** Raised ultra-clear canopy height (6.20m) so ALL back-row upper seats (D10, E5, E12, C) see 100% of stage below! */
+  stageCanopyHeight: 6.2,
+  stageCanopyRadius: 4.75,
+  /** Stage faces straight South (+Z) toward center audience A1/A2/B/E */
+  stageForwardYaw: Math.PI / 2,
   stageSteps: 5,
-  stageStepDepth: 0.36,
-  stageStepHeight: 0.184,
 
-  /** Hero Tam Đảo Pine Trees (world coordinates, radius, height) */
+  /**
+   * Iconic Living Stage Pine Trunk + Deep Cliffside Valley Pines (below venue rim)
+   * Upper leaf canopies intentionally omitted overhead so 360° & top-down views reveal 100% of the venue!
+   */
   heroPines: [
     {
       id: 'pine-stage-hero',
       name: 'Cây thông trung tâm sân khấu',
-      x: -5.35,
+      x: 0.1,
       y: 0.85,
-      z: -1.45,
-      trunkRadius: 0.34,
-      height: 15.2,
-      fairyWrapHeight: 5.8,
-      canopySpread: 5.4,
+      z: -6.35,
+      trunkRadius: 0.25,
+      height: 6.1, // gracefully rises through the 6.2m circular canopy without obstructing upper views
+      fairyWrapHeight: 3.9,
+      canopySpread: 0.0,
+      branchStartFrac: 0.95,
       isStageTree: true,
     },
     {
-      id: 'pine-mid-right',
-      name: 'Cây thông lối đi giữa khán đài',
-      x: 6.4,
-      y: 0.4,
-      z: 6.2,
-      trunkRadius: 0.26,
-      height: 13.6,
-      fairyWrapHeight: 4.5,
-      canopySpread: 4.4,
-      isStageTree: false,
-    },
-    {
-      id: 'pine-back-left',
-      name: 'Cây thông sườn đồi trái',
-      x: -7.6,
-      y: 0.2,
-      z: -11.4,
-      trunkRadius: 0.32,
-      height: 15.0,
-      fairyWrapHeight: 4.0,
-      canopySpread: 5.0,
-      isStageTree: false,
-    },
-    {
-      id: 'pine-upper-center',
-      name: 'Cây thông tầng khán đài D-E',
-      x: 3.4,
-      y: 3.1,
-      z: -13.2,
-      trunkRadius: 0.30,
-      height: 14.5,
+      id: 'pine-cliff-west-low',
+      name: 'Thông vách núi tây (dưới thung lũng)',
+      x: -11.5,
+      y: -9.5,
+      z: -15.5,
+      trunkRadius: 0.3,
+      height: 9.8,
       fairyWrapHeight: 4.2,
-      canopySpread: 4.8,
+      canopySpread: 2.6,
+      branchStartFrac: 0.65,
       isStageTree: false,
     },
     {
-      id: 'pine-stage-valley',
-      name: 'Cây thông triền thung lũng',
-      x: -16.4,
-      y: -2.6,
-      z: -1.8,
-      trunkRadius: 0.34,
-      height: 15.2,
-      fairyWrapHeight: 3.2,
-      canopySpread: 5.2,
+      id: 'pine-cliff-north-left',
+      name: 'Thông sườn núi bắc trái',
+      x: -6.8,
+      y: -11.2,
+      z: -18.5,
+      trunkRadius: 0.32,
+      height: 11.2,
+      fairyWrapHeight: 4.5,
+      canopySpread: 2.8,
+      branchStartFrac: 0.65,
+      isStageTree: false,
+    },
+    {
+      id: 'pine-cliff-north-right',
+      name: 'Thông sườn núi bắc phải',
+      x: 7.4,
+      y: -10.8,
+      z: -18.2,
+      trunkRadius: 0.3,
+      height: 10.6,
+      fairyWrapHeight: 4.2,
+      canopySpread: 2.8,
+      branchStartFrac: 0.65,
+      isStageTree: false,
+    },
+    {
+      id: 'pine-cliff-far-west',
+      name: 'Thông thung lũng tây xa',
+      x: -21.0,
+      y: -10.5,
+      z: -8.5,
+      trunkRadius: 0.32,
+      height: 10.8,
+      fairyWrapHeight: 3.8,
+      canopySpread: 2.8,
+      branchStartFrac: 0.65,
       isStageTree: false,
     },
   ],
 
-  /** Structural steel columns cleanly capped to their exact roof beams (zero uncapped spikes!) */
+  /** Slim structural steel columns cleanly capped strictly beneath Floor 2/3 decks (ZERO upper visual obstruction!) */
   structuralColumns: [
-    { id: 'col-b-1', x: 5.1, y: 1.5, z: 3.6, radius: 0.11, height: 2.72 },
-    { id: 'col-b-2', x: 6.4, y: 1.5, z: -0.6, radius: 0.11, height: 2.72 },
-    { id: 'col-b-3', x: 5.2, y: 1.5, z: -4.8, radius: 0.11, height: 2.95 },
-    { id: 'col-b-4', x: 2.3, y: 1.5, z: -8.3, radius: 0.11, height: 2.95 },
-    { id: 'col-e-1', x: 10.6, y: 3.1, z: 5.8, radius: 0.11, height: 2.75 },
-    { id: 'col-e-2', x: 11.8, y: 3.1, z: 0.5, radius: 0.11, height: 2.75 },
-    { id: 'col-c-1', x: 16.4, y: 8.6, z: 4.5, radius: 0.12, height: 3.55 },
-    { id: 'col-c-2', x: 17.5, y: 8.6, z: -1.8, radius: 0.12, height: 3.55 },
-    { id: 'col-c-3', x: 15.5, y: 8.6, z: -8.2, radius: 0.12, height: 3.55 },
-    { id: 'col-c-4', x: 11.2, y: 8.6, z: -13.6, radius: 0.12, height: 3.55 },
+    // Supporting lofty Floor 2 E0-E5 deck above B1-B4 (capped cleanly at y = 4.90m!)
+    { id: 'col-b-left', x: -5.4, y: 0.0, z: 3.7, radius: 0.085, height: 4.9 },
+    { id: 'col-b-right', x: 5.9, y: 0.0, z: 3.7, radius: 0.085, height: 4.9 },
+    { id: 'col-b-back-l', x: -5.4, y: 0.0, z: 9.2, radius: 0.085, height: 4.9 },
+    { id: 'col-b-back-r', x: 5.9, y: 0.0, z: 9.2, radius: 0.085, height: 4.9 },
+    // Supporting Right Wing D3-D10 deck above A7-A9 / Mơ Màng Coffee (capped cleanly at y = 4.08m!)
+    { id: 'col-d-front-n', x: 7.42, y: 0.0, z: -10.6, radius: 0.085, height: 4.08 },
+    { id: 'col-d-front-s', x: 7.42, y: 0.0, z: 0.2, radius: 0.085, height: 4.08 },
+    // Supporting Left Wing B5-B6 & Floor 3 E7-E12 decks (capped strictly below each deck!)
+    { id: 'col-w-bar-1', x: -11.4, y: 0.0, z: 0.2, radius: 0.085, height: 2.85 },
+    { id: 'col-w-bar-2', x: -6.2, y: 0.0, z: 0.2, radius: 0.085, height: 2.85 },
+    { id: 'col-w-b7-n', x: -11.75, y: 2.75, z: -2.4, radius: 0.085, height: 2.88 },
+    { id: 'col-w-b7-s', x: -11.75, y: 2.75, z: 5.4, radius: 0.085, height: 2.88 },
   ],
 
   /** Navigation spatial clamping bounds for Free Explore / First Person */
   navigationBounds: {
-    minX: -14.5,
-    maxX: 24.5,
+    minX: -20.0,
+    maxX: 20.5,
     minY: 1.0,
-    maxY: 20.0,
-    minZ: -20.5,
-    maxZ: 18.5,
+    maxY: 26.0,
+    minZ: -16.5,
+    maxZ: 19.5,
   },
 
-  /** Seat hold timeout in seconds (10 minutes, configurable) */
   seatHoldDurationSeconds: 600,
-  /** Maximum seats allowed per single checkout order */
   maxSeatsPerOrder: 8,
 } as const;
 
@@ -128,7 +139,7 @@ export const TIER_META: Record<
     shortLabel: 'VVIP',
     color: '#EC008C',
     glow: 'rgba(236, 0, 140, 0.45)',
-    description: 'Sát sân khấu chính diện, khu lưới võng & ghế băng B4',
+    description: 'Dãy ghế hồng A1–A2 thẳng sân khấu, gần nghệ sĩ nhất (gồm 01 đồ uống)',
     defaultPrice: 550000,
   },
   VIP: {
@@ -136,7 +147,7 @@ export const TIER_META: Record<
     shortLabel: 'VIP',
     color: '#E72D35',
     glow: 'rgba(231, 45, 53, 0.45)',
-    description: 'Tầm nhìn trực diện cân bằng âm thanh L-Acoustics',
+    description: 'Khu trung tâm, lưới A3, hàng đầu D/E/B tầm nhìn thuận lợi (gồm 01 đồ uống)',
     defaultPrice: 450000,
   },
   Standard: {
@@ -144,7 +155,7 @@ export const TIER_META: Record<
     shortLabel: 'Standard',
     color: '#244DFF',
     glow: 'rgba(36, 77, 255, 0.45)',
-    description: 'Tầng giữa thoáng rộng, bao quát toàn bộ sân khấu',
+    description: 'Tầng giữa & khán đài thoáng rộng bao quát toàn bộ sân khấu (gồm 01 đồ uống)',
     defaultPrice: 350000,
   },
   Economy: {
@@ -152,7 +163,7 @@ export const TIER_META: Record<
     shortLabel: 'Economy',
     color: '#FFA51F',
     glow: 'rgba(255, 165, 31, 0.45)',
-    description: 'Khán đài trên cao ngắm trọn không gian & mây núi Tam Đảo',
+    description: 'Hàng ghế tiết kiệm ngắm trọn không gian & mây núi Tam Đảo (gồm 01 đồ uống)',
     defaultPrice: 250000,
   },
 };
