@@ -6,18 +6,17 @@ const ZONE_PINS: Array<{
   presetId: string;
   pos: [number, number, number];
 }> = [
-  { label: 'A1–A2', presetId: 'zone-a1-a2', pos: [0.8, 1.5, 0.4] },
-  { label: 'Lưới A3', presetId: 'zone-a3', pos: [-9.4, 1.55, -7.4] },
-  { label: 'A4–A5', presetId: 'zone-a4-a5', pos: [-9.2, 1.5, -4.6] },
-  { label: 'Khu B', presetId: 'zone-b', pos: [0.6, 3.0, 5.4] },
-  { label: 'Tầng C', presetId: 'zone-c', pos: [9.1, 5.8, -12.3] },
-  { label: 'Khán đài D', presetId: 'zone-d', pos: [11.4, 7.3, -5.0] },
-  { label: 'Tầng E', presetId: 'zone-e', pos: [0.4, 7.3, 6.2] },
+  { label: 'A1–A2', presetId: 'zone-a1-a2', pos: [0.8, 1.5, 1.2] },
+  { label: 'Lưới A3', presetId: 'zone-a3', pos: [-10.3, 1.55, -8.4] },
+  { label: 'A4–A5', presetId: 'zone-a4-a5', pos: [-10.2, 1.5, -5.0] },
+  { label: 'Khu B', presetId: 'zone-b', pos: [0.8, 3.0, 7.4] },
+  { label: 'Tầng C', presetId: 'zone-c', pos: [10.1, 5.6, -15.3] },
+  { label: 'Khán đài D', presetId: 'zone-d', pos: [12.7, 6.8, -5.6] },
+  { label: 'Tầng E', presetId: 'zone-e', pos: [0.5, 7.0, 8.8] },
 ];
 
 /**
- * Ultra-refined minimalist spatial micro-pins (OFF by default for pure cinematic 3D;
- * toggleable via Spatial Dock Settings popover).
+ * Ultra-refined minimalist spatial micro-pins (OFF by default for pure cinematic 3D).
  */
 export function ZoneLabels3D() {
   const showZoneLabels = useVenueStore((s) => s.showZoneLabels);

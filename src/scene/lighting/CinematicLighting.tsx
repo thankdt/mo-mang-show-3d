@@ -170,42 +170,38 @@ export function CinematicLighting() {
         shadow-bias={-0.0006}
       />
 
-      {/* Strictly Capped 4 Strategic Dynamic Venue Lights aligned to V3.1 Open-Air 3-Wing U-Shape */}
-      {/* 1. Cool Royal Blue-Cyan Theatrical Stage Wash under high clear canopy */}
+      {/* Strictly Capped 4 Strategic Dynamic Venue Lights aligned to V4.1 True-Scale 1:1 Layout */}
       <pointLight
         ref={stageBlueRef}
-        position={[S.x, S.y + 3.6, S.z - 0.6]}
+        position={[S.x, S.y + 3.4, S.z - 0.5]}
         color="#5C7BFF"
         intensity={68}
-        distance={24}
-        decay={1.5}
+        distance={26}
+        decay={1.48}
       />
-      {/* 2. Warm Golden Stage Steps, Circular Canopy & Promenade Glow */}
       <pointLight
         ref={warmFillRef}
-        position={[0.0, 5.8, -2.6]}
+        position={[0.0, 5.8, -3.2]}
         color="#FFBE63"
-        intensity={78}
-        distance={36}
-        decay={1.45}
+        intensity={82}
+        distance={40}
+        decay={1.42}
       />
-      {/* 3. Center Gallery B1-B4, Floor 2 E0-E5 & Left Bar Warm Glow (elevated cleanly above E5 -> zero hotspot!) */}
       <pointLight
         ref={galleryLightRef}
-        position={[-1.8, 10.2, 5.4]}
+        position={[-1.4, 10.6, 8.2]}
         color="#FFC26A"
-        intensity={72}
-        distance={40}
-        decay={1.45}
+        intensity={78}
+        distance={44}
+        decay={1.42}
       />
-      {/* 4. Right Wing Steep D3-D10 & Upper C Warm Architectural Glow */}
       <pointLight
         ref={rightWingWarmRef}
-        position={[10.8, 9.2, -4.8]}
+        position={[12.8, 9.6, -5.4]}
         color="#FFBE63"
-        intensity={78}
-        distance={40}
-        decay={1.45}
+        intensity={82}
+        distance={44}
+        decay={1.42}
       />
 
       {/* Selective Cinematic Bloom + Subtle Vignette */}

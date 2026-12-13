@@ -5,9 +5,6 @@ import { VENUE_CONFIG } from '@/config/venueConfig';
 import { useStageSignTexture, useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 
-/**
- * Illuminated Staircase Component (Cầu thang kết nối giữa các tầng)
- */
 function IlluminatedStaircase({
   start,
   end,
@@ -69,9 +66,8 @@ function IlluminatedStaircase({
 }
 
 /**
- * V3.1 Open-Air Structural Support Columns (strictly beneath upper decks — ZERO upper awning posts!),
- * Illuminated Staircases matching V3.1 lofty floors, Ground-Left Mơ Màng Coffee & Acoustic Bar,
- * Ticket Check-in Desk & Lush Cliffside Hydrangea Planters.
+ * V4.1 True-Scale Structural Columns, Illuminated Staircases, Ground-Left Bar Pavilion,
+ * Ticket Check-in Desk & Cliffside Hydrangeas aligned 1:1 with V4.1 decks!
  */
 export function StructuralAndFacilities() {
   const textures = useVenueTextures();
@@ -87,30 +83,28 @@ export function StructuralAndFacilities() {
     []
   );
 
-  // Botanical hydrangea planters along left cliff perimeter & entrance walkway (zero obstruction!)
   const perimeterHydrangeas = useMemo(() => {
     const arr: Array<{ pos: [number, number, number]; rotY: number; s: number }> = [];
     for (let i = 0; i < 6; i++) {
       const t = i / 5;
       arr.push({
-        pos: [-13.6 + t * 8.2, 0.65 + (i % 2) * 0.08, -8.7],
+        pos: [-15.2 + t * 9.8, 0.65 + (i % 2) * 0.08, -9.8],
         rotY: i * 0.65,
         s: 0.85 + (i % 3) * 0.12,
       });
     }
     for (let i = 0; i < 4; i++) {
       arr.push({
-        pos: [5.45, 0.58, -9.8 + i * 2.2],
+        pos: [4.55, 0.54, -10.8 + i * 2.2],
         rotY: 0.4 + i * 0.7,
-        s: 0.78 + (i % 2) * 0.14,
+        s: 0.75 + (i % 2) * 0.12,
       });
     }
     return arr;
   }, []);
 
   return (
-    <group name="StructuralAndFacilitiesV31">
-      {/* === 1. SLIM LOAD-BEARING STEEL COLUMNS STRICTLY BENEATH UPPER DECKS (ZERO SKY OBSTRUCTION!) === */}
+    <group name="StructuralAndFacilitiesV41">
       {VENUE_CONFIG.structuralColumns.map((col) => (
         <group key={col.id} position={[col.x, col.y, col.z]}>
           <mesh position={[0, col.height / 2, 0]} material={steelMat} castShadow>
@@ -122,68 +116,68 @@ export function StructuralAndFacilities() {
         </group>
       ))}
 
-      {/* === 2. SLIM REAR PERIMETER LIGHT POLES (BEHIND BACK ROWS ONLY — holding high open-air festoon strings!) === */}
+      {/* Slim Rear Perimeter Light Poles behind back rows (holding open-sky festoon strings!) */}
       {[
-        [15.2, 7.9, -10.8],
-        [15.2, 7.9, -4.8],
-        [15.2, 7.9, 1.2],
-        [-8.6, 7.45, 9.4],
-        [0.4, 7.45, 9.4],
-        [9.4, 7.45, 9.4],
-        [-17.2, 8.25, -0.8],
-        [-17.2, 8.25, 7.4],
+        [17.8, 6.85, -12.6],
+        [17.8, 6.85, -5.4],
+        [17.8, 6.85, 1.8],
+        [-9.2, 6.75, 12.6],
+        [0.4, 6.75, 12.6],
+        [10.0, 6.75, 12.6],
+        [-20.6, 7.65, 0.0],
+        [-20.6, 7.65, 9.6],
       ].map(([px, py, pz], idx) => (
         <mesh key={`pole-${idx}`} position={[px, py + 1.45, pz]} material={steelMat}>
           <cylinderGeometry args={[0.045, 0.055, 2.9, 6]} />
         </mesh>
       ))}
 
-      {/* === 3. ILLUMINATED STAIRCASES ("CẦU THANG") CONNECTING EVERY V3.1 FLOOR === */}
+      {/* Illuminated Staircases connecting true-scale floors */}
       <IlluminatedStaircase
-        start={[-5.6, 0.05, 0.5]}
-        end={[-5.6, 1.32, 3.7]}
+        start={[-5.8, 0.05, 0.6]}
+        end={[-5.8, 1.28, 5.4]}
         width={1.25}
-        steps={8}
+        steps={9}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
       <IlluminatedStaircase
-        start={[8.35, 0.05, 1.8]}
-        end={[8.35, 4.18, 4.6]}
+        start={[8.8, 0.05, 3.2]}
+        end={[8.8, 4.0, 6.2]}
         width={1.35}
         steps={15}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
       <IlluminatedStaircase
-        start={[9.95, 1.35, 3.8]}
-        end={[9.95, 5.05, 8.0]}
+        start={[10.5, 1.35, 5.6]}
+        end={[10.5, 4.95, 10.6]}
         width={1.35}
         steps={15}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
       <IlluminatedStaircase
-        start={[-11.65, 0.05, -0.5]}
-        end={[-11.65, 2.85, 3.1]}
-        width={1.2}
+        start={[-13.3, 0.05, -0.6]}
+        end={[-13.3, 2.85, 3.4]}
+        width={1.25}
         steps={12}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
       <IlluminatedStaircase
-        start={[-14.3, 2.85, 5.7]}
-        end={[-14.3, 5.75, 8.7]}
+        start={[-16.4, 2.85, 6.8]}
+        end={[-16.4, 5.75, 10.4]}
         width={1.25}
         steps={13}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
 
-      {/* === 4. GROUND-LEFT CAFÉ BAR ("MƠ MÀNG COFFEE & ACOUSTIC" UNDER B5–B6) === */}
-      <group name="CafeBarPavilion" position={[-8.8, 0.0, 1.25]}>
+      {/* Ground-Left Café Bar ("Mơ Màng Coffee & Acoustic" directly under B5–B6) */}
+      <group name="CafeBarPavilion" position={[-9.6, 0.0, 1.3]}>
         <mesh position={[0, 0.05, 0]} receiveShadow>
-          <boxGeometry args={[5.8, 0.12, 2.5]} />
+          <boxGeometry args={[6.6, 0.12, 2.7]} />
           <meshStandardMaterial
             map={textures.woodMap}
             roughnessMap={textures.woodRoughness}
@@ -191,16 +185,16 @@ export function StructuralAndFacilities() {
             roughness={0.62}
           />
         </mesh>
-        <mesh position={[0, 0.58, -0.82]} castShadow receiveShadow>
-          <boxGeometry args={[5.0, 1.08, 0.68]} />
+        <mesh position={[0, 0.58, -0.88]} castShadow receiveShadow>
+          <boxGeometry args={[5.6, 1.08, 0.7]} />
           <meshStandardMaterial color="#1F1915" roughness={0.72} />
         </mesh>
-        <mesh position={[0, 1.15, -0.82]} castShadow>
-          <boxGeometry args={[5.18, 0.08, 0.86]} />
+        <mesh position={[0, 1.15, -0.88]} castShadow>
+          <boxGeometry args={[5.8, 0.08, 0.88]} />
           <meshStandardMaterial map={textures.woodMap} color="#CF985F" roughness={0.4} />
         </mesh>
-        <mesh position={[0, 1.08, -1.2]}>
-          <boxGeometry args={[4.95, 0.032, 0.032]} />
+        <mesh position={[0, 1.08, -1.28]}>
+          <boxGeometry args={[5.55, 0.032, 0.032]} />
           <meshStandardMaterial
             color="#FFE5A4"
             emissive="#FFB43E"
@@ -209,18 +203,18 @@ export function StructuralAndFacilities() {
           />
         </mesh>
 
-        <mesh position={[0, 1.4, 1.05]} castShadow>
-          <boxGeometry args={[5.2, 2.75, 0.28]} />
+        <mesh position={[0, 1.4, 1.12]} castShadow>
+          <boxGeometry args={[5.8, 2.75, 0.28]} />
           <meshStandardMaterial color="#181310" roughness={0.82} />
         </mesh>
         {[0.92, 1.54, 2.1].map((sy, idx) => (
-          <group key={idx} position={[0, sy, 0.8]}>
+          <group key={idx} position={[0, sy, 0.85]}>
             <mesh>
-              <boxGeometry args={[4.75, 0.045, 0.32]} />
+              <boxGeometry args={[5.3, 0.045, 0.32]} />
               <meshStandardMaterial color="#875C37" roughness={0.54} />
             </mesh>
             <mesh position={[0, 0.045, 0.12]}>
-              <boxGeometry args={[4.55, 0.025, 0.025]} />
+              <boxGeometry args={[5.1, 0.025, 0.025]} />
               <meshStandardMaterial
                 color="#FFE5AE"
                 emissive="#FFB84A"
@@ -230,8 +224,8 @@ export function StructuralAndFacilities() {
             </mesh>
           </group>
         ))}
-        {Array.from({ length: 13 }).map((_, i) => (
-          <mesh key={i} position={[-1.95 + i * 0.32, 1.72 + (i % 2) * 0.03, 0.78]}>
+        {Array.from({ length: 14 }).map((_, i) => (
+          <mesh key={i} position={[-2.1 + i * 0.32, 1.72 + (i % 2) * 0.03, 0.82]}>
             <cylinderGeometry args={[0.032, 0.04, 0.26 + (i % 3) * 0.04, 8]} />
             <meshStandardMaterial
               color={i % 3 === 0 ? '#D97706' : i % 3 === 1 ? '#15803D' : '#F59E0B'}
@@ -242,12 +236,12 @@ export function StructuralAndFacilities() {
             />
           </mesh>
         ))}
-        <mesh position={[-1.35, 1.4, -0.76]}>
+        <mesh position={[-1.45, 1.4, -0.8]}>
           <boxGeometry args={[0.74, 0.44, 0.46]} />
           <meshStandardMaterial color="#CBD5E1" roughness={0.22} metalness={0.85} />
         </mesh>
-        <mesh position={[0, 2.48, -1.24]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[3.4, 0.78]} />
+        <mesh position={[0, 2.48, -1.32]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[3.6, 0.82]} />
           <meshStandardMaterial
             map={cafeSignTex}
             emissiveMap={cafeSignTex}
@@ -260,8 +254,8 @@ export function StructuralAndFacilities() {
         </mesh>
       </group>
 
-      {/* === 5. CHECK-IN TICKET DESK ("QUẦY VÉ") AT EAST PROMENADE ENTRANCE === */}
-      <group name="TicketBooth" position={[6.1, 0.0, 2.1]} rotation={[0, -0.45, 0]}>
+      {/* Check-in Ticket Desk at East Promenade Entrance */}
+      <group name="TicketBooth" position={[6.8, 0.0, 2.2]} rotation={[0, -0.45, 0]}>
         <mesh position={[0, 0.54, 0]} castShadow>
           <boxGeometry args={[1.95, 1.08, 0.78]} />
           <meshStandardMaterial color="#231D19" roughness={0.72} />
@@ -285,7 +279,6 @@ export function StructuralAndFacilities() {
         </mesh>
       </group>
 
-      {/* === 6. BOTANICAL CLIFF & PROMENADE HYDRANGEA PLANTERS === */}
       <group name="PerimeterBotanicals">
         {perimeterHydrangeas.map((h, idx) => (
           <group key={idx} position={h.pos} rotation={[0, h.rotY, 0]} scale={h.s}>

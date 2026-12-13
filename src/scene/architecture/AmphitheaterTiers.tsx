@@ -7,15 +7,11 @@ import { useStageSignTexture, useVenueTextures } from '@/scene/textures/useVenue
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 
-/**
- * Slim Crystal-Clear Tempered Glass Balcony Railing + Warm Gold LED Fascia Ribbon
- * Keeps 100% of upper back-row sightlines crisp and unobstructed!
- */
 function GlassBalconyRail({
   start,
   end,
   y,
-  height = 0.72,
+  height = 0.7,
   ledIntensity = 2.4,
   isDay = false,
 }: {
@@ -35,7 +31,6 @@ function GlassBalconyRail({
 
   return (
     <group position={[midX, y, midZ]} rotation={[0, rotY, 0]}>
-      {/* Crystal-Clear Tempered Glass Panel */}
       <mesh position={[0, height * 0.5, 0]}>
         <boxGeometry args={[len, height, 0.022]} />
         <meshPhysicalMaterial
@@ -47,12 +42,10 @@ function GlassBalconyRail({
           depthWrite={false}
         />
       </mesh>
-      {/* Ultra-slim timber top cap */}
       <mesh position={[0, height, 0]}>
         <boxGeometry args={[len, 0.036, 0.055]} />
         <meshStandardMaterial color="#3B2B1E" roughness={0.48} metalness={0.2} />
       </mesh>
-      {/* Brilliant Warm Golden LED Floor-Edge Ribbon */}
       <mesh position={[0, 0.015, 0.04]}>
         <boxGeometry args={[len, 0.034, 0.034]} />
         <meshStandardMaterial
@@ -67,11 +60,9 @@ function GlassBalconyRail({
 }
 
 /**
- * V3.1 REAL OPEN-AIR 3-WING STEEP AMPHITHEATER ARCHITECTURE
- * - ZERO opaque overhead tarps blocking 360° / top-down views!
- * - Lofty B1–B4 & B7–B12 galleries (tall 2.5m–3.6m clear openings -> ZERO ceiling clipping even from very back B4!)
- * - Steep stadium rakes on D3–D10 (+0.52m/row), E0–E5 (+0.48m/row), E7–E12 (+0.50m/row), and C (+0.28m/col)
- *   so EVERY SINGLE BACK-ROW SEAT sees 100% of the entire circular wooden stage, band & neon sign below!
+ * V4.1 TRUE-SCALE 1:1 AMPHITHEATER TIERS & DECKS
+ * Every single deck riser, promenade width (2.40m), hammock depth (2.35m), row tread (1.05m–1.16m),
+ * and elevation matches `seatsData.ts` to the exact centimeter!
  */
 export function AmphitheaterTiers() {
   const textures = useVenueTextures();
@@ -84,7 +75,6 @@ export function AmphitheaterTiers() {
   const { scene: lanternScene } = useGLTF(assetUrl('models/paper-lantern.glb'));
   const coffeeWallTex = useStageSignTexture(['Mơ Màng Coffee', 'Tam Đảo • Acoustic'], 768, 256);
 
-  // Extract drink-table.glb geometry parts for 1-draw-call InstancedMesh
   const tableGeo = useMemo(() => {
     const geos: THREE.BufferGeometry[] = [];
     tableScene.traverse((child) => {
@@ -99,7 +89,7 @@ export function AmphitheaterTiers() {
     return geos;
   }, [tableScene]);
 
-  // Small round black pedestal drink tables placed cleanly between seat pairs in D3-D10 and E0-E1
+  // Round black pedestal drink tables neatly placed between seat pairs in D3-D10 and E0-E1 (fits cleanly in 1.16m pitch!)
   const drinkTablePositions = useMemo(() => {
     const list: Array<{ x: number; y: number; z: number }> = [];
     const byGroup = new Map<string, typeof ALL_SEATS>();
@@ -119,11 +109,11 @@ export function AmphitheaterTiers() {
       for (let i = 0; i < seats.length - 1; i += 2) {
         const a = seats[i];
         const b = seats[i + 1];
-        if (Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) > 1.2) continue;
+        if (Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) > 1.0) continue;
         const mx = (a.position.x + b.position.x) * 0.5;
         const mz = (a.position.z + b.position.z) * 0.5;
-        const fwdX = Math.sin(a.yaw) * 0.3;
-        const fwdZ = Math.cos(a.yaw) * 0.3;
+        const fwdX = Math.sin(a.yaw) * 0.34;
+        const fwdZ = Math.cos(a.yaw) * 0.34;
         list.push({ x: mx + fwdX, y: a.position.y, z: mz + fwdZ });
       }
     }
@@ -146,16 +136,16 @@ export function AmphitheaterTiers() {
     });
   }, [drinkTablePositions, tableGeo]);
 
-  // Hanging colorful paper lanterns tucked HIGH under the lofty B1-B3 ceiling (y = 4.42m — zero stage view block!)
+  // Hanging colorful paper lanterns tucked high beneath Floor 2 E0-E5 ceiling (y = 4.35m)
   const paperLanterns = useMemo(() => {
     const palette = ['#F97316', '#06B6D4', '#FFF7ED', '#FB923C', '#38BDF8', '#FFFFFF'];
     const items: Array<{ pos: [number, number, number]; clone: THREE.Object3D }> = [];
-    const zRows = [4.35, 5.45, 6.55];
+    const zRows = [6.2, 7.4, 8.6];
     const cols = graphicsQuality === 'MOBILE' ? 5 : 8;
     let idx = 0;
     for (const z of zRows) {
       for (let i = 0; i < cols; i++) {
-        const x = -5.2 + (i / (cols - 1)) * 11.2;
+        const x = -5.4 + (i / (cols - 1)) * 11.8;
         const col = palette[idx++ % palette.length];
         const clone = lanternScene.clone(true);
         clone.traverse((c) => {
@@ -172,17 +162,17 @@ export function AmphitheaterTiers() {
             }
           }
         });
-        items.push({ pos: [x, 4.4 + (idx % 2) * 0.08, z], clone });
+        items.push({ pos: [x, 4.35 + (idx % 2) * 0.08, z], clone });
       }
     }
     return items;
   }, [lanternScene, graphicsQuality, isDay]);
 
-  // Center Lưới Võng plush beanbags (between A2 and B1)
+  // Center Lưới Võng plush beanbags (2.35m deep lounging net between A2 and B1!)
   const centerBeanbags = useMemo(() => {
     const colors = ['#EAB308', '#EF4444', '#F59E0B', '#38BDF8', '#EC4899', '#F43F5E', '#EAB308', '#A855F7'];
     return colors.map((col, idx) => ({
-      pos: [-3.8 + (idx / (colors.length - 1)) * 9.0, 1.15, 2.75] as [number, number, number],
+      pos: [-3.9 + (idx / (colors.length - 1)) * 9.2, 1.18, 4.12] as [number, number, number],
       col,
     }));
   }, []);
@@ -205,36 +195,36 @@ export function AmphitheaterTiers() {
   };
 
   return (
-    <group name="AmphitheaterTiersV31">
+    <group name="AmphitheaterTiersV41">
       {/* ====================================================================
-          1. MAIN HORIZONTAL PROMENADE ("LỐI ĐI") & STEPPING STONES (Photo 2620)
+          1. MAIN FRONT PROMENADE (2.40m CLEAR WALKWAY + STEPPING STONES — Photos 25 & 48!)
          ==================================================================== */}
-      <mesh position={[-0.6, -0.15, -1.6]} receiveShadow>
-        <boxGeometry args={[26.5, 0.3, 3.2]} />
+      <mesh position={[-1.2, -0.15, -1.55]} receiveShadow>
+        <boxGeometry args={[32.0, 0.3, 2.8]} />
         <meshStandardMaterial {...concreteProps} color="#585E68" />
       </mesh>
-      {Array.from({ length: 14 }).map((_, i) => (
-        <mesh key={i} position={[-6.8 + i * 1.02, 0.02, -1.45]} receiveShadow>
-          <boxGeometry args={[0.45, 0.04, 1.15]} />
+      {Array.from({ length: 16 }).map((_, i) => (
+        <mesh key={i} position={[-7.2 + i * 0.96, 0.02, -1.5]} receiveShadow>
+          <boxGeometry args={[0.44, 0.04, 1.18]} />
           <meshStandardMaterial color="#9BA0AA" roughness={0.74} />
         </mesh>
       ))}
 
       {/* ====================================================================
-          2. CENTER WING (+Z): A1-A2 -> LƯỚI VÕNG -> LOFTY B1-B4 -> OPEN-AIR STEEP E0-E5
+          2. CENTER WING (+Z): A1-A2 (1.05m pitch) -> LƯỚI VÕNG (2.35m) -> B1-B4 (1.12m) -> E0-E5 (1.15m)
          ==================================================================== */}
       {[
-        { z: -0.15, y: 0.25, w: 12.2, d: 0.85 },
-        { z: 0.65, y: 0.48, w: 12.2, d: 0.85 },
-        { z: 1.42, y: 0.72, w: 11.4, d: 0.85 },
+        { z: 0.15, y: 0.22, x: 0.73, w: 11.2, d: 1.05 },
+        { z: 1.2, y: 0.44, x: 0.73, w: 11.2, d: 1.05 },
+        { z: 2.25, y: 0.66, x: -0.95, w: 7.8, d: 1.05 },
       ].map((step, i) => (
         <group key={i}>
-          <mesh position={[1.1, step.y * 0.5, step.z]} castShadow receiveShadow>
+          <mesh position={[step.x, step.y * 0.5, step.z]} castShadow receiveShadow>
             <boxGeometry args={[step.w, step.y, step.d]} />
             <meshStandardMaterial {...woodProps} color="#A4764C" />
           </mesh>
-          <mesh position={[1.1, step.y - 0.02, step.z - step.d * 0.5 - 0.01]}>
-            <boxGeometry args={[step.w, 0.03, 0.03]} />
+          <mesh position={[step.x, step.y - 0.02, step.z - step.d * 0.5 - 0.01]}>
+            <boxGeometry args={[step.w, 0.028, 0.028]} />
             <meshStandardMaterial
               color="#FFE6A8"
               emissive="#FFB840"
@@ -245,24 +235,24 @@ export function AmphitheaterTiers() {
         </group>
       ))}
 
-      {/* CENTER LƯỚI VÕNG DECK */}
-      <group position={[0.7, 1.04, 2.72]}>
-        <mesh position={[0, -0.08, -0.82]} castShadow>
+      {/* CENTER LƯỚI VÕNG DECK (True 2.35m lounging depth!) */}
+      <group position={[0.7, 1.04, 4.12]}>
+        <mesh position={[0, -0.08, -1.16]} castShadow>
           <boxGeometry args={[10.8, 0.16, 0.16]} />
           <meshStandardMaterial color="#1C2026" roughness={0.6} metalness={0.5} />
         </mesh>
-        <mesh position={[0, -0.08, 0.82]} castShadow>
+        <mesh position={[0, -0.08, 1.16]} castShadow>
           <boxGeometry args={[10.8, 0.16, 0.16]} />
           <meshStandardMaterial color="#1C2026" roughness={0.6} metalness={0.5} />
         </mesh>
         {[-4.2, -2.1, 0, 2.1, 4.2].map((jx, idx) => (
           <mesh key={idx} position={[jx, -0.04, 0]}>
-            <boxGeometry args={[0.14, 0.12, 1.65]} />
+            <boxGeometry args={[0.14, 0.12, 2.35]} />
             <meshStandardMaterial color="#3B2B1E" roughness={0.75} />
           </mesh>
         ))}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-          <planeGeometry args={[10.6, 1.62]} />
+          <planeGeometry args={[10.6, 2.3]} />
           <meshStandardMaterial
             map={textures.hammockNetMap}
             transparent
@@ -273,84 +263,82 @@ export function AmphitheaterTiers() {
         </mesh>
       </group>
       {centerBeanbags.map((bb, idx) => (
-        <mesh key={idx} position={bb.pos} scale={[1.18, 0.58, 1.24]} castShadow>
+        <mesh key={idx} position={bb.pos} scale={[1.25, 0.62, 1.55]} castShadow>
           <sphereGeometry args={[0.42, 14, 10]} />
           <meshStandardMaterial color={bb.col} roughness={0.88} />
         </mesh>
       ))}
 
-      {/* LOFTY B1–B3 & B4 COVERED GROUND GALLERY (Steeply raked B1:1.32 -> B4:2.45m, Lofty 4.95m ceiling!) */}
-      <mesh position={[0.2, 0.66, 4.15]} receiveShadow>
-        <boxGeometry args={[17.2, 1.32, 0.98]} />
-        <meshStandardMaterial {...woodProps} color="#926946" />
+      {/* B1–B3 GALLERY (1.12m row pitch!) + 1.55m Rear Walkway + B4 Stepped Bench (1.15m pitch!) */}
+      {[
+        { z: 5.95, y: 1.28 },
+        { z: 7.07, y: 1.52 },
+        { z: 8.19, y: 1.76 },
+      ].map((br, idx) => (
+        <mesh key={idx} position={[-0.7, br.y * 0.5, br.z]} receiveShadow>
+          <boxGeometry args={[17.8, br.y, 1.12]} />
+          <meshStandardMaterial {...woodProps} color="#956B47" />
+        </mesh>
+      ))}
+      {/* Walkway behind B3 (matches "LỐI ĐI" between B3 and B4 on 2778.png!) */}
+      <mesh position={[0.4, 0.88, 9.52]} receiveShadow>
+        <boxGeometry args={[17.6, 1.76, 1.6]} />
+        <meshStandardMaterial {...concreteProps} color="#63666D" />
       </mesh>
-      <mesh position={[0.2, 0.79, 5.1]} receiveShadow>
-        <boxGeometry args={[17.2, 1.58, 0.98]} />
-        <meshStandardMaterial {...woodProps} color="#966D49" />
-      </mesh>
-      <mesh position={[0.2, 0.92, 6.05]} receiveShadow>
-        <boxGeometry args={[17.2, 1.84, 0.98]} />
-        <meshStandardMaterial {...woodProps} color="#9B714C" />
-      </mesh>
-      {/* B4 Stepped Wooden Lounge Bench (y = 2.15m & 2.45m) */}
-      <mesh position={[0.9, 1.94, 7.45]} castShadow receiveShadow>
-        <boxGeometry args={[12.4, 0.42, 0.98]} />
+      {/* B4 Stepped Wooden Lounge Bench */}
+      <mesh position={[0.85, 1.88, 10.55]} castShadow receiveShadow>
+        <boxGeometry args={[13.2, 0.4, 1.14]} />
         <meshStandardMaterial {...woodProps} color="#BC8755" />
       </mesh>
-      <mesh position={[0.9, 2.24, 8.38]} castShadow receiveShadow>
-        <boxGeometry args={[12.4, 0.42, 0.98]} />
+      <mesh position={[0.85, 2.18, 11.7]} castShadow receiveShadow>
+        <boxGeometry args={[13.2, 0.4, 1.16]} />
         <meshStandardMaterial {...woodProps} color="#C28D5B" />
       </mesh>
-      <mesh position={[0.9, 2.13, 6.96]}>
-        <boxGeometry args={[12.4, 0.032, 0.032]} />
+      <mesh position={[0.85, 2.07, 9.98]}>
+        <boxGeometry args={[13.2, 0.032, 0.032]} />
         <meshStandardMaterial color="#FFE6A8" emissive="#FFB53F" emissiveIntensity={cfg.ledStripIntensity} toneMapped={isDay} />
       </mesh>
-      {/* Tropical Botanical Back Wall behind B4 (taller for lofty 4.95m ceiling!) */}
-      <mesh position={[0.9, 3.65, 9.18]}>
-        <planeGeometry args={[14.2, 2.6]} />
+      <mesh position={[0.85, 3.6, 12.58]}>
+        <planeGeometry args={[15.0, 2.6]} />
         <meshStandardMaterial map={textures.tropicalMuralMap} roughness={0.86} />
       </mesh>
-      {/* FOH Sound Mixer & Lighting Console Desk inside B1-B3 Right Wing */}
-      <group position={[6.15, 1.58, 4.9]} rotation={[0, -0.12, 0]}>
+
+      {/* FOH Sound Mixer Desk beside B2 right wing */}
+      <group position={[6.95, 1.52, 7.1]} rotation={[0, -0.12, 0]}>
         <mesh position={[0, 0.42, 0]} castShadow>
           <boxGeometry args={[1.65, 0.84, 0.78]} />
           <meshStandardMaterial color="#151820" roughness={0.55} metalness={0.4} />
         </mesh>
         <mesh position={[-0.36, 0.94, 0.02]} rotation={[-0.45, 0, 0]}>
           <boxGeometry args={[0.52, 0.34, 0.04]} />
-          <meshStandardMaterial
-            color="#38BDF8"
-            emissive="#0EA5E9"
-            emissiveIntensity={isDay ? 0.3 : 1.5}
-            toneMapped={isDay}
-          />
+          <meshStandardMaterial color="#38BDF8" emissive="#0EA5E9" emissiveIntensity={isDay ? 0.3 : 1.5} toneMapped={isDay} />
         </mesh>
         <mesh position={[0.38, 0.86, 0.06]} rotation={[-0.2, 0, 0]}>
           <boxGeometry args={[0.68, 0.05, 0.46]} />
           <meshStandardMaterial color="#CBD5E1" roughness={0.4} metalness={0.5} />
         </mesh>
       </group>
-      {/* Colorful Hanging Paper Lanterns tucked high at y = 4.4m under E0-E5 ceiling */}
+
       {paperLanterns.map((l, idx) => (
         <primitive key={idx} object={l.clone} position={l.pos} scale={0.9} />
       ))}
 
-      {/* === FLOOR 2 OPEN-AIR STEEP CENTER GRANDSTAND E0–E5 (y = 5.05m -> 7.45m, +0.48m/row, ZERO TARP!) === */}
-      <mesh position={[0.4, 4.93, 6.6]} castShadow receiveShadow>
-        <boxGeometry args={[19.2, 0.24, 6.0]} />
+      {/* === FLOOR 2 OPEN-AIR CENTER GRANDSTAND E0–E5 (1.15m pitch × +0.36m rise — Photo 39!) === */}
+      <mesh position={[0.3, 4.83, 9.0]} castShadow receiveShadow>
+        <boxGeometry args={[20.0, 0.24, 7.4]} />
         <meshStandardMaterial {...concreteProps} color="#5E5B56" />
       </mesh>
       {[0, 1, 2, 3, 4, 5].map((rIdx) => {
-        const z = 4.12 + rIdx * 0.86;
-        const y = 5.05 + rIdx * 0.48;
+        const z = 5.95 + rIdx * 1.15;
+        const y = 4.95 + rIdx * 0.36;
         return (
           <group key={rIdx}>
-            <mesh position={[0.4, y - 0.24, z]} castShadow receiveShadow>
-              <boxGeometry args={[18.8, 0.48, 0.88]} />
+            <mesh position={[0.3, y - 0.18, z]} castShadow receiveShadow>
+              <boxGeometry args={[19.4, 0.36, 1.16]} />
               <meshStandardMaterial {...woodProps} color="#B88454" />
             </mesh>
-            <mesh position={[0.4, y - 0.02, z - 0.44]}>
-              <boxGeometry args={[18.8, 0.032, 0.032]} />
+            <mesh position={[0.3, y - 0.02, z - 0.58]}>
+              <boxGeometry args={[19.4, 0.03, 0.03]} />
               <meshStandardMaterial
                 color="#FFF5D9"
                 emissive="#FFD17A"
@@ -362,27 +350,26 @@ export function AmphitheaterTiers() {
         );
       })}
       <GlassBalconyRail
-        start={[-8.9, 3.68]}
-        end={[9.7, 3.68]}
-        y={5.05}
-        height={0.7}
+        start={[-9.4, 5.36]}
+        end={[10.0, 5.36]}
+        y={4.95}
+        height={0.68}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
 
       {/* ====================================================================
-          3. RIGHT WING (+X): A7-A9 + Mơ Màng Coffee -> OPEN-AIR STEEP D3-D10 & C!
+          3. RIGHT WING (+X): A7-A9 (1.05m pitch) + Coffee Wall -> D3-D10 (14.2m wide × 1.16m pitch!) & C
          ==================================================================== */}
-      <mesh position={[6.35, 0.16, -6.4]} receiveShadow>
-        <boxGeometry args={[3.2, 0.32, 8.2]} />
+      <mesh position={[6.25, 0.16, -7.8]} receiveShadow>
+        <boxGeometry args={[3.6, 0.32, 9.2]} />
         <meshStandardMaterial {...woodProps} color="#926945" />
       </mesh>
-      {/* Mơ Màng Coffee Back Wall on Ground Right (cleanly sized, unclipped!) */}
-      <mesh position={[7.85, 2.05, -3.5]} rotation={[0, -Math.PI / 2, 0]}>
-        <boxGeometry args={[6.4, 3.9, 0.18]} />
+      <mesh position={[8.35, 1.98, -5.0]} rotation={[0, -Math.PI / 2, 0]}>
+        <boxGeometry args={[7.2, 3.8, 0.18]} />
         <meshStandardMaterial color="#2D2016" roughness={0.82} />
       </mesh>
-      <mesh position={[7.74, 2.55, -3.5]} rotation={[0, -Math.PI / 2, 0]}>
+      <mesh position={[8.24, 2.45, -5.0]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[4.4, 1.35]} />
         <meshStandardMaterial
           map={coffeeWallTex}
@@ -395,22 +382,22 @@ export function AmphitheaterTiers() {
         />
       </mesh>
 
-      {/* === FLOOR 2–3 RIGHT STEEP OPEN-AIR BLEACHERS D3–D10 (y = 4.25m -> 7.89m, +0.52m/row, ZERO TARP!) === */}
-      <mesh position={[11.2, 4.08, -4.6]} castShadow receiveShadow>
-        <boxGeometry args={[8.0, 0.24, 14.2]} />
+      {/* FLOOR 2–3 RIGHT OPEN-AIR GRANDSTAND D3–D10 (True 14.2m span × 1.16m row pitch × +0.40m rise!) */}
+      <mesh position={[12.75, 3.92, -4.6]} castShadow receiveShadow>
+        <boxGeometry args={[9.7, 0.24, 17.6]} />
         <meshStandardMaterial {...woodProps} color="#825C3B" />
       </mesh>
       {[0, 1, 2, 3, 4, 5, 6, 7].map((rIdx) => {
-        const x = 8.15 + rIdx * 0.86;
-        const y = 4.25 + rIdx * 0.52;
+        const x = 8.65 + rIdx * 1.16;
+        const y = 4.05 + rIdx * 0.4;
         return (
           <group key={rIdx}>
-            <mesh position={[x, y - 0.26, -5.0]} castShadow receiveShadow>
-              <boxGeometry args={[0.88, 0.52, 13.0]} />
+            <mesh position={[x, y - 0.2, -5.4]} castShadow receiveShadow>
+              <boxGeometry args={[1.18, 0.4, 15.4]} />
               <meshStandardMaterial {...woodProps} color="#BC8855" />
             </mesh>
-            <mesh position={[x - 0.44, y - 0.02, -5.0]}>
-              <boxGeometry args={[0.032, 0.032, 13.0]} />
+            <mesh position={[x - 0.59, y - 0.02, -5.4]}>
+              <boxGeometry args={[0.03, 0.03, 15.4]} />
               <meshStandardMaterial
                 color="#FFE6A8"
                 emissive="#FFB53F"
@@ -421,28 +408,27 @@ export function AmphitheaterTiers() {
           </group>
         );
       })}
-      {/* Crystal-clear glass rail along D3 (zero vertical posts obstructing stage!) */}
       <GlassBalconyRail
-        start={[7.45, -11.4]}
-        end={[7.45, 2.2]}
-        y={4.2}
+        start={[7.98, -13.1]}
+        end={[7.98, 4.1]}
+        y={4.02}
         height={0.68}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
 
-      {/* === OPEN-AIR UPPER TERRACE C (y = 4.35m -> 5.19m, +0.28m/col, ZERO POSTS!) === */}
+      {/* OPEN-AIR UPPER TERRACE C (1.05m pitch × 4.9m wide!) */}
       {[0, 1, 2, 3].map((cCol) => {
-        const x = 7.9 + cCol * 0.78;
-        const y = 4.35 + cCol * 0.28;
+        const x = 8.6 + cCol * 1.05;
+        const y = 4.1 + cCol * 0.28;
         return (
           <group key={cCol}>
-            <mesh position={[x, y - 0.14, -12.4]} castShadow receiveShadow>
-              <boxGeometry args={[0.8, 0.28, 3.8]} />
+            <mesh position={[x, y - 0.14, -15.3]} castShadow receiveShadow>
+              <boxGeometry args={[1.06, 0.28, 4.9]} />
               <meshStandardMaterial {...woodProps} color="#B38255" />
             </mesh>
-            <mesh position={[x - 0.4, y - 0.015, -12.4]}>
-              <boxGeometry args={[0.028, 0.028, 3.8]} />
+            <mesh position={[x - 0.53, y - 0.015, -15.3]}>
+              <boxGeometry args={[0.028, 0.028, 4.9]} />
               <meshStandardMaterial
                 color="#FFE6A8"
                 emissive="#FFB53F"
@@ -454,34 +440,34 @@ export function AmphitheaterTiers() {
         );
       })}
       <GlassBalconyRail
-        start={[7.45, -14.2]}
-        end={[7.45, -10.6]}
-        y={4.35}
-        height={0.72}
+        start={[7.98, -17.8]}
+        end={[7.98, -13.1]}
+        y={4.1}
+        height={0.7}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
 
       {/* ====================================================================
-          4. LEFT CLIFF WING (-X): A3 NET + A4-A5 + A6 -> LOFTY B5-B12 -> OPEN-AIR STEEP E7-E12!
+          4. LEFT CLIFF WING (-X): A3 (10.6m) + A4-A5 (12.2m) + A6 -> B5-B12 (1.10m) -> E7-E12 (1.12m)
          ==================================================================== */}
-      <group position={[-9.5, 0.34, -7.45]}>
-        <mesh position={[0, -0.06, -0.95]}>
-          <boxGeometry args={[8.6, 0.14, 0.14]} />
+      <group position={[-10.3, 0.34, -8.4]}>
+        <mesh position={[0, -0.06, -1.08]}>
+          <boxGeometry args={[10.6, 0.14, 0.14]} />
           <meshStandardMaterial color="#181C22" roughness={0.5} metalness={0.7} />
         </mesh>
-        <mesh position={[0, -0.06, 0.95]}>
-          <boxGeometry args={[8.6, 0.14, 0.14]} />
+        <mesh position={[0, -0.06, 1.08]}>
+          <boxGeometry args={[10.6, 0.14, 0.14]} />
           <meshStandardMaterial color="#181C22" roughness={0.5} metalness={0.7} />
         </mesh>
-        {[-3.6, -1.8, 0, 1.8, 3.6].map((jx, idx) => (
+        {[-4.2, -2.1, 0, 2.1, 4.2].map((jx, idx) => (
           <mesh key={idx} position={[jx, -0.05, 0]}>
-            <boxGeometry args={[0.12, 0.12, 1.9]} />
+            <boxGeometry args={[0.12, 0.12, 2.16]} />
             <meshStandardMaterial color="#1E232C" roughness={0.5} metalness={0.7} />
           </mesh>
         ))}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-          <planeGeometry args={[8.4, 1.88]} />
+          <planeGeometry args={[10.4, 2.12]} />
           <meshStandardMaterial
             map={textures.hammockNetMap}
             transparent
@@ -492,73 +478,73 @@ export function AmphitheaterTiers() {
         </mesh>
       </group>
 
-      <mesh position={[-9.5, 0.18, -4.5]} receiveShadow>
-        <boxGeometry args={[9.8, 0.36, 4.1]} />
+      <mesh position={[-10.3, 0.17, -4.75]} receiveShadow>
+        <boxGeometry args={[12.2, 0.34, 4.2]} />
         <meshStandardMaterial {...woodProps} color="#966C46" />
       </mesh>
-      <mesh position={[-15.6, 1.38, -5.3]} castShadow receiveShadow>
-        <boxGeometry args={[2.4, 0.24, 5.4]} />
+      <mesh position={[-17.85, 1.38, -5.8]} castShadow receiveShadow>
+        <boxGeometry args={[2.5, 0.24, 6.0]} />
         <meshStandardMaterial {...woodProps} color="#9E734D" />
       </mesh>
 
       {/* FLOOR 2 B5–B6 BALCONY ABOVE QUẦY BAR */}
-      <mesh position={[-8.8, 2.84, 1.25]} castShadow receiveShadow>
-        <boxGeometry args={[6.0, 0.22, 2.6]} />
+      <mesh position={[-9.6, 2.86, 1.3]} castShadow receiveShadow>
+        <boxGeometry args={[7.0, 0.22, 2.8]} />
         <meshStandardMaterial {...woodProps} color="#A4774E" />
       </mesh>
       <GlassBalconyRail
-        start={[-11.8, 0.0]}
-        end={[-5.8, 0.0]}
+        start={[-13.1, -0.05]}
+        end={[-6.1, -0.05]}
         y={2.95}
-        height={0.74}
+        height={0.72}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
 
-      {/* FLOOR 2 LOFTY LEFT GALLERY B7–B12 (y = 2.85 -> 3.95m, tall 5.65m ceiling!) */}
-      <mesh position={[-14.2, 2.74, 1.5]} castShadow receiveShadow>
-        <boxGeometry args={[5.4, 0.22, 8.4]} />
+      {/* FLOOR 2 LEFT GALLERY B7–B12 (1.10m pitch × 9.6m wide!) */}
+      <mesh position={[-16.8, 2.74, 1.85]} castShadow receiveShadow>
+        <boxGeometry args={[6.9, 0.22, 9.8]} />
         <meshStandardMaterial {...concreteProps} color="#74716C" />
       </mesh>
       {[1, 2, 3, 4, 5].map((rIdx) => (
-        <mesh key={rIdx} position={[-12.2 - rIdx * 0.8, 2.85 + rIdx * 0.22 - 0.11, 1.5]} receiveShadow>
-          <boxGeometry args={[0.82, 0.22, 8.2]} />
+        <mesh key={rIdx} position={[-14.0 - rIdx * 1.1, 2.85 + rIdx * 0.24 - 0.12, 1.85]} receiveShadow>
+          <boxGeometry args={[1.12, 0.24, 9.6]} />
           <meshStandardMaterial {...woodProps} color="#A67A52" />
         </mesh>
       ))}
-      <mesh position={[-14.3, 5.63, 2.6]} castShadow receiveShadow>
-        <boxGeometry args={[5.8, 0.22, 10.6]} />
+      <mesh position={[-17.0, 5.63, 3.6]} castShadow receiveShadow>
+        <boxGeometry args={[7.2, 0.22, 12.6]} />
         <meshStandardMaterial color="#1A1F28" roughness={0.62} metalness={0.55} />
       </mesh>
       <GlassBalconyRail
-        start={[-11.55, -2.6]}
-        end={[-11.55, 5.6]}
+        start={[-13.45, -3.0]}
+        end={[-13.45, 6.8]}
         y={2.85}
-        height={0.74}
+        height={0.72}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
       <GlassBalconyRail
-        start={[-16.9, -2.6]}
-        end={[-11.55, -2.6]}
+        start={[-20.2, -3.0]}
+        end={[-13.45, -3.0]}
         y={2.85}
-        height={0.74}
+        height={0.72}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
 
-      {/* === FLOOR 3 OPEN-AIR STEEP LEFT GRANDSTAND E7–E12 (y = 5.75m -> 8.25m, +0.50m/row, ZERO TARP!) === */}
+      {/* FLOOR 3 LEFT HIGH GRANDSTAND E7–E12 (1.12m pitch × +0.38m rise!) */}
       {[0, 1, 2, 3, 4, 5].map((rIdx) => {
-        const x = -12.3 - rIdx * 0.85;
-        const y = 5.75 + rIdx * 0.5;
+        const x = -14.2 - rIdx * 1.12;
+        const y = 5.75 + rIdx * 0.38;
         return (
           <group key={rIdx}>
-            <mesh position={[x, y - 0.25, 3.3]} castShadow receiveShadow>
-              <boxGeometry args={[0.86, 0.5, 9.0]} />
+            <mesh position={[x, y - 0.19, 4.85]} castShadow receiveShadow>
+              <boxGeometry args={[1.14, 0.38, 9.8]} />
               <meshStandardMaterial {...woodProps} color="#BC8855" />
             </mesh>
-            <mesh position={[x + 0.43, y - 0.02, 3.3]}>
-              <boxGeometry args={[0.032, 0.032, 9.0]} />
+            <mesh position={[x + 0.57, y - 0.02, 4.85]}>
+              <boxGeometry args={[0.03, 0.03, 9.8]} />
               <meshStandardMaterial
                 color="#FFE6A8"
                 emissive="#FFB53F"
@@ -570,15 +556,15 @@ export function AmphitheaterTiers() {
         );
       })}
       <GlassBalconyRail
-        start={[-11.82, -1.2]}
-        end={[-11.82, 7.8]}
+        start={[-13.62, -0.05]}
+        end={[-13.62, 9.75]}
         y={5.75}
-        height={0.7}
+        height={0.68}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
 
-      {/* === INSTANCED ROUND BLACK PEDESTAL DRINK TABLES (D3–D10, E0–E1) === */}
+      {/* INSTANCED ROUND BLACK PEDESTAL DRINK TABLES (D3–D10, E0–E1) */}
       {tableGeo.map((geom, partIdx) => (
         <instancedMesh
           key={partIdx}

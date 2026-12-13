@@ -56,23 +56,22 @@ export function MountainTerrain() {
       const x = pos.getX(i);
       const z = pos.getZ(i);
       let y = -1.4;
-      if (z < -10.2) {
-        // Dramatic Tam Đảo cliff drop behind stage overlooking the town & mist!
-        const drop = (-10.2 - z) * 0.62;
+      if (z < -12.6) {
+        // Dramatic Tam Đảo cliff drop behind true-scale stage (-8.8 - 3.8 = -12.6)
+        const drop = (-12.6 - z) * 0.62;
         y = -1.4 - drop + Math.sin(x * 0.12) * 1.5;
-      } else if (x < -16.5 && z < 4) {
+      } else if (x < -20.5 && z < 6) {
         // Steep valley drop off the left cliff edge beside A3/B7-B12
-        const drop = (-16.5 - x) * 0.55;
+        const drop = (-20.5 - x) * 0.55;
         y = -1.2 - drop + Math.cos(z * 0.14) * 1.2;
-      } else if (z > 10.5 || x > 15.0) {
-        // Mountain hillside rising naturally behind E5 and D10
-        const riseZ = Math.max(0, z - 10.5) * 0.34;
-        const riseX = Math.max(0, x - 15.0) * 0.36;
+      } else if (z > 13.5 || x > 18.2) {
+        // Mountain hillside rising naturally behind true-scale E5 and D10
+        const riseZ = Math.max(0, z - 13.5) * 0.34;
+        const riseX = Math.max(0, x - 18.2) * 0.36;
         y = 4.2 + riseZ + riseX + Math.sin(x * 0.1 + z * 0.1) * 1.2;
       } else {
-        // Gentle under-structure terrain beneath U-shaped decks
-        const slopeZ = Math.max(0, (z + 6) / 18) * 2.2;
-        const slopeX = Math.max(0, (x - 5) / 14) * 2.4;
+        const slopeZ = Math.max(0, (z + 8) / 22) * 2.1;
+        const slopeX = Math.max(0, (x - 6) / 16) * 2.2;
         y = -1.4 + slopeZ + slopeX;
       }
       pos.setY(i, y);

@@ -13,21 +13,16 @@ function createRng(seedInit: number) {
   };
 }
 
-/**
- * Builds a realistic organic rough-barked Tam Đảo Pine trunk.
- * Strictly omits overhead foliage canopies on the Stage Hero Pine so 360° & top-down views
- * show 100% of the open amphitheater, stage & all 868 seats without leaf blockage!
- */
 function buildPineTrunk(height: number, baseRadius: number, seed: number) {
   const rnd = createRng(seed);
   const trunkPts: THREE.Vector3[] = [];
   const segs = 10;
-  const leanX = (rnd() - 0.5) * 0.22;
-  const leanZ = (rnd() - 0.5) * 0.22;
+  const leanX = (rnd() - 0.5) * 0.18;
+  const leanZ = (rnd() - 0.5) * 0.18;
   for (let i = 0; i <= segs; i++) {
     const t = i / segs;
-    const swayX = Math.sin(t * Math.PI * 1.2 + seed) * 0.08 * t + leanX * t * t;
-    const swayZ = Math.cos(t * Math.PI * 1.1 + seed) * 0.07 * t + leanZ * t * t;
+    const swayX = Math.sin(t * Math.PI * 1.2 + seed) * 0.06 * t + leanX * t * t;
+    const swayZ = Math.cos(t * Math.PI * 1.1 + seed) * 0.06 * t + leanZ * t * t;
     trunkPts.push(new THREE.Vector3(swayX, t * height, swayZ));
   }
   const trunkCurve = new THREE.CatmullRomCurve3(trunkPts);
@@ -41,12 +36,12 @@ function buildPineTrunk(height: number, baseRadius: number, seed: number) {
   for (let j = 0; j <= heightSegs; j++) {
     const v = j / heightSegs;
     const center = trunkCurve.getPoint(v);
-    const rootFlare = v < 0.14 ? Math.pow((0.14 - v) / 0.14, 2) * baseRadius * 0.45 : 0;
-    const r = Math.max(0.09, baseRadius * (1 - v * 0.42) + rootFlare);
+    const rootFlare = v < 0.14 ? Math.pow((0.14 - v) / 0.14, 2) * baseRadius * 0.42 : 0;
+    const r = Math.max(0.08, baseRadius * (1 - v * 0.38) + rootFlare);
     for (let i = 0; i <= radialSegs; i++) {
       const u = i / radialSegs;
       const ang = u * Math.PI * 2;
-      const gnarl = 1 + Math.sin(ang * 3 + v * 9 + seed) * 0.05;
+      const gnarl = 1 + Math.sin(ang * 3 + v * 9 + seed) * 0.048;
       positions.push(
         center.x + Math.cos(ang) * r * gnarl,
         center.y,
@@ -75,13 +70,8 @@ function buildPineTrunk(height: number, baseRadius: number, seed: number) {
 }
 
 /**
- * V3.1 OPEN-SKY LUMINOUS FAIRY LIGHT & BALCONY GREENERY SYSTEM:
- * - ZERO overhanging upper tree canopies blocking 360° / top-down views!
- * - Iconic fairy-wrapped living Stage Pine trunk (32 dense golden spiral coils!)
- * - Low cliffside valley pine tops far below the stage rim framing the Tam Đảo drop-off
- * - Lush cascading emerald balcony ivy ribbons along E0, D3, B5-B6 & E7 eaves
- * - SIGNATURE LIQUID-GOLD ICICLE LIGHT CURTAINS (rèm đèn thác vàng — exact from official photos 2625, 2639, 2644!)
- * - High open-sky radial Edison bulb festoon strings crisscrossing gracefully above the entire bowl!
+ * V4.1 TRUE-SCALE FAIRY LIGHTS, LIQUID-GOLD ICICLE CURTAINS & BALCONY GREENERY
+ * Zero overhead leaf canopies -> 100% unobstructed 360° & bird's-eye spatial experience!
  */
 export function PineForestAndFoliage() {
   const textures = useVenueTextures();
@@ -97,7 +87,6 @@ export function PineForestAndFoliage() {
     }));
   }, []);
 
-  // Crossed dual-card alpha foliage cluster used ONLY for deep below-cliff valley pines (y <= 1.2m — NEVER above venue!)
   const frondClusterGeo = useMemo(() => {
     const g1 = new THREE.PlaneGeometry(1.45, 1.35);
     g1.rotateX(-Math.PI * 0.32);
@@ -122,7 +111,6 @@ export function PineForestAndFoliage() {
     return merged;
   }, []);
 
-  // Only low cliffside valley pine boughs (strictly below stage rim y <= 1.4m, ZERO overhead canopy!)
   const valleyFoliageInstances = useMemo(() => {
     const list: Array<{ pos: THREE.Vector3; scale: number; yaw: number; pitch: number; tint: string }> = [];
     const pineTints = ['#3D7844', '#316538', '#4A894D', '#2D5C34'];
@@ -130,7 +118,7 @@ export function PineForestAndFoliage() {
     let idx = 0;
 
     for (const tree of heroTreeData) {
-      if (tree.spec.isStageTree) continue; // ZERO foliage canopy on Stage Hero Pine!
+      if (tree.spec.isStageTree) continue;
       const topY = tree.spec.y + tree.spec.height;
       const count = graphicsQuality === 'MOBILE' ? 4 : 8;
       for (let i = 0; i < count; i++) {
@@ -171,7 +159,7 @@ export function PineForestAndFoliage() {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [valleyFoliageInstances]);
 
-  // === LUSH WARM-UPLIT BALCONY GREENERY RIBBONS (aligned to V3.1 lofty deck eaves!) ===
+  // Balcony greenery ribbons aligned precisely to V4.1 true-scale deck eaves!
   const ivyInstances = useMemo(() => {
     const items: Array<{ pos: [number, number, number]; rotY: number; scale: [number, number, number]; tint: string }> = [];
     const rnd = createRng(5555);
@@ -202,10 +190,10 @@ export function PineForestAndFoliage() {
     };
 
     const mul = graphicsQuality === 'MOBILE' ? 0.65 : 1.0;
-    addLineIvy([-8.8, 3.62], [9.6, 3.62], 4.98, Math.round(16 * mul), 0.52); // E0 fascia above B1-B3
-    addLineIvy([7.38, -11.2], [7.38, 2.0], 4.14, Math.round(13 * mul), 0.5); // D3 front fascia above Mơ Màng Coffee
-    addLineIvy([-11.7, -0.04], [-5.8, -0.04], 2.92, Math.round(7 * mul), 0.45); // B5-B6 bar balcony edge
-    addLineIvy([-11.75, -1.1], [-11.75, 7.6], 5.7, Math.round(10 * mul), 0.48); // E7 fascia above B7-B12
+    addLineIvy([-9.3, 5.32], [9.9, 5.32], 4.88, Math.round(16 * mul), 0.52); // E0 fascia above B1-B3
+    addLineIvy([7.92, -13.0], [7.92, 3.8], 3.96, Math.round(14 * mul), 0.5); // D3 front fascia
+    addLineIvy([-13.0, -0.08], [-6.2, -0.08], 2.9, Math.round(7 * mul), 0.45); // B5-B6 bar balcony edge
+    addLineIvy([-13.55, 0.0], [-13.55, 9.6], 5.68, Math.round(10 * mul), 0.48); // E7 fascia above B7-B12
 
     return items;
   }, [graphicsQuality]);
@@ -229,7 +217,6 @@ export function PineForestAndFoliage() {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [ivyInstances]);
 
-  // === ALL SPARKLING FAIRY LIGHTS: SPIRAL TRUNK + LIQUID-GOLD ICICLE CURTAINS + HIGH FESTOONS ===
   const { fairyBulbs, cableGeos } = useMemo(() => {
     const bulbs: Array<{ pos: THREE.Vector3; radius: number; warmShift: number }> = [];
     const cables: THREE.TubeGeometry[] = [];
@@ -240,14 +227,14 @@ export function PineForestAndFoliage() {
     const stageTree = heroTreeData[0];
     if (stageTree) {
       const p = stageTree.spec;
-      const turns = 32;
+      const turns = 30;
       const ptsPerTurn = 16;
       const total = Math.floor((turns * ptsPerTurn) / stepMul);
       for (let i = 0; i < total; i++) {
         const t = i / total;
         const hFrac = (t * p.fairyWrapHeight) / p.height;
         const center = stageTree.trunkCurve.getPoint(Math.min(0.95, hFrac));
-        const r = Math.max(0.12, p.trunkRadius * (1 - hFrac * 0.4) + 0.042);
+        const r = Math.max(0.11, p.trunkRadius * (1 - hFrac * 0.36) + 0.038);
         const ang = t * turns * Math.PI * 2;
         bulbs.push({
           pos: new THREE.Vector3(
@@ -255,13 +242,13 @@ export function PineForestAndFoliage() {
             p.y + center.y,
             p.z + center.z + Math.sin(ang) * r
           ),
-          radius: 0.036,
+          radius: 0.032,
           warmShift: rnd(),
         });
       }
     }
 
-    // 2. Spiral Fairy Wraps on lower courtyard support columns (strictly below Floor 2!)
+    // 2. Spiral Fairy Wraps on lower courtyard support columns
     const wrappedCols = VENUE_CONFIG.structuralColumns.slice(0, 6);
     for (const col of wrappedCols) {
       const total = Math.floor(42 / stepMul);
@@ -271,16 +258,16 @@ export function PineForestAndFoliage() {
         bulbs.push({
           pos: new THREE.Vector3(
             col.x + Math.cos(ang) * (col.radius + 0.04),
-            col.y + t * Math.min(3.8, col.height - 0.15),
+            col.y + t * Math.min(3.7, col.height - 0.15),
             col.z + Math.sin(ang) * (col.radius + 0.04)
           ),
-          radius: 0.032,
+          radius: 0.03,
           warmShift: rnd(),
         });
       }
     }
 
-    // 3. SIGNATURE SHIMMERING GOLDEN ICICLE LIGHT CURTAINS ("Rèm đèn thác vàng" — exact from photos 2625, 2639, 2644!)
+    // 3. Liquid-Gold Icicle Light Curtains along true-scale eaves!
     const addIcicleCurtain = (
       start: [number, number],
       end: [number, number],
@@ -300,36 +287,34 @@ export function PineForestAndFoliage() {
         for (let b = 0; b < beads; b++) {
           bulbs.push({
             pos: new THREE.Vector3(sx, topY - b * 0.17, sz),
-            radius: 0.028,
+            radius: 0.026,
             warmShift: rnd(),
           });
         }
       }
     };
-    // Waterfall golden icicles along E0 eaves (above B1-B3 entrance!), D3 eaves (above Coffee), & E7 eaves!
-    addIcicleCurtain([-8.5, 3.65], [9.4, 3.65], 4.88, 56, 0.72);
-    addIcicleCurtain([7.38, -10.8], [7.38, 1.8], 4.06, 38, 0.62);
-    addIcicleCurtain([-11.75, -1.0], [-11.75, 7.4], 5.62, 26, 0.58);
+    addIcicleCurtain([-9.1, 5.34], [9.8, 5.34], 4.8, 58, 0.72);
+    addIcicleCurtain([7.92, -12.6], [7.92, 3.6], 3.9, 44, 0.62);
+    addIcicleCurtain([-13.55, 0.1], [-13.55, 9.4], 5.6, 28, 0.58);
 
-    // 4. Open-Sky High Radial Edison Bulb Festoon Strings crisscrossing gracefully above the entire bowl!
+    // 4. Open-Sky High Radial Edison Festoon Strings anchored to true-scale rear poles!
+    const apex = new THREE.Vector3(0.08, 6.45, -8.1);
     const strands: Array<[THREE.Vector3, THREE.Vector3, number]> = [
-      // Radiating high from circular canopy crest to rear perimeter poles (y = 7.4..10.6m — 100% unobstructed!)
-      [new THREE.Vector3(0.1, 7.1, -6.35), new THREE.Vector3(15.2, 10.6, -10.8), 0.85],
-      [new THREE.Vector3(0.1, 7.1, -6.35), new THREE.Vector3(15.2, 10.6, -4.8), 0.95],
-      [new THREE.Vector3(0.1, 7.1, -6.35), new THREE.Vector3(15.2, 10.6, 1.2), 1.0],
-      [new THREE.Vector3(0.1, 7.1, -6.35), new THREE.Vector3(9.4, 10.2, 9.4), 1.1],
-      [new THREE.Vector3(0.1, 7.1, -6.35), new THREE.Vector3(0.4, 10.2, 9.4), 1.15],
-      [new THREE.Vector3(0.1, 7.1, -6.35), new THREE.Vector3(-8.6, 10.2, 9.4), 1.1],
-      [new THREE.Vector3(0.1, 7.1, -6.35), new THREE.Vector3(-17.2, 10.8, 7.4), 1.1],
-      [new THREE.Vector3(0.1, 7.1, -6.35), new THREE.Vector3(-17.2, 10.8, -0.8), 0.95],
-      // Perimeter sky-ring festoons connecting rear poles around the entire U-amphitheater
-      [new THREE.Vector3(15.2, 10.6, -10.8), new THREE.Vector3(15.2, 10.6, -4.8), 0.45],
-      [new THREE.Vector3(15.2, 10.6, -4.8), new THREE.Vector3(15.2, 10.6, 1.2), 0.45],
-      [new THREE.Vector3(15.2, 10.6, 1.2), new THREE.Vector3(9.4, 10.2, 9.4), 0.65],
-      [new THREE.Vector3(9.4, 10.2, 9.4), new THREE.Vector3(0.4, 10.2, 9.4), 0.55],
-      [new THREE.Vector3(0.4, 10.2, 9.4), new THREE.Vector3(-8.6, 10.2, 9.4), 0.55],
-      [new THREE.Vector3(-8.6, 10.2, 9.4), new THREE.Vector3(-17.2, 10.8, 7.4), 0.6],
-      [new THREE.Vector3(-17.2, 10.8, 7.4), new THREE.Vector3(-17.2, 10.8, -0.8), 0.5],
+      [apex, new THREE.Vector3(17.8, 9.7, -12.6), 0.9],
+      [apex, new THREE.Vector3(17.8, 9.7, -5.4), 1.0],
+      [apex, new THREE.Vector3(17.8, 9.7, 1.8), 1.1],
+      [apex, new THREE.Vector3(10.0, 9.6, 12.6), 1.2],
+      [apex, new THREE.Vector3(0.4, 9.6, 12.6), 1.25],
+      [apex, new THREE.Vector3(-9.2, 9.6, 12.6), 1.2],
+      [apex, new THREE.Vector3(-20.6, 10.4, 9.6), 1.2],
+      [apex, new THREE.Vector3(-20.6, 10.4, 0.0), 1.05],
+      [new THREE.Vector3(17.8, 9.7, -12.6), new THREE.Vector3(17.8, 9.7, -5.4), 0.45],
+      [new THREE.Vector3(17.8, 9.7, -5.4), new THREE.Vector3(17.8, 9.7, 1.8), 0.45],
+      [new THREE.Vector3(17.8, 9.7, 1.8), new THREE.Vector3(10.0, 9.6, 12.6), 0.7],
+      [new THREE.Vector3(10.0, 9.6, 12.6), new THREE.Vector3(0.4, 9.6, 12.6), 0.55],
+      [new THREE.Vector3(0.4, 9.6, 12.6), new THREE.Vector3(-9.2, 9.6, 12.6), 0.55],
+      [new THREE.Vector3(-9.2, 9.6, 12.6), new THREE.Vector3(-20.6, 10.4, 9.6), 0.65],
+      [new THREE.Vector3(-20.6, 10.4, 9.6), new THREE.Vector3(-20.6, 10.4, 0.0), 0.5],
     ];
 
     for (const [p0, p1, sag] of strands) {
@@ -339,7 +324,7 @@ export function PineForestAndFoliage() {
       cables.push(new THREE.TubeGeometry(curve, 16, 0.01, 4, false));
 
       const len = p0.distanceTo(p1);
-      const count = Math.max(6, Math.floor((len * 1.45) / stepMul));
+      const count = Math.max(6, Math.floor((len * 1.35) / stepMul));
       for (let i = 1; i < count; i++) {
         const pt = curve.getPoint(i / count);
         bulbs.push({
@@ -372,8 +357,7 @@ export function PineForestAndFoliage() {
   }, [fairyBulbs]);
 
   return (
-    <group name="PineForestAndFoliageV31">
-      {/* === ICONIC LIVING STAGE PINE TRUNK + DEEP VALLEY CLIFF PINE TRUNKS === */}
+    <group name="PineForestAndFoliageV41">
       {heroTreeData.map((tree) => (
         <group key={tree.spec.id} position={[tree.spec.x, tree.spec.y, tree.spec.z]}>
           <mesh geometry={tree.trunkGeo} castShadow receiveShadow>
@@ -389,7 +373,6 @@ export function PineForestAndFoliage() {
         </group>
       ))}
 
-      {/* === LOW BELOW-RIM VALLEY PINE TOPS ONLY (ZERO UPPER CANOPY OBSTRUCTION!) === */}
       {valleyFoliageInstances.length > 0 && (
         <instancedMesh
           ref={foliageMeshRef}
@@ -406,7 +389,6 @@ export function PineForestAndFoliage() {
         </instancedMesh>
       )}
 
-      {/* === WARM-UPLIT BALCONY GREENERY RIBBONS === */}
       <instancedMesh ref={ivyRef} args={[undefined, undefined, ivyInstances.length]} receiveShadow>
         <planeGeometry args={[1, 1]} />
         <meshStandardMaterial
@@ -420,14 +402,12 @@ export function PineForestAndFoliage() {
         />
       </instancedMesh>
 
-      {/* === OPEN-SKY FESTOON CABLES === */}
       {cableGeos.map((cg, idx) => (
         <mesh key={idx} geometry={cg}>
           <meshBasicMaterial color="#16181E" transparent opacity={0.65} />
         </mesh>
       ))}
 
-      {/* === 1,500+ INSTANCED WARM GOLDEN FAIRY & ICICLE CURTAIN BULBS === */}
       <instancedMesh ref={bulbsRef} args={[undefined, undefined, fairyBulbs.length]} frustumCulled={false}>
         <sphereGeometry args={[0.046, 6, 6]} />
         <meshStandardMaterial

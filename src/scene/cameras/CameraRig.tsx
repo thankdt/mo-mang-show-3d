@@ -15,24 +15,24 @@ import { useVenueStore } from '@/store/useVenueStore';
 function estimateFloorElevation(x: number, z: number): number {
   const S = VENUE_CONFIG.stageCenter;
   const distStage = Math.hypot(x - S.x, z - S.z);
-  if (distStage < 4.9) return 0.85; // Circular stage deck
-  if (x > 7.4 && z > -14.5 && z < 2.6) {
-    // Right Wing D3-D10 steep bleachers & C terrace
-    return 3.85 + Math.max(0, Math.min(2.8, (x - 8.0) * 0.42));
+  if (distStage < 4.2) return 0.82; // True-scale Ø7.20m stage deck
+  if (x > 7.9 && z > -18.0 && z < 4.0) {
+    // Right Wing D3-D10 bleachers & C terrace
+    return 4.0 + Math.max(0, Math.min(3.0, (x - 8.6) * 0.35));
   }
-  if (x < -11.5 && z > -2.8 && z < 8.5) {
+  if (x < -13.4 && z > -2.8 && z < 9.5) {
     // Left Wing B7-B12 cliff gallery
-    return 2.7 + Math.max(0, Math.min(0.85, (-11.8 - x) * 0.18));
+    return 2.85 + Math.max(0, Math.min(1.2, (-14.0 - x) * 0.22));
   }
-  if (z > 3.6 && x > -9.2 && x < 10.0) {
+  if (z > 5.3 && x > -9.5 && x < 10.5) {
     // Center Gallery B1-B4 lower ground floor
-    return 1.15 + Math.max(0, Math.min(1.0, (z - 4.0) * 0.22));
+    return 1.28 + Math.max(0, Math.min(1.15, (z - 5.8) * 0.2));
   }
-  if (z > -0.4 && z <= 3.6 && x > -5.5 && x < 7.2) {
+  if (z > -0.3 && z <= 5.3 && x > -5.5 && x < 7.2) {
     // A1-A2 & Center Hammock stepped deck
-    return 0.25 + Math.max(0, (z + 0.4) * 0.24);
+    return 0.22 + Math.max(0, (z + 0.2) * 0.2);
   }
-  return 0.1; // Main horizontal concrete promenade & boardwalk
+  return 0.08; // Main horizontal concrete promenade
 }
 
 /**

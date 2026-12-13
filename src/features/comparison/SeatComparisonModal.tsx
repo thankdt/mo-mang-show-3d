@@ -103,10 +103,10 @@ function LightComparisonScene() {
         color={isDay ? '#FFF4DC' : '#A9C2ED'}
         intensity={isDay ? 2.2 : 0.85}
       />
-      <pointLight position={[0.0, 5.2, -2.8]} color="#FFB85C" intensity={isDay ? 12 : 64} distance={34} decay={1.55} />
-      <pointLight position={[0.0, 4.25, -8.0]} color="#5B6EFF" intensity={isDay ? 8 : 56} distance={20} decay={1.6} />
-      <pointLight position={[-1.8, 10.2, 5.4]} color="#FFBC62" intensity={isDay ? 10 : 62} distance={38} decay={1.45} />
-      <pointLight position={[10.8, 9.2, -4.8]} color="#FFB85C" intensity={isDay ? 10 : 64} distance={38} decay={1.45} />
+      <pointLight position={[0.0, 5.8, -3.2]} color="#FFB85C" intensity={isDay ? 12 : 70} distance={40} decay={1.45} />
+      <pointLight position={[0.0, 4.2, -9.2]} color="#5B6EFF" intensity={isDay ? 8 : 58} distance={24} decay={1.5} />
+      <pointLight position={[-1.4, 10.6, 8.2]} color="#FFBC62" intensity={isDay ? 10 : 68} distance={44} decay={1.42} />
+      <pointLight position={[12.8, 9.6, -5.4]} color="#FFB85C" intensity={isDay ? 10 : 70} distance={44} decay={1.42} />
     </>
   );
 }
