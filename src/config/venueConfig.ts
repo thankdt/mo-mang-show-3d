@@ -6,14 +6,15 @@ import type { TicketTier } from '@/types/venue';
  * across 53 field-capture photos (`25`, `36`, `39`, `40`, `48`, `51`), `2778.png`, and momangshow.vn photos.
  *
  * True-Scale Proportions (1 Three.js unit = 1.00 meter):
- * - Circular Wooden Stage: Ø7.20m (R = 3.60m) centered at (0, 0.82, -8.8)
+ * - Circular Wooden Stage: Ø7.20m (R = 3.60m) cantilevered deep at (0, 0.82, -11.8)
+ * - Open Fore-Stage Wooden Apron: 2.10m landing (z = -8.2 to -6.1) + 5 sweeping S-wave LED stairs (z = -6.1 to -3.7)
  * - Circular Clear Glass Canopy: Ø8.60m (R = 4.30m) at y = 5.65m
- * - Front Promenade Stepping Stones: 2.40m clear width (z = -2.75 to -0.35)
+ * - Front Promenade Stepping Stones: 3.30m clear width (z = -3.70 to -0.38)
  * - Seat Pitch: 0.58m–0.62m lateral center-to-center; 1.05m–1.16m row-to-row depth!
  */
 export const VENUE_CONFIG = {
-  /** Center of the true-scale Ø7.20m circular wooden stage */
-  stageCenter: { x: 0.0, y: 0.82, z: -8.8 },
+  /** Center of the true-scale Ø7.20m circular wooden stage (set 3m deeper over Tam Đảo cliff!) */
+  stageCenter: { x: 0.0, y: 0.82, z: -11.8 },
   stageRadius: 3.6,
   stageCanopyHeight: 5.65,
   stageCanopyRadius: 4.3,
@@ -28,7 +29,7 @@ export const VENUE_CONFIG = {
       name: 'Cây thông trung tâm sân khấu',
       x: 0.08,
       y: 0.82,
-      z: -8.1,
+      z: -11.1,
       trunkRadius: 0.21,
       height: 5.55,
       fairyWrapHeight: 3.55,
@@ -41,7 +42,7 @@ export const VENUE_CONFIG = {
       name: 'Thông vách núi tây (dưới thung lũng)',
       x: -13.5,
       y: -9.8,
-      z: -16.8,
+      z: -19.8,
       trunkRadius: 0.3,
       height: 10.0,
       fairyWrapHeight: 4.2,
@@ -54,7 +55,7 @@ export const VENUE_CONFIG = {
       name: 'Thông sườn núi bắc trái',
       x: -6.8,
       y: -11.4,
-      z: -19.8,
+      z: -22.8,
       trunkRadius: 0.32,
       height: 11.4,
       fairyWrapHeight: 4.5,
@@ -67,7 +68,7 @@ export const VENUE_CONFIG = {
       name: 'Thông sườn núi bắc phải',
       x: 7.6,
       y: -11.0,
-      z: -19.5,
+      z: -22.5,
       trunkRadius: 0.3,
       height: 10.8,
       fairyWrapHeight: 4.2,
@@ -80,7 +81,7 @@ export const VENUE_CONFIG = {
       name: 'Thông thung lũng tây xa',
       x: -23.5,
       y: -10.5,
-      z: -8.5,
+      z: -10.5,
       trunkRadius: 0.32,
       height: 10.8,
       fairyWrapHeight: 3.8,
@@ -98,8 +99,8 @@ export const VENUE_CONFIG = {
     { id: 'col-b-back-l', x: -5.8, y: 0.0, z: 12.2, radius: 0.085, height: 4.82 },
     { id: 'col-b-back-r', x: 6.4, y: 0.0, z: 12.2, radius: 0.085, height: 4.82 },
     // Supporting Right Wing D3-D10 deck above A7-A9 / Mơ Màng Coffee (capped cleanly at y = 3.92m!)
-    { id: 'col-d-front-n', x: 7.95, y: 0.0, z: -12.4, radius: 0.085, height: 3.92 },
-    { id: 'col-d-front-s', x: 7.95, y: 0.0, z: 1.5, radius: 0.085, height: 3.92 },
+    { id: 'col-d-front-n', x: 7.95, y: 0.0, z: -14.2, radius: 0.085, height: 3.92 },
+    { id: 'col-d-front-s', x: 7.95, y: 0.0, z: 0.2, radius: 0.085, height: 3.92 },
     // Supporting Left Wing B5-B6 & Floor 3 E7-E12 decks (capped strictly below slabs!)
     { id: 'col-w-bar-1', x: -12.8, y: 0.0, z: 0.15, radius: 0.085, height: 2.86 },
     { id: 'col-w-bar-2', x: -6.4, y: 0.0, z: 0.15, radius: 0.085, height: 2.86 },
@@ -113,7 +114,7 @@ export const VENUE_CONFIG = {
     maxX: 23.0,
     minY: 1.0,
     maxY: 28.0,
-    minZ: -20.0,
+    minZ: -24.0,
     maxZ: 22.0,
   },
 

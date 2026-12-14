@@ -56,9 +56,9 @@ export function MountainTerrain() {
       const x = pos.getX(i);
       const z = pos.getZ(i);
       let y = -1.4;
-      if (z < -12.6) {
-        // Dramatic Tam Đảo cliff drop behind true-scale stage (-8.8 - 3.8 = -12.6)
-        const drop = (-12.6 - z) * 0.62;
+      if (z < -15.6) {
+        // Dramatic Tam Đảo cliff drop behind true-scale stage (-11.8 - 3.6 = -15.4)
+        const drop = (-15.6 - z) * 0.62;
         y = -1.4 - drop + Math.sin(x * 0.12) * 1.5;
       } else if (x < -20.5 && z < 6) {
         // Steep valley drop off the left cliff edge beside A3/B7-B12

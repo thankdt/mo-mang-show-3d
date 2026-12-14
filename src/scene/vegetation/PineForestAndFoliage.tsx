@@ -191,7 +191,7 @@ export function PineForestAndFoliage() {
 
     const mul = graphicsQuality === 'MOBILE' ? 0.65 : 1.0;
     addLineIvy([-9.3, 5.32], [9.9, 5.32], 4.88, Math.round(16 * mul), 0.52); // E0 fascia above B1-B3
-    addLineIvy([7.92, -13.0], [7.92, 3.8], 3.96, Math.round(14 * mul), 0.5); // D3 front fascia
+    addLineIvy([7.92, -14.8], [7.92, 2.2], 3.96, Math.round(14 * mul), 0.5); // D3 front fascia
     addLineIvy([-13.0, -0.08], [-6.2, -0.08], 2.9, Math.round(7 * mul), 0.45); // B5-B6 bar balcony edge
     addLineIvy([-13.55, 0.0], [-13.55, 9.6], 5.68, Math.round(10 * mul), 0.48); // E7 fascia above B7-B12
 
@@ -294,23 +294,23 @@ export function PineForestAndFoliage() {
       }
     };
     addIcicleCurtain([-9.1, 5.34], [9.8, 5.34], 4.8, 58, 0.72);
-    addIcicleCurtain([7.92, -12.6], [7.92, 3.6], 3.9, 44, 0.62);
+    addIcicleCurtain([7.92, -14.4], [7.92, 2.0], 3.9, 44, 0.62);
     addIcicleCurtain([-13.55, 0.1], [-13.55, 9.4], 5.6, 28, 0.58);
 
-    // 4. Open-Sky High Radial Edison Festoon Strings anchored to true-scale rear poles!
-    const apex = new THREE.Vector3(0.08, 6.45, -8.1);
+    // 4. Open-Sky High Radial Edison Festoon Strings anchored to true-scale rear poles & stage hero pine!
+    const apex = new THREE.Vector3(0.08, 6.45, -11.1);
     const strands: Array<[THREE.Vector3, THREE.Vector3, number]> = [
-      [apex, new THREE.Vector3(17.8, 9.7, -12.6), 0.9],
-      [apex, new THREE.Vector3(17.8, 9.7, -5.4), 1.0],
-      [apex, new THREE.Vector3(17.8, 9.7, 1.8), 1.1],
-      [apex, new THREE.Vector3(10.0, 9.6, 12.6), 1.2],
-      [apex, new THREE.Vector3(0.4, 9.6, 12.6), 1.25],
-      [apex, new THREE.Vector3(-9.2, 9.6, 12.6), 1.2],
-      [apex, new THREE.Vector3(-20.6, 10.4, 9.6), 1.2],
+      [apex, new THREE.Vector3(17.8, 9.7, -14.4), 0.9],
+      [apex, new THREE.Vector3(17.8, 9.7, -7.2), 1.0],
+      [apex, new THREE.Vector3(17.8, 9.7, 0.0), 1.1],
+      [apex, new THREE.Vector3(10.0, 9.6, 12.6), 1.25],
+      [apex, new THREE.Vector3(0.4, 9.6, 12.6), 1.3],
+      [apex, new THREE.Vector3(-9.2, 9.6, 12.6), 1.25],
+      [apex, new THREE.Vector3(-20.6, 10.4, 9.6), 1.25],
       [apex, new THREE.Vector3(-20.6, 10.4, 0.0), 1.05],
-      [new THREE.Vector3(17.8, 9.7, -12.6), new THREE.Vector3(17.8, 9.7, -5.4), 0.45],
-      [new THREE.Vector3(17.8, 9.7, -5.4), new THREE.Vector3(17.8, 9.7, 1.8), 0.45],
-      [new THREE.Vector3(17.8, 9.7, 1.8), new THREE.Vector3(10.0, 9.6, 12.6), 0.7],
+      [new THREE.Vector3(17.8, 9.7, -14.4), new THREE.Vector3(17.8, 9.7, -7.2), 0.45],
+      [new THREE.Vector3(17.8, 9.7, -7.2), new THREE.Vector3(17.8, 9.7, 0.0), 0.45],
+      [new THREE.Vector3(17.8, 9.7, 0.0), new THREE.Vector3(10.0, 9.6, 12.6), 0.7],
       [new THREE.Vector3(10.0, 9.6, 12.6), new THREE.Vector3(0.4, 9.6, 12.6), 0.55],
       [new THREE.Vector3(0.4, 9.6, 12.6), new THREE.Vector3(-9.2, 9.6, 12.6), 0.55],
       [new THREE.Vector3(-9.2, 9.6, 12.6), new THREE.Vector3(-20.6, 10.4, 9.6), 0.65],

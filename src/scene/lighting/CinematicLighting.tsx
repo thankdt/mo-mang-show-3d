@@ -189,11 +189,11 @@ export function CinematicLighting() {
       />
       <pointLight
         ref={warmFillRef}
-        position={[0.4, 5.2, -3.0]}
+        position={[0.4, 5.2, -4.4]}
         color="#FFA440"
-        intensity={52}
-        distance={32}
-        decay={1.65}
+        intensity={54}
+        distance={35}
+        decay={1.62}
       />
       <pointLight
         ref={galleryLightRef}
@@ -205,11 +205,11 @@ export function CinematicLighting() {
       />
       <pointLight
         ref={rightWingWarmRef}
-        position={[12.4, 8.8, -5.2]}
+        position={[12.4, 8.8, -7.0]}
         color="#FFA642"
-        intensity={52}
-        distance={36}
-        decay={1.65}
+        intensity={54}
+        distance={38}
+        decay={1.62}
       />
 
       {/* Delicate Warm Evening Mountain Atmosphere Motes drifting gently over stage & courtyard */}

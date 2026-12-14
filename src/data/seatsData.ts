@@ -122,7 +122,7 @@ function makeSeat(params: {
  * with TRUE-TO-LIFE 1:1 PHYSICAL PROPORTIONS (V4.1):
  * - Lateral seat pitch: 0.58m–0.62m across EVERY row (zero overlapping chairs!)
  * - Row-to-row depth pitch: 1.05m–1.16m (realistic legroom + round pedestal tables!)
- * - Stage Ø7.20m centered at (0, 0.82, -8.8) with 2.40m stepping-stone front promenade!
+ * - Stage Ø7.20m cantilevered deep at (0, 0.82, -11.8) with 2.10m fore-deck, 5 S-wave stairs & 3.30m promenade!
  */
 function generateAllSeats(): SeatRecord[] {
   const seats: SeatRecord[] = [];
@@ -211,7 +211,7 @@ function generateAllSeats(): SeatRecord[] {
         tier: 'VIP',
         x: -14.8 + i * 1.0, // generous 1.0m pitch per plush beanbag!
         y: 0.34,
-        z: -8.4,
+        z: -9.4,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 9 ? 'aisle' : 'middle',
         mapX: 112 + t * 106,
@@ -236,7 +236,7 @@ function generateAllSeats(): SeatRecord[] {
         tier: 'VIP',
         x,
         y: 0.34,
-        z: -5.85,
+        z: -6.5,
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
@@ -254,7 +254,7 @@ function generateAllSeats(): SeatRecord[] {
         tier: 'VIP',
         x,
         y: 0.54,
-        z: -4.73, // 1.12m row pitch!
+        z: -5.38, // 1.12m row pitch!
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
@@ -275,7 +275,7 @@ function generateAllSeats(): SeatRecord[] {
         tier: 'Standard',
         x: -11.4 + i * 0.58,
         y: 0.72,
-        z: -3.61, // 1.12m behind A4 row 2!
+        z: -4.26, // 1.12m behind A4 row 2!
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 11 ? 'aisle' : 'middle',
         mapX: 156 + t * 96,
@@ -297,7 +297,7 @@ function generateAllSeats(): SeatRecord[] {
         tier: 'Standard',
         x: -17.3,
         y: 1.45,
-        z: -3.4 - i * 0.6,
+        z: -4.05 - i * 0.6,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 8 ? 'aisle' : 'middle',
         mapX: 92,
@@ -318,7 +318,7 @@ function generateAllSeats(): SeatRecord[] {
         tier: 'Standard',
         x: -18.35, // 1.05m row pitch!
         y: 1.72,
-        z: -3.7 - i * 0.6,
+        z: -4.35 - i * 0.6,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 7 ? 'aisle' : 'middle',
         mapX: 82,
@@ -349,7 +349,7 @@ function generateAllSeats(): SeatRecord[] {
           tier: 'VIP',
           x: spec.x,
           y: spec.y,
-          z: -4.2 - i * 0.62,
+          z: -6.0 - i * 0.62,
           shelter: 'semi-covered',
           aisleProximity: i === 0 || i === spec.count - 1 ? 'aisle' : 'middle',
           mapX: spec.mapX + t * 14,
@@ -541,7 +541,7 @@ function generateAllSeats(): SeatRecord[] {
           tier: cCol === 0 ? 'VIP' : 'Standard',
           x: 8.6 + cCol * 1.05,
           y: 4.1 + cCol * 0.28,
-          z: -13.2 - cRow * 0.6,
+          z: -15.0 - cRow * 0.6,
           shelter: 'open-air',
           aisleProximity: cRow === 0 || cRow === 7 ? 'aisle' : 'middle',
           mapX: 484 + cCol * 10,
@@ -565,7 +565,7 @@ function generateAllSeats(): SeatRecord[] {
           tier: 'VIP',
           x: 8.5 + i * 0.66,
           y: 4.0 + r * 0.3,
-          z: 2.45 + r * 1.1,
+          z: 0.95 + r * 1.1,
           shelter: 'open-air',
           aisleProximity: i === 0 || i === 3 ? 'aisle' : 'middle',
           mapX: 486 + i * 11,
@@ -585,7 +585,7 @@ function generateAllSeats(): SeatRecord[] {
     for (let i = 0; i < count; i++) {
       const seatNum = i + 1;
       const aisleGap = seatNum >= 13 ? 1.15 : 0;
-      const z = -12.6 + i * 0.62 + aisleGap;
+      const z = -14.4 + i * 0.62 + aisleGap;
       const mapAisle = seatNum >= 13 ? 12 : 0;
       const mapY = 58 + i * 6.5 + mapAisle;
 

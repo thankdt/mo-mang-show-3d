@@ -88,14 +88,14 @@ export function StructuralAndFacilities() {
     for (let i = 0; i < 6; i++) {
       const t = i / 5;
       arr.push({
-        pos: [-15.2 + t * 9.8, 0.65 + (i % 2) * 0.08, -9.8],
+        pos: [-15.2 + t * 9.8, 0.56 + (i % 2) * 0.06, -10.42],
         rotY: i * 0.65,
         s: 0.85 + (i % 3) * 0.12,
       });
     }
     for (let i = 0; i < 4; i++) {
       arr.push({
-        pos: [4.55, 0.54, -10.8 + i * 2.2],
+        pos: [4.55, 0.54, -13.6 + i * 2.2],
         rotY: 0.4 + i * 0.7,
         s: 0.75 + (i % 2) * 0.12,
       });
@@ -118,9 +118,9 @@ export function StructuralAndFacilities() {
 
       {/* Slim Rear Perimeter Light Poles behind back rows (holding open-sky festoon strings!) */}
       {[
-        [17.8, 6.85, -12.6],
-        [17.8, 6.85, -5.4],
-        [17.8, 6.85, 1.8],
+        [17.8, 6.85, -14.4],
+        [17.8, 6.85, -7.2],
+        [17.8, 6.85, 0.0],
         [-9.2, 6.75, 12.6],
         [0.4, 6.75, 12.6],
         [10.0, 6.75, 12.6],

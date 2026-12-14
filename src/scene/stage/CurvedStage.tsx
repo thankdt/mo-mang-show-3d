@@ -411,14 +411,19 @@ export function CurvedStage() {
   const canopyY = VENUE_CONFIG.stageCanopyHeight - S.y; // 4.83m local -> 5.65m world!
   const canopyR = VENUE_CONFIG.stageCanopyRadius; // 4.30m!
 
-  // 5 True-Scale Human-Step Organic S-Wave Stairs (each step 0.38m tread × 0.164m rise -> ends at zLocal=5.85 => zWorld=-2.95!)
+  // Spacious Lower Wooden Fore-Stage Apron (2.10m open landing in front of round stage drum!)
+  // + 5 Sweeping Golden S-Wave Stairs descending cleanly from zLocal=5.70 (zWorld=-6.10) to zLocal=8.10 (zWorld=-3.70)!
+  const foreApron = useMemo(() => {
+    return createWaveStep(5.70, 5.70, 4.15, 0.22, 0.28, 0.16);
+  }, []);
+
   const waveSteps = useMemo(() => {
     return [
-      { y: -0.164, ...createWaveStep(4.25, 0.85, 3.85, 0.164, 0.4, 0.2) },
-      { y: -0.328, ...createWaveStep(4.63, 0.65, 4.05, 0.164, 0.55, 0.24) },
-      { y: -0.492, ...createWaveStep(5.01, 0.65, 4.25, 0.164, 0.7, 0.27) },
-      { y: -0.656, ...createWaveStep(5.39, 0.65, 4.45, 0.164, 0.85, 0.3) },
-      { y: -0.82, ...createWaveStep(5.77, 0.65, 4.65, 0.164, 1.0, 0.32) },
+      { y: -0.34, ...createWaveStep(6.18, 0.85, 4.25, 0.12, 0.42, 0.22) },
+      { y: -0.46, ...createWaveStep(6.66, 0.72, 4.42, 0.12, 0.56, 0.26) },
+      { y: -0.58, ...createWaveStep(7.14, 0.72, 4.60, 0.12, 0.70, 0.29) },
+      { y: -0.70, ...createWaveStep(7.62, 0.72, 4.78, 0.12, 0.84, 0.32) },
+      { y: -0.82, ...createWaveStep(8.10, 0.72, 4.96, 0.12, 0.98, 0.34) },
     ];
   }, []);
 
@@ -459,9 +464,9 @@ export function CurvedStage() {
 
   const monitors = useMemo(() => {
     return [
-      { pos: [-1.8, -0.15, 3.05] as [number, number, number], rotY: 0.35, clone: monitorScene.clone(true) },
-      { pos: [0.0, -0.15, 3.22] as [number, number, number], rotY: 0.0, clone: monitorScene.clone(true) },
-      { pos: [1.85, -0.15, 3.0] as [number, number, number], rotY: -0.38, clone: monitorScene.clone(true) },
+      { pos: [-1.85, -0.21, 4.45] as [number, number, number], rotY: 0.32, clone: monitorScene.clone(true) },
+      { pos: [0.0, -0.21, 4.68] as [number, number, number], rotY: 0.0, clone: monitorScene.clone(true) },
+      { pos: [1.85, -0.21, 4.42] as [number, number, number], rotY: -0.35, clone: monitorScene.clone(true) },
     ];
   }, [monitorScene]);
 
@@ -517,21 +522,31 @@ export function CurvedStage() {
         </mesh>
       )}
 
-      {/* Compact Lower Front Apron hugging the stage */}
-      <mesh position={[0, -0.31, 0.72]} receiveShadow>
-        <cylinderGeometry args={[R + 0.48, R + 0.52, 0.26, 48]} />
-        <meshStandardMaterial
-          map={textures.woodMap}
-          normalMap={textures.woodNormal}
-          roughnessMap={textures.woodRoughness}
-          color="#8A613E"
-          roughness={0.46}
-          metalness={0.05}
-        />
-      </mesh>
+      {/* Spacious Lower Wooden Fore-Stage Terrace Apron (true 2.10m flat landing in front of stage drum!) */}
+      <group position={[0, -0.22, 0]}>
+        <mesh geometry={foreApron.slabGeo} castShadow receiveShadow>
+          <meshStandardMaterial
+            map={textures.woodMap}
+            normalMap={textures.woodNormal}
+            normalScale={new THREE.Vector2(0.75, 0.75)}
+            roughnessMap={textures.woodRoughness}
+            color="#8F6541"
+            roughness={0.44}
+            metalness={0.05}
+          />
+        </mesh>
+        <mesh geometry={foreApron.ledGeo}>
+          <meshStandardMaterial
+            color="#FFD98E"
+            emissive="#FFA638"
+            emissiveIntensity={cfg.ledStripIntensity}
+            toneMapped={isDay}
+          />
+        </mesh>
+      </group>
 
-      {/* Architectural Vertical Slatted-Timber Foundation beneath Cantilevered Stage */}
-      <mesh position={[0, -2.4, -0.35]} receiveShadow>
+      {/* Architectural Vertical Slatted-Timber Foundation beneath Cantilevered Stage & Fore-Deck */}
+      <mesh position={[0, -2.4, -0.25]} receiveShadow>
         <cylinderGeometry args={[R + 0.45, R + 0.68, 4.2, 40]} />
         <meshStandardMaterial
           map={textures.slattedWoodMap}
@@ -540,6 +555,16 @@ export function CurvedStage() {
           roughnessMap={textures.slattedWoodRoughness}
           color="#8C6444"
           roughness={0.76}
+        />
+      </mesh>
+      <mesh position={[0, -1.65, 3.2]} receiveShadow>
+        <boxGeometry args={[8.1, 2.8, 5.2]} />
+        <meshStandardMaterial
+          map={textures.slattedWoodMap}
+          normalMap={textures.slattedWoodNormal}
+          roughnessMap={textures.slattedWoodRoughness}
+          color="#785437"
+          roughness={0.8}
         />
       </mesh>
 
@@ -618,9 +643,9 @@ export function CurvedStage() {
         );
       })}
 
-      {/* 2 White Wooden Vintage Lamp Posts flanking the wavy steps */}
-      <VintageWhiteLampPost position={[-3.9, -0.8, 3.6]} rotY={0.45} isDay={isDay} />
-      <VintageWhiteLampPost position={[4.15, -0.8, 4.1]} rotY={-2.55} isDay={isDay} />
+      {/* 2 White Wooden Vintage Lamp Posts flanking the fore-deck & wavy steps (exact match to gallery-05!) */}
+      <VintageWhiteLampPost position={[-4.15, -0.22, 5.15]} rotY={0.45} isDay={isDay} />
+      <VintageWhiteLampPost position={[4.45, -0.82, 6.25]} rotY={-2.55} isDay={isDay} />
 
       {/* === TRUE-SCALE Ø8.60m ULTRA-CLEAR CIRCULAR GLASS CANOPY === */}
       <group name="CircularGlassCanopy">

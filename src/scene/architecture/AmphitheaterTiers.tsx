@@ -229,15 +229,15 @@ export function AmphitheaterTiers() {
   return (
     <group name="AmphitheaterTiersV41">
       {/* ====================================================================
-          1. MAIN FRONT PROMENADE (2.40m CLEAR WALKWAY + STEPPING STONES — Photos 25 & 48!)
+          1. MAIN FRONT PROMENADE (3.30m CLEAR WALKWAY + STEPPING STONES — Photos 25, 48 & gallery-05!)
          ==================================================================== */}
-      <mesh position={[-1.2, -0.15, -1.55]} receiveShadow>
-        <boxGeometry args={[32.0, 0.3, 2.8]} />
+      <mesh position={[-1.2, -0.15, -2.02]} receiveShadow>
+        <boxGeometry args={[32.0, 0.3, 3.65]} />
         <meshStandardMaterial {...concreteProps} color="#585E68" />
       </mesh>
       {Array.from({ length: 16 }).map((_, i) => (
-        <mesh key={i} position={[-7.2 + i * 0.96, 0.02, -1.5]} receiveShadow>
-          <boxGeometry args={[0.44, 0.04, 1.18]} />
+        <mesh key={i} position={[-7.2 + i * 0.96, 0.02, -1.95]} receiveShadow>
+          <boxGeometry args={[0.44, 0.04, 1.35]} />
           <meshStandardMaterial {...concreteProps} color="#827D74" roughness={0.62} />
         </mesh>
       ))}
@@ -406,13 +406,13 @@ export function AmphitheaterTiers() {
       {/* ====================================================================
           3. RIGHT WING (+X): A7-A9 + Glowing Alpine Glass & Slatted-Timber Mơ Màng Coffee -> D3-D10 & C
          ==================================================================== */}
-      <mesh position={[6.25, 0.16, -7.8]} receiveShadow>
-        <boxGeometry args={[3.6, 0.32, 9.2]} />
+      <mesh position={[6.25, 0.16, -9.6]} receiveShadow>
+        <boxGeometry args={[3.6, 0.32, 9.4]} />
         <meshStandardMaterial {...woodProps} color="#7B5638" />
       </mesh>
 
       {/* Architectural Mơ Màng Coffee Pavilion Facade (Vertical Timber Slats + Warm Lit Interior Glass Bays!) */}
-      <group name="MoMangCoffeeFacade" position={[8.35, 0, -5.0]} rotation={[0, -Math.PI / 2, 0]}>
+      <group name="MoMangCoffeeFacade" position={[8.35, 0, -6.8]} rotation={[0, -Math.PI / 2, 0]}>
         {/* Lower vertical slatted-wood wainscot wall */}
         <mesh position={[0, 0.56, 0]} castShadow receiveShadow>
           <boxGeometry args={[7.4, 1.12, 0.24]} />
@@ -472,7 +472,7 @@ export function AmphitheaterTiers() {
       </group>
 
       {/* FLOOR 2–3 RIGHT OPEN-AIR GRANDSTAND D3–D10 (True 14.2m span × 1.16m row pitch × +0.40m rise!) */}
-      <mesh position={[12.75, 3.92, -4.6]} castShadow receiveShadow>
+      <mesh position={[12.75, 3.92, -6.4]} castShadow receiveShadow>
         <boxGeometry args={[9.7, 0.24, 17.6]} />
         <meshStandardMaterial {...woodProps} color="#68482D" />
       </mesh>
@@ -481,16 +481,16 @@ export function AmphitheaterTiers() {
         const y = 4.05 + rIdx * 0.4;
         return (
           <group key={rIdx}>
-            <mesh position={[x, y - 0.2, -5.4]} castShadow receiveShadow>
+            <mesh position={[x, y - 0.2, -7.2]} castShadow receiveShadow>
               <boxGeometry args={[1.18, 0.4, 15.4]} />
               <meshStandardMaterial {...woodProps} color="#966A43" />
             </mesh>
             {/* Dark recessed riser shadow strip */}
-            <mesh position={[x - 0.595, y - 0.2, -5.4]}>
+            <mesh position={[x - 0.595, y - 0.2, -7.2]}>
               <boxGeometry args={[0.015, 0.34, 15.4]} />
               <meshStandardMaterial color="#281A10" roughness={0.92} />
             </mesh>
-            <mesh position={[x - 0.6, y - 0.02, -5.4]}>
+            <mesh position={[x - 0.6, y - 0.02, -7.2]}>
               <boxGeometry args={[0.025, 0.025, 15.4]} />
               <meshStandardMaterial
                 color="#FFD98E"
@@ -503,8 +503,8 @@ export function AmphitheaterTiers() {
         );
       })}
       <GlassBalconyRail
-        start={[7.98, -13.1]}
-        end={[7.98, 4.1]}
+        start={[7.98, -14.9]}
+        end={[7.98, 2.5]}
         y={4.02}
         height={0.68}
         ledIntensity={cfg.ledStripIntensity}
@@ -517,11 +517,11 @@ export function AmphitheaterTiers() {
         const y = 4.1 + cCol * 0.28;
         return (
           <group key={cCol}>
-            <mesh position={[x, y - 0.14, -15.3]} castShadow receiveShadow>
+            <mesh position={[x, y - 0.14, -17.1]} castShadow receiveShadow>
               <boxGeometry args={[1.06, 0.28, 4.9]} />
               <meshStandardMaterial {...woodProps} color="#8E6440" />
             </mesh>
-            <mesh position={[x - 0.53, y - 0.015, -15.3]}>
+            <mesh position={[x - 0.53, y - 0.015, -17.1]}>
               <boxGeometry args={[0.024, 0.024, 4.9]} />
               <meshStandardMaterial
                 color="#FFD98E"
@@ -534,8 +534,8 @@ export function AmphitheaterTiers() {
         );
       })}
       <GlassBalconyRail
-        start={[7.98, -17.8]}
-        end={[7.98, -13.1]}
+        start={[7.98, -19.6]}
+        end={[7.98, -14.9]}
         y={4.1}
         height={0.7}
         ledIntensity={cfg.ledStripIntensity}
@@ -545,7 +545,7 @@ export function AmphitheaterTiers() {
       {/* ====================================================================
           4. LEFT CLIFF WING (-X): A3 (10.6m) + A4-A5 (12.2m) + A6 -> B5-B12 (1.10m) -> E7-E12 (1.12m)
          ==================================================================== */}
-      <group position={[-10.3, 0.34, -8.4]}>
+      <group position={[-10.3, 0.34, -9.4]}>
         <mesh position={[0, -0.06, -1.08]}>
           <boxGeometry args={[10.6, 0.14, 0.14]} />
           <meshStandardMaterial color="#181C22" roughness={0.5} metalness={0.7} />
@@ -572,11 +572,11 @@ export function AmphitheaterTiers() {
         </mesh>
       </group>
 
-      <mesh position={[-10.3, 0.17, -4.75]} receiveShadow>
+      <mesh position={[-10.3, 0.17, -5.4]} receiveShadow>
         <boxGeometry args={[12.2, 0.34, 4.2]} />
         <meshStandardMaterial {...woodProps} color="#7A5638" />
       </mesh>
-      <mesh position={[-17.85, 1.38, -5.8]} castShadow receiveShadow>
+      <mesh position={[-17.85, 1.38, -6.45]} castShadow receiveShadow>
         <boxGeometry args={[2.5, 0.24, 6.0]} />
         <meshStandardMaterial {...woodProps} color="#825C3D" />
       </mesh>
