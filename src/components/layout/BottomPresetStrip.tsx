@@ -68,7 +68,7 @@ export function BottomPresetStrip() {
   };
 
   return (
-    <div className="pointer-events-none hidden md:flex fixed bottom-4 inset-x-4 z-20 justify-center">
+    <div className="pointer-events-none hidden lg:flex fixed bottom-4 inset-x-4 z-20 justify-center">
       <div className="pointer-events-auto spatial-dock rounded-2xl px-2 py-1.5 flex items-center gap-2 max-w-[96vw]">
         {/* 1. Sleek Ultra-Low-Profile 9-Viewpoint Thumbnail Strip */}
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 px-0.5">

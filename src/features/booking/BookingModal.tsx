@@ -110,17 +110,17 @@ export function BookingModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-3 md:p-6">
-      <div className="glass-panel w-full max-w-2xl rounded-2xl overflow-hidden border border-[#E8B951]/40 shadow-2xl max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-0 sm:p-6">
+      <div className="glass-panel w-full max-w-2xl rounded-t-[28px] sm:rounded-2xl overflow-hidden border border-[#E8B951]/40 shadow-2xl max-h-[90dvh] flex flex-col pb-safe sm:pb-0">
         {/* Header */}
-        <div className="px-5 py-3.5 bg-[#0A1018] border-b border-white/10 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Ticket className="w-5 h-5 text-[#E8B951]" />
-            <div>
-              <h2 className="text-base font-bold text-[#F9DE91]">
+        <div className="px-4 sm:px-5 py-3.5 bg-[#0A1018] border-b border-white/10 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Ticket className="w-5 h-5 text-[#E8B951] shrink-0" />
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-[#F9DE91] truncate">
                 {completedOrder ? 'Vé điện tử QR Code (Demo)' : 'Xác nhận giữ chỗ & Đặt vé'}
               </h2>
-              <p className="text-[11px] text-[#A1A8B3]">
+              <p className="text-[10.5px] sm:text-[11px] text-[#A1A8B3] truncate">
                 {show.title} • {show.dateLabel} ({show.timeLabel})
               </p>
             </div>
@@ -128,7 +128,7 @@ export function BookingModal() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-[#A1A8B3] hover:text-white"
+            className="p-2 rounded-full bg-white/8 hover:bg-white/15 text-[#A1A8B3] hover:text-white shrink-0"
             aria-label="Đóng cửa sổ đặt vé"
           >
             <X className="w-4 h-4" />
@@ -136,7 +136,7 @@ export function BookingModal() {
         </div>
 
         {/* Body */}
-        <div className="p-5 overflow-y-auto flex-1">
+        <div className="p-4 sm:p-5 overflow-y-auto flex-1">
           {completedOrder ? (
             <div className="flex flex-col items-center text-center space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-semibold">

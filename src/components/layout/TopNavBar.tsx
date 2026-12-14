@@ -43,7 +43,6 @@ export function TopNavBar() {
   const setLightingMood = useVenueStore((s) => s.setLightingMood);
   const isMapPanelOpen = useVenueStore((s) => s.isMapPanelOpen);
   const toggleMapPanel = useVenueStore((s) => s.toggleMapPanel);
-  const setMobileDrawerOpen = useVenueStore((s) => s.setMobileDrawerOpen);
   const ordersCount = useVenueStore((s) => s.orders.length);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
@@ -72,7 +71,7 @@ export function TopNavBar() {
   }, 0);
 
   return (
-    <header className="pointer-events-none fixed top-0 inset-x-0 z-30 px-4 lg:px-6 pt-3.5 pb-2 flex items-center justify-between gap-3">
+    <header className="pointer-events-none hidden lg:flex fixed top-0 inset-x-0 z-30 px-6 pt-3.5 pb-2 items-center justify-between gap-3">
       {/* Left: Brand Cloud Logo + Inline Official Show Switcher Pill */}
       <div className="pointer-events-auto flex items-center gap-2.5 min-w-0">
         <button
@@ -245,16 +244,6 @@ export function TopNavBar() {
               <span>Sơ đồ 2D</span>
             </>
           )}
-        </button>
-
-        {/* Mobile Quick 2D Map Button */}
-        <button
-          type="button"
-          onClick={() => setMobileDrawerOpen(true)}
-          className="lg:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-pill text-xs font-semibold text-[#F9DE91]"
-        >
-          <MapIcon className="w-3.5 h-3.5" />
-          <span>Sơ đồ 2D</span>
         </button>
 
         {/* Gleaming Golden Cart Pill (Only appears when user has picked >= 1 seat!) */}

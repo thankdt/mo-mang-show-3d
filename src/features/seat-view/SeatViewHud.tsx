@@ -122,39 +122,41 @@ export function SeatViewHud() {
     return (
       <>
         {/* Subtle whisper-quiet 360° look hint at top */}
-        <div className="pointer-events-none fixed top-[68px] left-1/2 -translate-x-1/2 z-20 hidden sm:flex">
-          <div className="px-3.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/10 text-[11px] text-white/75 tracking-wide">
-            Kéo chuột hoặc chạm để nhìn quanh 360° • Cuộn để phóng nhẹ
+        <div className="pointer-events-none fixed top-[66px] left-1/2 -translate-x-1/2 z-20 flex max-w-[92vw]">
+          <div className="px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-[10.5px] sm:text-[11px] text-white/80 tracking-wide whitespace-nowrap">
+            <span className="sm:hidden">Vuốt màn hình để nhìn quanh 360°</span>
+            <span className="hidden sm:inline">Kéo chuột hoặc chạm để nhìn quanh 360° • Cuộn để phóng nhẹ</span>
           </div>
         </div>
 
         {/* Ultra-slim Bottom Eye-Level Telemetry & Booking Bar (keeps 94% of viewport unobstructed!) */}
-        <div className="pointer-events-auto fixed bottom-4 lg:bottom-5 left-1/2 -translate-x-1/2 z-30 w-[95%] max-w-4xl">
-          <div className="spatial-dock rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="pointer-events-auto fixed bottom-0 lg:bottom-5 left-1/2 -translate-x-1/2 z-30 w-full lg:w-[95%] max-w-4xl px-2.5 lg:px-0 pb-safe lg:pb-0">
+          <div className="spatial-dock rounded-2xl px-3 sm:px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             {/* Left: Back + Seat Identity */}
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={exitSeatView}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition cursor-pointer shrink-0"
+                className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition cursor-pointer shrink-0 active:scale-95"
               >
-                <ArrowLeft className="w-3.5 h-3.5 text-[#F9DE91]" /> Toàn cảnh
+                <ArrowLeft className="w-3.5 h-3.5 text-[#F9DE91]" />
+                <span>Thoát</span>
               </button>
 
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-white tracking-tight">Ghế {seat.id}</span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <span className="text-sm font-bold text-white tracking-tight truncate">Ghế {seat.id}</span>
                   <span
-                    className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
+                    className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white shrink-0"
                     style={{ backgroundColor: TIER_META[seat.tier].color }}
                   >
                     {seat.tier}
                   </span>
-                  <span className="text-sm font-bold text-[#F9DE91]">
+                  <span className="text-sm font-bold text-[#F9DE91] ml-auto sm:ml-0 shrink-0">
                     {price.toLocaleString('vi-VN')}đ
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-white/70 mt-0.5">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10.5px] sm:text-[11px] text-white/70 mt-0.5">
                   <span className="inline-flex items-center gap-1">
                     <Ruler className="w-3 h-3 text-[#E8B951]" /> ~{seat.distanceToStage}m
                   </span>
@@ -171,7 +173,7 @@ export function SeatViewHud() {
                       className="inline-flex items-center gap-1 text-emerald-300"
                       title="Thông số tầm nhìn mô phỏng từ mô hình 3D tham khảo"
                     >
-                      <ShieldCheck className="w-3 h-3" /> Tầm nhìn thông thoáng
+                      <ShieldCheck className="w-3 h-3" /> Thông thoáng
                     </span>
                   )}
                 </div>
@@ -179,11 +181,12 @@ export function SeatViewHud() {
             </div>
 
             {/* Right: Compare + Add / Checkout */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => openCompareModal(seat.id)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/18 text-xs font-medium text-white transition cursor-pointer"
+                className="flex items-center justify-center gap-1.5 px-3 min-h-[38px] rounded-xl bg-white/10 hover:bg-white/18 text-xs font-medium text-white transition cursor-pointer active:scale-95"
+                aria-label="So sánh ghế"
               >
                 <ArrowLeftRight className="w-3.5 h-3.5 text-[#F9DE91]" />
                 <span className="hidden sm:inline">So sánh</span>
@@ -193,7 +196,7 @@ export function SeatViewHud() {
                 type="button"
                 disabled={status !== 'available' && !inCart}
                 onClick={() => void toggleSeatInCart(seat.id)}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 min-h-[38px] rounded-xl text-xs font-bold transition cursor-pointer active:scale-[0.98] ${
                   inCart
                     ? 'bg-emerald-500/22 text-emerald-200 border border-emerald-400/50'
                     : status === 'available'
@@ -216,9 +219,9 @@ export function SeatViewHud() {
                 <button
                   type="button"
                   onClick={() => setBookingModalOpen(true)}
-                  className="gold-cta px-3.5 py-2 rounded-xl text-xs font-bold hidden sm:flex items-center gap-1.5 cursor-pointer"
+                  className="gold-cta px-3.5 min-h-[38px] rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
                 >
-                  <Ticket className="w-3.5 h-3.5" /> Đặt vé ({cartSeatIds.length})
+                  <Ticket className="w-3.5 h-3.5" /> Đặt ({cartSeatIds.length})
                 </button>
               )}
             </div>
@@ -235,7 +238,7 @@ export function SeatViewHud() {
     const price = show.tierPrices[seat.tier];
 
     return (
-      <div className="pointer-events-auto hidden md:block fixed bottom-[76px] right-5 z-20 w-[312px]">
+      <div className="pointer-events-auto hidden lg:block fixed bottom-[76px] right-5 z-20 w-[312px]">
         <div className="spatial-glass rounded-2xl p-4 space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div>

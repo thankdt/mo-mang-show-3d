@@ -95,9 +95,9 @@ export function App() {
   }, []);
 
   return (
-    <div className="relative w-screen h-screen bg-[#050912] text-[#F5F5F5] overflow-hidden select-none">
+    <div className="relative w-screen h-[100dvh] bg-[#050912] text-[#F5F5F5] overflow-hidden select-none">
       {/* 1. 100% FULL-BLEED EDGE-TO-EDGE 3D WORLD */}
-      <main className="fixed inset-0 w-screen h-screen z-0">
+      <main className="fixed inset-0 w-screen h-[100dvh] z-0 touch-none">
         {webglFailed ? (
           <div className="w-full h-full flex flex-col items-center justify-center p-6 pt-20">
             <div className="max-w-xl w-full space-y-3">

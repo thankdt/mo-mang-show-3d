@@ -69,30 +69,34 @@ export function SecondaryViews() {
   if (activeNav === 'seats') return null;
 
   return (
-    <div className="fixed inset-x-0 top-14 bottom-0 z-30 bg-[#070B10]/88 backdrop-blur-lg overflow-y-auto p-4 md:p-8 flex justify-center">
+    <div className="fixed inset-x-0 top-[58px] lg:top-14 bottom-0 z-30 bg-[#070B10]/90 backdrop-blur-lg overflow-y-auto p-3 sm:p-4 md:p-8 pb-safe flex justify-center">
       <div className="w-full max-w-5xl my-auto">
         <div className="glass-panel rounded-2xl border border-[#E8B951]/35 overflow-hidden shadow-2xl">
-          <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-[#0A1018]/90">
-            <h2 className="text-lg font-bold text-[#F9DE91] flex items-center gap-2">
-              {activeNav === 'home' && <Sparkles className="w-5 h-5" />}
-              {activeNav === 'schedule' && <Calendar className="w-5 h-5" />}
-              {activeNav === 'my-tickets' && <Ticket className="w-5 h-5" />}
-              {activeNav === 'about' && <Info className="w-5 h-5" />}
-              {activeNav === 'home' && 'Mơ Màng Coffee & Show — Digital Twin 3D Experience'}
-              {activeNav === 'schedule' && `Lịch diễn sắp tới (${DEMO_SHOWS.length} đêm nhạc chính thức)`}
-              {activeNav === 'my-tickets' && `Vé của tôi (${orders.length})`}
-              {activeNav === 'about' && 'Về Mơ Màng Coffee & Show — Tam Đảo'}
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-white/10 flex items-center justify-between gap-2 bg-[#0A1018]/90">
+            <h2 className="text-sm sm:text-lg font-bold text-[#F9DE91] flex items-center gap-2 min-w-0 truncate">
+              {activeNav === 'home' && <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
+              {activeNav === 'schedule' && <Calendar className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
+              {activeNav === 'my-tickets' && <Ticket className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
+              {activeNav === 'about' && <Info className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
+              <span className="truncate">
+                {activeNav === 'home' && 'Mơ Màng Coffee & Show — Digital Twin 3D'}
+                {activeNav === 'schedule' && `Lịch diễn (${DEMO_SHOWS.length} đêm nhạc)`}
+                {activeNav === 'my-tickets' && `Vé của tôi (${orders.length})`}
+                {activeNav === 'about' && 'Về Mơ Màng Show — Tam Đảo'}
+              </span>
             </h2>
             <button
               type="button"
               onClick={() => setActiveNav('seats')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white shrink-0"
             >
-              <X className="w-4 h-4" /> Quay lại sân khấu 3D
+              <X className="w-4 h-4" />
+              <span className="hidden sm:inline">Quay lại sân khấu 3D</span>
+              <span className="sm:hidden">Đóng</span>
             </button>
           </div>
 
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             {activeNav === 'home' && (
               <div className="space-y-6">
                 {/* Featured Upcoming Show Banner */}

@@ -203,20 +203,17 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
                 </button>
               ))}
             </div>
-            <label
-              htmlFor={isDrawer ? 'only-available-drawer' : 'only-available-desktop'}
-              className="flex items-center gap-1 text-white/70 cursor-pointer shrink-0"
+            <button
+              type="button"
+              onClick={() => setOnlyAvailable(!onlyAvailable)}
+              className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border transition cursor-pointer shrink-0 ${
+                onlyAvailable
+                  ? 'bg-[#E8B951]/25 text-[#F9DE91] border-[#E8B951]/55'
+                  : 'bg-white/[0.06] text-white/70 border-white/12'
+              }`}
             >
-              <input
-                id={isDrawer ? 'only-available-drawer' : 'only-available-desktop'}
-                name="onlyAvailable"
-                type="checkbox"
-                checked={onlyAvailable}
-                onChange={(e) => setOnlyAvailable(e.target.checked)}
-                className="accent-[#E8B951] rounded"
-              />
-              <span>Trống</span>
-            </label>
+              {onlyAvailable ? '✓ Trống' : 'Trống'}
+            </button>
           </div>
         </div>
 
@@ -292,24 +289,51 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
           </div>
         )}
 
-        {/* Compact Zone Filter */}
-        <select
-          id={isDrawer ? 'zone-select-drawer' : 'zone-select-desktop'}
-          name="zoneFilter"
-          aria-label="Lọc theo khu vực"
-          value={filterZone}
-          onChange={(e) => setFilterZone(e.target.value)}
-          className="w-full rounded-xl bg-black/35 border border-white/12 px-3 py-2 text-xs font-medium text-white outline-none focus:border-[#E8B951]/65"
-        >
-          <option value="ALL" className="bg-[#0B1118]">
-            Toàn bộ khán đài (868 ghế • 44 nhóm)
-          </option>
-          {MACRO_ZONES.map((z) => (
-            <option key={z.label} value={z.label} className="bg-[#0B1118]">
-              Khu {z.label} ({z.count} ghế)
-            </option>
-          ))}
-        </select>
+        {/* Quick 1-Tap Zone Chips (fills empty drawer space cleanly & lets mobile users highlight/filter any zone in 1 tap!) */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-[10px] text-white/55 px-0.5">
+            <span className="uppercase tracking-[0.14em] font-semibold">Lọc nhanh theo khu vực</span>
+            {filterZone !== 'ALL' && (
+              <button
+                type="button"
+                onClick={() => setFilterZone('ALL')}
+                className="text-[#F9DE91] font-semibold"
+              >
+                Hiện tất cả
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFilterZone('ALL')}
+              className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition cursor-pointer ${
+                filterZone === 'ALL'
+                  ? 'bg-[#E8B951] text-[#141008] border-[#F9DE91]'
+                  : 'bg-white/[0.05] text-white/75 border-white/12 hover:text-white'
+              }`}
+            >
+              Tất cả (868)
+            </button>
+            {MACRO_ZONES.map((z) => {
+              const active = filterZone === z.label;
+              return (
+                <button
+                  key={z.label}
+                  type="button"
+                  onClick={() => setFilterZone(active ? 'ALL' : z.label)}
+                  className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium border transition cursor-pointer ${
+                    active
+                      ? 'bg-[#E8B951]/25 text-[#F9DE91] border-[#E8B951]/60 font-semibold'
+                      : 'bg-white/[0.05] text-white/75 border-white/10 hover:text-white'
+                  }`}
+                >
+                  {z.label} <span className="opacity-60">({z.count})</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Focused Seat Quick Actions (only when a seat is focused!) */}
         {activeSeat && (
@@ -393,10 +417,10 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
       </div>
 
       {/* Bottom Sticky Booking CTA */}
-      <div className="p-3.5 pt-2.5 border-t border-white/10 bg-black/30 shrink-0 space-y-2">
+      <div className={`p-3.5 pt-2.5 border-t border-white/10 bg-black/35 shrink-0 space-y-2 ${isDrawer ? 'pb-safe' : ''}`}>
         <div className="flex items-center justify-between text-xs px-0.5">
           <span className="text-white/60">
-            {cartSeatIds.length > 0 ? `Tạm tính (${cartSeatIds.length} ghế)` : 'Giá vé từ'}
+            {cartSeatIds.length > 0 ? `Tạm tính (${cartSeatIds.length} ghế)` : 'Chạm ghế trên sơ đồ • Giá từ'}
           </span>
           <span className="text-base font-bold text-[#F9DE91]">
             {displayPrice.toLocaleString('vi-VN')}đ
@@ -411,7 +435,7 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
           <span>
             {cartSeatIds.length > 0
               ? `Tiến hành đặt vé (${cartSeatIds.length} ghế)`
-              : 'Chọn ghế & Đặt vé ngay'}
+              : 'Tự động gợi ý ghế đẹp & Đặt vé'}
           </span>
         </button>
       </div>

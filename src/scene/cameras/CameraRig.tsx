@@ -43,11 +43,29 @@ function estimateFloorElevation(x: number, z: number): number {
  * 4. Seat View (Locked to seat eyePosition, 360° head rotation, gentle FOV zoom)
  * 5. Cinematic Tour (Smooth Catmull-Rom spline showcase across all tiers)
  */
+/**
+ * Widens vertical FOV gracefully on narrow portrait phones (aspect < 1.1) so the horizontal field of view
+ * frames the full round stage & glowing seat rows instead of zoomed-in tunnel vision!
+ */
+function computeResponsiveFov(baseFov: number, aspect: number): number {
+  if (aspect >= 1.1) return baseFov;
+  const boost = (1.1 - Math.max(0.42, aspect)) * 28;
+  return THREE.MathUtils.clamp(baseFov + boost, baseFov, 76);
+}
+
+/**
+ * Portrait-optimized framing for the initial `overview` preset so narrow phones (390×844) see the entire
+ * glowing round stage, 5 S-wave stairs, Mơ Màng Coffee & Zone D cleanly with zero foreground pillar clipping!
+ */
+const PORTRAIT_OVERVIEW_POS: [number, number, number] = [-8.6, 5.15, -0.6];
+const PORTRAIT_OVERVIEW_TARGET: [number, number, number] = [0.4, 2.35, -12.6];
+
 export function CameraRig() {
-  const { camera, gl } = useThree();
+  const { camera, gl, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl>(null);
 
   const cameraMode = useVenueStore((s) => s.cameraMode);
+  const activePresetId = useVenueStore((s) => s.activePresetId);
   const cameraRequest = useVenueStore((s) => s.cameraRequest);
   const zoomStepRequest = useVenueStore((s) => s.zoomStepRequest);
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
@@ -79,19 +97,34 @@ export function CameraRig() {
   const tourClockRef = useRef(0);
   const lastTourIdxRef = useRef(-1);
 
-  // Initialize camera on first mount
+  // Initialize camera on first mount (adapts automatically to Portrait phone vs Landscape desktop!)
   useEffect(() => {
-    camera.position.set(...cameraRequest.position);
+    const aspect = size.width / Math.max(1, size.height);
+    const isPortraitOverview = aspect < 0.85 && activePresetId === 'overview';
+    const initPos = isPortraitOverview ? PORTRAIT_OVERVIEW_POS : cameraRequest.position;
+    const initTarget = isPortraitOverview ? PORTRAIT_OVERVIEW_TARGET : cameraRequest.target;
+    camera.position.set(...initPos);
     if (controlsRef.current) {
-      controlsRef.current.target.set(...cameraRequest.target);
+      controlsRef.current.target.set(...initTarget);
       controlsRef.current.update();
     }
-    if (camera instanceof THREE.PerspectiveCamera && cameraRequest.fov) {
-      camera.fov = cameraRequest.fov;
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = computeResponsiveFov(cameraRequest.fov ?? 56, aspect);
       camera.updateProjectionMatrix();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Re-adapt FOV smoothly when rotating phone or resizing viewport between portrait & landscape
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera) || cameraMode === 'seat-view') return;
+    const aspect = size.width / Math.max(1, size.height);
+    const targetFov = computeResponsiveFov(cameraRequest.fov ?? 56, aspect);
+    if (Math.abs(camera.fov - targetFov) > 0.5) {
+      camera.fov = targetFov;
+      camera.updateProjectionMatrix();
+    }
+  }, [size.width, size.height, camera, cameraMode, cameraRequest.fov]);
 
   // Trigger eased transition whenever cameraRequest increments
   const lastSeqRef = useRef(cameraRequest.seq);
@@ -99,19 +132,27 @@ export function CameraRig() {
     if (cameraRequest.seq === lastSeqRef.current) return;
     lastSeqRef.current = cameraRequest.seq;
 
+    const aspect = size.width / Math.max(1, size.height);
+    const isPortraitOverview = aspect < 0.85 && activePresetId === 'overview';
+    const destPos = isPortraitOverview ? PORTRAIT_OVERVIEW_POS : cameraRequest.position;
+    const destTarget = isPortraitOverview ? PORTRAIT_OVERVIEW_TARGET : cameraRequest.target;
+
     const anim = animRef.current;
     anim.fromPos.copy(camera.position);
-    anim.toPos.set(...cameraRequest.position);
+    anim.toPos.set(...destPos);
 
     const curTarget = controlsRef.current
       ? controlsRef.current.target.clone()
       : new THREE.Vector3(0, 1.5, 0);
     anim.fromTarget.copy(curTarget);
-    anim.toTarget.set(...cameraRequest.target);
+    anim.toTarget.set(...destTarget);
 
     if (camera instanceof THREE.PerspectiveCamera) {
       anim.fromFov = camera.fov;
-      anim.toFov = cameraRequest.fov ?? 46;
+      anim.toFov =
+        cameraMode === 'seat-view'
+          ? THREE.MathUtils.clamp((cameraRequest.fov ?? 52) + (aspect < 0.85 ? 14 : 0), 48, 72)
+          : computeResponsiveFov(cameraRequest.fov ?? 56, aspect);
     }
 
     // Sync yaw/pitch for head-look modes
@@ -132,7 +173,7 @@ export function CameraRig() {
       anim.progress = 0;
       anim.duration = cameraMode === 'seat-view' ? 1.15 : 0.95;
     }
-  }, [cameraRequest, camera, cameraMode]);
+  }, [cameraRequest, camera, cameraMode, activePresetId, size.width, size.height]);
 
   // Handle toolbar Zoom In (+) / Zoom Out (-) button pulses
   const lastZoomSeqRef = useRef(0);
@@ -387,6 +428,7 @@ export function CameraRig() {
       maxDistance={56}
       minPolarAngle={0.14}
       maxPolarAngle={Math.PI * 0.485}
+      touches={{ ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }}
     />
   );
 }
