@@ -1,39 +1,336 @@
-import { useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Sparkles } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
+import { ShaderPass } from 'postprocessing';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
 import { useVenueStore } from '@/store/useVenueStore';
+import type { LightingMood } from '@/types/venue';
 
 const S = VENUE_CONFIG.stageCenter;
 
 /**
- * V3.0 Smoothly Transitioning Night / Sunset / Day Cinematic Lighting Rig,
- * Procedural IBL Reflections (<Lightformer>), Tam Đảo Mountain Fog, and Selective Bloom.
- * Strictly capped at 4 strategic pointLights aligned to the 3-wing U-shaped courtyard.
+ * Custom soft Fresnel volumetric concert spotlight beams slicing through the Tam Đảo mountain mist!
+ * Directly matches the piercing cobalt-blue, cyan-white & left-cliff white-gold shafts seen in
+ * real-life Mơ Màng Show night concert photography (zero hard polygonal cone edges!).
  */
-export function CinematicLighting() {
+function VolumetricStageBeams({ lightingMood }: { lightingMood: LightingMood }) {
+  const isDay = lightingMood === 'day';
+  const isNight = lightingMood === 'night';
+
+  const beamSpecs = useMemo(
+    () => [
+      // 1. Iconic Left-Cliff Diagonal White-Gold Volumetric Shaft beside "TAM ĐẢO" (Photos 5, 6, 12!)
+      {
+        pos: [S.x - 4.15, S.y + 1.95, S.z - 1.55] as [number, number, number],
+        rot: [0.36, 0.14, 0.44] as [number, number, number],
+        topR: 0.07,
+        botR: 1.95,
+        height: 5.6,
+        color: isNight ? '#DCEBFF' : '#FFE4A8',
+        phase: 0.2,
+        strength: 0.95,
+        swayAmp: 0.025,
+      },
+      // 2. Rear-Left Electric Cobalt-Blue Moving-Head Shaft anchored to rear truss (x = -1.62, z = -2.81)
+      {
+        pos: [S.x - 1.45, S.y + 1.65, S.z - 1.95] as [number, number, number],
+        rot: [0.46, 0.04, -0.18] as [number, number, number],
+        topR: 0.07,
+        botR: 1.45,
+        height: 4.8,
+        color: isNight ? '#246CFF' : '#FFBF66',
+        phase: 1.1,
+        strength: 1.05,
+        swayAmp: 0.045,
+      },
+      // 3. Rear-Center-Right Bright Cyan-White Moving-Head Shaft anchored to rear truss (x = +0.98, z = -2.81)
+      {
+        pos: [S.x + 0.95, S.y + 1.68, S.z - 1.95] as [number, number, number],
+        rot: [0.44, -0.04, 0.16] as [number, number, number],
+        topR: 0.07,
+        botR: 1.4,
+        height: 4.8,
+        color: isNight ? '#70CCFF' : '#FFD37A',
+        phase: 2.3,
+        strength: 0.98,
+        swayAmp: 0.045,
+      },
+      // 4. Center Hero Soft Vocal Key Shaft from rear truss center (x = -0.2, z = -2.81)
+      {
+        pos: [S.x - 0.15, S.y + 1.78, S.z - 1.72] as [number, number, number],
+        rot: [0.44, 0, 0.04] as [number, number, number],
+        topR: 0.08,
+        botR: 1.35,
+        height: 4.6,
+        color: isNight ? '#C8E0FF' : '#FFD684',
+        phase: 3.1,
+        strength: 0.78,
+        swayAmp: 0.02,
+      },
+      // 5. Rear Magenta-Violet Concert Accent Shaft anchored to right moving head (x = +2.25, z = -2.81)
+      {
+        pos: [S.x + 2.0, S.y + 1.65, S.z - 2.02] as [number, number, number],
+        rot: [0.42, 0, 0.28] as [number, number, number],
+        topR: 0.07,
+        botR: 1.45,
+        height: 4.7,
+        color: isNight ? '#C246FF' : '#FF94AE',
+        phase: 4.2,
+        strength: 0.76,
+        swayAmp: 0.04,
+      },
+      // 6. Rear-Left Magenta Rim Spot anchored to far-left moving head (x = -2.25, z = -2.81)
+      {
+        pos: [S.x - 2.15, S.y + 1.62, S.z - 2.05] as [number, number, number],
+        rot: [0.42, 0, -0.26] as [number, number, number],
+        topR: 0.07,
+        botR: 1.38,
+        height: 4.6,
+        color: isNight ? '#A848FF' : '#FFCA6B',
+        phase: 5.0,
+        strength: 0.72,
+        swayAmp: 0.035,
+      },
+    ],
+    [isNight]
+  );
+
+  const meshRefs = useRef<Array<THREE.Mesh | null>>([]);
+
+  const materials = useMemo(
+    () =>
+      beamSpecs.map(
+        (b) =>
+          new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide,
+            uniforms: {
+              uColor: { value: new THREE.Color(b.color) },
+              uOpacity: { value: 0.0 },
+              uTime: { value: 0.0 },
+              uPhase: { value: b.phase },
+            },
+            vertexShader: `
+              varying vec2 vUv;
+              varying vec3 vNormalDir;
+              varying vec3 vViewDir;
+              void main() {
+                vUv = uv;
+                vec4 worldPos = modelMatrix * vec4(position, 1.0);
+                vNormalDir = normalize(mat3(modelMatrix) * normal);
+                vViewDir = normalize(cameraPosition - worldPos.xyz);
+                gl_Position = projectionMatrix * viewMatrix * worldPos;
+              }
+            `,
+            fragmentShader: `
+              uniform vec3 uColor;
+              uniform float uOpacity;
+              uniform float uTime;
+              uniform float uPhase;
+              varying vec2 vUv;
+              varying vec3 vNormalDir;
+              varying vec3 vViewDir;
+              void main() {
+                float ndotv = max(abs(dot(normalize(vNormalDir), normalize(vViewDir))), 0.0001);
+                float fresnel = pow(ndotv, 2.65);
+                float vFade = smoothstep(0.0, 0.38, vUv.y) * smoothstep(1.0, 0.84, vUv.y) * (0.22 + 0.78 * vUv.y);
+                float mist = 0.82 + 0.18 * sin(vUv.y * 12.0 - uTime * 0.75 + uPhase);
+                float alpha = fresnel * vFade * mist * uOpacity;
+                gl_FragColor = vec4(uColor, alpha);
+              }
+            `,
+          })
+      ),
+    [beamSpecs]
+  );
+
+  useEffect(() => {
+    return () => {
+      materials.forEach((m) => m.dispose());
+    };
+  }, [materials]);
+
+  useFrame((state, delta) => {
+    const baseOpacity = isDay ? 0.0 : isNight ? 0.29 : 0.13;
+    const t = Math.min(1, delta * 3.0);
+    const elapsed = state.clock.elapsedTime;
+    materials.forEach((mat, i) => {
+      mat.uniforms.uTime.value = elapsed;
+      mat.uniforms.uOpacity.value = THREE.MathUtils.lerp(
+        mat.uniforms.uOpacity.value,
+        baseOpacity * beamSpecs[i].strength,
+        t
+      );
+      const mesh = meshRefs.current[i];
+      if (mesh) {
+        mesh.rotation.z =
+          beamSpecs[i].rot[2] + Math.sin(elapsed * 0.42 + beamSpecs[i].phase) * beamSpecs[i].swayAmp;
+      }
+    });
+  });
+
+  if (isDay) return null;
+
+  return (
+    <group name="VolumetricStageBeams">
+      {beamSpecs.map((b, i) => (
+        <mesh
+          key={i}
+          ref={(el) => {
+            meshRefs.current[i] = el;
+          }}
+          position={b.pos}
+          rotation={b.rot}
+          material={materials[i]}
+          frustumCulled={false}
+        >
+          <cylinderGeometry args={[b.topR, b.botR, b.height, 24, 1, true]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Soft, gossamer diagonal golden morning sunbeams ("Nắng Xiên Rừng Thông") slanting down from
+ * the Tam Đảo morning sun through the hero pine canopy onto the pale pine stage & courtyard!
+ */
+function DaytimeSunbeams() {
+  const beamSpecs = useMemo(
+    () => [
+      { pos: [S.x + 2.8, S.y + 4.8, S.z - 2.6] as [number, number, number], rot: [0.42, 0.12, 0.46] as [number, number, number], topR: 0.45, botR: 3.1, height: 11.5, phase: 0.4, str: 0.95 },
+      { pos: [S.x - 1.4, S.y + 4.4, S.z - 1.2] as [number, number, number], rot: [0.4, 0.1, 0.48] as [number, number, number], topR: 0.38, botR: 2.6, height: 10.8, phase: 1.8, str: 0.85 },
+      { pos: [S.x + 6.2, S.y + 5.2, S.z + 2.2] as [number, number, number], rot: [0.38, 0.14, 0.44] as [number, number, number], topR: 0.42, botR: 2.9, height: 11.2, phase: 3.1, str: 0.72 },
+      { pos: [S.x - 4.8, S.y + 4.6, S.z + 1.8] as [number, number, number], rot: [0.4, 0.08, 0.48] as [number, number, number], topR: 0.36, botR: 2.5, height: 10.6, phase: 4.5, str: 0.68 },
+    ],
+    []
+  );
+
+  const materials = useMemo(
+    () =>
+      beamSpecs.map(
+        (b) =>
+          new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide,
+            uniforms: {
+              uColor: { value: new THREE.Color('#FFF0C6') },
+              uOpacity: { value: 0.085 * b.str },
+              uTime: { value: 0 },
+              uPhase: { value: b.phase },
+            },
+            vertexShader: `
+              varying vec2 vUv;
+              varying vec3 vNormalDir;
+              varying vec3 vViewDir;
+              void main() {
+                vUv = uv;
+                vec4 worldPos = modelMatrix * vec4(position, 1.0);
+                vNormalDir = normalize(mat3(modelMatrix) * normal);
+                vViewDir = normalize(cameraPosition - worldPos.xyz);
+                gl_Position = projectionMatrix * viewMatrix * worldPos;
+              }
+            `,
+            fragmentShader: `
+              uniform vec3 uColor;
+              uniform float uOpacity;
+              uniform float uTime;
+              uniform float uPhase;
+              varying vec2 vUv;
+              varying vec3 vNormalDir;
+              varying vec3 vViewDir;
+              void main() {
+                float ndotv = max(abs(dot(normalize(vNormalDir), normalize(vViewDir))), 0.0001);
+                float fresnel = pow(ndotv, 2.35);
+                float vFade = smoothstep(0.0, 0.42, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
+                float shimmer = 0.88 + 0.12 * sin(vUv.y * 8.0 - uTime * 0.35 + uPhase);
+                gl_FragColor = vec4(uColor, fresnel * vFade * shimmer * uOpacity);
+              }
+            `,
+          })
+      ),
+    [beamSpecs]
+  );
+
+  useEffect(() => {
+    return () => {
+      materials.forEach((m) => m.dispose());
+    };
+  }, [materials]);
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    materials.forEach((m) => {
+      m.uniforms.uTime.value = t;
+    });
+  });
+
+  return (
+    <group name="DaytimeMorningSunbeams">
+      {beamSpecs.map((b, i) => (
+        <mesh
+          key={i}
+          position={b.pos}
+          rotation={b.rot}
+          material={materials[i]}
+          frustumCulled={false}
+        >
+          <cylinderGeometry args={[b.topR, b.botR, b.height, 24, 1, true]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * V5.0 Photorealistic Dual-Tone Concert Lighting Rig:
+ * - Deep shadows & dark damp-wood reflections eliminate flat "toy" CG shading
+ * - Night mode: Electric cobalt-blue + royal magenta stage concert wash contrasting sharply with
+ *   blazing 2700K molten-gold S-wave stairs, warm bar/café eaves & sparkling bokeh fairy lights!
+ * - Sunset mode: Warm golden-hour stage wash against rose-magenta-gold Tam Đảo twilight clouds!
+ */
+export const CinematicLighting = memo(function CinematicLighting() {
   const lightingMood = useVenueStore((s) => s.lightingMood);
   const graphicsQuality = useVenueStore((s) => s.graphicsQuality);
   const { scene, gl } = useThree();
 
+  // Refresh on-demand static shadow map for 2.0s after mount & after any lightingMood / quality change, then freeze!
+  const shadowRefreshUntilRef = useRef<number>(2.5);
+  useEffect(() => {
+    shadowRefreshUntilRef.current = performance.now() / 1000 + 2.2;
+    gl.shadowMap.needsUpdate = true;
+  }, [lightingMood, graphicsQuality, gl]);
+
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const hemiRef = useRef<THREE.HemisphereLight>(null);
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
-  const warmFillRef = useRef<THREE.PointLight>(null);
+  const stageCobaltRef = useRef<THREE.PointLight>(null);
+  const stageMagentaRef = useRef<THREE.PointLight>(null);
+  const stairsGoldRef = useRef<THREE.PointLight>(null);
   const galleryLightRef = useRef<THREE.PointLight>(null);
-  const stageBlueRef = useRef<THREE.PointLight>(null);
   const rightWingWarmRef = useRef<THREE.PointLight>(null);
+  const leftBarWarmRef = useRef<THREE.PointLight>(null);
 
   const tmpColor = useMemo(() => new THREE.Color(), []);
   const tmpFogColor = useMemo(() => new THREE.Color(), []);
   const tmpKeyPos = useMemo(() => new THREE.Vector3(), []);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const cfg = LIGHTING_CONFIGS[lightingMood];
     const t = Math.min(1, delta * 2.8);
+    const pulse = 1.0 + Math.sin(state.clock.elapsedTime * 1.5) * 0.03;
+
+    // On-demand shadow map refresh during initial GLB settle & smooth sun-angle transitions (0 shadow cost at rest!)
+    if (performance.now() / 1000 < shadowRefreshUntilRef.current) {
+      gl.shadowMap.needsUpdate = true;
+    }
 
     gl.toneMappingExposure = THREE.MathUtils.lerp(gl.toneMappingExposure, cfg.exposure, t);
 
@@ -79,78 +376,181 @@ export function CinematicLighting() {
       keyLightRef.current.position.lerp(tmpKeyPos, t);
     }
 
-    if (warmFillRef.current) {
-      warmFillRef.current.intensity = THREE.MathUtils.lerp(
-        warmFillRef.current.intensity,
-        cfg.warmFillIntensity * 22,
+    // Electric Cobalt-Blue stage wash in Night / Molten-Gold in Sunset!
+    if (stageCobaltRef.current) {
+      tmpColor.set(cfg.stageWashColor);
+      stageCobaltRef.current.color.lerp(tmpColor, t);
+      stageCobaltRef.current.intensity = THREE.MathUtils.lerp(
+        stageCobaltRef.current.intensity,
+        cfg.stageWashIntensity * 22 * pulse,
         t
       );
     }
 
+    // Royal Violet-Magenta side-stage accent in Night / Warm peach-gold in Sunset!
+    if (stageMagentaRef.current) {
+      tmpColor.set(lightingMood === 'night' ? '#B938FF' : '#FFB868');
+      stageMagentaRef.current.color.lerp(tmpColor, t);
+      const targetInt = lightingMood === 'day' ? 1.5 : lightingMood === 'night' ? 40 : 28;
+      stageMagentaRef.current.intensity = THREE.MathUtils.lerp(
+        stageMagentaRef.current.intensity,
+        targetInt,
+        t
+      );
+    }
+
+    // Warm Champagne-Gold Stairs, Fore-Deck & Promenade Pool
+    if (stairsGoldRef.current) {
+      stairsGoldRef.current.intensity = THREE.MathUtils.lerp(
+        stairsGoldRef.current.intensity,
+        cfg.warmFillIntensity * 18,
+        t
+      );
+    }
+
+    // Zone B Lanterns & Left Promenade/Bar Warm Tungsten Pool
     if (galleryLightRef.current) {
       galleryLightRef.current.intensity = THREE.MathUtils.lerp(
         galleryLightRef.current.intensity,
-        cfg.warmFillIntensity * 20,
+        cfg.warmFillIntensity * 15,
         t
       );
     }
 
-    if (stageBlueRef.current) {
-      stageBlueRef.current.intensity = THREE.MathUtils.lerp(
-        stageBlueRef.current.intensity,
-        cfg.stageWashIntensity * 21,
-        t
-      );
-    }
-
+    // Right Wing Mơ Màng Coffee & Pleated Orange Awning / D3-D10 Warm Pool
     if (rightWingWarmRef.current) {
       rightWingWarmRef.current.intensity = THREE.MathUtils.lerp(
         rightWingWarmRef.current.intensity,
-        cfg.warmFillIntensity * 22,
+        cfg.warmFillIntensity * 23,
+        t
+      );
+    }
+
+    // Left Bar Pavilion & A4-A5 Timber Ceiling Cozy Warm Tungsten Pool (Photos 5, 6, 7!)
+    if (leftBarWarmRef.current) {
+      leftBarWarmRef.current.intensity = THREE.MathUtils.lerp(
+        leftBarWarmRef.current.intensity,
+        cfg.warmFillIntensity * 17,
         t
       );
     }
   });
 
   const cfg = LIGHTING_CONFIGS[lightingMood];
-  const shadowMapSize = graphicsQuality === 'ULTRA' ? 2048 : graphicsQuality === 'HIGH' ? 1024 : 512;
+  const shadowMapSize = graphicsQuality === 'MOBILE' ? 512 : 1024;
+
+  // Fullscreen GPU NaN/Infinity sanitizer running STRICTLY BEFORE MipmapBlur Bloom:
+  // Eliminates Apple Silicon Metal / WebGL2 single-pixel NaN -> 512px+ black-tile Bloom blackouts ("chớp đen 1 nửa") forever!
+  const sanitizePass = useMemo(() => {
+    const isWebGL2 = gl.capabilities.isWebGL2;
+    const mat = new THREE.ShaderMaterial({
+      glslVersion: isWebGL2 ? THREE.GLSL3 : undefined,
+      uniforms: {
+        inputBuffer: { value: null },
+      },
+      vertexShader: isWebGL2
+        ? `
+          out vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position.xy, 0.0, 1.0);
+          }
+        `
+        : `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position.xy, 0.0, 1.0);
+          }
+        `,
+      fragmentShader: isWebGL2
+        ? `
+          uniform sampler2D inputBuffer;
+          in vec2 vUv;
+          out vec4 fragColor;
+          float clean(float v) {
+            return (isnan(v) || isinf(v)) ? 0.0 : clamp(v, 0.0, 24.0);
+          }
+          void main() {
+            vec4 c = texture(inputBuffer, vUv);
+            fragColor = vec4(clean(c.r), clean(c.g), clean(c.b), clamp(c.a, 0.0, 1.0));
+          }
+        `
+        : `
+          uniform sampler2D inputBuffer;
+          varying vec2 vUv;
+          float clean(float v) {
+            return (v >= 0.0 && v <= 64.0) ? min(v, 24.0) : 0.0;
+          }
+          void main() {
+            vec4 c = texture2D(inputBuffer, vUv);
+            gl_FragColor = vec4(clean(c.r), clean(c.g), clean(c.b), clamp(c.a, 0.0, 1.0));
+          }
+        `,
+      depthWrite: false,
+      depthTest: false,
+    });
+    return new ShaderPass(mat, 'inputBuffer');
+  }, [gl]);
+
+  useEffect(() => {
+    return () => {
+      sanitizePass.fullscreenMaterial.dispose();
+      sanitizePass.dispose();
+    };
+  }, [sanitizePass]);
 
   return (
-    <group name="CinematicLightingV3">
-      {/* Procedural PBR Reflections Environment (warm 2700K golden specular sheen + deep indigo twilight!) */}
-      <Environment resolution={128} frames={1} environmentIntensity={lightingMood === 'day' ? 0.62 : 0.44}>
+    <group name="CinematicLightingV60">
+      {/* High-Contrast PBR Reflections Environment (keyed by lightingMood so PMREM cubemap refreshes cleanly on Night/Sunset/Day toggle!) */}
+      <Environment
+        key={lightingMood}
+        resolution={128}
+        frames={1}
+        environmentIntensity={lightingMood === 'day' ? 0.8 : lightingMood === 'sunset' ? 0.42 : 0.34}
+      >
         <Lightformer
           form="ring"
-          intensity={lightingMood === 'day' ? 1.8 : 0.7}
-          color={lightingMood === 'day' ? '#C4E0FF' : '#1E335C'}
-          scale={[30, 30, 1]}
-          position={[0, 18, 0]}
+          intensity={lightingMood === 'day' ? 1.85 : lightingMood === 'sunset' ? 1.05 : 0.4}
+          color={lightingMood === 'day' ? '#D6ECFF' : lightingMood === 'sunset' ? '#FF9EB8' : '#142446'}
+          scale={[34, 34, 1]}
+          position={[0, 20, 0]}
           rotation={[Math.PI / 2, 0, 0]}
         />
         <Lightformer
-          form="rect"
-          intensity={lightingMood === 'day' ? 0.55 : 2.8}
-          color="#FFA845"
-          scale={[26, 8, 1]}
-          position={[7, 6, 4]}
-          target={[0, 1, -4]}
+          form="circle"
+          intensity={lightingMood === 'day' ? 3.2 : lightingMood === 'night' ? 2.8 : 2.1}
+          color={lightingMood === 'day' ? '#FFEAC0' : lightingMood === 'night' ? '#2B72FF' : '#FFC460'}
+          scale={[14, 14, 1]}
+          position={lightingMood === 'day' ? [20, 14, -24] : [0, 6.0, -14.5]}
+          target={[0, 1, -8]}
         />
         <Lightformer
           form="rect"
-          intensity={lightingMood === 'day' ? 0.5 : 2.2}
-          color="#FFAE4D"
-          scale={[20, 6, 1]}
-          position={[-9, 5, 3]}
-          target={[0, 1, -4]}
+          intensity={lightingMood === 'day' ? 1.15 : 1.5}
+          color={lightingMood === 'day' ? '#FFE4B8' : '#FFA83A'}
+          scale={[32, 10, 1]}
+          position={[14, 9.5, 0]}
+          target={[0, 1, -5]}
         />
         <Lightformer
           form="rect"
-          intensity={lightingMood === 'day' ? 0.4 : 2.4}
-          color="#6A6EFF"
-          scale={[12, 6, 1]}
-          position={[0, 5, -10]}
-          target={[0, 1, -4]}
+          intensity={lightingMood === 'day' ? 1.05 : 1.35}
+          color={lightingMood === 'day' ? '#E4F0FF' : '#FFA236'}
+          scale={[28, 9, 1]}
+          position={[-13, 8.5, 2]}
+          target={[0, 1, -5]}
         />
+        {lightingMood === 'night' && (
+          <Lightformer
+            form="circle"
+            intensity={1.9}
+            color="#B845FF"
+            scale={[10, 10, 1]}
+            position={[-5, 5.5, -11.5]}
+            target={[0, 1, -7]}
+          />
+        )}
       </Environment>
 
       <ambientLight ref={ambientRef} color={cfg.ambientColor} intensity={cfg.ambientIntensity} />
@@ -175,68 +575,120 @@ export function CinematicLighting() {
         shadow-camera-bottom={-22}
         shadow-camera-near={2}
         shadow-camera-far={85}
-        shadow-bias={-0.0006}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.035}
       />
 
-      {/* Strictly Capped 4 Strategic Dynamic Venue Lights (Rich 2700K Tungsten Pools + Cobalt Concert Stage Accent!) */}
+      {/* === REAL CONCERT DUAL-TONE LIGHTING RIG (ZERO BLOWN-OUT HOTSPOTS!) === */}
+      {/* 1. Electric Cobalt-Blue Concert Wash centered high over Circular Stage (Gold in Sunset) */}
       <pointLight
-        ref={stageBlueRef}
-        position={[S.x - 0.6, S.y + 3.2, S.z - 0.9]}
-        color="#6670FF"
-        intensity={54}
-        distance={22}
+        ref={stageCobaltRef}
+        position={[S.x, S.y + 3.9, S.z - 1.2]}
+        color="#1E64FF"
+        intensity={58}
+        distance={24}
         decay={1.68}
       />
+      {/* 2. Royal Violet-Magenta Stage-Left Accent matching Photos 2, 3, 6! */}
       <pointLight
-        ref={warmFillRef}
-        position={[0.4, 5.2, -4.4]}
-        color="#FFA440"
-        intensity={54}
-        distance={35}
-        decay={1.62}
+        ref={stageMagentaRef}
+        position={[S.x - 2.9, S.y + 2.8, S.z + 1.8]}
+        color="#B938FF"
+        intensity={40}
+        distance={18}
+        decay={1.72}
       />
+      {/* 3. Warm 3000K Champagne-Gold Pool softly grazing the Pale Pine S-Wave Stairs & Stepping Stones! */}
+      <pointLight
+        ref={stairsGoldRef}
+        position={[S.x + 0.1, S.y + 2.3, S.z + 6.45]}
+        color="#FFD682"
+        intensity={42}
+        distance={26}
+        decay={1.68}
+      />
+      {/* 4. Zone B Lantern Canopy & Left Bar/Promenade Warm Tungsten Glow */}
       <pointLight
         ref={galleryLightRef}
-        position={[-1.4, 9.8, 8.2]}
-        color="#FFAE4A"
-        intensity={48}
-        distance={36}
-        decay={1.65}
+        position={[-2.0, 5.4, 5.8]}
+        color="#FFAE42"
+        intensity={42}
+        distance={32}
+        decay={1.68}
       />
+      {/* 5. Right Wing Mơ Màng Coffee & Orange Pleated Awning / D3-D10 Warm Pool */}
       <pointLight
         ref={rightWingWarmRef}
-        position={[12.4, 8.8, -7.0]}
-        color="#FFA642"
-        intensity={54}
-        distance={38}
+        position={[11.4, 6.4, -7.2]}
+        color="#FFA43B"
+        intensity={58}
+        distance={34}
         decay={1.62}
       />
+      {/* 6. Left Bar Pavilion, Hanging Sign & A4-A5 Timber Ceiling Cozy Warm Pool */}
+      <pointLight
+        ref={leftBarWarmRef}
+        position={[-9.6, 3.35, -1.4]}
+        color="#FFAE45"
+        intensity={44}
+        distance={22}
+        decay={1.65}
+      />
 
-      {/* Delicate Warm Evening Mountain Atmosphere Motes drifting gently over stage & courtyard */}
-      {lightingMood === 'night' && graphicsQuality !== 'MOBILE' && (
-        <Sparkles
-          count={75}
-          scale={[28, 9, 26]}
-          position={[0, 5.2, -2]}
-          size={1.5}
-          speed={0.18}
-          opacity={0.32}
-          color="#FFD694"
-        />
+      {/* Piercing Volumetric Concert Beams (Night/Sunset) + Golden Morning Sunbeams (Day!) */}
+      {graphicsQuality !== 'MOBILE' && <VolumetricStageBeams lightingMood={lightingMood} />}
+      {graphicsQuality !== 'MOBILE' && lightingMood === 'day' && <DaytimeSunbeams />}
+
+      {/* Subtle Floating Mountain-Mist Dust Motes & Drifting Golden Fireflies catching Stage Spotlights / Morning Sunlight */}
+      {graphicsQuality !== 'MOBILE' && (
+        <>
+          <Sparkles
+            count={lightingMood === 'day' ? 58 : 115}
+            scale={[15, 7.2, 14]}
+            position={[S.x, S.y + 3.2, S.z + 0.8]}
+            size={lightingMood === 'day' ? 1.35 : 2.15}
+            speed={lightingMood === 'day' ? 0.12 : 0.24}
+            opacity={lightingMood === 'night' ? 0.68 : lightingMood === 'sunset' ? 0.34 : 0.32}
+            color={lightingMood === 'night' ? '#D4ECFF' : lightingMood === 'sunset' ? '#FFE29E' : '#FFF4CC'}
+          />
+          <Sparkles
+            count={lightingMood === 'day' ? 42 : 105}
+            scale={[34, 11, 28]}
+            position={[0, 5.2, -2]}
+            size={lightingMood === 'day' ? 1.2 : 2.1}
+            speed={0.18}
+            opacity={lightingMood === 'night' ? 0.62 : lightingMood === 'sunset' ? 0.28 : 0.24}
+            color={lightingMood === 'day' ? '#FFF0C2' : '#FFE084'}
+          />
+          {lightingMood === 'night' && (
+            <Sparkles
+              count={68}
+              scale={[28, 9, 26]}
+              position={[-6, 4.2, -10]}
+              size={1.85}
+              speed={0.2}
+              opacity={0.48}
+              color="#E2C8FF"
+            />
+          )}
+        </>
       )}
 
-      {/* Selective Cinematic Bloom + Subtle Vignette (zero negative-RGB BrightnessContrast NaN clipping!) */}
+      {/* Controlled Flicker-Free Photographic Mipmap-Blur Bloom preceded by GPU NaN/Inf Sanitizer Pass! */}
       {graphicsQuality !== 'MOBILE' && (
-        <EffectComposer multisampling={graphicsQuality === 'ULTRA' ? 4 : 0}>
+        <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
+          <primitive object={sanitizePass} />
           <Bloom
             mipmapBlur
+            resolutionScale={0.5}
             luminanceThreshold={cfg.bloomThreshold}
+            luminanceSmoothing={0.44}
             intensity={cfg.bloomIntensity}
-            radius={0.56}
+            radius={0.74}
           />
-          <Vignette offset={0.28} darkness={lightingMood === 'day' ? 0.20 : 0.44} />
+          <Vignette offset={0.28} darkness={lightingMood === 'day' ? 0.14 : 0.34} />
         </EffectComposer>
       )}
     </group>
   );
-}
+});

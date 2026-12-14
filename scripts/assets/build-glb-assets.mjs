@@ -413,32 +413,39 @@ async function buildBeanbagCushion() {
   const group = new THREE.Group();
   group.name = 'BeanbagCushion';
 
-  const geo = new THREE.SphereGeometry(0.42, 24, 18);
+  const geo = new THREE.SphereGeometry(0.42, 28, 22);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i);
     let y = pos.getY(i);
     let z = pos.getZ(i);
     const ang = Math.atan2(z, x);
-    // Flatten bottom, plump pear lounge backrest toward -Z, subtle fabric seam pleats
-    const pleat = 1 + Math.sin(ang * 7) * 0.032 + Math.cos(ang * 3) * 0.025;
-    x *= 1.15 * pleat;
-    z *= 1.24 * pleat;
+    const rHoriz = Math.hypot(x, z);
+    // Natural slouchy fabric creases & organic cloth slump (eliminates smooth glossy egg look!)
+    const wrinkle =
+      1 +
+      Math.sin(ang * 5 + y * 9.0) * 0.048 +
+      Math.cos(ang * 9 - y * 6.5) * 0.028 +
+      Math.sin(ang * 3 + 0.7) * 0.036;
+    x *= 1.12 * wrinkle;
+    z *= 1.2 * wrinkle;
     if (y < 0) {
-      y *= 0.42; // flat stable sitting base
+      y *= 0.36; // stable grounded cushion base settled into rope net
     } else {
-      // Sculpt natural ergonomic lounge slump toward back (-z)
-      const backLift = Math.max(0, -z / 0.45) * 0.24;
-      y = y * 0.72 + backLift;
+      // Natural slumped lounge indentation in front-center + slouchy backrest ridge toward -z
+      const seatDip = Math.exp(-Math.pow((z - 0.1) / 0.22, 2) - Math.pow(x / 0.26, 2)) * 0.11;
+      const backLift = Math.max(0, -z / 0.44) * 0.28 * (1 + Math.sin(ang * 4) * 0.08);
+      const sideFlop = Math.max(0, (rHoriz - 0.24) * 0.12);
+      y = Math.max(0.02, y * 0.68 + backLift - seatDip - sideFlop);
     }
-    pos.setXYZ(i, x, y + 0.175, z);
+    pos.setXYZ(i, x, y + 0.15, z);
   }
   geo.computeVertexNormals();
 
   const fabricMat = new THREE.MeshStandardMaterial({
     name: 'BeanbagFabric',
     color: new THREE.Color('#FFFFFF'), // tinted per-instance in InstancedMesh!
-    roughness: 0.88,
+    roughness: 0.96,
     metalness: 0.0,
   });
   group.add(new THREE.Mesh(geo, fabricMat));
@@ -575,39 +582,62 @@ async function buildDrinkTable() {
   await exportGLB(group, 'drink-table.glb');
 }
 
-// ---- 8. HANGING PAPER LANTERN WITH TASSEL (Khu B1-B3 & Trees!) ----
+// ---- 8. HANGING RIBBED PAPER LANTERN WITH LONG GOLDEN-ORANGE SILK RIBBONS (Photo 11 Khu B1-B3!) ----
 async function buildPaperLantern() {
   const group = new THREE.Group();
   group.name = 'PaperLantern';
 
-  const bodyGeo = new THREE.SphereGeometry(0.16, 16, 12);
-  bodyGeo.scale(1.0, 0.84, 1.0);
+  const bodyGeo = new THREE.SphereGeometry(0.155, 20, 16);
+  // Subtle pleated lantern ribs built directly into geometry vertices!
+  const bPos = bodyGeo.attributes.position;
+  for (let i = 0; i < bPos.count; i++) {
+    const x = bPos.getX(i);
+    const y = bPos.getY(i);
+    const z = bPos.getZ(i);
+    const rib = 1.0 + Math.sin(y * 125.0) * 0.026;
+    bPos.setXYZ(i, x * 0.94 * rib, y * 1.02, z * 0.94 * rib);
+  }
+  bodyGeo.computeVertexNormals();
+
   const paperMat = new THREE.MeshStandardMaterial({
     name: 'LanternPaper',
     color: new THREE.Color('#FFFFFF'),
     emissive: new THREE.Color('#FFB86B'),
     emissiveIntensity: 0.9,
-    roughness: 0.78,
+    roughness: 0.82,
   });
   const capMat = new THREE.MeshStandardMaterial({
     name: 'LanternCap',
-    color: new THREE.Color('#2B1E14'),
-    roughness: 0.5,
+    color: new THREE.Color('#231A14'),
+    roughness: 0.55,
+  });
+  const ribbonMat = new THREE.MeshStandardMaterial({
+    name: 'LanternRibbon',
+    color: new THREE.Color('#F59E0B'),
+    emissive: new THREE.Color('#C2590A'),
+    emissiveIntensity: 0.25,
+    roughness: 0.72,
+    side: THREE.DoubleSide,
   });
 
   const globe = new THREE.Mesh(bodyGeo, paperMat);
-  const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.022, 12), capMat);
-  topCap.position.y = 0.132;
-  const botCap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.02, 12), capMat);
-  botCap.position.y = -0.132;
-  const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.12, 8), new THREE.MeshStandardMaterial({
-    color: '#D94B1F',
-    roughness: 0.85,
-  }));
-  tassel.position.y = -0.20;
-  tassel.rotation.x = Math.PI;
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.26, 4), capMat);
+  cord.position.y = 0.27;
+  const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.02, 12), capMat);
+  topCap.position.y = 0.154;
+  const botCap = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.04, 0.018, 12), capMat);
+  botCap.position.y = -0.154;
 
-  group.add(globe, topCap, botCap, tassel);
+  // Flowing twin amber-orange silk ribbons hanging beneath lantern (signature look in Photo 11!)
+  const ribbonA = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.28, 0.004), ribbonMat);
+  ribbonA.position.set(-0.008, -0.3, 0.005);
+  ribbonA.rotation.z = -0.06;
+  const ribbonB = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.24, 0.004), ribbonMat);
+  ribbonB.position.set(0.01, -0.28, -0.006);
+  ribbonB.rotation.z = 0.08;
+  ribbonB.rotation.y = 0.5;
+
+  group.add(globe, cord, topCap, botCap, ribbonA, ribbonB);
   await exportGLB(group, 'paper-lantern.glb');
 }
 

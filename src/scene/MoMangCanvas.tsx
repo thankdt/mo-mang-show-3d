@@ -5,6 +5,7 @@ import { useProgress } from '@react-three/drei';
 import { AmphitheaterTiers } from '@/scene/architecture/AmphitheaterTiers';
 import { StructuralAndFacilities } from '@/scene/architecture/StructuralAndFacilities';
 import { CameraRig } from '@/scene/cameras/CameraRig';
+import { VenueDecorations } from '@/scene/decor/VenueDecorations';
 import { CinematicLighting } from '@/scene/lighting/CinematicLighting';
 import { SeatingSystem } from '@/scene/seating/SeatingSystem';
 import { CurvedStage } from '@/scene/stage/CurvedStage';
@@ -37,6 +38,7 @@ export function MoMangDigitalTwinWorld({ includeZoneLabels = true }: { includeZo
       <CurvedStage />
       <AmphitheaterTiers />
       <StructuralAndFacilities />
+      <VenueDecorations />
       <PineForestAndFoliage />
       <SeatingSystem />
       <CinematicLighting />
@@ -55,25 +57,27 @@ export function MoMangCanvas() {
 
   const dpr: [number, number] =
     graphicsQuality === 'ULTRA'
-      ? [1, 2]
+      ? [1, 1.5]
       : graphicsQuality === 'HIGH'
-        ? [1, 1.5]
-        : [1, 1.35];
+        ? [1, 1.25]
+        : [1, 1];
 
   return (
     <div className="relative w-full h-full">
       <Canvas
         shadows={graphicsQuality !== 'MOBILE'}
         dpr={dpr}
-        camera={{ fov: 50, near: 0.15, far: 260, position: [-9.8, 8.2, 4.8] }}
+        camera={{ fov: 56, near: 0.25, far: 260, position: [-19.8, 4.95, -8.2] }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.1,
-          preserveDrawingBuffer: true, // allows clean live screenshot captures & QA comparison
         }}
         onCreated={({ gl }) => {
+          // Freeze static directional shadow map between mood transitions -> eliminates full shadow pass every frame!
+          gl.shadowMap.autoUpdate = false;
+          gl.shadowMap.needsUpdate = true;
           gl.domElement.addEventListener('webglcontextlost', (e) => {
             e.preventDefault();
             setWebglFailed(true);

@@ -183,11 +183,12 @@ function generateStageWood() {
       const grooveU = seamU < 0.01 ? Math.pow(seamU / 0.01, 0.75) : 1.0;
       const groove = Math.min(grooveV, grooveU);
 
-      // Deep rich oiled walnut-teak architectural decking (catches golden 2700K highlights without washing out!)
-      const shade = (0.70 + ring * 0.22 + (fineFiber - 0.5) * 0.14 + plankTone) * (0.20 + 0.80 * groove);
-      const r = clampByte((142 + plankWarm * 30) * shade);
-      const g = clampByte((92 + plankWarm * 14) * shade);
-      const b = clampByte((54 - plankWarm * 10) * shade);
+      // Deep damp weathered Tam Đảo mountain hardwood planks (catches sharp blue & golden reflections without looking like flat plastic!)
+      const knot = Math.max(0, 1 - Math.hypot((u * 3.1 + plankRow * 0.37) % 1 - 0.5, (plankLocalV - 0.5) * 1.4) * 5.5);
+      const shade = (0.58 + ring * 0.24 + (fineFiber - 0.5) * 0.16 + plankTone - knot * 0.22) * (0.14 + 0.86 * groove);
+      const r = clampByte((124 + plankWarm * 26) * shade);
+      const g = clampByte((79 + plankWarm * 14) * shade);
+      const b = clampByte((46 - plankWarm * 8) * shade);
 
       const idx = (y * w + x) * 4;
       albedo[idx] = r;
@@ -195,9 +196,10 @@ function generateStageWood() {
       albedo[idx + 2] = b;
       albedo[idx + 3] = 255;
 
-      // Satin oiled mountain wood with natural Tam Đảo evening dew gloss variation
+      // Authentic Tam Đảo evening mountain-dew specular variation: glossy damp streaks (0.20) vs dry timber grain (0.68)!
+      const wetPatch = Math.max(0, Math.min(1, (dampSheen - 0.36) * 2.1));
       const rVal = clampByte(
-        (0.32 + (1 - ring) * 0.16 + dampSheen * 0.18 + (1 - groove) * 0.44 + (fineFiber - 0.5) * 0.07) * 255
+        Math.min(1, Math.max(0.16, 0.22 + (1 - wetPatch) * 0.34 + (1 - ring) * 0.12 + (1 - groove) * 0.45 + (fineFiber - 0.5) * 0.08)) * 255
       );
       rough[idx] = rVal;
       rough[idx + 1] = rVal;
@@ -300,68 +302,75 @@ function generatePineFoliage() {
     return seed / 4294967295;
   }
 
-  // Draw central woody pine twigs radiating from bottom-center
+  // Draw airy spreading conifer pine branches radiating asymmetrically (feathery organic silhouette, zero diamond blob!)
   const twigs = [
-    [256, 485, 256, 75, 5.5],
-    [256, 390, 115, 215, 4.2],
-    [256, 390, 395, 220, 4.2],
-    [256, 315, 78, 145, 3.8],
-    [256, 315, 434, 152, 3.8],
-    [256, 235, 130, 88, 3.4],
-    [256, 235, 385, 92, 3.4],
-    [256, 165, 185, 52, 2.8],
-    [256, 165, 330, 56, 2.8],
-    [165, 275, 95, 285, 2.6],
-    [345, 275, 418, 285, 2.6],
+    [256, 476, 256, 86, 4.2],
+    [256, 405, 118, 255, 3.2],
+    [256, 405, 392, 260, 3.2],
+    [256, 330, 68, 178, 2.8],
+    [256, 330, 444, 184, 2.8],
+    [256, 252, 110, 108, 2.5],
+    [256, 252, 402, 114, 2.5],
+    [256, 178, 168, 62, 2.2],
+    [256, 178, 344, 68, 2.2],
+    [160, 305, 76, 325, 2.1],
+    [352, 305, 438, 320, 2.1],
+    [152, 215, 78, 224, 1.9],
+    [360, 215, 434, 226, 1.9],
   ];
 
-  // First pass: dark shadow needles for lush depth
+  // First pass: dark shadow needles radiating in tufted Tam Đảo pine-needle rosettes
   for (const [x0, y0, x1, y1] of twigs) {
     const len = Math.hypot(x1 - x0, y1 - y0);
     const baseAng = Math.atan2(y1 - y0, x1 - x0);
-    const count = Math.floor(len * 0.55);
-    for (let i = 0; i < count; i++) {
-      const t = 0.08 + rand() * 0.92;
-      const bx = x0 + (x1 - x0) * t + (rand() - 0.5) * 6;
-      const by = y0 + (y1 - y0) * t + (rand() - 0.5) * 6;
-      const side = rand() > 0.5 ? 1 : -1;
-      const spread = (0.35 + rand() * 0.95) * side;
-      const nLen = (34 + rand() * 44) * (1 - t * 0.25);
-      const ex = bx + Math.cos(baseAng + spread) * nLen;
-      const ey = by + Math.sin(baseAng + spread) * nLen;
-      const bright = 0.72 + rand() * 0.45;
-      drawLine(bx, by, ex, ey, 1.55, [
-        clampByte(28 * bright),
-        clampByte(68 * bright),
-        clampByte(30 * bright),
-      ]);
+    const tufts = Math.max(8, Math.floor(len / 18));
+    for (let tf = 0; tf < tufts; tf++) {
+      const t = 0.12 + (tf / tufts) * 0.88;
+      const bx = x0 + (x1 - x0) * t + (rand() - 0.5) * 8;
+      const by = y0 + (y1 - y0) * t + (rand() - 0.5) * 8;
+      const needlesPerTuft = 9;
+      for (let n = 0; n < needlesPerTuft; n++) {
+        const spread = (rand() - 0.5) * 2.55;
+        const nLen = (24 + rand() * 34) * (1 - t * 0.18);
+        const ex = bx + Math.cos(baseAng + spread) * nLen;
+        const ey = by + Math.sin(baseAng + spread) * nLen;
+        const bright = 0.68 + rand() * 0.42;
+        drawLine(bx, by, ex, ey, 1.15, [
+          clampByte(24 * bright),
+          clampByte(62 * bright),
+          clampByte(28 * bright),
+        ]);
+      }
     }
   }
 
-  // Second pass: woody twig spines
+  // Second pass: slender woody twig spines
   for (const [x0, y0, x1, y1, thick] of twigs) {
-    drawLine(x0, y0, x1, y1, thick, [74, 52, 35]);
+    drawLine(x0, y0, x1, y1, thick * 0.85, [68, 48, 32]);
   }
 
-  // Third pass: vibrant sunlit highland pine needles (crisp emerald/olive for both Night & Day!)
+  // Third pass: fine sunlit highland pine needle sprays with airy tips
   for (const [x0, y0, x1, y1] of twigs) {
     const len = Math.hypot(x1 - x0, y1 - y0);
     const baseAng = Math.atan2(y1 - y0, x1 - x0);
-    const count = Math.floor(len * 0.48);
-    for (let i = 0; i < count; i++) {
-      const t = 0.10 + rand() * 0.90;
-      const bx = x0 + (x1 - x0) * t;
-      const by = y0 + (y1 - y0) * t;
-      const spread = (rand() - 0.5) * 2.2;
-      const nLen = (26 + rand() * 38) * (1 - t * 0.2);
-      const ex = bx + Math.cos(baseAng + spread) * nLen;
-      const ey = by + Math.sin(baseAng + spread) * nLen;
-      const tipWarm = rand();
-      drawLine(bx, by, ex, ey, 1.45, [
-        clampByte(68 + tipWarm * 44),
-        clampByte(132 + tipWarm * 48),
-        clampByte(58 + tipWarm * 22),
-      ]);
+    const tufts = Math.max(7, Math.floor(len / 20));
+    for (let tf = 0; tf < tufts; tf++) {
+      const t = 0.14 + (tf / tufts) * 0.86;
+      const bx = x0 + (x1 - x0) * t + (rand() - 0.5) * 6;
+      const by = y0 + (y1 - y0) * t + (rand() - 0.5) * 6;
+      const needlesPerTuft = 8;
+      for (let n = 0; n < needlesPerTuft; n++) {
+        const spread = (rand() - 0.5) * 2.3;
+        const nLen = (18 + rand() * 30) * (1 - t * 0.15);
+        const ex = bx + Math.cos(baseAng + spread) * nLen;
+        const ey = by + Math.sin(baseAng + spread) * nLen;
+        const tipWarm = rand();
+        drawLine(bx, by, ex, ey, 1.0, [
+          clampByte(58 + tipWarm * 42),
+          clampByte(124 + tipWarm * 44),
+          clampByte(52 + tipWarm * 22),
+        ]);
+      }
     }
   }
 
@@ -613,19 +622,19 @@ function generateHammockNet() {
       const dist = Math.min(d1, d2);
       const knot = Math.hypot(d1, d2);
 
-      const ropeWidth = 0.085;
-      const isKnot = knot < 0.13;
+      const ropeWidth = 0.105;
+      const isKnot = knot < 0.15;
       const alpha = isKnot
         ? 1.0
         : dist < ropeWidth
-          ? Math.max(0, Math.min(1, (ropeWidth - dist) / 0.03))
+          ? Math.max(0, Math.min(1, (ropeWidth - dist) / 0.032))
           : 0;
 
-      const twist = Math.sin((u + v) * 140) * 12;
+      const twist = Math.sin((u + v) * 140) * 16;
       const idx = (y * w + x) * 4;
-      rgba[idx] = clampByte((isKnot ? 48 : 38) + twist * 0.4);
-      rgba[idx + 1] = clampByte((isKnot ? 46 : 36) + twist * 0.4);
-      rgba[idx + 2] = clampByte((isKnot ? 42 : 34) + twist * 0.3);
+      rgba[idx] = clampByte((isKnot ? 64 : 48) + twist * 0.45);
+      rgba[idx + 1] = clampByte((isKnot ? 60 : 45) + twist * 0.45);
+      rgba[idx + 2] = clampByte((isKnot ? 55 : 42) + twist * 0.38);
       rgba[idx + 3] = clampByte(alpha * 255);
     }
   }
@@ -655,15 +664,16 @@ function generateConcrete() {
       const seamY = Math.min((v * 4) % 1, 1 - ((v * 4) % 1));
       const tileSeam = Math.min(seamX, seamY) < 0.012 ? 0.52 : 1.0;
 
-      const lum = (56 + tileShift + base * 26 + (fine - 0.5) * 16) * tileSeam;
+      const lum = (46 + tileShift + base * 22 + (fine - 0.5) * 14) * tileSeam;
       const idx = (y * w + x) * 4;
-      albedo[idx] = clampByte(lum * 1.02);
-      albedo[idx + 1] = clampByte(lum * 0.99);
-      albedo[idx + 2] = clampByte(lum * 0.96);
+      albedo[idx] = clampByte(lum * 0.98);
+      albedo[idx + 1] = clampByte(lum * 1.00);
+      albedo[idx + 2] = clampByte(lum * 1.05);
       albedo[idx + 3] = 255;
 
-      // Tam Đảo mountain evening mist creates subtle reflective slate wet sheen!
-      const rVal = clampByte((0.30 + damp * 0.44 + (1 - tileSeam) * 0.42) * 255);
+      // Tam Đảo mountain evening mist creates realistic wet-slate mirror patches (0.18–0.65)!
+      const wet = Math.max(0, Math.min(1, (damp - 0.35) * 2.0));
+      const rVal = clampByte(Math.min(1, Math.max(0.16, 0.20 + (1 - wet) * 0.44 + (1 - tileSeam) * 0.40)) * 255);
       rough[idx] = rVal;
       rough[idx + 1] = rVal;
       rough[idx + 2] = rVal;
@@ -750,7 +760,7 @@ function generateContactShadow() {
   writePNG(path.join(OUT_DIR, 'contact-shadow.png'), w, h, rgba);
 }
 
-// ---- 12. Warm Glowing Alpine Café & Bar Interior Depth Map (Mơ Màng Coffee Glass Facade!) ----
+// ---- 12. Authentic Cozy Tam Đảo Dark-Timber Café Wall (Clean Rustic Planks + Subtle Warm Eave Graze — Zero Fake Orange Blobs!) ----
 function generateCafeInterior() {
   const w = 512;
   const h = 256;
@@ -760,62 +770,42 @@ function generateCafeInterior() {
     const v = y / h;
     for (let x = 0; x < w; x++) {
       const u = x / w;
-      // Warm cozy golden-amber interior gradient
-      let r = 74 + (1 - v) * 86;
-      let g = 42 + (1 - v) * 52;
-      let b = 22 + (1 - v) * 20;
+      const plankIdx = Math.floor(v * 16);
+      const localV = (v * 16) % 1;
+      const seam = Math.min(localV, 1 - localV) < 0.05 ? 0.42 : 1.0;
+      const grain = fbm(u, v, 8, 32, 4, 404 + plankIdx * 17);
+      const fine = fbm(u, v, 42, 48, 2, 711 + plankIdx * 7);
+      const tone = hash2(plankIdx, Math.floor(u * 3), 619) * 0.18 - 0.09;
 
-      // Three glowing horizontal backlit bar shelves with subtle glass/bottle silhouettes
-      const shelfYs = [0.34, 0.56, 0.78];
-      for (const sy of shelfYs) {
-        const distY = Math.abs(v - sy);
-        if (distY < 0.018) {
-          // Dark wood shelf plank
-          r *= 0.25;
-          g *= 0.25;
-          b *= 0.25;
-        } else if (v < sy && sy - v < 0.13) {
-          // Warm backlit glow directly above shelf
-          const glow = Math.exp(-(sy - v) * 16) * 1.15;
-          r += 155 * glow;
-          g += 102 * glow;
-          b += 42 * glow;
-          // Subtle bottle/glass vertical silhouettes
-          const bPhase = (u * 26) % 1;
-          const bH = 0.055 + hash2(Math.floor(u * 26), Math.round(sy * 100), 99) * 0.055;
-          if (bPhase > 0.24 && bPhase < 0.68 && sy - v < bH) {
-            r *= 0.52;
-            g *= 0.45;
-            b *= 0.35;
-          }
-        }
+      // Rich dark oiled mountain walnut timber planks (Photos 4, 6, 7, 12!)
+      const shade = (0.68 + grain * 0.34 + (fine - 0.5) * 0.12 + tone) * seam;
+      let r = 68 * shade;
+      let g = 42 * shade;
+      let b = 24 * shade;
+
+      // Subtle vertical dark architectural timber pilasters framing the wall
+      const pilaster =
+        Math.abs(u - 0.03) < 0.014 ||
+        Math.abs(u - 0.34) < 0.011 ||
+        Math.abs(u - 0.66) < 0.011 ||
+        Math.abs(u - 0.97) < 0.014;
+      if (pilaster) {
+        r *= 0.48;
+        g *= 0.48;
+        b *= 0.48;
       }
 
-      // Warm hanging Edison pendant orbs along upper glass panes
-      const lampXs = [0.14, 0.38, 0.62, 0.86];
-      for (const lx of lampXs) {
-        const d = Math.hypot((u - lx) * 2.0, v - 0.16);
-        if (d < 0.24) {
-          const halo = Math.exp(-d * 10.5);
-          r += 235 * halo;
-          g += 175 * halo;
-          b += 84 * halo;
-        }
-      }
+      // Soft warm 2700K architectural wall-wash grazing smoothly downward from top wooden eave
+      const topGraze = Math.exp(-v * 4.2) * (0.78 + 0.22 * Math.sin(u * Math.PI));
+      r += 112 * topGraze;
+      g += 68 * topGraze;
+      b += 24 * topGraze;
 
-      // Crisp dark industrial steel window mullions (4 glass bays + transom bar)
-      const isMullionX =
-        Math.abs(u - 0.25) < 0.011 ||
-        Math.abs(u - 0.5) < 0.011 ||
-        Math.abs(u - 0.75) < 0.011 ||
-        u < 0.014 ||
-        u > 0.986;
-      const isMullionY = v < 0.035 || v > 0.955 || Math.abs(v - 0.22) < 0.016;
-      if (isMullionX || isMullionY) {
-        r = 22;
-        g = 24;
-        b = 28;
-      }
+      // Subtle lower-center warm ambient glow behind the "Mơ Màng Coffee" lettering
+      const signHalo = Math.exp(-Math.pow((u - 0.52) / 0.34, 2) - Math.pow((v - 0.36) / 0.32, 2));
+      r += 42 * signHalo;
+      g += 24 * signHalo;
+      b += 8 * signHalo;
 
       const idx = (y * w + x) * 4;
       rgba[idx] = clampByte(r);
@@ -883,8 +873,140 @@ function generateTropicalMural() {
   writePNG(path.join(OUT_DIR, 'tropical-mural-albedo.png'), w, h, rgba);
 }
 
+// ---- 13. Authentic Light Weathered Alpine Pine Stage Podium Decking & Tight Vertical Pine Risers ----
+// Matches real Mơ Màng Show Tam Đảo photos (pale sun-bleached oatmeal/ash pine planks & tightly-butted
+// light honey-pine vertical boards on the 40cm round stage drum, fore-apron & 5 S-wave stairs — ZERO dark chocolate!).
+function generateStagePodiumWood() {
+  // 13a. Stage Deck / Fore-Apron / Stair Treads: 1024x1024 Pale Weathered Outdoor Pine Planks
+  {
+    const w = 1024;
+    const h = 1024;
+    const albedo = Buffer.alloc(w * h * 4);
+    const rough = Buffer.alloc(w * h * 4);
+    const height = new Float32Array(w * h);
+    const planks = 14;
+
+    for (let y = 0; y < h; y++) {
+      const v = y / h;
+      const plankRow = Math.floor(v * planks);
+      const plankLocalV = (v * planks) % 1;
+      const rowSeed = plankRow * 43 + 17;
+      const buttOffset = hash2(plankRow, 5, 751) * 0.78;
+
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const plankCol = Math.floor((u + buttOffset) * 2);
+        const colLocalU = ((u + buttOffset) * 2) % 1;
+        const plankTone = hash2(plankRow, plankCol, 521) * 0.16 - 0.08;
+        const plankAsh = hash2(plankRow, plankCol, 839) * 0.1 - 0.05; // subtle sun-weathered silver-beige shift
+
+        const grainBase = fbm(u, v, 4, 42, 4, rowSeed);
+        const ring = Math.sin((v * planks * 7.2 + grainBase * 4.2 + plankTone * 9.0) * Math.PI) * 0.5 + 0.5;
+        const fineFiber = fbm(u, v, 44, 96, 3, rowSeed + 23);
+        const weatherPatch = fbm(u, v, 6, 6, 3, 419);
+
+        // Crisp narrow realistic decking gaps (thin hairline joints, NOT wide black trenches!)
+        const seamV = Math.min(plankLocalV, 1 - plankLocalV);
+        const seamU = Math.min(colLocalU, 1 - colLocalU);
+        const grooveV = seamV < 0.024 ? Math.pow(seamV / 0.024, 0.8) : 1.0;
+        const grooveU = seamU < 0.007 ? Math.pow(seamU / 0.007, 0.8) : 1.0;
+        const groove = Math.min(grooveV, grooveU);
+
+        // Subtle weathered pine knot
+        const knot = Math.max(
+          0,
+          1 - Math.hypot(((u * 2.8 + plankRow * 0.41) % 1) - 0.5, (plankLocalV - 0.5) * 1.5) * 6.8
+        );
+
+        // Authentic pale weathered Tam Đảo pine / driftwood-oatmeal palette (#C8B7A0 .. #B2A089)!
+        const shade =
+          (0.84 + ring * 0.13 + (fineFiber - 0.5) * 0.1 + plankTone - knot * 0.16) * (0.34 + 0.66 * groove);
+        const silverMix = Math.max(0, (weatherPatch - 0.48) * 0.32);
+        const baseR = 216 - silverMix * 26 + plankAsh * 18;
+        const baseG = 197 - silverMix * 16 + plankAsh * 15;
+        const baseB = 171 + silverMix * 8 + plankAsh * 18;
+
+        const idx = (y * w + x) * 4;
+        albedo[idx] = clampByte(baseR * shade);
+        albedo[idx + 1] = clampByte(baseG * shade);
+        albedo[idx + 2] = clampByte(baseB * shade);
+        albedo[idx + 3] = 255;
+
+        // Matte weathered outdoor alpine pine decking (0.58–0.88, with soft natural grain variation — never shiny plastic!)
+        const rVal = clampByte(
+          Math.min(
+            1,
+            Math.max(
+              0.48,
+              0.62 + (1 - ring) * 0.14 + (1 - groove) * 0.24 + (weatherPatch - 0.5) * 0.14 + (fineFiber - 0.5) * 0.06
+            )
+          ) * 255
+        );
+        rough[idx] = rVal;
+        rough[idx + 1] = rVal;
+        rough[idx + 2] = rVal;
+        rough[idx + 3] = 255;
+
+        height[y * w + x] = groove * 0.8 + ring * 0.12 + fineFiber * 0.08;
+      }
+    }
+
+    writePNG(path.join(OUT_DIR, 'stage-podium-deck-albedo.png'), w, h, albedo);
+    writePNG(path.join(OUT_DIR, 'stage-podium-deck-roughness.png'), w, h, rough);
+    writePNG(path.join(OUT_DIR, 'stage-podium-deck-normal.png'), w, h, heightToNormal(height, w, h, 3.0));
+  }
+
+  // 13b. Stage Risers & 40cm Round Drum: 512x512 Tightly-Butted Light Natural Pine Vertical Boards
+  {
+    const w = 512;
+    const h = 512;
+    const albedo = Buffer.alloc(w * h * 4);
+    const rough = Buffer.alloc(w * h * 4);
+    const height = new Float32Array(w * h);
+    const slats = 22;
+
+    for (let y = 0; y < h; y++) {
+      const v = y / h;
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const slatCol = Math.floor(u * slats);
+        const localU = (u * slats) % 1;
+        const slatTone = hash2(slatCol, 29, 613) * 0.14 - 0.07;
+        const slatWarm = hash2(slatCol, 41, 827) * 0.08 - 0.04;
+        const grain = fbm(u, v, 38, 6, 3, slatCol * 17 + 9);
+        const fine = fbm(u, v, 84, 18, 2, slatCol * 31 + 3);
+
+        // Tightly-butted vertical pine boards with crisp narrow hairline V-grooves (ONLY ~6% seam, ZERO black jail-bars!)
+        const edgeDist = Math.min(localU, 1 - localU);
+        const groove = edgeDist < 0.03 ? 0.28 + (edgeDist / 0.03) * 0.72 : edgeDist < 0.075 ? 0.88 + ((edgeDist - 0.03) / 0.045) * 0.12 : 1.0;
+
+        // Luminous natural pale honey-pine / light birch-beige wood (#D9C4A2 .. #C8B08A)!
+        const shade = (0.86 + grain * 0.13 + (fine - 0.5) * 0.08 + slatTone) * groove;
+        const idx = (y * w + x) * 4;
+        albedo[idx] = clampByte((224 + slatWarm * 20) * shade);
+        albedo[idx + 1] = clampByte((202 + slatWarm * 14) * shade);
+        albedo[idx + 2] = clampByte((166 + slatWarm * 8) * shade);
+        albedo[idx + 3] = 255;
+
+        const rv = clampByte((edgeDist < 0.03 ? 0.94 : 0.68 + (1 - grain) * 0.18) * 255);
+        rough[idx] = rv;
+        rough[idx + 1] = rv;
+        rough[idx + 2] = rv;
+        rough[idx + 3] = 255;
+
+        height[y * w + x] = groove * 0.85 + grain * 0.15;
+      }
+    }
+
+    writePNG(path.join(OUT_DIR, 'stage-podium-slats-albedo.png'), w, h, albedo);
+    writePNG(path.join(OUT_DIR, 'stage-podium-slats-roughness.png'), w, h, rough);
+    writePNG(path.join(OUT_DIR, 'stage-podium-slats-normal.png'), w, h, heightToNormal(height, w, h, 3.2));
+  }
+}
+
 console.log('Generating Mơ Màng Show PBR textures...');
 generateStageWood();
+generateStagePodiumWood();
 generatePineBark();
 generatePineFoliage();
 generateB4CushionFabric();

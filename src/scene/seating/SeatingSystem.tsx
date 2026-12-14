@@ -48,12 +48,76 @@ function extractModelParts(scene: THREE.Object3D, primaryNames: string[]): Extra
 }
 
 const REALISTIC_BASE_COLORS: Record<SeatModelType, string> = {
-  'orange-shell': '#CC4814',
-  'white-ornate': '#D8D1C4',
-  'director-fold': '#252A33',
-  'bench-cushion': '#CCD5EC', // tinted cleanly with indigo floral texture map!
-  'hammock-beanbag': '#9E3446',
+  'orange-shell': '#D45420',
+  'white-ornate': '#DDD5C7',
+  'director-fold': '#22262E',
+  'bench-cushion': '#C6CFE6', // tinted cleanly with indigo floral texture map!
+  'hammock-beanbag': '#B87C22',
 };
+
+// Authentic warm alpine velvet/canvas beanbag palette (mustard gold, deep crimson, terracotta, sage-olive — Photos 6, 7, 10!)
+const BEANBAG_PALETTE = ['#C88A1E', '#9B2D3A', '#BD5626', '#CFA034', '#8B2635', '#5C6B3C'];
+
+function isSeatInActiveZone(
+  seat: SeatRecord,
+  activePresetId: string,
+  filterZone: string
+): boolean {
+  switch (activePresetId) {
+    case 'zone-a1-a2':
+      return seat.groupCode === 'A1' || seat.groupCode === 'A2';
+    case 'zone-a3':
+      return seat.groupCode === 'A3';
+    case 'zone-a4-a5':
+      return seat.groupCode === 'A4' || seat.groupCode === 'A5';
+    case 'zone-b':
+      return seat.section === 'B';
+    case 'zone-c':
+      return seat.section === 'C';
+    case 'zone-d':
+      return seat.section === 'D';
+    case 'zone-e':
+      return seat.section === 'E';
+    default:
+      break;
+  }
+  if (filterZone && filterZone !== 'ALL') {
+    return seat.zoneLabel === filterZone;
+  }
+  return false;
+}
+
+function hasActiveZoneHighlight(activePresetId: string, filterZone: string): boolean {
+  if (
+    activePresetId === 'zone-a1-a2' ||
+    activePresetId === 'zone-a3' ||
+    activePresetId === 'zone-a4-a5' ||
+    activePresetId === 'zone-b' ||
+    activePresetId === 'zone-c' ||
+    activePresetId === 'zone-d' ||
+    activePresetId === 'zone-e'
+  ) {
+    return true;
+  }
+  return Boolean(filterZone && filterZone !== 'ALL');
+}
+
+function createSoftGlowDiscTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  g.addColorStop(0.0, 'rgba(255, 246, 206, 0.95)');
+  g.addColorStop(0.38, 'rgba(255, 214, 112, 0.52)');
+  g.addColorStop(0.75, 'rgba(245, 178, 62, 0.16)');
+  g.addColorStop(1.0, 'rgba(245, 178, 62, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 function computeSeatColor(
   seat: SeatRecord,
@@ -61,14 +125,16 @@ function computeSeatColor(
   isInCart: boolean,
   isActive: boolean,
   isHovered: boolean,
-  viewMode: 'realistic' | 'ticket'
+  viewMode: 'realistic' | 'ticket',
+  zoneHighlightActive: boolean,
+  isInHighlightedZone: boolean
 ): THREE.Color {
   const col = new THREE.Color();
 
   if (viewMode === 'ticket') {
     col.set(TIER_META[seat.tier].color);
-  } else if (seat.seatType === 'hammock-beanbag' && seat.realisticAccentHex) {
-    col.set(seat.realisticAccentHex);
+  } else if (seat.seatType === 'hammock-beanbag') {
+    col.set(BEANBAG_PALETTE[seat.seatNumber % BEANBAG_PALETTE.length]);
   } else {
     col.set(REALISTIC_BASE_COLORS[seat.seatType]);
   }
@@ -79,6 +145,20 @@ function computeSeatColor(
     col.set('#22262E');
   } else if (status === 'reserved' && !isInCart) {
     col.lerp(new THREE.Color('#8C6A2E'), 0.45);
+  }
+
+  // Highlight selected zone rows brightly & gently dim non-selected zones for instant visual clarity!
+  if (zoneHighlightActive) {
+    if (isInHighlightedZone) {
+      if (status === 'available' || isInCart) {
+        col.lerp(new THREE.Color('#FFF2BD'), 0.48);
+        col.multiplyScalar(1.24);
+      } else {
+        col.lerp(new THREE.Color('#FFE09A'), 0.14);
+      }
+    } else if (!isInCart && !isActive && !isHovered) {
+      col.multiplyScalar(0.54);
+    }
   }
 
   if (isInCart) {
@@ -101,10 +181,13 @@ interface SeatGroupInstancedProps {
   activeSeatId: string | null;
   hoveredSeatId: string | null;
   viewMode: 'realistic' | 'ticket';
+  zoneHighlightActive: boolean;
+  highlightedZoneSeatIds: Set<string>;
   b4CushionMap?: THREE.Texture;
   onSeatClick: (seatId: string) => void;
   onSeatDoubleClick: (seatId: string) => void;
   onSeatHover: (seatId: string | null) => void;
+  interactive: boolean;
 }
 
 function SeatGroupInstanced({
@@ -116,10 +199,13 @@ function SeatGroupInstanced({
   activeSeatId,
   hoveredSeatId,
   viewMode,
+  zoneHighlightActive,
+  highlightedZoneSeatIds,
   b4CushionMap,
   onSeatClick,
   onSeatDoubleClick,
   onSeatHover,
+  interactive,
 }: SeatGroupInstancedProps) {
   const meshRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
 
@@ -165,13 +251,25 @@ function SeatGroupInstanced({
           isInCart,
           activeSeatId === seat.id,
           hoveredSeatId === seat.id,
-          viewMode
+          viewMode,
+          zoneHighlightActive,
+          highlightedZoneSeatIds.has(seat.id)
         );
         mesh.setColorAt(idx, col);
       });
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     });
-  }, [seats, parts, statuses, cartSet, activeSeatId, hoveredSeatId, viewMode]);
+  }, [
+    seats,
+    parts,
+    statuses,
+    cartSet,
+    activeSeatId,
+    hoveredSeatId,
+    viewMode,
+    zoneHighlightActive,
+    highlightedZoneSeatIds,
+  ]);
 
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -211,12 +309,13 @@ function SeatGroupInstanced({
             meshRefs.current[pIdx] = el;
           }}
           args={[part.geometry, part.material, seats.length]}
+          frustumCulled={false}
           castShadow={pIdx === 0}
           receiveShadow
-          onClick={pIdx === 0 ? handleClick : undefined}
-          onDoubleClick={pIdx === 0 ? handleDoubleClick : undefined}
-          onPointerMove={pIdx === 0 ? handlePointerMove : undefined}
-          onPointerOut={pIdx === 0 ? handlePointerOut : undefined}
+          onClick={interactive && pIdx === 0 ? handleClick : undefined}
+          onDoubleClick={interactive && pIdx === 0 ? handleDoubleClick : undefined}
+          onPointerMove={interactive && pIdx === 0 ? handlePointerMove : undefined}
+          onPointerOut={interactive && pIdx === 0 ? handlePointerOut : undefined}
         />
       ))}
     </group>
@@ -227,7 +326,7 @@ function SeatGroupInstanced({
  * Full 868-Seat Interactive 3D InstancedMesh System with 5 GLB Chair Assets,
  * Raycasting, Status Halos (Gold Cart / Active / Sold / Reserved Markers) & Floating Hover Tooltip.
  */
-export function SeatingSystem() {
+export function SeatingSystem({ interactive = true }: { interactive?: boolean }) {
   const textures = useVenueTextures();
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
@@ -236,9 +335,32 @@ export function SeatingSystem() {
   const hoveredSeatId = useVenueStore((s) => s.hoveredSeatId);
   const renderViewMode = useVenueStore((s) => s.renderViewMode);
   const cameraMode = useVenueStore((s) => s.cameraMode);
+  const activePresetId = useVenueStore((s) => s.activePresetId);
+  const filterZone = useVenueStore((s) => s.filterZone);
   const focusSeat = useVenueStore((s) => s.focusSeat);
   const enterSeatView = useVenueStore((s) => s.enterSeatView);
   const setHoveredSeat = useVenueStore((s) => s.setHoveredSeat);
+
+  const glowDiscTex = useMemo(() => createSoftGlowDiscTexture(), []);
+  useEffect(() => {
+    return () => {
+      glowDiscTex.dispose();
+    };
+  }, [glowDiscTex]);
+
+  // Active zone highlight: illuminates all seat rows of the chosen zone when clicking a zone preset, 3D pin, or zone filter!
+  const zoneHighlightActive =
+    cameraMode !== 'seat-view' && hasActiveZoneHighlight(activePresetId, filterZone);
+
+  const highlightedZoneSeats = useMemo(() => {
+    if (!zoneHighlightActive) return [];
+    return ALL_SEATS.filter((seat) => isSeatInActiveZone(seat, activePresetId, filterZone));
+  }, [zoneHighlightActive, activePresetId, filterZone]);
+
+  const highlightedZoneSeatIds = useMemo(
+    () => new Set(highlightedZoneSeats.map((s) => s.id)),
+    [highlightedZoneSeats]
+  );
 
   const orangeGltf = useGLTF(assetUrl('models/chair-orange-shell.glb'));
   const whiteGltf = useGLTF(assetUrl('models/chair-white-ornate.glb'));
@@ -346,17 +468,108 @@ export function SeatingSystem() {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [soldSeats, statuses]);
 
-  // Animated champagne-gold halo rings for Active & Cart seats
+  // Luminous zone-row highlight rings, floor glow pads & soft seat-back light aura (3 GPU draw calls, zero realloc!)
+  const zoneRingRef = useRef<THREE.InstancedMesh>(null);
+  const zoneFloorGlowRef = useRef<THREE.InstancedMesh>(null);
+  const zoneSeatAuraRef = useRef<THREE.InstancedMesh>(null);
+  const zoneRingMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const zoneFloorGlowMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const zoneSeatAuraMatRef = useRef<THREE.MeshBasicMaterial>(null);
+
+  useEffect(() => {
+    const ringMesh = zoneRingRef.current;
+    const floorMesh = zoneFloorGlowRef.current;
+    const auraMesh = zoneSeatAuraRef.current;
+    const count = highlightedZoneSeats.length;
+
+    if (ringMesh) ringMesh.count = count;
+    if (floorMesh) floorMesh.count = count;
+    if (auraMesh) auraMesh.count = count;
+    if (count === 0) return;
+
+    const dummy = new THREE.Object3D();
+    const ringCol = new THREE.Color();
+    const glowCol = new THREE.Color();
+    const hadRingColor = Boolean(ringMesh?.instanceColor);
+    const hadFloorColor = Boolean(floorMesh?.instanceColor);
+    const hadAuraColor = Boolean(auraMesh?.instanceColor);
+
+    highlightedZoneSeats.forEach((s, i) => {
+      const st = statuses[s.id] ?? 'available';
+      const isAvail = st === 'available' || cartSet.has(s.id);
+      const isBean = s.seatType === 'hammock-beanbag';
+      const ringScale = isBean ? 1.24 : s.seatType === 'bench-cushion' ? 1.1 : 1.0;
+
+      // 1. Crisp luminous floor halo ring around each seat base
+      if (ringMesh) {
+        dummy.position.set(s.position.x, s.position.y + 0.048, s.position.z);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.set(ringScale, ringScale, 1);
+        dummy.updateMatrix();
+        ringMesh.setMatrixAt(i, dummy.matrix);
+        ringCol.set(isAvail ? '#FFE89E' : st === 'sold' ? '#B84A4A' : '#E09A3A');
+        ringMesh.setColorAt(i, ringCol);
+      }
+
+      // 2. Soft radiant golden glow pool illuminating the deck under every highlighted row
+      if (floorMesh) {
+        const padSz = isBean ? 1.38 : 1.12;
+        dummy.position.set(s.position.x, s.position.y + 0.032, s.position.z);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.set(padSz, padSz, 1);
+        dummy.updateMatrix();
+        floorMesh.setMatrixAt(i, dummy.matrix);
+        glowCol.set(isAvail ? '#FFD572' : '#7A3030');
+        floorMesh.setColorAt(i, glowCol);
+      }
+
+      // 3. Soft warm upward glow veil bathing the chair backrest & cushion so the whole row visibly shines!
+      if (auraMesh) {
+        dummy.position.set(s.position.x, s.position.y + (isBean ? 0.34 : 0.56), s.position.z);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.set(isBean ? 1.05 : 0.82, isBean ? 1.05 : 0.82, 1);
+        dummy.updateMatrix();
+        auraMesh.setMatrixAt(i, dummy.matrix);
+        glowCol.set(isAvail ? '#FFE8A6' : '#5E2424');
+        auraMesh.setColorAt(i, glowCol);
+      }
+    });
+
+    if (ringMesh) {
+      ringMesh.instanceMatrix.needsUpdate = true;
+      if (ringMesh.instanceColor) ringMesh.instanceColor.needsUpdate = true;
+      if (!hadRingColor && zoneRingMatRef.current) zoneRingMatRef.current.needsUpdate = true;
+    }
+    if (floorMesh) {
+      floorMesh.instanceMatrix.needsUpdate = true;
+      if (floorMesh.instanceColor) floorMesh.instanceColor.needsUpdate = true;
+      if (!hadFloorColor && zoneFloorGlowMatRef.current) zoneFloorGlowMatRef.current.needsUpdate = true;
+    }
+    if (auraMesh) {
+      auraMesh.instanceMatrix.needsUpdate = true;
+      if (auraMesh.instanceColor) auraMesh.instanceColor.needsUpdate = true;
+      if (!hadAuraColor && zoneSeatAuraMatRef.current) zoneSeatAuraMatRef.current.needsUpdate = true;
+    }
+  }, [highlightedZoneSeats, statuses, cartSet]);
+
+  // Animated champagne-gold halo rings for Active & Cart seats + gentle breathing shimmer on highlighted zone rows
   const haloGroupRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (!haloGroupRef.current) return;
-    const pulse = 1 + Math.sin(clock.getElapsedTime() * 3.2) * 0.06;
-    haloGroupRef.current.children.forEach((c) => {
-      c.scale.set(pulse, 1, pulse);
-    });
+    const t = clock.getElapsedTime();
+    if (haloGroupRef.current) {
+      const pulse = 1 + Math.sin(t * 3.2) * 0.06;
+      haloGroupRef.current.children.forEach((c) => {
+        c.scale.set(pulse, 1, pulse);
+      });
+    }
+    if (highlightedZoneSeats.length > 0) {
+      const breathe = 0.78 + Math.sin(t * 2.8) * 0.22;
+      if (zoneRingMatRef.current) zoneRingMatRef.current.opacity = 0.72 * breathe + 0.14;
+      if (zoneFloorGlowMatRef.current) zoneFloorGlowMatRef.current.opacity = 0.34 * breathe + 0.08;
+      if (zoneSeatAuraMatRef.current) zoneSeatAuraMatRef.current.opacity = 0.2 * breathe + 0.06;
+    }
   });
 
-  const activeSeat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
   const hoveredSeat = hoveredSeatId ? SEATS_BY_ID[hoveredSeatId] : null;
   const activeShow = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
 
@@ -379,10 +592,13 @@ export function SeatingSystem() {
           activeSeatId={activeSeatId}
           hoveredSeatId={hoveredSeatId}
           viewMode={renderViewMode}
+          zoneHighlightActive={zoneHighlightActive}
+          highlightedZoneSeatIds={highlightedZoneSeatIds}
           b4CushionMap={textures.b4CushionMap}
           onSeatClick={(id) => focusSeat(id, false)}
           onSeatDoubleClick={(id) => enterSeatView(id)}
           onSeatHover={setHoveredSeat}
+          interactive={interactive}
         />
       ))}
 
@@ -407,11 +623,66 @@ export function SeatingSystem() {
           ref={soldMarkerRef}
           args={[undefined, undefined, soldSeats.length]}
           key={`sold_${soldSeats.length}`}
+          frustumCulled={false}
         >
           <ringGeometry args={[0.24, 0.31, 16]} />
           <meshBasicMaterial transparent opacity={0.78} side={THREE.DoubleSide} />
         </instancedMesh>
       )}
+
+      {/* Luminous Breathing Zone-Row Highlight System (illuminates all rows of the currently clicked zone!) */}
+      <instancedMesh
+        ref={zoneFloorGlowRef}
+        args={[undefined, undefined, ALL_SEATS.length]}
+        frustumCulled={false}
+        visible={highlightedZoneSeats.length > 0}
+      >
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial
+          ref={zoneFloorGlowMatRef}
+          map={glowDiscTex}
+          transparent
+          opacity={0.58}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+          side={THREE.DoubleSide}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={zoneRingRef}
+        args={[undefined, undefined, ALL_SEATS.length]}
+        frustumCulled={false}
+        visible={highlightedZoneSeats.length > 0}
+      >
+        <ringGeometry args={[0.26, 0.35, 22]} />
+        <meshBasicMaterial
+          ref={zoneRingMatRef}
+          transparent
+          opacity={0.88}
+          toneMapped={false}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </instancedMesh>
+      <instancedMesh
+        ref={zoneSeatAuraRef}
+        args={[undefined, undefined, ALL_SEATS.length]}
+        frustumCulled={false}
+        visible={highlightedZoneSeats.length > 0}
+      >
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial
+          ref={zoneSeatAuraMatRef}
+          map={glowDiscTex}
+          transparent
+          opacity={0.36}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+          side={THREE.DoubleSide}
+        />
+      </instancedMesh>
 
       {/* Glowing Champagne-Gold Selection & Cart Halo Rings */}
       <group ref={haloGroupRef}>
@@ -447,8 +718,8 @@ export function SeatingSystem() {
         })}
       </group>
 
-      {/* Crisp Floating Hover Seat Tooltip (hidden while sitting inside Seat View) */}
-      {hoveredSeat && cameraMode !== 'seat-view' && (
+      {/* Crisp Floating Hover Seat Tooltip (hidden while sitting inside Seat View or non-interactive comparison canvas) */}
+      {interactive && hoveredSeat && cameraMode !== 'seat-view' && (
         <Html
           position={[hoveredSeat.position.x, hoveredSeat.position.y + 1.45, hoveredSeat.position.z]}
           center

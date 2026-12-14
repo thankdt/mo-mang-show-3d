@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useTexture } from '@react-three/drei';
 import { assetUrl } from '@/utils/assetUrl';
@@ -7,6 +7,12 @@ export interface VenueTextureSet {
   woodMap: THREE.Texture;
   woodNormal: THREE.Texture;
   woodRoughness: THREE.Texture;
+  stageDeckMap: THREE.Texture;
+  stageDeckNormal: THREE.Texture;
+  stageDeckRoughness: THREE.Texture;
+  stageSlatsMap: THREE.Texture;
+  stageSlatsNormal: THREE.Texture;
+  stageSlatsRoughness: THREE.Texture;
   barkMap: THREE.Texture;
   barkNormal: THREE.Texture;
   barkRoughness: THREE.Texture;
@@ -45,6 +51,12 @@ export function useVenueTextures(): VenueTextureSet {
     woodMap: assetUrl('textures/stage-wood-albedo.png'),
     woodNormal: assetUrl('textures/stage-wood-normal.png'),
     woodRoughness: assetUrl('textures/stage-wood-roughness.png'),
+    stageDeckMap: assetUrl('textures/stage-podium-deck-albedo.png'),
+    stageDeckNormal: assetUrl('textures/stage-podium-deck-normal.png'),
+    stageDeckRoughness: assetUrl('textures/stage-podium-deck-roughness.png'),
+    stageSlatsMap: assetUrl('textures/stage-podium-slats-albedo.png'),
+    stageSlatsNormal: assetUrl('textures/stage-podium-slats-normal.png'),
+    stageSlatsRoughness: assetUrl('textures/stage-podium-slats-roughness.png'),
     barkMap: assetUrl('textures/pine-bark-albedo.png'),
     barkNormal: assetUrl('textures/pine-bark-normal.png'),
     barkRoughness: assetUrl('textures/pine-bark-roughness.png'),
@@ -69,6 +81,14 @@ export function useVenueTextures(): VenueTextureSet {
     configureRepeat(loaded.woodMap, 3, 3, true);
     configureRepeat(loaded.woodNormal, 3, 3, false);
     configureRepeat(loaded.woodRoughness, 3, 3, false);
+
+    configureRepeat(loaded.stageDeckMap, 2.4, 2.4, true);
+    configureRepeat(loaded.stageDeckNormal, 2.4, 2.4, false);
+    configureRepeat(loaded.stageDeckRoughness, 2.4, 2.4, false);
+
+    configureRepeat(loaded.stageSlatsMap, 2.5, 1, true);
+    configureRepeat(loaded.stageSlatsNormal, 2.5, 1, false);
+    configureRepeat(loaded.stageSlatsRoughness, 2.5, 1, false);
 
     configureRepeat(loaded.barkMap, 2, 5, true);
     configureRepeat(loaded.barkNormal, 2, 5, false);
@@ -110,42 +130,153 @@ export function useVenueTextures(): VenueTextureSet {
 
 /**
  * Dynamically creates a crisp high-resolution glowing calligraphic sign texture for
- * "Mơ Màng Show" & "Mơ Màng Cafe" without requiring external font asset fetches inside WebGL.
+ * "Mơ Màng Show", "TAM ĐẢO / Music Festival / in the mist", and "Mơ Màng Coffee"
+ * with refined metallic edge framing and controlled warm incandescent halo so letters
+ * remain razor-legible under ACES filmic bloom without blowing out into blobs.
  */
-export function useStageSignTexture(textLines: string[], width = 1024, height = 384): THREE.CanvasTexture {
-  return useMemo(() => {
+export function useStageSignTexture(
+  textLines: string[],
+  width = 1024,
+  height = 384,
+  style: 'gold-marquee' | 'mist-white' | 'coffee-script' = 'gold-marquee'
+): THREE.CanvasTexture {
+  const texture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (ctx) {
       ctx.clearRect(0, 0, width, height);
-      // Warm soft neon halo behind lettering
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
 
       const lineCount = textLines.length;
       textLines.forEach((line, idx) => {
-        const y = lineCount === 1 ? height * 0.52 : height * (0.34 + idx * 0.36);
-        const fontSize = lineCount === 1 ? Math.floor(height * 0.42) : Math.floor(height * 0.33);
-        ctx.font = `700 ${fontSize}px "Cormorant Garamond", Georgia, serif`;
+        let y =
+          lineCount === 1
+            ? height * 0.52
+            : lineCount === 2
+              ? idx === 0
+                ? height * 0.30
+                : height * 0.72
+              : height * (0.26 + (idx / Math.max(1, lineCount - 1)) * 0.48);
+        let fontSize =
+          lineCount === 1
+            ? Math.floor(height * 0.34)
+            : lineCount === 2
+              ? Math.floor(height * 0.335)
+              : idx === 0
+                ? Math.floor(height * 0.28)
+                : Math.floor(height * 0.175);
+        let fontStyle = '700';
 
-        // Outer amber bloom halo
-        ctx.shadowColor = '#FFAE38';
-        ctx.shadowBlur = 32;
-        ctx.fillStyle = '#FFD98E';
-        ctx.fillText(line, width / 2, y);
+        if (style === 'mist-white' && lineCount === 3) {
+          y = idx === 0 ? height * 0.27 : idx === 1 ? height * 0.56 : height * 0.79;
+          fontSize = idx === 0 ? Math.floor(height * 0.28) : Math.floor(height * 0.175);
+          fontStyle = idx === 2 ? 'italic 600' : '700';
+        } else if (style === 'coffee-script' && lineCount >= 2) {
+          y = idx === 0 ? height * 0.33 : idx === 1 ? height * 0.64 : height * 0.82;
+          fontSize = idx === 0 ? Math.floor(height * 0.25) : Math.floor(height * 0.115);
+          fontStyle = idx === 0 ? 'italic 700' : '500';
+        }
 
-        // Crisp bright warm-white core
-        ctx.shadowBlur = 10;
-        ctx.fillStyle = '#FFF6DF';
-        ctx.fillText(line, width / 2, y);
+        ctx.font = `${fontStyle} ${fontSize}px "Cormorant Garamond", "Playfair Display", Georgia, serif`;
+
+        if (style === 'mist-white') {
+          // 1. Crisp dark slate architectural backing frame so white letters pop against night mist
+          ctx.save();
+          ctx.shadowColor = 'rgba(8, 12, 22, 0.90)';
+          ctx.shadowBlur = Math.max(3, fontSize * 0.05);
+          ctx.lineWidth = Math.max(3.5, fontSize * 0.055);
+          ctx.strokeStyle = 'rgba(14, 18, 30, 0.86)';
+          ctx.strokeText(line, width / 2, y);
+          ctx.restore();
+
+          // 2. Restrained crisp misty-white acrylic glow
+          ctx.save();
+          ctx.shadowColor = 'rgba(204, 228, 255, 0.72)';
+          ctx.shadowBlur = Math.max(8, fontSize * 0.11);
+          ctx.fillStyle = '#EAF3FF';
+          ctx.fillText(line, width / 2, y);
+          ctx.shadowBlur = 2;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText(line, width / 2, y);
+          ctx.restore();
+        } else {
+          // 1. Subtle 3D forged-bronze metallic channel extrusion drop (exact Photo 8 channel letter depth!)
+          ctx.save();
+          const dropX = Math.max(2, fontSize * 0.018);
+          const dropY = Math.max(2.5, fontSize * 0.024);
+          ctx.shadowColor = 'rgba(8, 5, 2, 0.92)';
+          ctx.shadowBlur = Math.max(4, fontSize * 0.045);
+          ctx.lineWidth = Math.max(4.5, fontSize * 0.072);
+          ctx.strokeStyle = '#180E05';
+          ctx.strokeText(line, width / 2 + dropX, y + dropY);
+          ctx.restore();
+
+          // 2. Razor-sharp dark metallic bronze channel rim casing (eliminates blobbing against spotlights!)
+          ctx.save();
+          ctx.shadowColor = 'rgba(12, 7, 3, 0.88)';
+          ctx.shadowBlur = 2.5;
+          ctx.lineWidth = Math.max(4.0, fontSize * 0.062);
+          ctx.strokeStyle = '#261507';
+          ctx.strokeText(line, width / 2, y);
+          ctx.restore();
+
+          // 3. Controlled warm incandescent 2700K golden bloom halo (tight radius, zero blob merge!)
+          ctx.save();
+          ctx.shadowColor = 'rgba(245, 158, 18, 0.74)';
+          ctx.shadowBlur = Math.max(9, fontSize * 0.115);
+          ctx.fillStyle = '#E89316';
+          ctx.fillText(line, width / 2, y);
+          ctx.restore();
+
+          // 4. Vertical incandescent gold letter-face gradient (warm ivory-gold crest to rich amber base)
+          const grad = ctx.createLinearGradient(0, y - fontSize * 0.48, 0, y + fontSize * 0.48);
+          grad.addColorStop(0.0, '#FFF4C4');
+          grad.addColorStop(0.32, '#FFD45E');
+          grad.addColorStop(0.68, '#F6B12A');
+          grad.addColorStop(1.0, '#DC8612');
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(255, 206, 86, 0.55)';
+          ctx.shadowBlur = Math.max(3, fontSize * 0.04);
+          ctx.fillStyle = grad;
+          ctx.fillText(line, width / 2, y);
+          ctx.restore();
+
+          // 5. Fine dark inner metallic bevel hairline + crisp incandescent highlight sheen
+          ctx.save();
+          ctx.lineWidth = Math.max(1.1, fontSize * 0.012);
+          ctx.strokeStyle = 'rgba(62, 32, 6, 0.46)';
+          ctx.strokeText(line, width / 2, y);
+          ctx.restore();
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(255, 244, 198, 0.5)';
+          ctx.shadowBlur = 1.5;
+          ctx.fillStyle = 'rgba(255, 246, 208, 0.42)';
+          ctx.fillText(line, width / 2, y - Math.max(0.6, fontSize * 0.008));
+          ctx.restore();
+        }
       });
     }
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = 8;
     tex.needsUpdate = true;
     return tex;
-  }, [textLines.join('|'), width, height]);
+  }, [textLines.join('|'), width, height, style]);
+
+  useEffect(() => {
+    return () => {
+      texture.dispose();
+    };
+  }, [texture]);
+
+  return texture;
 }

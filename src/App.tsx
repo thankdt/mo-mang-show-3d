@@ -1,18 +1,26 @@
-import { Component, type ErrorInfo, type ReactNode, useEffect } from 'react';
+import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect } from 'react';
 import { AlertTriangle, Minimize2 } from 'lucide-react';
 import { BottomPresetStrip } from '@/components/layout/BottomPresetStrip';
 import { MobileExperience } from '@/components/layout/MobileExperience';
 import { RightBookingSidebar } from '@/components/layout/RightBookingSidebar';
 import { TopNavBar } from '@/components/layout/TopNavBar';
-import { SecondaryViews } from '@/components/pages/SecondaryViews';
 import { LoadingOverlay } from '@/components/ui/LoadingOverlay';
-import { BookingModal } from '@/features/booking/BookingModal';
-import { SeatComparisonModal } from '@/features/comparison/SeatComparisonModal';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { SeatViewHud } from '@/features/seat-view/SeatViewHud';
 import { MoMangCanvas } from '@/scene/MoMangCanvas';
 import { connectSeatSyncSocket } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
+
+// Lazy-load heavy non-initial modals & editorial views (defers qrcode + 2nd WebGL Canvas until opened!)
+const SecondaryViews = lazy(() =>
+  import('@/components/pages/SecondaryViews').then((m) => ({ default: m.SecondaryViews }))
+);
+const BookingModal = lazy(() =>
+  import('@/features/booking/BookingModal').then((m) => ({ default: m.BookingModal }))
+);
+const SeatComparisonModal = lazy(() =>
+  import('@/features/comparison/SeatComparisonModal').then((m) => ({ default: m.SeatComparisonModal }))
+);
 
 class WebGLErrorBoundary extends Component<
   { children: ReactNode; onFail: () => void },
@@ -58,6 +66,9 @@ export function App() {
   const setToast = useVenueStore((s) => s.setToast);
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
   const setZenFullscreen = useVenueStore((s) => s.setZenFullscreen);
+  const activeNav = useVenueStore((s) => s.activeNav);
+  const isCompareOpen = useVenueStore((s) => s.isCompareOpen);
+  const isBookingModalOpen = useVenueStore((s) => s.isBookingModalOpen);
 
   useEffect(() => {
     void syncServerShowState(selectedShowId);
@@ -147,10 +158,22 @@ export function App() {
       {/* 6. DEDICATED MOBILE SPATIAL EXPERIENCE (< 1024px) */}
       <MobileExperience />
 
-      {/* 7. MODALS & EDITORIAL OVERLAYS */}
-      <SecondaryViews />
-      <SeatComparisonModal />
-      <BookingModal />
+      {/* 7. LAZY-LOADED MODALS & EDITORIAL OVERLAYS (zero initial bundle parse cost until opened!) */}
+      {activeNav !== 'seats' && (
+        <Suspense fallback={null}>
+          <SecondaryViews />
+        </Suspense>
+      )}
+      {isCompareOpen && (
+        <Suspense fallback={null}>
+          <SeatComparisonModal />
+        </Suspense>
+      )}
+      {isBookingModalOpen && (
+        <Suspense fallback={null}>
+          <BookingModal />
+        </Suspense>
+      )}
     </div>
   );
 }

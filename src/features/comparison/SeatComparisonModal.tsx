@@ -1,6 +1,7 @@
 import { Suspense, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Environment, Lightformer } from '@react-three/drei';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -12,11 +13,13 @@ import {
   ShoppingBag,
   X,
 } from 'lucide-react';
+import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { AmphitheaterTiers } from '@/scene/architecture/AmphitheaterTiers';
 import { StructuralAndFacilities } from '@/scene/architecture/StructuralAndFacilities';
+import { SeatingSystem } from '@/scene/seating/SeatingSystem';
 import { CurvedStage } from '@/scene/stage/CurvedStage';
 import { MountainTerrain } from '@/scene/terrain/MountainTerrain';
 import { PineForestAndFoliage } from '@/scene/vegetation/PineForestAndFoliage';
@@ -84,29 +87,96 @@ function SplitSeatCameras({
 
 function LightComparisonScene() {
   const lightingMood = useVenueStore((s) => s.lightingMood);
+  const cfg = LIGHTING_CONFIGS[lightingMood];
   const isDay = lightingMood === 'day';
+  const isNight = lightingMood === 'night';
+  const isSunset = lightingMood === 'sunset';
   return (
     <>
+      <fogExp2 attach="fog" args={[cfg.fogColor, cfg.fogDensity * 0.85]} />
+      <Environment
+        key={lightingMood}
+        resolution={64}
+        frames={1}
+        environmentIntensity={isDay ? 0.62 : isSunset ? 0.45 : 0.36}
+      >
+        <Lightformer
+          form="ring"
+          intensity={isDay ? 1.5 : isSunset ? 1.15 : 0.45}
+          color={isDay ? '#C4E0FF' : isSunset ? '#FF9EB8' : '#182A52'}
+          scale={[32, 32, 1]}
+          position={[0, 20, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+        />
+        <Lightformer
+          form="circle"
+          intensity={isDay ? 0.3 : isNight ? 2.6 : 2.1}
+          color={isNight ? '#2B72FF' : '#FFC460'}
+          scale={[14, 14, 1]}
+          position={[0, 6.0, -14.5]}
+          target={[0, 1, -8]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={isDay ? 0.35 : 1.5}
+          color="#FFA83A"
+          scale={[32, 10, 1]}
+          position={[14, 9.5, 0]}
+          target={[0, 1, -5]}
+        />
+      </Environment>
       <MountainTerrain />
       <CurvedStage />
       <AmphitheaterTiers />
       <StructuralAndFacilities />
       <PineForestAndFoliage />
-      <ambientLight color={isDay ? '#D0E4F7' : '#2C4068'} intensity={isDay ? 0.95 : 0.55} />
+      <SeatingSystem interactive={false} />
+      <ambientLight color={cfg.ambientColor} intensity={isDay ? 0.92 : isSunset ? 0.52 : 0.32} />
       <hemisphereLight
-        color={isDay ? '#B8DCFA' : '#2D4B82'}
-        groundColor="#3D2615"
-        intensity={isDay ? 1.1 : 0.65}
+        color={cfg.hemiSky}
+        groundColor={cfg.hemiGround}
+        intensity={isDay ? 1.1 : isSunset ? 0.78 : 0.48}
       />
       <directionalLight
-        position={[-16, 22, 14]}
-        color={isDay ? '#FFF4DC' : '#A9C2ED'}
-        intensity={isDay ? 2.2 : 0.85}
+        position={cfg.keyPosition}
+        color={cfg.keyColor}
+        intensity={isDay ? 2.3 : isSunset ? 1.25 : 0.55}
       />
-      <pointLight position={[0.0, 5.8, -3.2]} color="#FFB85C" intensity={isDay ? 12 : 70} distance={40} decay={1.45} />
-      <pointLight position={[0.0, 4.2, -9.2]} color="#5B6EFF" intensity={isDay ? 8 : 58} distance={24} decay={1.5} />
-      <pointLight position={[-1.4, 10.6, 8.2]} color="#FFBC62" intensity={isDay ? 10 : 68} distance={44} decay={1.42} />
-      <pointLight position={[12.8, 9.6, -5.4]} color="#FFB85C" intensity={isDay ? 10 : 70} distance={44} decay={1.42} />
+      <pointLight
+        position={[0.0, 5.2, -12.2]}
+        color={cfg.stageWashColor}
+        intensity={isDay ? 8 : isNight ? 58 : 48}
+        distance={26}
+        decay={1.65}
+      />
+      <pointLight
+        position={[-2.4, 4.0, -10.2]}
+        color={isNight ? '#B83CFF' : '#FFB868'}
+        intensity={isDay ? 4 : isNight ? 36 : 24}
+        distance={18}
+        decay={1.7}
+      />
+      <pointLight
+        position={[0.0, 3.6, -4.6]}
+        color="#FFAA38"
+        intensity={isDay ? 8 : 50}
+        distance={28}
+        decay={1.65}
+      />
+      <pointLight
+        position={[-1.4, 7.6, 8.2]}
+        color="#FFAF46"
+        intensity={isDay ? 10 : 46}
+        distance={38}
+        decay={1.6}
+      />
+      <pointLight
+        position={[12.8, 7.8, -6.4]}
+        color="#FFA93E"
+        intensity={isDay ? 10 : 58}
+        distance={38}
+        decay={1.55}
+      />
     </>
   );
 }

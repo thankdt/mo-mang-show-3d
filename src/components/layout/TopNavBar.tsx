@@ -26,7 +26,7 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
 
 const MOOD_ITEMS: Array<{ id: LightingMood; label: string; icon: typeof Moon }> = [
   { id: 'night', label: 'Đêm', icon: Moon },
-  { id: 'sunset', label: 'Chiều', icon: Sunrise },
+  { id: 'sunset', label: 'Hoàng hôn', icon: Sunrise },
   { id: 'day', label: 'Ngày', icon: Sun },
 ];
 

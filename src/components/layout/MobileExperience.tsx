@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Eye, Map as MapIcon, Moon, Plus, Sun, Ticket, X } from 'lucide-react';
+import { ArrowLeftRight, Eye, Map as MapIcon, Moon, Plus, Sun, Sunrise, Ticket, X } from 'lucide-react';
 import { RightBookingSidebar } from '@/components/layout/RightBookingSidebar';
 import { TIER_META } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
@@ -17,6 +17,7 @@ export function MobileExperience() {
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
   const cameraMode = useVenueStore((s) => s.cameraMode);
+  const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
   const lightingMood = useVenueStore((s) => s.lightingMood);
   const setLightingMood = useVenueStore((s) => s.setLightingMood);
   const focusSeat = useVenueStore((s) => s.focusSeat);
@@ -25,6 +26,8 @@ export function MobileExperience() {
   const toggleSeatInCart = useVenueStore((s) => s.toggleSeatInCart);
   const openCompareModal = useVenueStore((s) => s.openCompareModal);
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
+
+  if (isZenFullscreen) return null;
 
   const show = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
   const activeSeat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
@@ -35,41 +38,51 @@ export function MobileExperience() {
 
   return (
     <div className="lg:hidden">
-      {/* Compact Floating Seat Card (only when a seat is tapped in Overview on mobile) */}
+      {/* Compact Floating Seat Card (2-row responsive glass layout — ZERO text overlap on 360px–430px screens!) */}
       {activeSeat && cameraMode !== 'seat-view' && !isMobileDrawerOpen && (() => {
         const seatStatus = statuses[activeSeat.id] ?? 'available';
         const inCart = cartSeatIds.includes(activeSeat.id);
         const isDisabled = seatStatus !== 'available' && !inCart;
         return (
           <div className="pointer-events-auto fixed bottom-[72px] inset-x-3 z-20">
-            <div className="spatial-glass rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-white whitespace-nowrap">
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: TIER_META[activeSeat.tier].color }}
-                  />
-                  <span>{activeSeat.id}</span>
-                  <span className="text-[#F9DE91]">
-                    • {show.tierPrices[activeSeat.tier].toLocaleString('vi-VN')}đ
-                  </span>
+            <div className="spatial-glass rounded-2xl px-3.5 py-2.5 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-white truncate">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: TIER_META[activeSeat.tier].color }}
+                    />
+                    <span className="shrink-0">{activeSeat.id}</span>
+                    <span className="text-[#F9DE91] truncate">
+                      • {show.tierPrices[activeSeat.tier].toLocaleString('vi-VN')}đ
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-white/60 truncate">
+                    Khu {activeSeat.zoneLabel} • ~{activeSeat.distanceToStage}m • {activeSeat.tier}
+                  </div>
                 </div>
-                <div className="text-[10px] text-white/60 truncate">
-                  Khu {activeSeat.zoneLabel} • ~{activeSeat.distanceToStage}m
-                </div>
+                <button
+                  type="button"
+                  onClick={() => focusSeat(null)}
+                  className="p-1.5 rounded-full bg-white/[0.06] text-white/60 hover:text-white shrink-0"
+                  aria-label="Đóng"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => enterSeatView(activeSeat.id)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 text-[#F9DE91] border border-[#E8B951]/45 text-[11px] font-semibold flex items-center gap-1 whitespace-nowrap"
+                  className="flex-1 py-1.5 px-2.5 rounded-xl bg-white/10 text-[#F9DE91] border border-[#E8B951]/45 text-[11px] font-semibold flex items-center justify-center gap-1 whitespace-nowrap"
                 >
-                  <Eye className="w-3.5 h-3.5 shrink-0" /> Ngồi thử
+                  <Eye className="w-3.5 h-3.5 shrink-0" /> Ngồi thử 360°
                 </button>
                 <button
                   type="button"
                   onClick={() => openCompareModal(activeSeat.id)}
-                  className="p-1.5 rounded-xl bg-white/10 text-white shrink-0"
+                  className="py-1.5 px-2.5 rounded-xl bg-white/10 text-white shrink-0 flex items-center gap-1 text-[11px]"
                   aria-label="So sánh ghế"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5 text-[#F9DE91]" />
@@ -78,23 +91,15 @@ export function MobileExperience() {
                   type="button"
                   disabled={isDisabled}
                   onClick={() => void toggleSeatInCart(activeSeat.id)}
-                  className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-0.5 whitespace-nowrap ${
+                  className={`flex-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-0.5 whitespace-nowrap ${
                     isDisabled ? 'bg-white/10 text-white/40 cursor-not-allowed' : 'gold-cta'
                   }`}
                 >
-                  {inCart ? 'Bỏ' : seatStatus === 'sold' ? 'Hết' : (
+                  {inCart ? 'Bỏ chọn' : seatStatus === 'sold' ? 'Đã bán' : (
                     <>
-                      <Plus className="w-3 h-3" /> Chọn
+                      <Plus className="w-3 h-3" /> Chọn ghế
                     </>
                   )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => focusSeat(null)}
-                  className="p-1 text-white/50 hover:text-white"
-                  aria-label="Đóng"
-                >
-                  <X className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -116,11 +121,21 @@ export function MobileExperience() {
 
             <button
               type="button"
-              onClick={() => setLightingMood(lightingMood === 'night' ? 'day' : 'night')}
+              onClick={() =>
+                setLightingMood(
+                  lightingMood === 'sunset' ? 'night' : lightingMood === 'night' ? 'day' : 'sunset'
+                )
+              }
               className="p-2 rounded-xl bg-white/8 text-[#F9DE91]"
-              aria-label="Chuyển sáng Đêm / Ngày"
+              aria-label="Chuyển ánh sáng Hoàng hôn / Đêm / Ngày"
             >
-              {lightingMood === 'night' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {lightingMood === 'night' ? (
+                <Moon className="w-4 h-4" />
+              ) : lightingMood === 'sunset' ? (
+                <Sunrise className="w-4 h-4" />
+              ) : (
+                <Sun className="w-4 h-4" />
+              )}
             </button>
 
             <div className="flex-1 text-right pr-1 min-w-0">

@@ -539,9 +539,9 @@ function generateAllSeats(): SeatRecord[] {
           rowIndex: cCol,
           seatType: 'white-ornate',
           tier: cCol === 0 ? 'VIP' : 'Standard',
-          x: 8.6 + cCol * 1.05,
-          y: 4.1 + cCol * 0.28,
-          z: -15.0 - cRow * 0.6,
+          x: 8.5 + cCol * 1.05,
+          y: 3.15 + cCol * 0.28,
+          z: -14.15 - cRow * 0.54,
           shelter: 'open-air',
           aisleProximity: cRow === 0 || cRow === 7 ? 'aisle' : 'middle',
           mapX: 484 + cCol * 10,
@@ -584,8 +584,8 @@ function generateAllSeats(): SeatRecord[] {
 
     for (let i = 0; i < count; i++) {
       const seatNum = i + 1;
-      const aisleGap = seatNum >= 13 ? 1.15 : 0;
-      const z = -14.4 + i * 0.62 + aisleGap;
+      const aisleGap = seatNum >= 13 ? 1.05 : 0;
+      const z = -13.4 + i * 0.58 + aisleGap;
       const mapAisle = seatNum >= 13 ? 12 : 0;
       const mapY = 58 + i * 6.5 + mapAisle;
 

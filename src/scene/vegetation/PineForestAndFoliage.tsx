@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
@@ -13,22 +14,28 @@ function createRng(seedInit: number) {
   };
 }
 
-function buildPineTrunk(height: number, baseRadius: number, seed: number) {
+function buildPineTrunk(
+  height: number,
+  baseRadius: number,
+  seed: number,
+  leanBiasX = 0,
+  leanBiasZ = 0
+) {
   const rnd = createRng(seed);
   const trunkPts: THREE.Vector3[] = [];
-  const segs = 10;
-  const leanX = (rnd() - 0.5) * 0.18;
-  const leanZ = (rnd() - 0.5) * 0.18;
+  const segs = 14;
+  const leanX = (rnd() - 0.5) * 0.14 + leanBiasX;
+  const leanZ = (rnd() - 0.5) * 0.14 + leanBiasZ;
   for (let i = 0; i <= segs; i++) {
     const t = i / segs;
-    const swayX = Math.sin(t * Math.PI * 1.2 + seed) * 0.06 * t + leanX * t * t;
-    const swayZ = Math.cos(t * Math.PI * 1.1 + seed) * 0.06 * t + leanZ * t * t;
+    const swayX = Math.sin(t * Math.PI * 1.15 + seed) * 0.055 * t + leanX * t * t;
+    const swayZ = Math.cos(t * Math.PI * 1.1 + seed) * 0.055 * t + leanZ * t * t;
     trunkPts.push(new THREE.Vector3(swayX, t * height, swayZ));
   }
   const trunkCurve = new THREE.CatmullRomCurve3(trunkPts);
 
   const radialSegs = 12;
-  const heightSegs = 18;
+  const heightSegs = 22;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -36,18 +43,18 @@ function buildPineTrunk(height: number, baseRadius: number, seed: number) {
   for (let j = 0; j <= heightSegs; j++) {
     const v = j / heightSegs;
     const center = trunkCurve.getPoint(v);
-    const rootFlare = v < 0.14 ? Math.pow((0.14 - v) / 0.14, 2) * baseRadius * 0.42 : 0;
-    const r = Math.max(0.08, baseRadius * (1 - v * 0.38) + rootFlare);
+    const rootFlare = v < 0.12 ? Math.pow((0.12 - v) / 0.12, 2) * baseRadius * 0.35 : 0;
+    const r = Math.max(0.055, baseRadius * (1 - v * 0.52) + rootFlare);
     for (let i = 0; i <= radialSegs; i++) {
       const u = i / radialSegs;
       const ang = u * Math.PI * 2;
-      const gnarl = 1 + Math.sin(ang * 3 + v * 9 + seed) * 0.048;
+      const gnarl = 1 + Math.sin(ang * 3 + v * 11 + seed) * 0.055;
       positions.push(
         center.x + Math.cos(ang) * r * gnarl,
         center.y,
         center.z + Math.sin(ang) * r * gnarl
       );
-      uvs.push(u * 2, v * 5);
+      uvs.push(u * 2, v * 6);
     }
   }
   const rowStride = radialSegs + 1;
@@ -69,76 +76,382 @@ function buildPineTrunk(height: number, baseRadius: number, seed: number) {
   return { trunkGeo, trunkCurve };
 }
 
+interface BranchSpec {
+  geo: THREE.BufferGeometry;
+  curveWorld: THREE.QuadraticBezierCurve3;
+  startWorld: THREE.Vector3;
+  midWorld: THREE.Vector3;
+  tipWorld: THREE.Vector3;
+}
+
 /**
- * V4.1 TRUE-SCALE FAIRY LIGHTS, LIQUID-GOLD ICICLE CURTAINS & BALCONY GREENERY
- * Zero overhead leaf canopies -> 100% unobstructed 360° & bird's-eye spatial experience!
+ * Builds a naturally tapering, gracefully curved organic pine limb (never uniform straight pipes!)
  */
-export function PineForestAndFoliage() {
+function buildTaperedBranchGeo(
+  curve: THREE.QuadraticBezierCurve3,
+  startR: number,
+  endR: number
+) {
+  const segs = 10;
+  const radSegs = 6;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const frames = curve.computeFrenetFrames(segs, false);
+
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const p = curve.getPoint(t);
+    const r = THREE.MathUtils.lerp(startR, endR, t);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+    for (let j = 0; j <= radSegs; j++) {
+      const u = j / radSegs;
+      const a = u * Math.PI * 2;
+      const cosA = Math.cos(a);
+      const sinA = Math.sin(a);
+      positions.push(
+        p.x + r * (cosA * N.x + sinA * B.x),
+        p.y + r * (cosA * N.y + sinA * B.y),
+        p.z + r * (cosA * N.z + sinA * B.z)
+      );
+      uvs.push(u, t * 3);
+    }
+  }
+  const stride = radSegs + 1;
+  for (let i = 0; i < segs; i++) {
+    for (let j = 0; j < radSegs; j++) {
+      const a = i * stride + j;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * Generates organic multi-tiered pine boughs:
+ * - Center Stage Hero Pine: 18 lush radial spreading boughs strictly ABOVE the Ø9.3m glass skylight
+ *   (world y = 5.2m..10.5m) so dark pine needles & ~550 starry lights shine right down through the glass!
+ * - Left Cliffside Pine (`pine-stage-left-arch`): 14 organic sprawling tapering branches from world
+ *   y = 1.6m up to y = 9.8m sweeping gracefully over the misty left chasm & framing the upper-left stage
+ *   without EVER obstructing the "TAM ĐẢO" sign, stage, or A3–A6/E7–E12 sightlines!
+ */
+function buildHeroPineBranches(
+  origin: THREE.Vector3,
+  trunkCurve: THREE.CatmullRomCurve3,
+  isCenterHero: boolean
+): BranchSpec[] {
+  const branches: BranchSpec[] = [];
+  const configs: Array<{
+    hFrac: number;
+    dx: number;
+    dy: number;
+    dz: number;
+    r: number;
+    archLift?: number;
+  }> = [];
+
+  if (isCenterHero) {
+    // 18 lush spreading boughs in 3 staggered radial tiers right above the Ø9.3m glass skylight (y = 5.05m -> boughs y = 5.2m..10.5m!)
+    const tierDefs = [
+      { count: 6, hBase: 0.39, hJitter: 0.036, reachMin: 4.65, reachSpan: 1.05, dy: 0.56, r: 0.068, angOff: 0.14 },
+      { count: 6, hBase: 0.54, hJitter: 0.048, reachMin: 3.75, reachSpan: 0.95, dy: 0.98, r: 0.056, angOff: 0.62 },
+      { count: 6, hBase: 0.70, hJitter: 0.068, reachMin: 2.25, reachSpan: 0.90, dy: 0.92, r: 0.042, angOff: 0.34 },
+    ];
+    for (const td of tierDefs) {
+      for (let i = 0; i < td.count; i++) {
+        const ang = (i / td.count) * Math.PI * 2 + td.angOff + (i % 2 === 0 ? 0.08 : -0.07);
+        const reach = td.reachMin + ((i * 5) % 4) * (td.reachSpan / 3);
+        const hFrac = Math.min(0.89, td.hBase + (i % 3) * (td.hJitter * 0.5));
+        configs.push({
+          hFrac,
+          dx: Math.cos(ang) * reach,
+          dy: td.dy + (i % 2) * 0.22,
+          dz: Math.sin(ang) * reach,
+          r: td.r,
+          archLift: 0.68,
+        });
+      }
+    }
+  } else {
+    // 14 organic sprawling tapering limbs from world y = 1.60m (hFrac 0.305) up to y = 9.8m (hFrac 0.955)!
+    // Lower limbs (1..6) reach out West & North-West over the misty cliff chasm (100% clear of stage, sign & A3 sightlines!).
+    // Upper limbs (7..14) rise high above y = 5.1m to arch gracefully over the misty chasm & upper-left skylight rim!
+    configs.push(
+      { hFrac: 0.305, dx: -4.4, dy: 0.75, dz: -0.85, r: 0.072, archLift: 0.62 }, // world y ~ 1.60m -> 2.3m
+      { hFrac: 0.355, dx: -4.85, dy: 0.95, dz: 0.72, r: 0.068, archLift: 0.65 }, // world y ~ 2.19m -> 3.1m
+      { hFrac: 0.405, dx: -3.85, dy: 1.08, dz: -2.45, r: 0.065, archLift: 0.68 }, // world y ~ 2.78m -> 3.8m
+      { hFrac: 0.455, dx: -5.45, dy: 1.25, dz: -0.18, r: 0.064, archLift: 0.7 }, // world y ~ 3.37m -> 4.5m
+      { hFrac: 0.505, dx: -4.35, dy: 1.32, dz: 1.32, r: 0.06, archLift: 0.72 }, // world y ~ 3.96m -> 5.2m
+      { hFrac: 0.555, dx: -3.45, dy: 1.35, dz: -2.95, r: 0.058, archLift: 0.7 }, // world y ~ 4.55m -> 5.8m
+      { hFrac: 0.605, dx: 2.15, dy: 1.48, dz: -1.15, r: 0.055, archLift: 0.76 }, // world y ~ 5.14m -> 6.5m (clears glass rim!)
+      { hFrac: 0.655, dx: -5.05, dy: 1.45, dz: 0.62, r: 0.053, archLift: 0.74 }, // world y ~ 5.73m -> 7.1m
+      { hFrac: 0.705, dx: 3.05, dy: 1.56, dz: 0.52, r: 0.05, archLift: 0.78 }, // world y ~ 6.32m -> 7.8m (frames skylight left!)
+      { hFrac: 0.755, dx: -4.05, dy: 1.48, dz: -2.35, r: 0.047, archLift: 0.75 }, // world y ~ 6.91m -> 8.3m
+      { hFrac: 0.805, dx: -3.55, dy: 1.42, dz: 1.68, r: 0.044, archLift: 0.74 }, // world y ~ 7.50m -> 8.8m
+      { hFrac: 0.855, dx: 2.55, dy: 1.35, dz: -1.48, r: 0.041, archLift: 0.76 }, // world y ~ 8.09m -> 9.3m
+      { hFrac: 0.905, dx: -2.65, dy: 1.12, dz: -0.55, r: 0.036, archLift: 0.74 }, // world y ~ 8.68m -> 9.7m
+      { hFrac: 0.955, dx: 1.85, dy: 0.85, dz: 0.78, r: 0.032, archLift: 0.72 } // world y ~ 9.27m -> 10.0m
+    );
+  }
+
+  for (const b of configs) {
+    const startLocal = trunkCurve.getPoint(b.hFrac);
+    const lift = b.archLift ?? 0.74;
+    const midLocal = new THREE.Vector3(
+      startLocal.x + b.dx * 0.48,
+      startLocal.y + b.dy * lift,
+      startLocal.z + b.dz * 0.48
+    );
+    const endLocal = new THREE.Vector3(
+      startLocal.x + b.dx,
+      startLocal.y + b.dy * 0.92,
+      startLocal.z + b.dz
+    );
+    const curveLocal = new THREE.QuadraticBezierCurve3(startLocal, midLocal, endLocal);
+    const geo = buildTaperedBranchGeo(curveLocal, b.r, b.r * 0.22);
+
+    const startWorld = startLocal.clone().add(origin);
+    const midWorld = midLocal.clone().add(origin);
+    const tipWorld = endLocal.clone().add(origin);
+    const curveWorld = new THREE.QuadraticBezierCurve3(startWorld, midWorld, tipWorld);
+
+    branches.push({
+      geo,
+      curveWorld,
+      startWorld,
+      midWorld,
+      tipWorld,
+    });
+  }
+  return branches;
+}
+
+/**
+ * V7.0 PHOTOREALISTIC TAM ĐẢO PINE CANOPIES, DENSE EAVE GARLANDS & STARRY FAIRY LIGHTS:
+ * - Center hero pine rises directly through circular stage & Ø8.6m glass skylight:
+ *   • Lower 2.55m tightly wrapped in hundreds of tiny warm-white micro-LED fairy lights
+ *   • Upper under-canopy trunk (2.55m–4.85m) wrapped in thick dark evergreen pine garland
+ *   • Above glass skylight (5.65m–11.2m): 18 lush spreading pine boughs sparkling with ~550 crisp
+ *     warm-white starry fairy lights + soft bokeh halos shining right down through the glass roof!
+ * - Left cliffside pine (`pine-stage-left-arch`): 14 sprawling tapering pine branches from y = 1.6m to 9.8m
+ *   reaching organically over the misty left chasm, dressed in feathery pine foliage & hundreds of starry lights!
+ * - Dense 3D evergreen pine garlands + warm twinkling fairy lights wrapping front eaves of Zone D, Zone E0,
+ *   Left Bar / A4–A5 roof edge & Left Wing E7–E12!
+ */
+export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
   const textures = useVenueTextures();
   const lightingMood = useVenueStore((s) => s.lightingMood);
   const graphicsQuality = useVenueStore((s) => s.graphicsQuality);
   const cfg = LIGHTING_CONFIGS[lightingMood];
   const isDay = lightingMood === 'day';
 
+  const barkNormalScale = useMemo(() => new THREE.Vector2(1.4, 1.4), []);
+
   const heroTreeData = useMemo(() => {
-    return VENUE_CONFIG.heroPines.map((p, idx) => ({
-      spec: p,
-      ...buildPineTrunk(p.height, p.trunkRadius, 1200 + idx * 331),
-    }));
+    return VENUE_CONFIG.heroPines.map((p, idx) => {
+      const leanX = p.id === 'pine-stage-left-arch' ? -0.32 : 0;
+      const leanZ = p.id === 'pine-stage-left-arch' ? 0.1 : 0;
+      const built = buildPineTrunk(p.height, p.trunkRadius, 1200 + idx * 331, leanX, leanZ);
+      const origin = new THREE.Vector3(p.x, p.y, p.z);
+      const branches = p.isStageTree
+        ? buildHeroPineBranches(origin, built.trunkCurve, p.id === 'pine-stage-hero')
+        : [];
+      return {
+        spec: p,
+        ...built,
+        branches,
+      };
+    });
   }, []);
 
+  // 3-plane radial pine bough cluster (eliminates flat geometric X-card look from every angle!)
   const frondClusterGeo = useMemo(() => {
-    const g1 = new THREE.PlaneGeometry(1.45, 1.35);
-    g1.rotateX(-Math.PI * 0.32);
-    const g2 = new THREE.PlaneGeometry(1.45, 1.35);
-    g2.rotateY(Math.PI * 0.5);
-    g2.rotateX(-Math.PI * 0.32);
-
-    const pos1 = g1.attributes.position.array as Float32Array;
-    const pos2 = g2.attributes.position.array as Float32Array;
-    const uv1 = g1.attributes.uv.array as Float32Array;
-    const uv2 = g2.attributes.uv.array as Float32Array;
-    const n1 = g1.attributes.normal.array as Float32Array;
-    const n2 = g2.attributes.normal.array as Float32Array;
-    const i1 = Array.from(g1.index!.array);
-    const i2 = Array.from(g2.index!.array).map((v) => v + pos1.length / 3);
-
+    const planes = [0, Math.PI / 3, (Math.PI * 2) / 3].map((ry, idx) => {
+      const g = new THREE.PlaneGeometry(1.36, 1.22);
+      g.rotateX(-Math.PI * (0.18 + (idx % 2) * 0.14));
+      g.rotateY(ry);
+      return g;
+    });
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    let vertOffset = 0;
+    for (const g of planes) {
+      positions.push(...(g.attributes.position.array as Float32Array));
+      normals.push(...(g.attributes.normal.array as Float32Array));
+      uvs.push(...(g.attributes.uv.array as Float32Array));
+      indices.push(...Array.from(g.index!.array).map((v) => v + vertOffset));
+      vertOffset += g.attributes.position.count;
+      g.dispose();
+    }
     const merged = new THREE.BufferGeometry();
-    merged.setAttribute('position', new THREE.Float32BufferAttribute([...pos1, ...pos2], 3));
-    merged.setAttribute('normal', new THREE.Float32BufferAttribute([...n1, ...n2], 3));
-    merged.setAttribute('uv', new THREE.Float32BufferAttribute([...uv1, ...uv2], 2));
-    merged.setIndex([...i1, ...i2]);
+    merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    merged.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    merged.setIndex(indices);
     return merged;
   }, []);
 
-  const valleyFoliageInstances = useMemo(() => {
+  // Lush Deep Alpine Pine Foliage (Hero Pine Canopies + Trunk Collar + Dense 3D Eave Pine Garlands in ONE draw call!)
+  const foliageInstances = useMemo(() => {
     const list: Array<{ pos: THREE.Vector3; scale: number; yaw: number; pitch: number; tint: string }> = [];
-    const pineTints = ['#3D7844', '#316538', '#4A894D', '#2D5C34'];
+    const pineTints = isDay
+      ? ['#366434', '#2C562C', '#42723B', '#244A26']
+      : ['#19301D', '#132618', '#1F3822', '#102114'];
+    const garlandTints = isDay
+      ? ['#326430', '#3E733A', '#285428', '#467D40']
+      : ['#18341C', '#1D3D22', '#132917', '#234728'];
     const rnd = createRng(7777);
     let idx = 0;
 
     for (const tree of heroTreeData) {
-      if (tree.spec.isStageTree) continue;
-      const topY = tree.spec.y + tree.spec.height;
-      const count = graphicsQuality === 'MOBILE' ? 4 : 8;
-      for (let i = 0; i < count; i++) {
-        const ang = (i / count) * Math.PI * 2 + rnd() * 0.4;
-        const rad = 0.6 + rnd() * 1.9;
-        list.push({
-          pos: new THREE.Vector3(
-            tree.spec.x + Math.cos(ang) * rad,
-            topY - 1.6 + rnd() * 1.4,
-            tree.spec.z + Math.sin(ang) * rad
-          ),
-          scale: 1.55 + rnd() * 0.7,
-          yaw: ang,
-          pitch: -0.25,
-          tint: pineTints[idx++ % pineTints.length],
-        });
+      if (tree.spec.isStageTree) {
+        const isCenter = tree.spec.id === 'pine-stage-hero';
+        const perBranch = graphicsQuality === 'MOBILE' ? 7 : isCenter ? 12 : 11;
+        for (const br of tree.branches) {
+          for (let k = 0; k < perBranch; k++) {
+            const u = 0.2 + (k / Math.max(1, perBranch - 1)) * 0.84;
+            const center = br.curveWorld.getPoint(Math.min(1, u));
+            // Keep center hero pine foliage cleanly ABOVE the Ø9.3m circular glass roof (y = 5.05m) inside skylight radius!
+            let py = center.y + (rnd() - 0.3) * 0.48;
+            const canopyY = VENUE_CONFIG.stageCanopyHeight;
+            const canopyClearR = VENUE_CONFIG.stageCanopyRadius + 0.18;
+            if (isCenter && Math.hypot(center.x, center.z - VENUE_CONFIG.stageCenter.z) < canopyClearR) {
+              py = Math.max(canopyY + 0.22, py);
+            }
+            list.push({
+              pos: new THREE.Vector3(
+                center.x + (rnd() - 0.5) * 0.82,
+                py,
+                center.z + (rnd() - 0.5) * 0.82
+              ),
+              scale: (0.7 + Math.sin(Math.min(1, u) * Math.PI) * 0.46) * (0.86 + rnd() * 0.3),
+              yaw: rnd() * Math.PI * 2,
+              pitch: (rnd() - 0.5) * 0.42,
+              tint: pineTints[idx++ % pineTints.length],
+            });
+          }
+        }
+        // Organic conifer crown cluster capping upper trunk so top never pokes out like a bare pole
+        const crownClusters = graphicsQuality === 'MOBILE' ? 5 : 10;
+        for (let c = 0; c < crownClusters; c++) {
+          const hFrac = 0.7 + (c / crownClusters) * 0.3;
+          const pt = tree.trunkCurve.getPoint(Math.min(0.99, hFrac));
+          const ang = c * 1.9;
+          const spread = (1 - (hFrac - 0.7) / 0.32) * 0.95;
+          list.push({
+            pos: new THREE.Vector3(
+              tree.spec.x + pt.x + Math.cos(ang) * spread,
+              tree.spec.y + pt.y,
+              tree.spec.z + pt.z + Math.sin(ang) * spread
+            ),
+            scale: 0.76 + rnd() * 0.38,
+            yaw: ang,
+            pitch: (rnd() - 0.5) * 0.25,
+            tint: pineTints[idx++ % pineTints.length],
+          });
+        }
+        // Center hero pine: bushy dark evergreen pine garland collar from 2.35m up to glass skylight (~3.92m local)
+        if (isCenter) {
+          const collarCount = graphicsQuality === 'MOBILE' ? 18 : 36;
+          const startFrac = tree.spec.fairyWrapHeight / tree.spec.height;
+          const endFrac = Math.max(
+            startFrac + 0.06,
+            (VENUE_CONFIG.stageCanopyHeight - 0.09 - tree.spec.y) / tree.spec.height
+          );
+          for (let c = 0; c < collarCount; c++) {
+            const hFrac = startFrac + (c / Math.max(1, collarCount - 1)) * (endFrac - startFrac);
+            const pt = tree.trunkCurve.getPoint(hFrac);
+            const ang = c * 1.38;
+            list.push({
+              pos: new THREE.Vector3(
+                tree.spec.x + pt.x + Math.cos(ang) * 0.12,
+                tree.spec.y + pt.y,
+                tree.spec.z + pt.z + Math.sin(ang) * 0.12
+              ),
+              scale: 0.28 + (c % 3) * 0.045,
+              yaw: ang,
+              pitch: 0.24,
+              tint: pineTints[idx++ % pineTints.length],
+            });
+          }
+        }
+      } else {
+        // Realistic tapered multi-tiered highland Tam Đảo pine silhouette
+        const tiers = graphicsQuality === 'MOBILE' ? 4 : 6;
+        for (let tIdx = 0; tIdx < tiers; tIdx++) {
+          const hFrac = 0.42 + (tIdx / (tiers - 1)) * 0.54;
+          const pt = tree.trunkCurve.getPoint(hFrac);
+          const perTier = tIdx === tiers - 1 ? 1 : 3;
+          const tierRad = (1 - tIdx / tiers) * 1.15;
+          for (let k = 0; k < perTier; k++) {
+            const ang = (k / perTier) * Math.PI * 2 + tIdx * 1.1 + rnd() * 0.35;
+            list.push({
+              pos: new THREE.Vector3(
+                tree.spec.x + pt.x + Math.cos(ang) * tierRad,
+                tree.spec.y + pt.y,
+                tree.spec.z + pt.z + Math.sin(ang) * tierRad
+              ),
+              scale: (0.72 + (1 - tIdx / tiers) * 0.55) * (0.9 + rnd() * 0.2),
+              yaw: ang,
+              pitch: -0.18 + (rnd() - 0.5) * 0.16,
+              tint: pineTints[idx++ % pineTints.length],
+            });
+          }
+        }
       }
     }
+
+    // === DENSE 3D EVERGREEN PINE GARLANDS WRAPPING FRONT EAVES OF ZONE E0, ZONE D, AND LEFT BAR / A4–A5 ===
+    const addEavePineGarland = (
+      start: [number, number],
+      end: [number, number],
+      y: number,
+      spacing: number,
+      baseScale = 0.34
+    ) => {
+      const dx = end[0] - start[0];
+      const dz = end[1] - start[1];
+      const len = Math.hypot(dx, dz);
+      const step = graphicsQuality === 'MOBILE' ? spacing * 1.45 : spacing;
+      const count = Math.max(4, Math.floor(len / step));
+      for (let i = 0; i <= count; i++) {
+        const t = i / count;
+        list.push({
+          pos: new THREE.Vector3(
+            start[0] + dx * t + (rnd() - 0.5) * 0.08,
+            y + (rnd() - 0.5) * 0.09,
+            start[1] + dz * t + (rnd() - 0.5) * 0.08
+          ),
+          scale: baseScale + rnd() * 0.11,
+          yaw: rnd() * Math.PI * 2,
+          pitch: (rnd() - 0.5) * 0.55,
+          tint: garlandTints[idx++ % garlandTints.length],
+        });
+      }
+    };
+
+    // Zone E0 front eave (Floor 2 center balcony edge above Zone B)
+    addEavePineGarland([-9.45, 5.26], [10.05, 5.26], 4.86, 0.36, 0.36);
+    // Zone D front eave (Right balcony edge above A7–A9 / Mơ Màng Coffee) + upper awning front beam (trimmed cleanly at z = -13.80!)
+    addEavePineGarland([7.88, -13.8], [7.88, 2.35], 3.94, 0.36, 0.36);
+    addEavePineGarland([7.82, -13.8], [7.82, 0.4], 8.6, 0.52, 0.3);
+    // Left Bar / A4–A5 roof edge (B5–B6 balcony front eave above Bar) + Left Wing E7–E12 front eave
+    addEavePineGarland([-13.08, -0.1], [-6.08, -0.1], 2.86, 0.34, 0.35);
+    addEavePineGarland([-13.48, -2.6], [-13.48, 9.65], 5.64, 0.42, 0.34);
+
     return list;
-  }, [heroTreeData, graphicsQuality]);
+  }, [heroTreeData, graphicsQuality, isDay]);
 
   const foliageMeshRef = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
@@ -146,7 +459,7 @@ export function PineForestAndFoliage() {
     if (!mesh) return;
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
-    valleyFoliageInstances.forEach((f, i) => {
+    foliageInstances.forEach((f, i) => {
       dummy.position.copy(f.pos);
       dummy.rotation.set(f.pitch, f.yaw, 0);
       dummy.scale.setScalar(f.scale);
@@ -157,20 +470,22 @@ export function PineForestAndFoliage() {
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [valleyFoliageInstances]);
+  }, [foliageInstances]);
 
-  // Balcony greenery ribbons aligned precisely to V4.1 true-scale deck eaves!
+  // Lush Deep Evergreen Balcony Hanging Ivy Garlands along upper deck fascia edges (Photos 2–12!)
   const ivyInstances = useMemo(() => {
     const items: Array<{ pos: [number, number, number]; rotY: number; scale: [number, number, number]; tint: string }> = [];
     const rnd = createRng(5555);
-    const greens = ['#5C9A52', '#68A85B', '#4A8442', '#70AE60', '#538F4B'];
+    const greens = isDay
+      ? ['#3E763B', '#4A8442', '#326330', '#54904B']
+      : ['#1E3A20', '#244526', '#18311A', '#294D2B'];
 
     const addLineIvy = (
       start: [number, number],
       end: [number, number],
       y: number,
       count: number,
-      heightScale = 0.52
+      heightScale = 0.46
     ) => {
       const dx = end[0] - start[0];
       const dz = end[1] - start[1];
@@ -178,10 +493,10 @@ export function PineForestAndFoliage() {
       const rotY = -Math.atan2(dz, dx);
       for (let i = 0; i < count; i++) {
         const t = (i + 0.5) / count;
-        const panelW = (totalLen / count) * 1.2;
-        const panelH = heightScale + rnd() * 0.22;
+        const panelW = (totalLen / count) * 1.28;
+        const panelH = heightScale + rnd() * 0.2;
         items.push({
-          pos: [start[0] + dx * t, y - panelH * 0.44, start[1] + dz * t],
+          pos: [start[0] + dx * t, y - panelH * 0.42, start[1] + dz * t],
           rotY,
           scale: [panelW, panelH, 1],
           tint: greens[Math.floor(rnd() * greens.length)],
@@ -190,13 +505,13 @@ export function PineForestAndFoliage() {
     };
 
     const mul = graphicsQuality === 'MOBILE' ? 0.65 : 1.0;
-    addLineIvy([-9.3, 5.32], [9.9, 5.32], 4.88, Math.round(16 * mul), 0.52); // E0 fascia above B1-B3
-    addLineIvy([7.92, -14.8], [7.92, 2.2], 3.96, Math.round(14 * mul), 0.5); // D3 front fascia
-    addLineIvy([-13.0, -0.08], [-6.2, -0.08], 2.9, Math.round(7 * mul), 0.45); // B5-B6 bar balcony edge
-    addLineIvy([-13.55, 0.0], [-13.55, 9.6], 5.68, Math.round(10 * mul), 0.48); // E7 fascia above B7-B12
+    addLineIvy([-9.45, 5.29], [10.05, 5.29], 4.86, Math.round(22 * mul), 0.48);
+    addLineIvy([7.9, -13.8], [7.9, 2.35], 3.94, Math.round(20 * mul), 0.48);
+    addLineIvy([-13.08, -0.1], [-6.08, -0.1], 2.9, Math.round(10 * mul), 0.46);
+    addLineIvy([-13.52, -2.5], [-13.52, 9.6], 5.66, Math.round(13 * mul), 0.46);
 
     return items;
-  }, [graphicsQuality]);
+  }, [graphicsQuality, isDay]);
 
   const ivyRef = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
@@ -217,57 +532,183 @@ export function PineForestAndFoliage() {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [ivyInstances]);
 
-  const { fairyBulbs, cableGeos } = useMemo(() => {
-    const bulbs: Array<{ pos: THREE.Vector3; radius: number; warmShift: number }> = [];
+  const { fairyBulbs, dayEdisonBulbs, bokehHalos, cableGeos, dropCords } = useMemo(() => {
+    const bulbs: Array<{ pos: THREE.Vector3; radius: number; warmShift: number; starryWhite?: boolean }> = [];
+    const dayEdison: Array<{ pos: THREE.Vector3; scale: number }> = [];
+    const halos: Array<{ pos: THREE.Vector3; size: number; phase: number; warmShift: number }> = [];
     const cables: THREE.TubeGeometry[] = [];
+    const cords: Array<{ x: number; y: number; z: number; len: number }> = [];
     const rnd = createRng(2026);
     const stepMul = graphicsQuality === 'MOBILE' ? 2 : 1;
 
-    // 1. Dense Radiant Golden Spiral Wrap around the Iconic Living Stage Hero Pine Trunk
-    const stageTree = heroTreeData[0];
-    if (stageTree) {
-      const p = stageTree.spec;
-      const turns = 30;
-      const ptsPerTurn = 16;
+    const pushBulb = (
+      pos: THREE.Vector3,
+      radius: number,
+      haloScale = 0,
+      starryWhite = false
+    ) => {
+      const warmShift = starryWhite ? 0.55 + rnd() * 0.45 : rnd();
+      bulbs.push({ pos, radius, warmShift, starryWhite });
+      if (haloScale > 0) {
+        halos.push({ pos, size: haloScale, phase: rnd() * Math.PI * 2, warmShift });
+      }
+    };
+
+    // 1. Dense Sparkling Micro-LED Fairy Light Spiral on Lower Center Stage Pine Trunk (0m–2.55m — Photos 2, 3, 4, 9, 10!)
+    const centerPine = heroTreeData[0];
+    if (centerPine) {
+      const p = centerPine.spec;
+      const turns = 26;
+      const ptsPerTurn = 14;
       const total = Math.floor((turns * ptsPerTurn) / stepMul);
       for (let i = 0; i < total; i++) {
         const t = i / total;
         const hFrac = (t * p.fairyWrapHeight) / p.height;
-        const center = stageTree.trunkCurve.getPoint(Math.min(0.95, hFrac));
-        const r = Math.max(0.11, p.trunkRadius * (1 - hFrac * 0.36) + 0.038);
-        const ang = t * turns * Math.PI * 2;
-        bulbs.push({
-          pos: new THREE.Vector3(
-            p.x + center.x + Math.cos(ang) * r,
-            p.y + center.y,
-            p.z + center.z + Math.sin(ang) * r
-          ),
-          radius: 0.032,
-          warmShift: rnd(),
-        });
+        const center = centerPine.trunkCurve.getPoint(Math.min(0.45, hFrac));
+        const r = Math.max(0.14, p.trunkRadius * (1 - hFrac * 0.3) + 0.025);
+        const ang = t * turns * Math.PI * 2 + Math.sin(t * 36) * 0.12;
+        const pos = new THREE.Vector3(
+          p.x + center.x + Math.cos(ang) * r,
+          p.y + center.y + (rnd() - 0.5) * 0.03,
+          p.z + center.z + Math.sin(ang) * r
+        );
+        pushBulb(pos, 0.015 + rnd() * 0.006, i % 4 === 0 ? 0.16 : 0, true);
       }
     }
 
-    // 2. Spiral Fairy Wraps on lower courtyard support columns
+    // 2. Center Stage Hero Pine Canopy (~550 Crisp Warm-White Starry Fairy Lights + Soft Bokeh Halos
+    //    shining directly DOWN THROUGH the Ø9.3m circular glass skylight from y = 5.2m..10.5m world!)
+    if (centerPine) {
+      const canopyY = VENUE_CONFIG.stageCanopyHeight;
+      const canopyR = VENUE_CONFIG.stageCanopyRadius;
+      const stageZ = VENUE_CONFIG.stageCenter.z;
+      for (const br of centerPine.branches) {
+        const fairyPerBranch = Math.floor(26 / stepMul);
+        for (let k = 0; k < fairyPerBranch; k++) {
+          const u = 0.14 + (k / Math.max(1, fairyPerBranch - 1)) * 0.9 + (rnd() - 0.5) * 0.06;
+          const pt = br.curveWorld.getPoint(THREE.MathUtils.clamp(u, 0.08, 1.0));
+          const px = pt.x + (rnd() - 0.5) * 1.1;
+          const pz = pt.z + (rnd() - 0.5) * 1.1;
+          // Keep starry canopy bulbs cleanly above the glass skylight (y = 5.05m -> >= 5.20m) so they gleam DOWN THROUGH the glass!
+          const insideGlass = Math.hypot(px, pz - stageZ) < canopyR + 0.15;
+          const rawY = pt.y + (rnd() - 0.42) * 0.65;
+          const py = insideGlass
+            ? THREE.MathUtils.clamp(rawY, canopyY + 0.15, 10.6)
+            : THREE.MathUtils.clamp(rawY, canopyY + 0.05, 10.6);
+          const isStarBulb = k % 3 === 0;
+          pushBulb(
+            new THREE.Vector3(px, py, pz),
+            isStarBulb ? 0.025 : 0.016 + rnd() * 0.005,
+            isStarBulb ? 0.34 + rnd() * 0.12 : 0.2 + rnd() * 0.06,
+            true
+          );
+        }
+      }
+      // Additional inner-canopy starry warm-white twig cluster suspended directly above the Ø9.3m glass grid (y = 5.2m..10.5m)
+      const innerStarCount = Math.floor(135 / stepMul);
+      for (let i = 0; i < innerStarCount; i++) {
+        const ang = rnd() * Math.PI * 2;
+        const rad = 0.45 + Math.sqrt(rnd()) * (canopyR - 0.15);
+        const py = canopyY + 0.17 + rnd() * 5.25;
+        const px = 0.06 + Math.cos(ang) * rad;
+        const pz = stageZ + 0.25 + Math.sin(ang) * rad;
+        const isBrightStar = i % 2 === 0;
+        pushBulb(
+          new THREE.Vector3(px, py, pz),
+          isBrightStar ? 0.024 : 0.016,
+          isBrightStar ? 0.32 + rnd() * 0.1 : 0.19,
+          true
+        );
+      }
+    }
+
+    // 2b. Left Cliffside Pine (`pine-stage-left-arch`): Hundreds of Crisp Warm-White Starry Fairy Lights
+    //     nestled organically RIGHT ALONG the 14 sprawling pine boughs & twigs (ZERO dangling vertical lines!)
+    const leftPine = heroTreeData[1];
+    if (leftPine) {
+      for (const br of leftPine.branches) {
+        const fairyPerBranch = Math.floor(42 / stepMul);
+        const limbDir = br.tipWorld.clone().sub(br.startWorld).normalize();
+        const sideDir = new THREE.Vector3(-limbDir.z, 0, limbDir.x).normalize();
+
+        for (let k = 0; k < fairyPerBranch; k++) {
+          const u = 0.12 + (k / Math.max(1, fairyPerBranch - 1)) * 0.92 + (rnd() - 0.5) * 0.05;
+          const pt = br.curveWorld.getPoint(THREE.MathUtils.clamp(u, 0.06, 1.0));
+          // Organic lateral pine twig spread hugging the branch contour
+          const twigOffset = (rnd() - 0.5) * (0.45 + u * 0.95);
+          const vertOffset = (rnd() - 0.42) * (0.36 + u * 0.32);
+          const pos = new THREE.Vector3(
+            pt.x + sideDir.x * twigOffset + (rnd() - 0.5) * 0.22,
+            pt.y + vertOffset,
+            pt.z + sideDir.z * twigOffset + (rnd() - 0.5) * 0.22
+          );
+          const isStarBulb = k % 3 === 0;
+          pushBulb(
+            pos,
+            isStarBulb ? 0.025 : 0.015 + rnd() * 0.005,
+            isStarBulb ? 0.34 + rnd() * 0.12 : 0.2 + rnd() * 0.05,
+            true
+          );
+        }
+      }
+    }
+
+    // 3. Delicate Spiral Fairy Wraps on Courtyard Support Columns (Photos 6, 7, 9, 10!)
     const wrappedCols = VENUE_CONFIG.structuralColumns.slice(0, 6);
     for (const col of wrappedCols) {
-      const total = Math.floor(42 / stepMul);
+      const total = Math.floor(48 / stepMul);
       for (let i = 0; i < total; i++) {
         const t = i / total;
-        const ang = t * 11 * Math.PI * 2;
-        bulbs.push({
-          pos: new THREE.Vector3(
-            col.x + Math.cos(ang) * (col.radius + 0.04),
-            col.y + t * Math.min(3.7, col.height - 0.15),
-            col.z + Math.sin(ang) * (col.radius + 0.04)
-          ),
-          radius: 0.03,
-          warmShift: rnd(),
-        });
+        const ang = t * 14 * Math.PI * 2;
+        const pos = new THREE.Vector3(
+          col.x + Math.cos(ang) * (col.radius + 0.032),
+          col.y + t * Math.min(3.75, col.height - 0.12),
+          col.z + Math.sin(ang) * (col.radius + 0.032)
+        );
+        pushBulb(pos, 0.016, i % 5 === 0 ? 0.16 : 0);
       }
     }
 
-    // 3. Liquid-Gold Icicle Light Curtains along true-scale eaves!
+    // 3b. Warm Twinkling Fairy Lights Spiraled Through the Dense Front Eave Pine Garlands
+    //     (Zone E0, Zone D balcony + awning front edge, and Left Bar / A4–A5 roof edge!)
+    const addGarlandFairyWrap = (
+      start: [number, number],
+      end: [number, number],
+      y: number,
+      countDesktop: number,
+      radius = 0.16
+    ) => {
+      const dx = end[0] - start[0];
+      const dz = end[1] - start[1];
+      const len = Math.hypot(dx, dz);
+      const nx = -dz / Math.max(0.001, len);
+      const nz = dx / Math.max(0.001, len);
+      const count = Math.floor(countDesktop / stepMul);
+      for (let i = 0; i < count; i++) {
+        const t = i / Math.max(1, count - 1);
+        const twist = t * (len * 1.4) * Math.PI;
+        const offN = Math.cos(twist) * radius + (rnd() - 0.5) * 0.06;
+        const offY = Math.sin(twist) * radius * 0.78 + (rnd() - 0.5) * 0.05;
+        const pos = new THREE.Vector3(
+          start[0] + dx * t + nx * offN,
+          y + offY,
+          start[1] + dz * t + nz * offN
+        );
+        const isBright = i % 4 === 0;
+        pushBulb(pos, isBright ? 0.019 : 0.014, isBright ? 0.21 : i % 2 === 0 ? 0.14 : 0);
+      }
+    };
+
+    // Zone E0 front eave garland lights
+    addGarlandFairyWrap([-9.45, 5.25], [10.05, 5.25], 4.86, 98, 0.16);
+    // Zone D front balcony eave + Zone D upper pleated awning front eave garland lights
+    addGarlandFairyWrap([7.86, -13.8], [7.86, 2.35], 3.94, 88, 0.16);
+    addGarlandFairyWrap([7.8, -13.8], [7.8, 0.4], 8.6, 44, 0.14);
+    // Left Bar / A4–A5 roof edge + Left Wing E7–E12 eave garland lights
+    addGarlandFairyWrap([-13.08, -0.11], [-6.08, -0.11], 2.86, 48, 0.15);
+    addGarlandFairyWrap([-13.46, -2.5], [-13.46, 9.6], 5.64, 56, 0.15);
+
+    // 4. Shimmering Vertical Icicle Fairy-Light Curtains across Zone B Front Beam & Wing Eaves
     const addIcicleCurtain = (
       start: [number, number],
       end: [number, number],
@@ -282,142 +723,350 @@ export function PineForestAndFoliage() {
         const t = (s + 0.5) / count;
         const sx = start[0] + dx * t;
         const sz = start[1] + dz * t;
-        const dropLen = maxDrop * (0.45 + ((s * 37) % 10) / 16);
-        const beads = Math.max(2, Math.round(dropLen / 0.18));
+        const dropLen = maxDrop * (0.42 + ((s * 37) % 10) / 14);
+        const beads = Math.max(3, Math.round(dropLen / 0.14));
         for (let b = 0; b < beads; b++) {
-          bulbs.push({
-            pos: new THREE.Vector3(sx, topY - b * 0.17, sz),
-            radius: 0.026,
-            warmShift: rnd(),
-          });
+          const pos = new THREE.Vector3(sx, topY - b * 0.14, sz);
+          pushBulb(pos, 0.015, b === beads - 1 && s % 3 === 0 ? 0.18 : 0);
         }
       }
     };
-    addIcicleCurtain([-9.1, 5.34], [9.8, 5.34], 4.8, 58, 0.72);
-    addIcicleCurtain([7.92, -14.4], [7.92, 2.0], 3.9, 44, 0.62);
-    addIcicleCurtain([-13.55, 0.1], [-13.55, 9.4], 5.6, 28, 0.58);
+    addIcicleCurtain([-8.8, 5.32], [9.6, 5.32], 4.82, 148, 1.24);
+    addIcicleCurtain([7.92, -13.8], [7.92, 2.0], 3.9, 78, 0.7);
+    addIcicleCurtain([-13.0, -0.05], [-6.1, -0.05], 2.84, 54, 0.8);
+    addIcicleCurtain([-13.55, 0.1], [-13.55, 9.4], 5.58, 48, 0.68);
 
-    // 4. Open-Sky High Radial Edison Festoon Strings anchored to true-scale rear poles & stage hero pine!
-    const apex = new THREE.Vector3(0.08, 6.45, -11.1);
+    // Criss-crossing cozy warm fairy canopy directly beneath D-deck over A7-A9 Mơ Màng Coffee!
+    const coffeeStrings = graphicsQuality === 'MOBILE' ? 4 : 7;
+    for (let r = 0; r < coffeeStrings; r++) {
+      const z = -13.6 + (r / (coffeeStrings - 1)) * 12.8;
+      const bulbsPerLine = Math.floor(11 / stepMul);
+      for (let b = 0; b < bulbsPerLine; b++) {
+        const t = b / Math.max(1, bulbsPerLine - 1);
+        const x = 4.6 + t * 3.3;
+        const sag = Math.sin(t * Math.PI) * 0.22;
+        pushBulb(new THREE.Vector3(x, 3.68 - sag, z), 0.018, b % 3 === 0 ? 0.18 : 0);
+      }
+    }
+
+    // 5. Delicate Overhead Festoon String Lights anchored cleanly ABOVE the 5.55m round skylight canopy!
+    const centerApex = new THREE.Vector3(0.08, 9.1, -12.75);
+    const leftApex = new THREE.Vector3(-6.35, 10.1, -15.45);
     const strands: Array<[THREE.Vector3, THREE.Vector3, number]> = [
-      [apex, new THREE.Vector3(17.8, 9.7, -14.4), 0.9],
-      [apex, new THREE.Vector3(17.8, 9.7, -7.2), 1.0],
-      [apex, new THREE.Vector3(17.8, 9.7, 0.0), 1.1],
-      [apex, new THREE.Vector3(10.0, 9.6, 12.6), 1.25],
-      [apex, new THREE.Vector3(0.4, 9.6, 12.6), 1.3],
-      [apex, new THREE.Vector3(-9.2, 9.6, 12.6), 1.25],
-      [apex, new THREE.Vector3(-20.6, 10.4, 9.6), 1.25],
-      [apex, new THREE.Vector3(-20.6, 10.4, 0.0), 1.05],
-      [new THREE.Vector3(17.8, 9.7, -14.4), new THREE.Vector3(17.8, 9.7, -7.2), 0.45],
-      [new THREE.Vector3(17.8, 9.7, -7.2), new THREE.Vector3(17.8, 9.7, 0.0), 0.45],
-      [new THREE.Vector3(17.8, 9.7, 0.0), new THREE.Vector3(10.0, 9.6, 12.6), 0.7],
-      [new THREE.Vector3(10.0, 9.6, 12.6), new THREE.Vector3(0.4, 9.6, 12.6), 0.55],
-      [new THREE.Vector3(0.4, 9.6, 12.6), new THREE.Vector3(-9.2, 9.6, 12.6), 0.55],
-      [new THREE.Vector3(-9.2, 9.6, 12.6), new THREE.Vector3(-20.6, 10.4, 9.6), 0.65],
-      [new THREE.Vector3(-20.6, 10.4, 9.6), new THREE.Vector3(-20.6, 10.4, 0.0), 0.5],
+      [centerApex, new THREE.Vector3(17.8, 10.2, -14.4), 0.72],
+      [centerApex, new THREE.Vector3(17.8, 10.2, -7.2), 0.82],
+      [centerApex, new THREE.Vector3(17.8, 10.2, 0.0), 0.88],
+      [centerApex, new THREE.Vector3(10.0, 10.4, 12.6), 0.95],
+      [centerApex, new THREE.Vector3(0.4, 10.6, 12.6), 0.95],
+      [leftApex, new THREE.Vector3(-9.2, 11.4, 12.6), 0.75],
+      [leftApex, new THREE.Vector3(-20.6, 11.6, 9.6), 0.85],
+      [leftApex, new THREE.Vector3(-20.6, 11.6, 0.0), 0.75],
+      [new THREE.Vector3(17.8, 10.2, -14.4), new THREE.Vector3(17.8, 10.2, -7.2), 0.38],
+      [new THREE.Vector3(17.8, 10.2, -7.2), new THREE.Vector3(17.8, 10.2, 0.0), 0.38],
+      [new THREE.Vector3(17.8, 10.2, 0.0), new THREE.Vector3(10.0, 10.4, 12.6), 0.55],
+      [new THREE.Vector3(10.0, 10.4, 12.6), new THREE.Vector3(0.4, 10.6, 12.6), 0.45],
+      [new THREE.Vector3(0.4, 10.6, 12.6), new THREE.Vector3(-9.2, 11.4, 12.6), 0.45],
+      [new THREE.Vector3(-9.2, 11.4, 12.6), new THREE.Vector3(-20.6, 11.6, 9.6), 0.52],
+      [new THREE.Vector3(-20.6, 11.6, 9.6), new THREE.Vector3(-20.6, 11.6, 0.0), 0.42],
+      // Lush mid-height warm Edison festoon garlands crisscrossing the central courtyard above sightlines (y = 6.4m..8.5m!)
+      [new THREE.Vector3(7.9, 8.5, -10.5), new THREE.Vector3(-13.2, 8.3, -1.6), 1.05],
+      [new THREE.Vector3(7.9, 8.5, -5.2), new THREE.Vector3(-13.2, 8.4, 3.2), 1.15],
+      [new THREE.Vector3(7.9, 8.5, 0.2), new THREE.Vector3(-8.8, 7.6, 5.4), 0.95],
+      [new THREE.Vector3(-13.2, 8.4, -0.8), new THREE.Vector3(6.8, 7.6, 5.4), 1.05],
+      [new THREE.Vector3(0.08, 7.9, -12.75), new THREE.Vector3(7.9, 8.4, -3.2), 0.85],
+      [new THREE.Vector3(0.08, 7.9, -12.75), new THREE.Vector3(-12.6, 8.0, -0.5), 0.85],
     ];
 
     for (const [p0, p1, sag] of strands) {
       const mid = p0.clone().lerp(p1, 0.5);
       mid.y -= sag;
       const curve = new THREE.QuadraticBezierCurve3(p0, mid, p1);
-      cables.push(new THREE.TubeGeometry(curve, 16, 0.01, 4, false));
+      cables.push(new THREE.TubeGeometry(curve, 16, 0.008, 4, false));
 
       const len = p0.distanceTo(p1);
-      const count = Math.max(6, Math.floor((len * 1.35) / stepMul));
+      const count = Math.max(6, Math.floor((len * 1.15) / stepMul));
       for (let i = 1; i < count; i++) {
         const pt = curve.getPoint(i / count);
-        bulbs.push({
-          pos: new THREE.Vector3(pt.x, pt.y - 0.036, pt.z),
-          radius: 0.036,
-          warmShift: rnd(),
-        });
+        const bulbPos = new THREE.Vector3(pt.x, pt.y - 0.04, pt.z);
+        pushBulb(bulbPos, 0.028, i % 2 === 0 ? 0.34 : 0.24);
+        dayEdison.push({ pos: bulbPos, scale: 1.05 });
       }
     }
 
-    return { fairyBulbs: bulbs, cableGeos: cables };
+    return { fairyBulbs: bulbs, dayEdisonBulbs: dayEdison, bokehHalos: halos, cableGeos: cables, dropCords: cords };
   }, [heroTreeData, graphicsQuality]);
 
+  // Core physical glowing micro-bulb instances (remount-safe with isDay in deps!)
   const bulbsRef = useRef<THREE.InstancedMesh>(null);
+  const dayEdisonRef = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
+    const dayMesh = dayEdisonRef.current;
+    if (dayMesh && isDay) {
+      const dummy = new THREE.Object3D();
+      dayEdisonBulbs.forEach((b, i) => {
+        dummy.position.copy(b.pos);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(b.scale);
+        dummy.updateMatrix();
+        dayMesh.setMatrixAt(i, dummy.matrix);
+      });
+      dayMesh.instanceMatrix.needsUpdate = true;
+    }
+
     const mesh = bulbsRef.current;
-    if (!mesh) return;
+    if (!mesh || isDay) return;
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
     fairyBulbs.forEach((b, i) => {
       dummy.position.copy(b.pos);
-      dummy.scale.setScalar(b.radius / 0.045);
+      dummy.scale.setScalar(b.radius / 0.028);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
-      color.setHSL(0.088 + b.warmShift * 0.028, 0.96, 0.68 + b.warmShift * 0.14);
+      if (b.starryWhite) {
+        // Crisp warm-white starry champagne canopy lights matching Photos 1–6, 8, 11!
+        color.setHSL(0.105 + b.warmShift * 0.02, 0.62, 0.84 + b.warmShift * 0.13);
+      } else {
+        // Warm honey-gold eave garlands, icicles & Edison festoons
+        color.setHSL(0.095 + b.warmShift * 0.03, 0.86, 0.74 + b.warmShift * 0.18);
+      }
       mesh.setColorAt(i, color);
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [fairyBulbs]);
+  }, [fairyBulbs, dayEdisonBulbs, isDay]);
+
+  // Single-draw-call subtle jewel-like photographic Bokeh Starburst Halos!
+  const bokehGeo = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(1, 1);
+    const phases = new Float32Array(bokehHalos.length);
+    const tints = new Float32Array(bokehHalos.length);
+    bokehHalos.forEach((h, i) => {
+      phases[i] = h.phase;
+      tints[i] = h.warmShift;
+    });
+    geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
+    geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(tints, 1));
+    return geo;
+  }, [bokehHalos]);
+
+  const bokehMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uOpacity: { value: 0.64 },
+        },
+        vertexShader: `
+          attribute float aPhase;
+          attribute float aTint;
+          uniform float uTime;
+          varying vec2 vUv;
+          varying float vTwinkle;
+          varying float vTint;
+          void main() {
+            vUv = uv;
+            vTint = aTint;
+            vTwinkle = 0.58 + 0.42 * sin(uTime * 3.15 + aPhase);
+            vec3 center = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+            float sz = length(vec3(instanceMatrix[0][0], instanceMatrix[0][1], instanceMatrix[0][2])) * (0.90 + 0.18 * vTwinkle);
+            vec3 camRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+            vec3 camUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+            vec3 worldPos = center + (camRight * position.x + camUp * position.y) * sz;
+            gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uOpacity;
+          varying vec2 vUv;
+          varying float vTwinkle;
+          varying float vTint;
+          void main() {
+            vec2 p = vUv - vec2(0.5);
+            float d = length(p) * 2.0;
+            if (d > 1.0) discard;
+            float core = exp(-d * d * 22.0);
+            float halo = exp(-d * d * 4.6) * 0.68;
+            float star = (exp(-abs(p.x) * 34.0) * exp(-abs(p.y) * 4.8) + exp(-abs(p.y) * 34.0) * exp(-abs(p.x) * 4.8)) * 0.42;
+            float intensity = (core + halo + star) * (1.0 - smoothstep(0.76, 1.0, d));
+            vec3 warmAmber = mix(vec3(1.0, 0.75, 0.34), vec3(1.0, 0.95, 0.80), vTint);
+            vec3 col = mix(warmAmber, vec3(1.0, 0.99, 0.95), clamp(core * 1.2, 0.0, 1.0));
+            gl_FragColor = vec4(col, intensity * vTwinkle * uOpacity);
+          }
+        `,
+      }),
+    []
+  );
+
+  const bokehRef = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const mesh = bokehRef.current;
+    if (!mesh || isDay) return;
+    const dummy = new THREE.Object3D();
+    bokehHalos.forEach((h, i) => {
+      dummy.position.copy(h.pos);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(h.size);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [bokehHalos, isDay]);
+
+  useEffect(() => {
+    return () => {
+      frondClusterGeo.dispose();
+      bokehMat.dispose();
+      heroTreeData.forEach((t) => {
+        t.trunkGeo.dispose();
+        t.branches.forEach((b) => b.geo.dispose());
+      });
+    };
+  }, [frondClusterGeo, bokehMat, heroTreeData]);
+
+  useEffect(() => {
+    return () => {
+      bokehGeo.dispose();
+    };
+  }, [bokehGeo]);
+
+  useEffect(() => {
+    return () => {
+      cableGeos.forEach((g) => g.dispose());
+    };
+  }, [cableGeos]);
+
+  useFrame((state, delta) => {
+    bokehMat.uniforms.uTime.value = state.clock.elapsedTime;
+    const targetOp = isDay ? 0.0 : lightingMood === 'night' ? 0.94 : 0.68;
+    bokehMat.uniforms.uOpacity.value = THREE.MathUtils.lerp(
+      bokehMat.uniforms.uOpacity.value,
+      targetOp,
+      Math.min(1, delta * 3.0)
+    );
+  });
 
   return (
-    <group name="PineForestAndFoliageV41">
+    <group name="PineForestAndFoliageV70">
+      {/* Tree Trunks & Organic Tapering Pine Branches */}
       {heroTreeData.map((tree) => (
         <group key={tree.spec.id} position={[tree.spec.x, tree.spec.y, tree.spec.z]}>
           <mesh geometry={tree.trunkGeo} castShadow receiveShadow>
             <meshStandardMaterial
               map={textures.barkMap}
               normalMap={textures.barkNormal}
-              normalScale={new THREE.Vector2(1.4, 1.4)}
+              normalScale={barkNormalScale}
               roughnessMap={textures.barkRoughness}
               roughness={0.94}
-              color="#684E3A"
+              color={isDay ? '#5D4634' : '#3C2D22'}
             />
           </mesh>
+          {tree.branches.map((br, bIdx) => (
+            <mesh key={bIdx} geometry={br.geo} castShadow>
+              <meshStandardMaterial
+                map={textures.barkMap}
+                roughness={0.94}
+                color={isDay ? '#4E3929' : '#2D221A'}
+              />
+            </mesh>
+          ))}
         </group>
       ))}
 
-      {valleyFoliageInstances.length > 0 && (
+      {/* Dark Silhouetted Alpine Pine Needles, Under-Canopy Trunk Collar & Dense 3D Eave Pine Garlands */}
+      {foliageInstances.length > 0 && (
         <instancedMesh
           ref={foliageMeshRef}
-          args={[frondClusterGeo, undefined, valleyFoliageInstances.length]}
+          args={[frondClusterGeo, undefined, foliageInstances.length]}
+          frustumCulled={false}
           receiveShadow
         >
           <meshStandardMaterial
             map={textures.pineFoliageMap}
-            alphaTest={0.32}
+            alphaTest={0.34}
             side={THREE.DoubleSide}
-            roughness={0.86}
-            metalness={0.02}
+            roughness={0.88}
+            metalness={0.0}
           />
         </instancedMesh>
       )}
 
-      <instancedMesh ref={ivyRef} args={[undefined, undefined, ivyInstances.length]} receiveShadow>
+      {/* Balcony Deep Evergreen Hanging Ivy Garlands */}
+      <instancedMesh
+        ref={ivyRef}
+        args={[undefined, undefined, ivyInstances.length]}
+        frustumCulled={false}
+        receiveShadow
+      >
         <planeGeometry args={[1, 1]} />
         <meshStandardMaterial
           map={textures.hangingIvyMap}
-          alphaTest={0.32}
+          alphaTest={0.34}
           side={THREE.DoubleSide}
-          roughness={0.86}
-          emissive={isDay ? '#000000' : '#1E3F1A'}
-          emissiveIntensity={isDay ? 0 : 0.16}
+          roughness={0.88}
           metalness={0.0}
         />
       </instancedMesh>
 
+      {/* Overhead Festoon Cables & Edison Drop Cords */}
       {cableGeos.map((cg, idx) => (
         <mesh key={idx} geometry={cg}>
-          <meshBasicMaterial color="#16181E" transparent opacity={0.65} />
+          <meshBasicMaterial color="#12141A" transparent opacity={0.58} />
+        </mesh>
+      ))}
+      {dropCords.map((c, idx) => (
+        <mesh key={`cord-${idx}`} position={[c.x, c.y, c.z]}>
+          <cylinderGeometry args={[0.004, 0.004, c.len, 4]} />
+          <meshBasicMaterial color="#12141A" transparent opacity={0.62} />
         </mesh>
       ))}
 
-      <instancedMesh ref={bulbsRef} args={[undefined, undefined, fairyBulbs.length]} frustumCulled={false}>
-        <sphereGeometry args={[0.040, 6, 6]} />
-        <meshStandardMaterial
-          color={isDay ? '#BCC6D4' : '#FFEBC4'}
-          emissive={isDay ? '#000000' : '#FFB03B'}
-          emissiveIntensity={cfg.fairyEmissiveIntensity}
-          roughness={isDay ? 0.3 : 0.55}
-          toneMapped={isDay}
+      {/* Subtle Warm Overhead Edison Festoon Bulbs glimmering softly inside the shady pine canopy in Daytime (Daytime Photo!) */}
+      {isDay && dayEdisonBulbs.length > 0 && (
+        <instancedMesh
+          ref={dayEdisonRef}
+          args={[undefined, undefined, dayEdisonBulbs.length]}
+          frustumCulled={false}
+        >
+          <sphereGeometry args={[0.032, 6, 6]} />
+          <meshStandardMaterial
+            color="#FFF7DC"
+            emissive="#FFD47C"
+            emissiveIntensity={1.15}
+            roughness={0.3}
+            toneMapped
+          />
+        </instancedMesh>
+      )}
+
+      {/* Physical Crisp Glowing Micro-Bulb Cores (hidden in crisp daylight so zero floating white dots clutter sky!) */}
+      {!isDay && (
+        <instancedMesh
+          ref={bulbsRef}
+          args={[undefined, undefined, fairyBulbs.length]}
+          frustumCulled={false}
+        >
+          <sphereGeometry args={[0.028, 6, 6]} />
+          <meshStandardMaterial
+            color="#FFFDF4"
+            emissive="#FFD076"
+            emissiveIntensity={cfg.fairyEmissiveIntensity}
+            roughness={0.45}
+            toneMapped={false}
+          />
+        </instancedMesh>
+      )}
+
+      {/* Single-Draw-Call Instanced Jewel-Like Photographic Bokeh Halos */}
+      {!isDay && bokehHalos.length > 0 && (
+        <instancedMesh
+          ref={bokehRef}
+          args={[bokehGeo, bokehMat, bokehHalos.length]}
+          frustumCulled={false}
         />
-      </instancedMesh>
+      )}
     </group>
   );
-}
+});

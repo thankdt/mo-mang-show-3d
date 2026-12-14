@@ -29,6 +29,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
+          icons: ['lucide-react'],
           three: ['three'],
           r3f: ['@react-three/fiber', '@react-three/drei'],
           postfx: ['@react-three/postprocessing', 'postprocessing'],
