@@ -3,6 +3,11 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { ALL_SEATS } from '@/data/seatsData';
+import {
+  createBotanicalShaderMaterial,
+  createBotanicalSprayGeometry,
+  getPottedFernTexture,
+} from '@/scene/materials/foliageShader';
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 
@@ -266,6 +271,67 @@ export const VenueDecorations = memo(function VenueDecorations() {
   const candyCaneTex = useMemo(() => createCandyCaneTexture(), []);
   const flowerPuffGeo = useMemo(() => createFlowerClusterGeo(), []);
   const starOrnamentGeo = useMemo(() => createFivePointStarGeo(), []);
+  const botanicalSprayGeo = useMemo(() => createBotanicalSprayGeometry(0.76, 0.52), []);
+  const hammockSprayGeo = useMemo(() => createBotanicalSprayGeometry(0.66, 0.44), []);
+
+  const flowerLeafMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: getPottedFernTexture(),
+        color: isDay ? '#589042' : '#4C8038',
+        mode: 'upright',
+        isDay,
+        alphaTest: 0.28,
+        windStrength: 0.028,
+        sssIntensity: isDay ? 0.28 : 0.44,
+        sssColor: '#A4C04E',
+      }),
+    [isDay]
+  );
+
+  const archLeafMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: textures.pineFoliageMap,
+        color: isDay ? '#447A3C' : '#36642D',
+        mode: 'canopy',
+        isDay,
+        alphaTest: 0.32,
+        windStrength: 0.036,
+        sssIntensity: isDay ? 0.24 : 0.36,
+        sssColor: '#96B244',
+      }),
+    [textures.pineFoliageMap, isDay]
+  );
+
+  const hammockLeafMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: textures.pineFoliageMap,
+        color: isDay ? '#44783A' : '#35622C',
+        mode: 'upright',
+        isDay,
+        alphaTest: 0.32,
+        windStrength: 0.022,
+        sssIntensity: isDay ? 0.24 : 0.38,
+        sssColor: '#94B044',
+      }),
+    [textures.pineFoliageMap, isDay]
+  );
+
+  const wreathMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        color: isDay ? '#326A32' : '#244E24',
+        mode: 'garland',
+        isDay,
+        windStrength: 0.008,
+        sssIntensity: isDay ? 0.22 : 0.34,
+        sssColor: '#96B444',
+        doubleSide: false,
+      }),
+    [isDay]
+  );
 
   // === 1. ICONIC FAIRY-WRAPPED ARCHING COURTYARD TREE + RED WISH RIBBONS (Photos 10 & 11!) ===
   // Positioned cleanly beside the right front promenade edge (x = 4.72, z = -4.65 — clear of stairs, stepping stones, A7 & bistro tables!)
@@ -394,6 +460,11 @@ export const VenueDecorations = memo(function VenueDecorations() {
       const z = 0.4 + (i / 5) * 8.6;
       list.push({ pos: [-13.65, 8.2, z], wireLen: 0.85, scale: 0.92 + (i % 2) * 0.1 });
     }
+    // Along Center Upper Grandstand E0–E5 pleated awning front eave (matching Zone D & E7–E12 awnings!)
+    for (let i = 0; i < 8; i++) {
+      const x = -8.4 + (i / 7) * 17.4;
+      list.push({ pos: [x, 7.75, 5.42], wireLen: 0.9, scale: 0.94 + (i % 2) * 0.1 });
+    }
     // Cozy warm lanterns tucked along Zone E0 front balcony eave (alternating with star ornaments)
     for (let i = 0; i < 7; i++) {
       const x = -7.8 + (i / 6) * 16.0;
@@ -432,18 +503,27 @@ export const VenueDecorations = memo(function VenueDecorations() {
     ];
     const beds: Array<{ cx: number; cy: number; cz: number; rx: number; rz: number; count: number }> = [
       // Right flank of the 5 straight-up S-wave stairs (beside A7 aisle & fairy tree!)
-      { cx: 4.18, cy: 0.24, cz: -7.75, rx: 0.42, rz: 1.05, count: isMobile ? 10 : 18 },
+      { cx: 4.18, cy: 0.24, cz: -7.75, rx: 0.48, rz: 1.15, count: isMobile ? 12 : 22 },
       // Left flank of the 5 straight-up S-wave stairs (between stairs & A4 white chairs!)
-      { cx: -4.08, cy: 0.24, cz: -7.85, rx: 0.42, rz: 0.95, count: isMobile ? 10 : 18 },
+      { cx: -4.08, cy: 0.24, cz: -7.85, rx: 0.48, rz: 1.1, count: isMobile ? 12 : 22 },
+      // Lush foreground hydrangea & fern beds bordering A3 hammock cliff & A4 promenade shoulder
+      { cx: -5.65, cy: 0.56, cz: -9.8, rx: 0.95, rz: 0.52, count: isMobile ? 10 : 18 },
+      { cx: -7.85, cy: 0.44, cz: -8.1, rx: 1.35, rz: 0.42, count: isMobile ? 10 : 18 },
       // Around the base of the Fairy-Wrapped Arching Tree
-      { cx: 4.65, cy: 0.16, cz: -4.62, rx: 0.65, rz: 0.65, count: isMobile ? 8 : 14 },
-      // A1 curved front-left & front-right corner flower beds
-      { cx: -4.95, cy: 0.2, cz: -0.58, rx: 0.72, rz: 0.48, count: isMobile ? 8 : 14 },
-      { cx: 6.42, cy: 0.2, cz: -0.58, rx: 0.72, rz: 0.48, count: isMobile ? 8 : 14 },
+      { cx: 4.65, cy: 0.16, cz: -4.62, rx: 0.72, rz: 0.72, count: isMobile ? 10 : 16 },
+      // Continuous lush warm-lit botanical planter hedge hugging A1 curved front terrace!
+      { cx: -4.95, cy: 0.22, cz: -0.58, rx: 0.85, rz: 0.52, count: isMobile ? 10 : 16 },
+      { cx: -1.8, cy: 0.22, cz: -0.52, rx: 1.85, rz: 0.4, count: isMobile ? 10 : 18 },
+      { cx: 2.6, cy: 0.22, cz: -0.52, rx: 1.85, rz: 0.4, count: isMobile ? 10 : 18 },
+      { cx: 6.42, cy: 0.22, cz: -0.58, rx: 0.85, rz: 0.52, count: isMobile ? 10 : 16 },
       // Beside Ticket Booth & Café Terrace entrance
-      { cx: 5.55, cy: 0.18, cz: -1.35, rx: 0.62, rz: 0.52, count: isMobile ? 6 : 12 },
+      { cx: 5.55, cy: 0.18, cz: -1.35, rx: 0.68, rz: 0.55, count: isMobile ? 8 : 14 },
       // Left Bar front corner beside A4–A5 walkway
-      { cx: -6.15, cy: 0.18, cz: -1.65, rx: 0.58, rz: 0.48, count: isMobile ? 6 : 12 },
+      { cx: -6.15, cy: 0.18, cz: -1.65, rx: 0.65, rz: 0.52, count: isMobile ? 8 : 14 },
+      // Manicured rooftop botanical planter border dressing foreground B7/E7 North terrace & Left Bar eave
+      { cx: -16.8, cy: 5.74, cz: -2.42, rx: 2.85, rz: 0.32, count: isMobile ? 10 : 18 },
+      { cx: -13.72, cy: 5.74, cz: -1.2, rx: 0.28, rz: 1.15, count: isMobile ? 7 : 12 },
+      { cx: -9.5, cy: 3.01, cz: -1.52, rx: 3.05, rz: 0.24, count: isMobile ? 8 : 15 },
     ];
 
     const puffs: Array<{ pos: THREE.Vector3; scale: number; col: THREE.Color }> = [];
@@ -455,15 +535,15 @@ export const VenueDecorations = memo(function VenueDecorations() {
         const rad = Math.sqrt(rnd());
         const px = b.cx + Math.cos(ang) * b.rx * rad;
         const pz = b.cz + Math.sin(ang) * b.rz * rad;
-        const py = b.cy + (1 - rad * 0.5) * 0.12 + rnd() * 0.12;
+        const py = b.cy + (1 - rad * 0.5) * 0.1 + rnd() * 0.09;
         puffs.push({
           pos: new THREE.Vector3(px, py, pz),
-          scale: 0.62 + rnd() * 0.38,
+          scale: 0.54 + rnd() * 0.32,
           col: palette[Math.floor(rnd() * palette.length)],
         });
         foliage.push({
-          pos: new THREE.Vector3(px + (rnd() - 0.5) * 0.14, b.cy + 0.04, pz + (rnd() - 0.5) * 0.14),
-          scale: 0.52 + rnd() * 0.34,
+          pos: new THREE.Vector3(px + (rnd() - 0.5) * 0.14, b.cy - 0.04, pz + (rnd() - 0.5) * 0.14),
+          scale: 0.52 + rnd() * 0.28,
           rotY: rnd() * Math.PI * 2,
         });
       }
@@ -545,6 +625,10 @@ export const VenueDecorations = memo(function VenueDecorations() {
     const beamDens = isMobile ? 1.8 : 3.2;
     addBeamGarland(-4.6, 2.96, 6.0, 2.96, 1.04, beamDens);
     addBeamGarland(-4.6, 5.28, 6.0, 5.28, 1.04, beamDens);
+    // Lush fairy-lit greenery lining the foreground B7/E7 North terrace rim & A1 curved front planter!
+    addBeamGarland(-20.0, -2.55, -13.45, -2.55, 5.74, beamDens * 0.85);
+    addBeamGarland(-13.45, -2.55, -13.45, 0.05, 5.74, beamDens * 0.85);
+    addBeamGarland(-4.9, -0.45, 6.3, -0.45, 0.24, beamDens * 0.75);
     for (const jx of [-3.5, -1.4, 0.7, 2.8, 4.9]) {
       addBeamGarland(jx, 3.05, jx, 5.2, 1.04, beamDens * 0.7);
     }
@@ -788,11 +872,31 @@ export const VenueDecorations = memo(function VenueDecorations() {
       candyCaneTex.dispose();
       flowerPuffGeo.dispose();
       starOrnamentGeo.dispose();
+      botanicalSprayGeo.dispose();
+      hammockSprayGeo.dispose();
+      flowerLeafMat.dispose();
+      archLeafMat.dispose();
+      hammockLeafMat.dispose();
+      wreathMat.dispose();
       fairyArchTree.trunkGeo.dispose();
       fairyArchTree.sideGeo.dispose();
       candyCaneGeo.dispose();
     };
-  }, [chalkboardTex, bambooLanternTex, candyCaneTex, flowerPuffGeo, starOrnamentGeo, fairyArchTree, candyCaneGeo]);
+  }, [
+    chalkboardTex,
+    bambooLanternTex,
+    candyCaneTex,
+    flowerPuffGeo,
+    starOrnamentGeo,
+    botanicalSprayGeo,
+    hammockSprayGeo,
+    flowerLeafMat,
+    archLeafMat,
+    hammockLeafMat,
+    wreathMat,
+    fairyArchTree,
+    candyCaneGeo,
+  ]);
 
   // Gentle Tam Đảo mountain-breeze sway on the crimson silk wish ribbons
   useFrame(({ clock }) => {
@@ -844,21 +948,14 @@ export const VenueDecorations = memo(function VenueDecorations() {
             />
           </instancedMesh>
         )}
-        {/* Living Tam Đảo foliage boughs framing the upper arching crown where wish ribbons hang */}
+        {/* Living Tam Đảo foliage boughs framing the upper arching crown with volumetric botanical shader */}
         <instancedMesh
           ref={archLeavesRef}
-          args={[undefined, undefined, fairyArchTree.archLeaves.length]}
+          args={[botanicalSprayGeo, undefined, fairyArchTree.archLeaves.length]}
+          material={archLeafMat}
           frustumCulled={false}
-        >
-          <planeGeometry args={[0.92, 0.72]} />
-          <meshStandardMaterial
-            map={textures.pineFoliageMap}
-            color={isDay ? '#3B6F36' : '#18331B'}
-            alphaTest={0.3}
-            side={THREE.DoubleSide}
-            roughness={0.88}
-          />
-        </instancedMesh>
+          receiveShadow
+        />
         {/* 21 Fluttering Crimson & Vermilion Silk Wish Ribbons hanging along the arching limb */}
         <group ref={ribbonGroupRef}>
           {fairyArchTree.ribbons.map((rb, idx) => (
@@ -1098,10 +1195,9 @@ export const VenueDecorations = memo(function VenueDecorations() {
       <group name="FestivePineWreaths">
         {wreaths.map((w, idx) => (
           <group key={idx} position={w.pos} rotation={[0, w.rotY, 0]} scale={w.s}>
-            {/* Thick dark evergreen pine wreath ring */}
-            <mesh>
+            {/* Thick dark evergreen pine wreath ring with volumetric botanical SSS shader */}
+            <mesh material={wreathMat}>
               <torusGeometry args={[0.26, 0.078, 8, 18]} />
-              <meshStandardMaterial color={isDay ? '#265828' : '#153618'} roughness={0.92} />
             </mesh>
             {/* Crimson satin top bow */}
             <mesh position={[-0.075, 0.26, 0.055]} rotation={[0, 0, 0.36]}>
@@ -1189,7 +1285,7 @@ export const VenueDecorations = memo(function VenueDecorations() {
         </group>
       )}
 
-      {/* === 7. LUSH INSTANCED PASTEL HYDRANGEA & LAVENDER GARDEN BEDS (2 draw calls total!) === */}
+      {/* === 7. LUSH INSTANCED PASTEL HYDRANGEA & VOLUMETRIC-SHADER BOTANICAL BEDS (2 draw calls total!) === */}
       <instancedMesh
         ref={flowerPuffRef}
         args={[flowerPuffGeo, undefined, flowerGardens.puffs.length]}
@@ -1197,26 +1293,19 @@ export const VenueDecorations = memo(function VenueDecorations() {
       >
         <meshStandardMaterial
           color="#FFFFFF"
-          emissive={isDay ? '#000000' : '#3C2846'}
-          emissiveIntensity={isDay ? 0 : 0.18}
-          roughness={0.9}
+          emissive={isDay ? '#000000' : '#322038'}
+          emissiveIntensity={isDay ? 0 : 0.16}
+          roughness={0.88}
           metalness={0.0}
         />
       </instancedMesh>
       <instancedMesh
         ref={flowerLeafRef}
-        args={[undefined, undefined, flowerGardens.foliage.length]}
+        args={[botanicalSprayGeo, undefined, flowerGardens.foliage.length]}
+        material={flowerLeafMat}
         frustumCulled={false}
-      >
-        <planeGeometry args={[0.88, 0.68]} />
-        <meshStandardMaterial
-          map={textures.pineFoliageMap}
-          color={isDay ? '#447A3C' : '#204221'}
-          alphaTest={0.32}
-          side={THREE.DoubleSide}
-          roughness={0.88}
-        />
-      </instancedMesh>
+        receiveShadow
+      />
 
       {/* === 8. INSTANCED WARM TABLETOP GLASS CANDLE LANTERNS & DRINKS ON AUDIENCE TABLES === */}
       <instancedMesh
@@ -1256,21 +1345,14 @@ export const VenueDecorations = memo(function VenueDecorations() {
         </instancedMesh>
       )}
 
-      {/* === 9. CENTER LƯỚI VÕNG EVERGREEN PINE BEAM GARLANDS + SPARKLING FAIRY LIGHTS (Photo 10!) === */}
+      {/* === 9. CENTER LƯỚI VÕNG & BALCONY EVERGREEN GARLANDS WITH VOLUMETRIC BOTANICAL SHADER === */}
       <instancedMesh
         ref={hammockPineRef}
-        args={[undefined, undefined, hammockAndEaveDecor.pineFronds.length]}
+        args={[hammockSprayGeo, undefined, hammockAndEaveDecor.pineFronds.length]}
+        material={hammockLeafMat}
         frustumCulled={false}
-      >
-        <planeGeometry args={[0.85, 0.65]} />
-        <meshStandardMaterial
-          map={textures.pineFoliageMap}
-          color={isDay ? '#356B33' : '#18361B'}
-          alphaTest={0.32}
-          side={THREE.DoubleSide}
-          roughness={0.9}
-        />
-      </instancedMesh>
+        receiveShadow
+      />
       {!isDay && (
         <instancedMesh
           ref={hammockFairyRef}

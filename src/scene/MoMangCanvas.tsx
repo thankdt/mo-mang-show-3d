@@ -2,6 +2,7 @@ import { Suspense, useEffect } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { useProgress } from '@react-three/drei';
+import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { AmphitheaterTiers } from '@/scene/architecture/AmphitheaterTiers';
 import { StructuralAndFacilities } from '@/scene/architecture/StructuralAndFacilities';
 import { CameraRig } from '@/scene/cameras/CameraRig';
@@ -67,12 +68,12 @@ export function MoMangCanvas() {
       <Canvas
         shadows={graphicsQuality !== 'MOBILE'}
         dpr={dpr}
-        camera={{ fov: 56, near: 0.25, far: 260, position: [-19.8, 4.95, -8.2] }}
+        camera={{ fov: 56, near: 0.25, far: 260, position: [-19.91, 6.96, -12.95] }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.1,
+          toneMappingExposure: LIGHTING_CONFIGS.sunset.exposure,
         }}
         onCreated={({ gl }) => {
           // Freeze static directional shadow map between mood transitions -> eliminates full shadow pass every frame!

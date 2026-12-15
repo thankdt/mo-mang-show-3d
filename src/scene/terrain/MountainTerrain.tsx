@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
+import { createBotanicalShaderMaterial } from '@/scene/materials/foliageShader';
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 
@@ -599,25 +600,14 @@ export const MountainTerrain = memo(function MountainTerrain() {
     if (crownMesh.instanceColor) crownMesh.instanceColor.needsUpdate = true;
   }, [forestTrees]);
 
-  // === VOLUMETRIC DRIFTING TAM ĐẢO MOUNTAIN MIST BANKS ("Sương Mù" — Left Cliff & Stage Valley) ===
+  // === SUBTLE DISTANT TAM ĐẢO DEEP-VALLEY MIST WISPS (Zero near-venue or foreground haze!) ===
   const mistBanks = useMemo(
     () => [
-      // Left cliff mist banks (x = -14..-28, y = -3..7, z = -18..4)
-      { pos: [-14.8, 1.8, -15.6] as [number, number, number], rotY: 0.44, scale: [18.5, 8.8, 1] as [number, number, number], kind: 'stage-blue' as const, phase: 0.0, drift: 1.5, speed: 0.085 },
-      { pos: [-17.6, 4.4, -12.8] as [number, number, number], rotY: 0.72, scale: [19.0, 9.2, 1] as [number, number, number], kind: 'stage-blue' as const, phase: 1.1, drift: 1.7, speed: 0.075 },
-      { pos: [-21.5, 0.4, -16.2] as [number, number, number], rotY: 0.56, scale: [23.0, 10.6, 1] as [number, number, number], kind: 'slate' as const, phase: 2.0, drift: 2.1, speed: 0.068 },
-      { pos: [-19.4, 2.8, -5.8] as [number, number, number], rotY: 1.28, scale: [19.5, 9.0, 1] as [number, number, number], kind: 'slate' as const, phase: 2.8, drift: 1.4, speed: 0.09 },
-      { pos: [-24.5, 5.8, -8.5] as [number, number, number], rotY: 1.05, scale: [22.0, 10.2, 1] as [number, number, number], kind: 'soft' as const, phase: 3.5, drift: 2.2, speed: 0.065 },
-      { pos: [-26.2, -1.8, -14.2] as [number, number, number], rotY: 0.82, scale: [26.0, 11.4, 1] as [number, number, number], kind: 'slate' as const, phase: 4.3, drift: 2.4, speed: 0.06 },
-      { pos: [-22.8, 1.5, 2.2] as [number, number, number], rotY: 1.42, scale: [18.0, 8.2, 1] as [number, number, number], kind: 'soft' as const, phase: 5.1, drift: 1.6, speed: 0.078 },
-      { pos: [-15.8, -2.6, -11.5] as [number, number, number], rotY: 0.96, scale: [21.0, 9.6, 1] as [number, number, number], kind: 'stage-blue' as const, phase: 5.8, drift: 1.8, speed: 0.072 },
-      // Behind-stage valley mist banks (z = -18..-34, y = -5..6)
-      { pos: [-10.5, 2.2, -21.2] as [number, number, number], rotY: 0.22, scale: [24.0, 10.8, 1] as [number, number, number], kind: 'stage-blue' as const, phase: 0.6, drift: 2.0, speed: 0.07 },
-      { pos: [0.5, 3.6, -23.8] as [number, number, number], rotY: 0.04, scale: [27.0, 11.6, 1] as [number, number, number], kind: 'soft' as const, phase: 1.7, drift: 2.5, speed: 0.062 },
-      { pos: [11.2, 1.8, -22.4] as [number, number, number], rotY: -0.26, scale: [23.0, 10.0, 1] as [number, number, number], kind: 'warm-edge' as const, phase: 2.6, drift: 1.9, speed: 0.074 },
-      { pos: [-13.0, -3.6, -27.5] as [number, number, number], rotY: 0.34, scale: [30.0, 12.8, 1] as [number, number, number], kind: 'slate' as const, phase: 3.9, drift: 2.8, speed: 0.055 },
-      { pos: [2.5, -4.4, -31.0] as [number, number, number], rotY: -0.08, scale: [34.0, 13.5, 1] as [number, number, number], kind: 'slate' as const, phase: 4.8, drift: 3.1, speed: 0.05 },
-      { pos: [14.5, 4.8, -28.5] as [number, number, number], rotY: -0.32, scale: [26.0, 11.0, 1] as [number, number, number], kind: 'soft' as const, phase: 5.5, drift: 2.3, speed: 0.064 },
+      // Pushed strictly out into the deep northern/western valley abyss (d > 42m, y < -6m) so the venue stays razor-sharp
+      { pos: [-34.0, -7.2, -38.5] as [number, number, number], rotY: 0.52, scale: [34.0, 11.5, 1] as [number, number, number], kind: 'slate' as const, phase: 0.6, drift: 2.2, speed: 0.055 },
+      { pos: [-11.5, -8.4, -46.0] as [number, number, number], rotY: 0.18, scale: [38.0, 12.2, 1] as [number, number, number], kind: 'soft' as const, phase: 2.1, drift: 2.6, speed: 0.05 },
+      { pos: [14.0, -7.8, -48.5] as [number, number, number], rotY: -0.22, scale: [36.0, 11.8, 1] as [number, number, number], kind: 'warm-edge' as const, phase: 3.7, drift: 2.4, speed: 0.052 },
+      { pos: [-40.5, -10.2, -26.0] as [number, number, number], rotY: 0.96, scale: [32.0, 10.6, 1] as [number, number, number], kind: 'slate' as const, phase: 5.0, drift: 2.0, speed: 0.058 },
     ],
     []
   );
@@ -871,7 +861,7 @@ export const MountainTerrain = memo(function MountainTerrain() {
   const starUniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uOpacity: { value: 0.35 },
+      uOpacity: { value: LIGHTING_CONFIGS.sunset.starsOpacity },
     }),
     []
   );
@@ -1128,9 +1118,32 @@ export const MountainTerrain = memo(function MountainTerrain() {
   }, [streetLampGeo]);
 
   const forestCrownMoodColor =
-    lightingMood === 'day' ? '#4C7C42' : lightingMood === 'sunset' ? '#243A26' : '#192E22';
+    lightingMood === 'day' ? '#4C7C42' : lightingMood === 'sunset' ? '#2A422B' : '#1D3426';
   const forestTrunkMoodColor =
     lightingMood === 'day' ? '#634A36' : lightingMood === 'sunset' ? '#2E2118' : '#1C1612';
+
+  const forestCrownMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: textures.pineFoliageMap,
+        color: forestCrownMoodColor,
+        mode: 'canopy',
+        isDay: lightingMood === 'day',
+        alphaTest: 0.32,
+        roughness: 0.86,
+        windStrength: 0.018,
+        sssIntensity: lightingMood === 'day' ? 0.22 : lightingMood === 'sunset' ? 0.32 : 0.22,
+        sssColor: lightingMood === 'sunset' ? '#C07C46' : '#78A054',
+        vertexColors: true,
+      }),
+    [textures.pineFoliageMap, forestCrownMoodColor, lightingMood]
+  );
+
+  useEffect(() => {
+    return () => {
+      forestCrownMat.dispose();
+    };
+  }, [forestCrownMat]);
 
   return (
     <group name="MountainTerrainAndSky">
@@ -1375,19 +1388,10 @@ export const MountainTerrain = memo(function MountainTerrain() {
         <instancedMesh
           ref={forestCrownsRef}
           args={[coniferCrownGeo, undefined, forestTrees.length]}
+          material={forestCrownMat}
           frustumCulled={false}
           receiveShadow
-        >
-          <meshStandardMaterial
-            map={textures.pineFoliageMap}
-            alphaTest={0.32}
-            side={THREE.DoubleSide}
-            color={forestCrownMoodColor}
-            vertexColors
-            roughness={0.86}
-            metalness={0.0}
-          />
-        </instancedMesh>
+        />
       </group>
 
       {/* === 360° SEAMLESS LAYERED TAM ĐẢO MOUNTAIN RIDGES WITH SOFT ATMOSPHERIC MIST === */}
@@ -1426,13 +1430,11 @@ export const MountainTerrain = memo(function MountainTerrain() {
         {mistBanks.map((m, idx) => {
           const mistCol =
             lightingMood === 'night'
-              ? m.kind === 'stage-blue'
-                ? '#2E4F82'
-                : m.kind === 'warm-edge'
-                  ? '#363C4D'
-                  : m.kind === 'soft'
-                    ? '#283A56'
-                    : '#22324A'
+              ? m.kind === 'warm-edge'
+                ? '#363C4D'
+                : m.kind === 'soft'
+                  ? '#283A56'
+                  : '#22324A'
               : lightingMood === 'sunset'
                 ? m.kind === 'warm-edge'
                   ? '#F0BA9E'
@@ -1446,12 +1448,10 @@ export const MountainTerrain = memo(function MountainTerrain() {
                   : '#F2F8FD';
           const mistOp =
             lightingMood === 'night'
-              ? m.kind === 'stage-blue'
-                ? 0.26
-                : 0.21
+              ? 0.08
               : lightingMood === 'sunset'
-                ? 0.25
-                : 0.28;
+                ? 0.09
+                : 0.11;
           return (
             <mesh key={idx} position={m.pos} rotation={[0, m.rotY, 0]} scale={m.scale}>
               <planeGeometry args={[1, 1]} />
@@ -1468,8 +1468,8 @@ export const MountainTerrain = memo(function MountainTerrain() {
         })}
       </group>
 
-      {/* === DRIFTING TAM ĐẢO SEA OF CLOUDS (BIỂN MÂY THUNG LŨNG) === */}
-      <group position={[0, -9.2, -46]}>
+      {/* === DRIFTING TAM ĐẢO SEA OF CLOUDS (BIỂN MÂY THUNG LŨNG XA) === */}
+      <group position={[0, -11.8, -56]}>
         <mesh ref={cloudLayerARef} rotation={[-Math.PI / 2, 0, 0]} position={[-12, 0, 0]}>
           <planeGeometry args={[175, 115]} />
           <meshBasicMaterial
@@ -1482,7 +1482,7 @@ export const MountainTerrain = memo(function MountainTerrain() {
                   : '#223759'
             }
             transparent
-            opacity={lightingMood === 'sunset' ? 0.52 : lightingMood === 'day' ? 0.62 : 0.36}
+            opacity={lightingMood === 'sunset' ? 0.34 : lightingMood === 'day' ? 0.4 : 0.22}
             depthWrite={false}
           />
         </mesh>
@@ -1498,7 +1498,7 @@ export const MountainTerrain = memo(function MountainTerrain() {
                   : '#182842'
             }
             transparent
-            opacity={lightingMood === 'sunset' ? 0.38 : lightingMood === 'day' ? 0.44 : 0.28}
+            opacity={lightingMood === 'sunset' ? 0.22 : lightingMood === 'day' ? 0.26 : 0.14}
             depthWrite={false}
           />
         </mesh>

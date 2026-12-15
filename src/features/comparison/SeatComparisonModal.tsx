@@ -93,7 +93,7 @@ function LightComparisonScene() {
   const isSunset = lightingMood === 'sunset';
   return (
     <>
-      <fogExp2 attach="fog" args={[cfg.fogColor, cfg.fogDensity * 0.85]} />
+      <fog attach="fog" args={[cfg.fogColor, cfg.fogNear, cfg.fogFar]} />
       <Environment
         key={lightingMood}
         resolution={64}

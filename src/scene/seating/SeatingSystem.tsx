@@ -48,11 +48,11 @@ function extractModelParts(scene: THREE.Object3D, primaryNames: string[]): Extra
 }
 
 const REALISTIC_BASE_COLORS: Record<SeatModelType, string> = {
-  'orange-shell': '#D45420',
-  'white-ornate': '#DDD5C7',
-  'director-fold': '#22262E',
-  'bench-cushion': '#C6CFE6', // tinted cleanly with indigo floral texture map!
-  'hammock-beanbag': '#B87C22',
+  'orange-shell': '#EB5E22',
+  'white-ornate': '#EFE8DC',
+  'director-fold': '#262B35',
+  'bench-cushion': '#D0D8F0', // tinted cleanly with indigo floral texture map!
+  'hammock-beanbag': '#C98A26',
 };
 
 // Authentic warm alpine velvet/canvas beanbag palette (mustard gold, deep crimson, terracotta, sage-olive — Photos 6, 7, 10!)

@@ -2,6 +2,13 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
+import {
+  createBotanicalShaderMaterial,
+  createBotanicalSprayGeometry,
+  createCurvedFrondBladeGeometry,
+  createPottedFernClusterGeometry,
+  getPottedFernTexture,
+} from '@/scene/materials/foliageShader';
 import { useStageSignTexture, useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 
@@ -248,16 +255,20 @@ function AlpinePlanter({
   variant = 'fern',
   scale = 1.0,
   rotY = 0,
-  pineFoliageMap,
-  hangingIvyMap,
+  fernGeo,
+  cypressBoughGeo,
+  pineMat,
+  fernMat,
   isDay,
 }: {
   position: [number, number, number];
   variant?: 'fern' | 'cypress';
   scale?: number;
   rotY?: number;
-  pineFoliageMap: THREE.Texture;
-  hangingIvyMap: THREE.Texture;
+  fernGeo: THREE.BufferGeometry;
+  cypressBoughGeo: THREE.BufferGeometry;
+  pineMat: THREE.MeshStandardMaterial;
+  fernMat: THREE.MeshStandardMaterial;
   isDay: boolean;
 }) {
   return (
@@ -271,49 +282,36 @@ function AlpinePlanter({
         <cylinderGeometry args={[0.225, 0.215, 0.04, 10]} />
         <meshStandardMaterial color="#241D17" roughness={0.84} />
       </mesh>
+      {/* Rich dark potting soil cap inside pot rim */}
+      <mesh position={[0, 0.305, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.195, 10]} />
+        <meshStandardMaterial color="#1D1610" roughness={0.96} />
+      </mesh>
       {variant === 'cypress' ? (
         <group>
-          {/* Subtle inner spruce core + 10 spiraling alpine cypress bough layers */}
-          <mesh position={[0, 0.66, 0]} castShadow>
-            <coneGeometry args={[0.24, 0.72, 8]} />
-            <meshStandardMaterial color={isDay ? '#224722' : '#112613'} roughness={0.94} />
+          {/* Slim recessed inner spruce stem + 15 spiraling arched 3D botanical cypress boughs (ZERO toy cone!) */}
+          <mesh position={[0, 0.56, 0]}>
+            <coneGeometry args={[0.11, 0.58, 7]} />
+            <meshStandardMaterial color={isDay ? '#1E3F1E' : '#102212'} roughness={0.95} />
           </mesh>
-          {Array.from({ length: 10 }).map((_, i) => {
-            const t = i / 9;
+          {Array.from({ length: 15 }).map((_, i) => {
+            const t = i / 14;
+            const bScale = (1 - t * 0.64) * 0.84;
             return (
               <mesh
                 key={i}
-                position={[0, 0.36 + t * 0.62, 0]}
-                rotation={[0.22, i * 1.18, 0]}
-              >
-                <planeGeometry args={[(1 - t * 0.68) * 0.68, (1 - t * 0.5) * 0.38]} />
-                <meshStandardMaterial
-                  map={pineFoliageMap}
-                  color={isDay ? '#356831' : '#19361A'}
-                  alphaTest={0.32}
-                  side={THREE.DoubleSide}
-                  roughness={0.88}
-                />
-              </mesh>
+                position={[0, 0.31 + t * 0.56, 0]}
+                rotation={[0.32 - t * 0.14, i * 1.62, 0]}
+                scale={[bScale, bScale * 0.92, bScale]}
+                geometry={cypressBoughGeo}
+                material={pineMat}
+              />
             );
           })}
         </group>
       ) : (
-        <group>
-          {/* Overflowing lush green fern fronds (4 crossing arched botanical planes!) */}
-          {[0, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.75].map((ang, i) => (
-            <mesh key={i} position={[0, 0.44 + (i % 2) * 0.04, 0]} rotation={[0.16 * (i % 2 === 0 ? 1 : -1), ang, 0]}>
-              <planeGeometry args={[0.78, 0.54]} />
-              <meshStandardMaterial
-                map={i % 2 === 0 ? pineFoliageMap : hangingIvyMap}
-                color={isDay ? '#427839' : '#214220'}
-                alphaTest={0.3}
-                side={THREE.DoubleSide}
-                roughness={0.86}
-              />
-            </mesh>
-          ))}
-        </group>
+        /* Lush 8-frond radial 3D curved Boston fern rosette with clean alpha margins, SSS & breeze shader! */
+        <mesh position={[0, 0.29, 0]} geometry={fernGeo} material={fernMat} />
       )}
     </group>
   );
@@ -447,11 +445,78 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
     []
   );
 
+  // Shared 3D curved botanical geometries & volumetric SSS + breeze shaders for ALL Bar/Row planters, columns & perimeter beds!
+  const pottedFernGeo = useMemo(() => createPottedFernClusterGeometry(0.56, 0.46), []);
+  const cypressBoughGeo = useMemo(() => createCurvedFrondBladeGeometry(0.68, 0.42, 0.14), []);
+  const colGarlandGeo = useMemo(() => createCurvedFrondBladeGeometry(0.36, 0.3, 0.08), []);
+  const perimeterHydrangeaGeo = useMemo(() => createBotanicalSprayGeometry(1.02, 0.8), []);
+
+  const planterPineMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: textures.pineFoliageMap,
+        color: isDay ? '#447A3C' : '#35602E',
+        mode: 'upright',
+        isDay,
+        alphaTest: 0.3,
+        windStrength: 0.022,
+        sssIntensity: isDay ? 0.25 : 0.38,
+        sssColor: '#96B244',
+      }),
+    [textures.pineFoliageMap, isDay]
+  );
+
+  const planterFernMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: getPottedFernTexture(),
+        color: isDay ? '#5A8E44' : '#4E7E3A',
+        mode: 'upright',
+        isDay,
+        alphaTest: 0.28,
+        windStrength: 0.026,
+        sssIntensity: isDay ? 0.28 : 0.44,
+        sssColor: '#A2BE4C',
+      }),
+    [isDay]
+  );
+
+  const perimeterHydrangeaMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: textures.hydrangeaMap,
+        color: isDay ? '#F4F0F2' : '#D0C4D4',
+        mode: 'upright',
+        isDay,
+        alphaTest: 0.3,
+        windStrength: 0.02,
+        sssIntensity: isDay ? 0.2 : 0.32,
+        sssColor: '#B898C8',
+      }),
+    [textures.hydrangeaMap, isDay]
+  );
+
   useEffect(() => {
     return () => {
       steelMat.dispose();
+      pottedFernGeo.dispose();
+      cypressBoughGeo.dispose();
+      colGarlandGeo.dispose();
+      perimeterHydrangeaGeo.dispose();
+      planterPineMat.dispose();
+      planterFernMat.dispose();
+      perimeterHydrangeaMat.dispose();
     };
-  }, [steelMat]);
+  }, [
+    steelMat,
+    pottedFernGeo,
+    cypressBoughGeo,
+    colGarlandGeo,
+    perimeterHydrangeaGeo,
+    planterPineMat,
+    planterFernMat,
+    perimeterHydrangeaMat,
+  ]);
 
   // Lush potted alpine cypress & fern planters framing Ticket Booth, Staircases & Walkway Corners (zero sightline block!)
   const architecturalPlanters = useMemo(
@@ -558,21 +623,13 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
           </mesh>
         </group>
       ))}
-      {/* GPU-Instanced Column Pine Garland Spirals & Warm Micro-Glints (2 draw calls total instead of ~140!) */}
+      {/* GPU-Instanced Column Pine Garland Spirals with 3D Curved Fronds & Volumetric Botanical Shader (2 draw calls!) */}
       <instancedMesh
         ref={colGarlandFrondRef}
-        args={[undefined, undefined, columnGarlandData.fronds.length]}
+        args={[colGarlandGeo, undefined, columnGarlandData.fronds.length]}
+        material={planterPineMat}
         frustumCulled={false}
-      >
-        <planeGeometry args={[0.34, 0.28]} />
-        <meshStandardMaterial
-          map={textures.pineFoliageMap}
-          color={isDay ? '#2E5B2D' : '#163018'}
-          alphaTest={0.32}
-          side={THREE.DoubleSide}
-          roughness={0.9}
-        />
-      </instancedMesh>
+      />
       {!isDay && (
         <instancedMesh
           ref={colGarlandGlintRef}
@@ -666,7 +723,7 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
             normalMap={textures.woodNormal}
             roughnessMap={textures.woodRoughness}
             color="#68472D"
-            roughness={0.38}
+            roughness={0.68}
           />
         </mesh>
         {/* Warm Planked Timber Ceiling Soffit under B5-B6 Balcony (z = -0.1..2.8) */}
@@ -692,10 +749,25 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
               roughness={0.52}
             />
           </mesh>
-          {/* Weatherproof dark architectural standing-seam roof cap on top of overhang */}
-          <mesh position={[0.1, 2.99, -2.14]} rotation={[-0.14, 0, 0]} castShadow>
+          {/* Warm architectural ribbed-cedar timber roof cap + glowing front cornice LED trim on top of overhang */}
+          <mesh position={[0.1, 2.99, -2.14]} rotation={[-0.14, 0, 0]} castShadow receiveShadow>
             <boxGeometry args={[7.48, 0.05, 1.72]} />
-            <meshStandardMaterial color="#181C24" roughness={0.56} metalness={0.58} />
+            <meshStandardMaterial
+              map={textures.slattedWoodMap}
+              normalMap={textures.slattedWoodNormal}
+              roughnessMap={textures.slattedWoodRoughness}
+              color={isDay ? '#8C6440' : '#765132'}
+              roughness={0.58}
+            />
+          </mesh>
+          <mesh position={[0.1, 2.86, -2.99]}>
+            <boxGeometry args={[7.5, 0.028, 0.028]} />
+            <meshStandardMaterial
+              color="#FFEBC0"
+              emissive="#FFB848"
+              emissiveIntensity={isDay ? 0.1 : cfg.ledStripIntensity * 0.92}
+              toneMapped={isDay}
+            />
           </mesh>
           {/* Continuous Dark Steel Outer Eave Fascia Gutter Beam */}
           <mesh position={[0.1, 2.82, -2.94]} castShadow>
@@ -810,8 +882,10 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
             variant="fern"
             scale={0.86 + (i % 3) * 0.08}
             rotY={i * 0.75}
-            pineFoliageMap={textures.pineFoliageMap}
-            hangingIvyMap={textures.hangingIvyMap}
+            fernGeo={pottedFernGeo}
+            cypressBoughGeo={cypressBoughGeo}
+            pineMat={planterPineMat}
+            fernMat={planterFernMat}
             isDay={isDay}
           />
         ))}
@@ -1015,8 +1089,10 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
             variant={p.variant}
             scale={p.scale}
             rotY={p.rotY}
-            pineFoliageMap={textures.pineFoliageMap}
-            hangingIvyMap={textures.hangingIvyMap}
+            fernGeo={pottedFernGeo}
+            cypressBoughGeo={cypressBoughGeo}
+            pineMat={planterPineMat}
+            fernMat={planterFernMat}
             isDay={isDay}
           />
         ))}
@@ -1024,26 +1100,14 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
 
       <group name="PerimeterBotanicals">
         {perimeterHydrangeas.map((h, idx) => (
-          <group key={idx} position={h.pos} rotation={[0, h.rotY, 0]} scale={h.s}>
-            <mesh>
-              <planeGeometry args={[1.08, 0.86]} />
-              <meshStandardMaterial
-                map={textures.hydrangeaMap}
-                alphaTest={0.32}
-                side={THREE.DoubleSide}
-                roughness={0.82}
-              />
-            </mesh>
-            <mesh rotation={[0, Math.PI / 2, 0]}>
-              <planeGeometry args={[1.08, 0.86]} />
-              <meshStandardMaterial
-                map={textures.hydrangeaMap}
-                alphaTest={0.32}
-                side={THREE.DoubleSide}
-                roughness={0.82}
-              />
-            </mesh>
-          </group>
+          <mesh
+            key={idx}
+            position={[h.pos[0], h.pos[1] - 0.36 * h.s, h.pos[2]]}
+            rotation={[0, h.rotY, 0]}
+            scale={h.s}
+            geometry={perimeterHydrangeaGeo}
+            material={perimeterHydrangeaMat}
+          />
         ))}
       </group>
     </group>

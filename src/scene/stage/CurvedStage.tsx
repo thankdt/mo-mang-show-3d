@@ -4,6 +4,11 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
+import {
+  createBotanicalShaderMaterial,
+  createBotanicalSprayGeometry,
+  createCurvedFrondBladeGeometry,
+} from '@/scene/materials/foliageShader';
 import { useStageSignTexture, useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
@@ -1116,7 +1121,8 @@ function StageFloralArch({
   side,
   isDay,
   hydrangeaMap,
-  herbFoliageMap,
+  stageHerbMat,
+  archLeafGeo,
   glowMap,
   puffGeo,
 }: {
@@ -1124,7 +1130,8 @@ function StageFloralArch({
   side: -1 | 1;
   isDay: boolean;
   hydrangeaMap: THREE.Texture;
-  herbFoliageMap: THREE.Texture;
+  stageHerbMat: THREE.MeshStandardMaterial;
+  archLeafGeo: THREE.BufferGeometry;
   glowMap: THREE.Texture;
   puffGeo: THREE.BufferGeometry;
 }) {
@@ -1168,8 +1175,8 @@ function StageFloralArch({
               side={THREE.DoubleSide}
               roughness={0.86}
               color={isDay ? '#FAF2F4' : n.tint}
-              emissive={isDay ? '#000000' : idx < 2 ? '#2B3A6E' : '#583446'}
-              emissiveIntensity={isDay ? 0 : 0.28}
+              emissive={isDay ? '#000000' : idx < 2 ? '#344888' : '#7A4260'}
+              emissiveIntensity={isDay ? 0 : 0.44}
             />
           </mesh>
           <mesh rotation={[0, Math.PI / 2, 0]}>
@@ -1180,20 +1187,17 @@ function StageFloralArch({
               side={THREE.DoubleSide}
               roughness={0.86}
               color={isDay ? '#F6ECEE' : n.tint}
-              emissive={isDay ? '#000000' : '#4C2E3E'}
-              emissiveIntensity={isDay ? 0 : 0.24}
+              emissive={isDay ? '#000000' : '#6A3A54'}
+              emissiveIntensity={isDay ? 0 : 0.38}
             />
           </mesh>
-          <mesh position={[0.18 * side, -0.1, -0.06]} rotation={[0, 0.4 * side, -0.35 * side]}>
-            <planeGeometry args={[0.78 * n.s, 0.68 * n.s]} />
-            <meshStandardMaterial
-              map={herbFoliageMap}
-              alphaTest={0.28}
-              side={THREE.DoubleSide}
-              roughness={0.88}
-              color={isDay ? '#4E7E42' : '#244224'}
-            />
-          </mesh>
+          <mesh
+            position={[0.18 * side, -0.34 * n.s, -0.06]}
+            rotation={[0, 0.4 * side, -0.35 * side]}
+            scale={n.s}
+            geometry={archLeafGeo}
+            material={stageHerbMat}
+          />
         </group>
       ))}
       {puffs.map((p, idx) => (
@@ -1780,6 +1784,10 @@ export const CurvedStage = memo(function CurvedStage() {
   const outerLotusPetalGeo = useMemo(() => createCuppedPetalGeometry(0.48, 0.88, 0.1, 0.052), []);
   const innerLotusPetalGeo = useMemo(() => createCuppedPetalGeometry(0.39, 0.68, 0.08, 0.058), []);
   const hydrangeaPuffGeo = useMemo(() => createHydrangeaPuffGeometry(), []);
+  const potFrondGeo = useMemo(() => createCurvedFrondBladeGeometry(1.0, 0.92, 0.14), []);
+  const archLeafGeo = useMemo(() => createCurvedFrondBladeGeometry(0.76, 0.66, 0.12), []);
+  const parapetSprayGeo = useMemo(() => createBotanicalSprayGeometry(0.76, 0.56), []);
+  const subFernGeo = useMemo(() => createBotanicalSprayGeometry(0.58, 0.54), []);
 
   // Authentic pale weathered alpine pine treads vs tightly-butted light pine vertical risers + warm champagne LEDs!
   const treadCapMat = useMemo(
@@ -1789,9 +1797,9 @@ export const CurvedStage = memo(function CurvedStage() {
         normalMap: textures.stageDeckNormal,
         normalScale: new THREE.Vector2(0.85, 0.85),
         roughnessMap: textures.stageDeckRoughness,
-        roughness: isDay ? 0.82 : 0.68,
+        roughness: isDay ? 0.84 : 0.78,
         metalness: 0.02,
-        color: isDay ? '#EEE6DA' : '#DDD2C0',
+        color: isDay ? '#EEE6DA' : '#D4C7B2',
       }),
     [textures, isDay]
   );
@@ -1803,25 +1811,55 @@ export const CurvedStage = memo(function CurvedStage() {
         normalMap: textures.stageSlatsNormal,
         normalScale: new THREE.Vector2(0.95, 0.95),
         roughnessMap: textures.stageSlatsRoughness,
-        roughness: 0.78,
+        roughness: 0.82,
         metalness: 0.02,
-        color: isDay ? '#EDE3D0' : '#E0D3BC',
-        emissive: isDay ? '#000000' : '#FFE49E',
+        color: isDay ? '#EDE3D0' : '#D8C9B0',
+        emissive: isDay ? '#000000' : '#FFD982',
         emissiveMap: riserGlowMap,
-        emissiveIntensity: isDay ? 0 : isNight ? 1.05 : 0.85,
+        emissiveIntensity: isDay ? 0 : isNight ? 0.72 : 0.52,
       }),
     [textures, riserGlowMap, isDay, isNight]
+  );
+
+  const stageHerbMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: herbFoliageMap,
+        color: isDay ? '#568E42' : '#4A7E38',
+        mode: 'upright',
+        isDay,
+        alphaTest: 0.25,
+        windStrength: 0.026,
+        sssIntensity: isDay ? 0.28 : 0.44,
+        sssColor: '#A4BE4C',
+      }),
+    [herbFoliageMap, isDay]
+  );
+
+  const stagePineFernMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: textures.pineFoliageMap,
+        color: isDay ? '#447A3A' : '#34602C',
+        mode: 'upright',
+        isDay,
+        alphaTest: 0.3,
+        windStrength: 0.024,
+        sssIntensity: isDay ? 0.24 : 0.38,
+        sssColor: '#96B444',
+      }),
+    [textures.pineFoliageMap, isDay]
   );
 
   const stairLedMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
         color: '#FFF9DE',
-        emissive: '#FFE08A',
-        emissiveIntensity: cfg.ledStripIntensity * 0.98,
-        toneMapped: isDay,
+        emissive: '#FFD878',
+        emissiveIntensity: cfg.ledStripIntensity * 0.82,
+        toneMapped: true,
       }),
-    [cfg.ledStripIntensity, isDay]
+    [cfg.ledStripIntensity]
   );
 
   const cloudMat = useMemo(
@@ -1930,6 +1968,10 @@ export const CurvedStage = memo(function CurvedStage() {
       outerLotusPetalGeo.dispose();
       innerLotusPetalGeo.dispose();
       hydrangeaPuffGeo.dispose();
+      potFrondGeo.dispose();
+      archLeafGeo.dispose();
+      parapetSprayGeo.dispose();
+      subFernGeo.dispose();
       ceramicPotMat.dispose();
       ceramicSoilMat.dispose();
       steelMat.dispose();
@@ -1955,10 +1997,21 @@ export const CurvedStage = memo(function CurvedStage() {
     outerLotusPetalGeo,
     innerLotusPetalGeo,
     hydrangeaPuffGeo,
+    potFrondGeo,
+    archLeafGeo,
+    parapetSprayGeo,
+    subFernGeo,
     ceramicPotMat,
     ceramicSoilMat,
     steelMat,
   ]);
+
+  useEffect(() => {
+    return () => {
+      stageHerbMat.dispose();
+      stagePineFernMat.dispose();
+    };
+  }, [stageHerbMat, stagePineFernMat]);
 
   useEffect(() => {
     return () => {
@@ -1968,8 +2021,9 @@ export const CurvedStage = memo(function CurvedStage() {
       cloudMat.dispose();
       outerLotusMat.dispose();
       innerLotusMat.dispose();
+      stageHerbMat.dispose();
     };
-  }, [treadCapMat, riserMat, stairLedMat, cloudMat, outerLotusMat, innerLotusMat]);
+  }, [treadCapMat, riserMat, stairLedMat, cloudMat, outerLotusMat, innerLotusMat, stageHerbMat]);
 
   // 17 Cool Matte Off-White Ceramic Planters placed tightly along the base of the 40cm circular stage drum (yLocal = -0.14)!
   const stagePlanters = useMemo(() => {
@@ -2006,10 +2060,10 @@ export const CurvedStage = memo(function CurvedStage() {
         const off = 0.04 + rnd() * 0.09;
         fronds.push({
           x: pot.x + Math.cos(ang) * off,
-          y: pot.y + 0.34 * pot.scale + rnd() * 0.06,
+          y: pot.y + 0.21 * pot.scale + rnd() * 0.03,
           z: pot.z + Math.sin(ang) * off,
           rotY: ang + Math.PI * 0.5,
-          tiltX: (rnd() - 0.5) * 0.36,
+          tiltX: 0.16 + (rnd() - 0.5) * 0.28,
           sx: (0.44 + rnd() * 0.24) * pot.scale,
           sy: (0.38 + rnd() * 0.24) * pot.scale,
         });
@@ -2366,7 +2420,7 @@ export const CurvedStage = memo(function CurvedStage() {
           normalMap={textures.stageDeckNormal}
           normalScale={STAGE_DECK_NORMAL_SCALE}
           roughnessMap={textures.stageDeckRoughness}
-          roughness={isDay ? 0.82 : 0.68}
+          roughness={isDay ? 0.86 : 0.8}
           metalness={0.02}
           color={isDay ? '#EFE7DB' : '#E2D8C8'}
         />
@@ -2590,21 +2644,13 @@ export const CurvedStage = memo(function CurvedStage() {
         </group>
       ))}
 
-      {/* Single-Draw-Call Instanced Overflowing Green Botanical Herbs & Ferns nestled around all 17 Ceramic Pots */}
+      {/* Single-Draw-Call Instanced Curved 3D Botanical Herbs & Ferns with Volumetric SSS + Breeze Shader */}
       <instancedMesh
         ref={herbFrondRef}
-        args={[undefined, undefined, potHerbFronds.length]}
+        args={[potFrondGeo, undefined, potHerbFronds.length]}
+        material={stageHerbMat}
         frustumCulled={false}
-      >
-        <planeGeometry args={[1, 1]} />
-        <meshStandardMaterial
-          map={herbFoliageMap}
-          color={isDay ? '#568B46' : '#31592E'}
-          alphaTest={0.25}
-          side={THREE.DoubleSide}
-          roughness={0.88}
-        />
-      </instancedMesh>
+      />
 
       {/* Single-Draw-Call Instanced Hair-Thin Translucent Fiber-Optic Reeds (0.55m–1.25m) */}
       <instancedMesh
@@ -2682,20 +2728,7 @@ export const CurvedStage = memo(function CurvedStage() {
             ))}
           </group>
         ))}
-        <group position={[0.64, 0.3, 0.12]}>
-          {[0, 0.65, 1.35, 2.1].map((ry, sIdx) => (
-            <mesh key={sIdx} rotation={[0, ry, 0]}>
-              <planeGeometry args={[0.56, 0.58]} />
-              <meshStandardMaterial
-                map={textures.pineFoliageMap}
-                color={isDay ? '#355E30' : '#1B341B'}
-                alphaTest={0.32}
-                side={THREE.DoubleSide}
-                roughness={0.88}
-              />
-            </mesh>
-          ))}
-        </group>
+        <mesh position={[0.64, 0.02, 0.12]} geometry={subFernGeo} material={stagePineFernMat} />
       </group>
 
       {/* === Ø9.30m LOWERED GLOSSY CLEAR-GLASS CANOPY (~4.0m ABOVE DECK) + CRISP 0.055×0.085m GRID + 16 CLOUDS + LINE ARRAYS === */}
@@ -2974,7 +3007,8 @@ export const CurvedStage = memo(function CurvedStage() {
             side={-1}
             isDay={isDay}
             hydrangeaMap={textures.hydrangeaMap}
-            herbFoliageMap={herbFoliageMap}
+            stageHerbMat={stageHerbMat}
+            archLeafGeo={archLeafGeo}
             glowMap={warmGlowMap}
             puffGeo={hydrangeaPuffGeo}
           />
@@ -2983,7 +3017,8 @@ export const CurvedStage = memo(function CurvedStage() {
             side={1}
             isDay={isDay}
             hydrangeaMap={textures.hydrangeaMap}
-            herbFoliageMap={herbFoliageMap}
+            stageHerbMat={stageHerbMat}
+            archLeafGeo={archLeafGeo}
             glowMap={warmGlowMap}
             puffGeo={hydrangeaPuffGeo}
           />
@@ -3053,26 +3088,12 @@ export const CurvedStage = memo(function CurvedStage() {
       <group name="LeftParapetHydrangeaBorder">
         {leftParapetGarden.map((g, idx) => (
           <group key={idx} position={[g.x, FORE_APRON_Y, g.z]} rotation={[0, g.rotY, 0]}>
-            <mesh position={[0, g.h * 0.45, 0]}>
-              <planeGeometry args={[0.76 * g.s, g.h * 1.08]} />
-              <meshStandardMaterial
-                map={herbFoliageMap}
-                alphaTest={0.26}
-                side={THREE.DoubleSide}
-                color={isDay ? '#3E6E36' : '#1E3C1E'}
-                roughness={0.88}
-              />
-            </mesh>
-            <mesh position={[0, g.h * 0.45, 0]} rotation={[0, Math.PI / 2, 0]}>
-              <planeGeometry args={[0.76 * g.s, g.h * 1.08]} />
-              <meshStandardMaterial
-                map={herbFoliageMap}
-                alphaTest={0.26}
-                side={THREE.DoubleSide}
-                color={isDay ? '#35622E' : '#193319'}
-                roughness={0.88}
-              />
-            </mesh>
+            <mesh
+              position={[0, 0.02, 0]}
+              scale={[g.s, Math.max(0.8, g.h / 0.5), g.s]}
+              geometry={parapetSprayGeo}
+              material={stageHerbMat}
+            />
             <mesh position={[0, g.h * 0.62, 0]} rotation={[0, 0.4, 0]}>
               <planeGeometry args={[0.7 * g.s, 0.56 * g.s]} />
               <meshStandardMaterial
@@ -3080,16 +3101,16 @@ export const CurvedStage = memo(function CurvedStage() {
                 alphaTest={0.32}
                 side={THREE.DoubleSide}
                 color={isDay ? '#F8F0F4' : g.tint}
-                emissive={isDay ? '#000000' : '#32243A'}
-                emissiveIntensity={isDay ? 0 : 0.22}
+                emissive={isDay ? '#000000' : '#3C2844'}
+                emissiveIntensity={isDay ? 0 : 0.2}
                 roughness={0.88}
               />
             </mesh>
             {g.puffs.map((p, pIdx) => (
-              <mesh key={pIdx} geometry={hydrangeaPuffGeo} position={[p.dx, p.dy, p.dz]} scale={p.ps}>
+              <mesh key={pIdx} geometry={hydrangeaPuffGeo} position={[p.dx, p.dy, p.dz]} scale={p.ps * 1.04}>
                 <meshStandardMaterial
                   color={p.col}
-                  roughness={0.94}
+                  roughness={0.9}
                   metalness={0.0}
                   emissive={isDay ? '#000000' : p.col}
                   emissiveIntensity={isDay ? 0 : 0.14}
@@ -3104,31 +3125,17 @@ export const CurvedStage = memo(function CurvedStage() {
       <group name="RightParapetHydrangeaBorder">
         {rightParapetGarden.map((g, idx) => (
           <group key={idx} position={[g.x, FORE_APRON_Y, g.z]} rotation={[0, g.rotY, 0]}>
-            <mesh position={[0, g.h * 0.45, 0]}>
-              <planeGeometry args={[0.68 * g.s, g.h * 1.04]} />
-              <meshStandardMaterial
-                map={herbFoliageMap}
-                alphaTest={0.26}
-                side={THREE.DoubleSide}
-                color={isDay ? '#3E6E36' : '#1E3C1E'}
-                roughness={0.88}
-              />
-            </mesh>
-            <mesh position={[0, g.h * 0.45, 0]} rotation={[0, Math.PI / 2, 0]}>
-              <planeGeometry args={[0.68 * g.s, g.h * 1.04]} />
-              <meshStandardMaterial
-                map={herbFoliageMap}
-                alphaTest={0.26}
-                side={THREE.DoubleSide}
-                color={isDay ? '#35622E' : '#193319'}
-                roughness={0.88}
-              />
-            </mesh>
+            <mesh
+              position={[0, 0.02, 0]}
+              scale={[g.s * 0.92, Math.max(0.75, g.h / 0.5), g.s * 0.92]}
+              geometry={parapetSprayGeo}
+              material={stageHerbMat}
+            />
             {g.puffs.map((p, pIdx) => (
-              <mesh key={pIdx} geometry={hydrangeaPuffGeo} position={[p.dx, p.dy, p.dz]} scale={p.ps}>
+              <mesh key={pIdx} geometry={hydrangeaPuffGeo} position={[p.dx, p.dy, p.dz]} scale={p.ps * 1.04}>
                 <meshStandardMaterial
                   color={p.col}
-                  roughness={0.94}
+                  roughness={0.9}
                   metalness={0.0}
                   emissive={isDay ? '#000000' : p.col}
                   emissiveIntensity={isDay ? 0 : 0.14}

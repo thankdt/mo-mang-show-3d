@@ -3,6 +3,11 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
+import {
+  createBotanicalShaderMaterial,
+  createHangingVineGeometry,
+  FOLIAGE_WIND_UNIFORM,
+} from '@/scene/materials/foliageShader';
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 
@@ -306,11 +311,11 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
   const foliageInstances = useMemo(() => {
     const list: Array<{ pos: THREE.Vector3; scale: number; yaw: number; pitch: number; tint: string }> = [];
     const pineTints = isDay
-      ? ['#366434', '#2C562C', '#42723B', '#244A26']
-      : ['#19301D', '#132618', '#1F3822', '#102114'];
+      ? ['#3A6B36', '#2F5C2E', '#487C3E', '#275028']
+      : ['#2B5022', '#23421C', '#365E29', '#1D3918'];
     const garlandTints = isDay
-      ? ['#326430', '#3E733A', '#285428', '#467D40']
-      : ['#18341C', '#1D3D22', '#132917', '#234728'];
+      ? ['#386E34', '#46803E', '#2D5C2B', '#508B44']
+      : ['#2F5A24', '#3A6B2C', '#254A1D', '#437632'];
     const rnd = createRng(7777);
     let idx = 0;
 
@@ -441,14 +446,19 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
       }
     };
 
-    // Zone E0 front eave (Floor 2 center balcony edge above Zone B)
+    // Zone E0 front eave (Floor 2 center balcony edge above Zone B) + E0–E5 upper pleated awning front beam
     addEavePineGarland([-9.45, 5.26], [10.05, 5.26], 4.86, 0.36, 0.36);
+    addEavePineGarland([-9.45, 5.34], [10.05, 5.34], 8.62, 0.56, 0.28);
     // Zone D front eave (Right balcony edge above A7–A9 / Mơ Màng Coffee) + upper awning front beam (trimmed cleanly at z = -13.80!)
     addEavePineGarland([7.88, -13.8], [7.88, 2.35], 3.94, 0.36, 0.36);
     addEavePineGarland([7.82, -13.8], [7.82, 0.4], 8.6, 0.52, 0.3);
-    // Left Bar / A4–A5 roof edge (B5–B6 balcony front eave above Bar) + Left Wing E7–E12 front eave
-    addEavePineGarland([-13.08, -0.1], [-6.08, -0.1], 2.86, 0.34, 0.35);
-    addEavePineGarland([-13.48, -2.6], [-13.48, 9.65], 5.64, 0.42, 0.34);
+    // Left Bar / A4–A5 roof edge (B5–B6 balcony front eave above Bar) + Left Wing E7–E12 front & North rim
+    addEavePineGarland([-13.08, -0.1], [-6.08, -0.1], 2.86, 0.34, 0.38);
+    addEavePineGarland([-13.48, -2.6], [-13.48, 9.65], 5.64, 0.36, 0.4);
+    addEavePineGarland([-20.1, -2.68], [-13.45, -2.68], 5.66, 0.36, 0.42);
+    // Lush warm-lit greenery rim bordering A1–A2 front stepped terrace & Bar overhang front lip
+    addEavePineGarland([-4.9, -0.45], [6.2, -0.45], 0.26, 0.48, 0.28);
+    addEavePineGarland([-13.1, -1.64], [-5.9, -1.64], 2.88, 0.38, 0.34);
 
     return list;
   }, [heroTreeData, graphicsQuality, isDay]);
@@ -477,8 +487,8 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
     const items: Array<{ pos: [number, number, number]; rotY: number; scale: [number, number, number]; tint: string }> = [];
     const rnd = createRng(5555);
     const greens = isDay
-      ? ['#3E763B', '#4A8442', '#326330', '#54904B']
-      : ['#1E3A20', '#244526', '#18311A', '#294D2B'];
+      ? ['#4C8842', '#5C984C', '#3E7436', '#66A452']
+      : ['#447C34', '#528E3C', '#386A2B', '#5C9844'];
 
     const addLineIvy = (
       start: [number, number],
@@ -505,10 +515,13 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
     };
 
     const mul = graphicsQuality === 'MOBILE' ? 0.65 : 1.0;
-    addLineIvy([-9.45, 5.29], [10.05, 5.29], 4.86, Math.round(22 * mul), 0.48);
-    addLineIvy([7.9, -13.8], [7.9, 2.35], 3.94, Math.round(20 * mul), 0.48);
-    addLineIvy([-13.08, -0.1], [-6.08, -0.1], 2.9, Math.round(10 * mul), 0.46);
-    addLineIvy([-13.52, -2.5], [-13.52, 9.6], 5.66, Math.round(13 * mul), 0.46);
+    addLineIvy([-9.45, 5.29], [10.05, 5.29], 4.86, Math.round(24 * mul), 0.54);
+    addLineIvy([7.9, -13.8], [7.9, 2.35], 3.94, Math.round(22 * mul), 0.52);
+    addLineIvy([-13.08, -0.1], [-6.08, -0.1], 2.9, Math.round(12 * mul), 0.44);
+    addLineIvy([-13.1, -1.66], [-5.9, -1.66], 2.86, Math.round(12 * mul), 0.4);
+    addLineIvy([-13.52, -2.6], [-13.52, 9.6], 5.66, Math.round(16 * mul), 0.46);
+    addLineIvy([-20.1, -2.7], [-13.45, -2.7], 5.66, Math.round(11 * mul), 0.44);
+    addLineIvy([-4.9, -0.46], [6.2, -0.46], 0.48, Math.round(16 * mul), 0.36);
 
     return items;
   }, [graphicsQuality, isDay]);
@@ -598,8 +611,8 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
           const isStarBulb = k % 3 === 0;
           pushBulb(
             new THREE.Vector3(px, py, pz),
-            isStarBulb ? 0.025 : 0.016 + rnd() * 0.005,
-            isStarBulb ? 0.34 + rnd() * 0.12 : 0.2 + rnd() * 0.06,
+            isStarBulb ? 0.022 : 0.015 + rnd() * 0.004,
+            isStarBulb ? 0.16 + rnd() * 0.06 : 0.095 + rnd() * 0.035,
             true
           );
         }
@@ -615,8 +628,8 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
         const isBrightStar = i % 2 === 0;
         pushBulb(
           new THREE.Vector3(px, py, pz),
-          isBrightStar ? 0.024 : 0.016,
-          isBrightStar ? 0.32 + rnd() * 0.1 : 0.19,
+          isBrightStar ? 0.022 : 0.014,
+          isBrightStar ? 0.15 + rnd() * 0.05 : 0.09,
           true
         );
       }
@@ -645,27 +658,39 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
           const isStarBulb = k % 3 === 0;
           pushBulb(
             pos,
-            isStarBulb ? 0.025 : 0.015 + rnd() * 0.005,
-            isStarBulb ? 0.34 + rnd() * 0.12 : 0.2 + rnd() * 0.05,
+            isStarBulb ? 0.021 : 0.014 + rnd() * 0.004,
+            isStarBulb ? 0.15 + rnd() * 0.05 : 0.09 + rnd() * 0.03,
             true
           );
         }
       }
     }
 
-    // 3. Delicate Spiral Fairy Wraps on Courtyard Support Columns (Photos 6, 7, 9, 10!)
-    const wrappedCols = VENUE_CONFIG.structuralColumns.slice(0, 6);
+    // 3. Dense Glowing Spiral Golden Fairy Wraps on ALL Courtyard, Gallery & Mezzanine Support Columns!
+    const wrappedCols: Array<{ x: number; y: number; z: number; radius: number; height: number }> = [
+      ...VENUE_CONFIG.structuralColumns,
+      // Zone B / E0 front terrace gallery columns (glowing golden pillars across center courtyard!)
+      { x: -6.0, y: 1.25, z: 5.42, radius: 0.13, height: 3.55 },
+      { x: -1.8, y: 1.25, z: 5.42, radius: 0.13, height: 3.55 },
+      { x: 2.4, y: 1.25, z: 5.42, radius: 0.13, height: 3.55 },
+      { x: 6.4, y: 1.25, z: 5.42, radius: 0.13, height: 3.55 },
+      // Zone E0–E5 front awning flank posts + B7/E7 foreground corner pillars
+      { x: -9.42, y: 4.95, z: 5.38, radius: 0.11, height: 3.65 },
+      { x: 10.02, y: 4.95, z: 5.38, radius: 0.11, height: 3.65 },
+      { x: -13.55, y: 2.74, z: -2.85, radius: 0.13, height: 2.85 },
+      { x: -13.55, y: 2.74, z: 1.85, radius: 0.13, height: 2.85 },
+    ];
     for (const col of wrappedCols) {
-      const total = Math.floor(48 / stepMul);
+      const total = Math.floor(54 / stepMul);
       for (let i = 0; i < total; i++) {
         const t = i / total;
-        const ang = t * 14 * Math.PI * 2;
+        const ang = t * 15 * Math.PI * 2;
         const pos = new THREE.Vector3(
           col.x + Math.cos(ang) * (col.radius + 0.032),
-          col.y + t * Math.min(3.75, col.height - 0.12),
+          col.y + t * Math.min(3.75, col.height - 0.1),
           col.z + Math.sin(ang) * (col.radius + 0.032)
         );
-        pushBulb(pos, 0.016, i % 5 === 0 ? 0.16 : 0);
+        pushBulb(pos, 0.017, i % 4 === 0 ? 0.11 : 0);
       }
     }
 
@@ -699,8 +724,9 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
       }
     };
 
-    // Zone E0 front eave garland lights
+    // Zone E0 front eave + E0–E5 upper pleated awning front beam garland lights
     addGarlandFairyWrap([-9.45, 5.25], [10.05, 5.25], 4.86, 98, 0.16);
+    addGarlandFairyWrap([-9.45, 5.32], [10.05, 5.32], 8.62, 52, 0.14);
     // Zone D front balcony eave + Zone D upper pleated awning front eave garland lights
     addGarlandFairyWrap([7.86, -13.8], [7.86, 2.35], 3.94, 88, 0.16);
     addGarlandFairyWrap([7.8, -13.8], [7.8, 0.4], 8.6, 44, 0.14);
@@ -751,28 +777,28 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
 
     // 5. Delicate Overhead Festoon String Lights anchored cleanly ABOVE the 5.55m round skylight canopy!
     const centerApex = new THREE.Vector3(0.08, 9.1, -12.75);
-    const leftApex = new THREE.Vector3(-6.35, 10.1, -15.45);
+    const leftApex = new THREE.Vector3(-6.95, 10.1, -16.85);
     const strands: Array<[THREE.Vector3, THREE.Vector3, number]> = [
       [centerApex, new THREE.Vector3(17.8, 10.2, -14.4), 0.72],
       [centerApex, new THREE.Vector3(17.8, 10.2, -7.2), 0.82],
       [centerApex, new THREE.Vector3(17.8, 10.2, 0.0), 0.88],
-      [centerApex, new THREE.Vector3(10.0, 10.4, 12.6), 0.95],
-      [centerApex, new THREE.Vector3(0.4, 10.6, 12.6), 0.95],
-      [leftApex, new THREE.Vector3(-9.2, 11.4, 12.6), 0.75],
+      [centerApex, new THREE.Vector3(9.8, 8.72, 5.36), 0.72],
+      [centerApex, new THREE.Vector3(0.4, 8.72, 5.36), 0.78],
+      [leftApex, new THREE.Vector3(-9.3, 8.75, 5.36), 0.72],
       [leftApex, new THREE.Vector3(-20.6, 11.6, 9.6), 0.85],
       [leftApex, new THREE.Vector3(-20.6, 11.6, 0.0), 0.75],
       [new THREE.Vector3(17.8, 10.2, -14.4), new THREE.Vector3(17.8, 10.2, -7.2), 0.38],
       [new THREE.Vector3(17.8, 10.2, -7.2), new THREE.Vector3(17.8, 10.2, 0.0), 0.38],
-      [new THREE.Vector3(17.8, 10.2, 0.0), new THREE.Vector3(10.0, 10.4, 12.6), 0.55],
-      [new THREE.Vector3(10.0, 10.4, 12.6), new THREE.Vector3(0.4, 10.6, 12.6), 0.45],
-      [new THREE.Vector3(0.4, 10.6, 12.6), new THREE.Vector3(-9.2, 11.4, 12.6), 0.45],
-      [new THREE.Vector3(-9.2, 11.4, 12.6), new THREE.Vector3(-20.6, 11.6, 9.6), 0.52],
+      [new THREE.Vector3(17.8, 10.2, 0.0), new THREE.Vector3(10.0, 10.95, 12.68), 0.45],
+      [new THREE.Vector3(10.0, 10.95, 12.68), new THREE.Vector3(0.4, 10.95, 12.68), 0.35],
+      [new THREE.Vector3(0.4, 10.95, 12.68), new THREE.Vector3(-9.3, 10.95, 12.68), 0.35],
+      [new THREE.Vector3(-9.3, 10.95, 12.68), new THREE.Vector3(-20.6, 11.6, 9.6), 0.48],
       [new THREE.Vector3(-20.6, 11.6, 9.6), new THREE.Vector3(-20.6, 11.6, 0.0), 0.42],
-      // Lush mid-height warm Edison festoon garlands crisscrossing the central courtyard above sightlines (y = 6.4m..8.5m!)
+      // Lush mid-height warm Edison festoon garlands crisscrossing the central courtyard above sightlines (y = 6.4m..8.6m!)
       [new THREE.Vector3(7.9, 8.5, -10.5), new THREE.Vector3(-13.2, 8.3, -1.6), 1.05],
       [new THREE.Vector3(7.9, 8.5, -5.2), new THREE.Vector3(-13.2, 8.4, 3.2), 1.15],
-      [new THREE.Vector3(7.9, 8.5, 0.2), new THREE.Vector3(-8.8, 7.6, 5.4), 0.95],
-      [new THREE.Vector3(-13.2, 8.4, -0.8), new THREE.Vector3(6.8, 7.6, 5.4), 1.05],
+      [new THREE.Vector3(7.9, 8.5, 0.2), new THREE.Vector3(-9.1, 8.55, 5.34), 0.95],
+      [new THREE.Vector3(-13.2, 8.4, -0.8), new THREE.Vector3(9.4, 8.55, 5.34), 1.05],
       [new THREE.Vector3(0.08, 7.9, -12.75), new THREE.Vector3(7.9, 8.4, -3.2), 0.85],
       [new THREE.Vector3(0.08, 7.9, -12.75), new THREE.Vector3(-12.6, 8.0, -0.5), 0.85],
     ];
@@ -788,7 +814,7 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
       for (let i = 1; i < count; i++) {
         const pt = curve.getPoint(i / count);
         const bulbPos = new THREE.Vector3(pt.x, pt.y - 0.04, pt.z);
-        pushBulb(bulbPos, 0.028, i % 2 === 0 ? 0.34 : 0.24);
+        pushBulb(bulbPos, 0.022, i % 2 === 0 ? 0.14 : 0.1);
         dayEdison.push({ pos: bulbPos, scale: 1.05 });
       }
     }
@@ -887,12 +913,12 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
             vec2 p = vUv - vec2(0.5);
             float d = length(p) * 2.0;
             if (d > 1.0) discard;
-            float core = exp(-d * d * 22.0);
-            float halo = exp(-d * d * 4.6) * 0.68;
-            float star = (exp(-abs(p.x) * 34.0) * exp(-abs(p.y) * 4.8) + exp(-abs(p.y) * 34.0) * exp(-abs(p.x) * 4.8)) * 0.42;
-            float intensity = (core + halo + star) * (1.0 - smoothstep(0.76, 1.0, d));
-            vec3 warmAmber = mix(vec3(1.0, 0.75, 0.34), vec3(1.0, 0.95, 0.80), vTint);
-            vec3 col = mix(warmAmber, vec3(1.0, 0.99, 0.95), clamp(core * 1.2, 0.0, 1.0));
+            float core = exp(-d * d * 42.0);
+            float halo = exp(-d * d * 12.5) * 0.38;
+            float star = (exp(-abs(p.x) * 44.0) * exp(-abs(p.y) * 6.8) + exp(-abs(p.y) * 44.0) * exp(-abs(p.x) * 6.8)) * 0.44;
+            float intensity = (core + halo + star) * (1.0 - smoothstep(0.72, 1.0, d));
+            vec3 warmAmber = mix(vec3(1.0, 0.72, 0.24), vec3(1.0, 0.93, 0.72), vTint);
+            vec3 col = mix(warmAmber, vec3(1.0, 0.98, 0.90), clamp(core * 1.15, 0.0, 1.0));
             gl_FragColor = vec4(col, intensity * vTwinkle * uOpacity);
           }
         `,
@@ -915,16 +941,51 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
     mesh.instanceMatrix.needsUpdate = true;
   }, [bokehHalos, isDay]);
 
+  const hangingVineGeo = useMemo(() => createHangingVineGeometry(1, 1), []);
+
+  const canopyFoliageMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: textures.pineFoliageMap,
+        color: '#FFFFFF',
+        mode: 'canopy',
+        isDay,
+        alphaTest: 0.34,
+        windStrength: 0.048,
+        sssIntensity: isDay ? 0.26 : 0.38,
+        sssColor: '#98B646',
+      }),
+    [textures.pineFoliageMap, isDay]
+  );
+
+  const hangingIvyMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: textures.hangingIvyMap,
+        color: '#FFFFFF',
+        mode: 'hanging',
+        isDay,
+        alphaTest: 0.34,
+        windStrength: 0.042,
+        sssIntensity: isDay ? 0.28 : 0.44,
+        sssColor: '#A4C04E',
+      }),
+    [textures.hangingIvyMap, isDay]
+  );
+
   useEffect(() => {
     return () => {
       frondClusterGeo.dispose();
+      hangingVineGeo.dispose();
       bokehMat.dispose();
+      canopyFoliageMat.dispose();
+      hangingIvyMat.dispose();
       heroTreeData.forEach((t) => {
         t.trunkGeo.dispose();
         t.branches.forEach((b) => b.geo.dispose());
       });
     };
-  }, [frondClusterGeo, bokehMat, heroTreeData]);
+  }, [frondClusterGeo, hangingVineGeo, bokehMat, canopyFoliageMat, hangingIvyMat, heroTreeData]);
 
   useEffect(() => {
     return () => {
@@ -939,8 +1000,9 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
   }, [cableGeos]);
 
   useFrame((state, delta) => {
+    FOLIAGE_WIND_UNIFORM.value = state.clock.elapsedTime;
     bokehMat.uniforms.uTime.value = state.clock.elapsedTime;
-    const targetOp = isDay ? 0.0 : lightingMood === 'night' ? 0.94 : 0.68;
+    const targetOp = isDay ? 0.0 : lightingMood === 'night' ? 0.78 : 0.62;
     bokehMat.uniforms.uOpacity.value = THREE.MathUtils.lerp(
       bokehMat.uniforms.uOpacity.value,
       targetOp,
@@ -975,40 +1037,25 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
         </group>
       ))}
 
-      {/* Dark Silhouetted Alpine Pine Needles, Under-Canopy Trunk Collar & Dense 3D Eave Pine Garlands */}
+      {/* Volumetric SSS & Wind-Sway Alpine Pine Needles, Under-Canopy Collar & Eave Garlands */}
       {foliageInstances.length > 0 && (
         <instancedMesh
           ref={foliageMeshRef}
           args={[frondClusterGeo, undefined, foliageInstances.length]}
+          material={canopyFoliageMat}
           frustumCulled={false}
           receiveShadow
-        >
-          <meshStandardMaterial
-            map={textures.pineFoliageMap}
-            alphaTest={0.34}
-            side={THREE.DoubleSide}
-            roughness={0.88}
-            metalness={0.0}
-          />
-        </instancedMesh>
+        />
       )}
 
-      {/* Balcony Deep Evergreen Hanging Ivy Garlands */}
+      {/* Balcony Volumetric SSS & Wind-Sway 3D Ruffled Hanging Ivy Cascades */}
       <instancedMesh
         ref={ivyRef}
-        args={[undefined, undefined, ivyInstances.length]}
+        args={[hangingVineGeo, undefined, ivyInstances.length]}
+        material={hangingIvyMat}
         frustumCulled={false}
         receiveShadow
-      >
-        <planeGeometry args={[1, 1]} />
-        <meshStandardMaterial
-          map={textures.hangingIvyMap}
-          alphaTest={0.34}
-          side={THREE.DoubleSide}
-          roughness={0.88}
-          metalness={0.0}
-        />
-      </instancedMesh>
+      />
 
       {/* Overhead Festoon Cables & Edison Drop Cords */}
       {cableGeos.map((cg, idx) => (

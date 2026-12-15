@@ -3,6 +3,12 @@ import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { ALL_SEATS } from '@/data/seatsData';
+import {
+  createBotanicalShaderMaterial,
+  createBotanicalSprayGeometry,
+  createCurvedFrondBladeGeometry,
+  getPottedFernTexture,
+} from '@/scene/materials/foliageShader';
 import { useStageSignTexture, useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
@@ -490,13 +496,27 @@ function SnowValanceGarlandTrim({
 }) {
   const snowGeo = useMemo(() => createSnowValanceClusterGeometry(), []);
   const pineTuftGeo = useMemo(() => createGarlandPineTuftGeometry(), []);
+  const pineGarlandMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        color: '#FFFFFF',
+        mode: 'garland',
+        isDay,
+        windStrength: 0.014,
+        sssIntensity: isDay ? 0.24 : 0.38,
+        sssColor: '#9AB848',
+        doubleSide: false,
+      }),
+    [isDay]
+  );
 
   useEffect(() => {
     return () => {
       snowGeo.dispose();
       pineTuftGeo.dispose();
+      pineGarlandMat.dispose();
     };
-  }, [snowGeo, pineTuftGeo]);
+  }, [snowGeo, pineTuftGeo, pineGarlandMat]);
 
   const data = useMemo(() => {
     // Deterministic PRNG for organic spacing & slight handmade tilt
@@ -614,7 +634,7 @@ function SnowValanceGarlandTrim({
 
     if (pineRef.current) {
       const col = new THREE.Color();
-      const palette = isDay ? ['#2A5529', '#346431', '#214722'] : ['#142916', '#1B351D', '#102112'];
+      const palette = isDay ? ['#346A32', '#3F7A3A', '#29572A'] : ['#244922', '#2E5C2A', '#1D3E1D'];
       data.pineTransforms.forEach((p, i) => {
         dummy.position.set(...p.pos);
         dummy.rotation.set(...p.rot);
@@ -675,10 +695,13 @@ function SnowValanceGarlandTrim({
 
   return (
     <group name="SnowValanceGarlandTrim">
-      {/* 1. Lush 3D Volumetric Dark Evergreen Pine Garland Rope */}
-      <instancedMesh ref={pineRef} args={[pineTuftGeo, undefined, data.pineTransforms.length]} frustumCulled={false}>
-        <meshStandardMaterial color="#FFFFFF" roughness={0.93} metalness={0.0} />
-      </instancedMesh>
+      {/* 1. Lush 3D Volumetric Dark Evergreen Pine Garland Rope with Botanical SSS & Wind Shader */}
+      <instancedMesh
+        ref={pineRef}
+        args={[pineTuftGeo, undefined, data.pineTransforms.length]}
+        material={pineGarlandMat}
+        frustumCulled={false}
+      />
       {/* 2. Sculpted Soft Matte-Ivory Snow/Cloud Valance Puffs (#E8E6E0, roughness 0.92 — NEVER neon white!) */}
       <instancedMesh ref={snowRef} args={[snowGeo, undefined, data.snowTransforms.length]} frustumCulled={false}>
         <meshStandardMaterial
@@ -876,27 +899,42 @@ function PleatedCanvasAwning({
 
   return (
     <group position={position} rotation={[0, rotationY, 0]} name="PleatedOrangeAwning">
-      {/* Matte Warm Terracotta Canvas Membrane (realistic cloth, ZERO neon plastic glow!) */}
+      {/* Warm Backlit Terracotta-Amber Canvas Membrane catching soft cozy under-canopy warmth */}
       <mesh geometry={geo} castShadow receiveShadow>
         <meshStandardMaterial
-          color={isDay ? '#B55B2D' : '#8A3E1A'}
-          emissive={isDay ? '#000000' : '#260E04'}
-          emissiveIntensity={isDay ? 0 : 0.16}
-          roughness={0.95}
+          color={isDay ? '#C86D3B' : '#B46230'}
+          emissive={isDay ? '#000000' : '#6A320E'}
+          emissiveIntensity={isDay ? 0 : 0.3}
+          roughness={0.9}
           metalness={0.0}
           side={THREE.DoubleSide}
         />
       </mesh>
-      {/* Slim Dark Steel Perimeter & Intermediate Guide Rafters */}
+      {/* Slim Dark Steel Perimeter & Intermediate Guide Rafters + Soft Warm Under-Rafter LED Accent */}
       {[-length * 0.488, -length * 0.165, length * 0.165, length * 0.488].map((rz, idx) => (
-        <mesh
-          key={`rafter-${idx}`}
-          position={[0, slopeRise * 0.5 + 0.045, rz]}
-          rotation={[0, 0, slopeAngle]}
-        >
-          <boxGeometry args={[rafterSpan, idx === 0 || idx === 3 ? 0.075 : 0.048, idx === 0 || idx === 3 ? 0.075 : 0.048]} />
-          <meshStandardMaterial color="#161A22" roughness={0.44} metalness={0.8} />
-        </mesh>
+        <group key={`rafter-${idx}`}>
+          <mesh
+            position={[0, slopeRise * 0.5 + 0.045, rz]}
+            rotation={[0, 0, slopeAngle]}
+          >
+            <boxGeometry args={[rafterSpan, idx === 0 || idx === 3 ? 0.075 : 0.048, idx === 0 || idx === 3 ? 0.075 : 0.048]} />
+            <meshStandardMaterial color="#161A22" roughness={0.44} metalness={0.8} />
+          </mesh>
+          {!isDay && (
+            <mesh
+              position={[0, slopeRise * 0.5 - 0.01, rz]}
+              rotation={[0, 0, slopeAngle]}
+            >
+              <boxGeometry args={[rafterSpan * 0.94, 0.02, 0.022]} />
+              <meshStandardMaterial
+                color="#FFF4D6"
+                emissive="#FFC45E"
+                emissiveIntensity={1.05}
+                toneMapped
+              />
+            </mesh>
+          )}
+        </group>
       ))}
       {/* Grounded Structural Perimeter Header Beams, Support Columns & Diagonal Corner Braces */}
       {supportFrame && (
@@ -1265,6 +1303,46 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
     return list;
   }, []);
 
+  const xmasBoughGeo = useMemo(() => createCurvedFrondBladeGeometry(1.0, 0.82, 0.16), []);
+  const winFernGeo = useMemo(() => createBotanicalSprayGeometry(0.46, 0.34), []);
+  const xmasBoughMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: textures.pineFoliageMap,
+        color: isDay ? '#3D7238' : '#2C5626',
+        mode: 'upright',
+        isDay,
+        alphaTest: 0.3,
+        windStrength: 0.016,
+        sssIntensity: isDay ? 0.24 : 0.38,
+        sssColor: '#98B446',
+      }),
+    [textures.pineFoliageMap, isDay]
+  );
+  const winFernMat = useMemo(
+    () =>
+      createBotanicalShaderMaterial({
+        map: getPottedFernTexture(),
+        color: isDay ? '#568A42' : '#4A7838',
+        mode: 'upright',
+        isDay,
+        alphaTest: 0.28,
+        windStrength: 0.022,
+        sssIntensity: isDay ? 0.25 : 0.4,
+        sssColor: '#9EB848',
+      }),
+    [isDay]
+  );
+
+  useEffect(() => {
+    return () => {
+      xmasBoughGeo.dispose();
+      winFernGeo.dispose();
+      xmasBoughMat.dispose();
+      winFernMat.dispose();
+    };
+  }, [xmasBoughGeo, winFernGeo, xmasBoughMat, winFernMat]);
+
   const tableInstRefs = useRef<Array<THREE.InstancedMesh | null>>([]);
   const tableShadowRef = useRef<THREE.InstancedMesh>(null);
   const steppingStonesRef = useRef<THREE.InstancedMesh>(null);
@@ -1341,17 +1419,17 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
       cafeBulbRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // MoMangChristmasPine 34 Boughs + 24 Baubles + 42 Micro-Lights (4 draw calls instead of 100!)
+    // MoMangChristmasPine 54 Curved 3D Botanical Boughs + 24 Baubles + 42 Micro-Lights (4 draw calls total!)
     if (xmasBoughRef.current) {
-      for (let i = 0; i < 34; i++) {
-        const t = i / 33;
-        const y = 0.36 + t * 1.95;
-        const tierWave = 1.0 + 0.12 * Math.sin(t * Math.PI * 6.0);
-        const w = (1 - t * 0.78) * 1.48 * tierWave;
-        const h = (1 - t * 0.62) * 0.7;
+      for (let i = 0; i < 54; i++) {
+        const t = i / 53;
+        const y = 0.28 + t * 1.92;
+        const tierWave = 1.0 + 0.12 * Math.sin(t * Math.PI * 7.0);
+        const w = (1 - t * 0.78) * 1.38 * tierWave;
+        const h = (1 - t * 0.58) * 0.72;
         dummy.position.set(0, y, 0);
-        dummy.rotation.set(0.26, i * 1.08, 0);
-        dummy.scale.set(w, h, 1);
+        dummy.rotation.set(0.36 - t * 0.14, i * 1.38, 0);
+        dummy.scale.set(w, h, w);
         dummy.updateMatrix();
         xmasBoughRef.current.setMatrixAt(i, dummy.matrix);
       }
@@ -1415,8 +1493,8 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
     normalMap: textures.woodNormal,
     normalScale: WOOD_NORMAL_SCALE,
     roughnessMap: textures.woodRoughness,
-    roughness: 0.36,
-    metalness: 0.06,
+    roughness: 0.64,
+    metalness: 0.02,
   };
 
   const concreteProps = {
@@ -1424,8 +1502,8 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
     normalMap: textures.concreteNormal,
     normalScale: CONCRETE_NORMAL_SCALE,
     roughnessMap: textures.concreteRoughness,
-    roughness: 0.34,
-    metalness: 0.08,
+    roughness: 0.68,
+    metalness: 0.02,
   };
 
   return (
@@ -1435,17 +1513,17 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
          ==================================================================== */}
       <mesh position={[0.4, -0.15, -2.75]} receiveShadow>
         <boxGeometry args={[38.0, 0.3, 6.2]} />
-        <meshStandardMaterial {...concreteProps} color={isDay ? '#767E88' : '#2C313A'} roughness={0.62} />
+        <meshStandardMaterial {...concreteProps} color={isDay ? '#767E88' : '#353A44'} roughness={0.72} />
       </mesh>
       {/* Butt-joined front-stage courtyard slate extension (z = -9.50..-5.86 -> ZERO overlap/Z-fighting with main slab!) */}
       <mesh position={[0.35, -0.15, -7.68]} receiveShadow>
         <boxGeometry args={[8.9, 0.3, 3.64]} />
-        <meshStandardMaterial {...concreteProps} color={isDay ? '#767E88' : '#2C313A'} roughness={0.62} />
+        <meshStandardMaterial {...concreteProps} color={isDay ? '#767E88' : '#353A44'} roughness={0.72} />
       </mesh>
-      {/* GPU-Instanced Sandstone Stepping Stones lining the dark stone courtyard (1 draw call instead of 26!) */}
+      {/* GPU-Instanced Sandstone Stepping Stones lining the damp mountain-slate courtyard (1 draw call instead of 26!) */}
       <instancedMesh ref={steppingStonesRef} args={[undefined, undefined, 26]} frustumCulled={false} receiveShadow>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial {...concreteProps} color={isDay ? '#C5BDB0' : '#7E786E'} roughness={0.8} metalness={0.02} />
+        <meshStandardMaterial {...concreteProps} color={isDay ? '#C5BDB0' : '#9B907E'} roughness={0.58} metalness={0.04} />
       </instancedMesh>
 
       {/* ====================================================================
@@ -1454,10 +1532,10 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
       {/* Curved Front A1 Tier 0 + Overhanging Bullnose Lip + Warm Recessed Cove LED */}
       <group name="A1CurvedFrontDeck">
         <mesh geometry={a1CurvedFront.baseGeo} castShadow receiveShadow>
-          <meshStandardMaterial {...woodProps} color={isDay ? '#886242' : '#5D3E25'} />
+          <meshStandardMaterial {...woodProps} color={isDay ? '#926A48' : '#7E5734'} />
         </mesh>
         <mesh geometry={a1CurvedFront.lipGeo} position={[0, 0.188, 0]} castShadow receiveShadow>
-          <meshStandardMaterial {...woodProps} color={isDay ? '#A47B56' : '#7C5839'} />
+          <meshStandardMaterial {...woodProps} color={isDay ? '#B0845C' : '#9E7147'} />
         </mesh>
         <mesh geometry={a1CurvedFront.ledGeo}>
           <meshStandardMaterial
@@ -1480,7 +1558,7 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         <group key={i}>
           <mesh position={[step.x, step.y * 0.5, step.z]} castShadow receiveShadow>
             <boxGeometry args={[step.w, step.y, step.d]} />
-            <meshStandardMaterial {...woodProps} color="#765336" />
+            <meshStandardMaterial {...woodProps} color="#966A43" />
           </mesh>
           <mesh position={[step.x, step.y - 0.018, step.z - step.d * 0.5 - 0.008]}>
             <boxGeometry args={[step.w, 0.018, 0.018]} />
@@ -1739,7 +1817,7 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           <group key={rIdx}>
             <mesh position={[0.3, y - 0.18, z]} castShadow receiveShadow>
               <boxGeometry args={[19.4, 0.36, 1.16]} />
-              <meshStandardMaterial {...woodProps} color="#936741" />
+              <meshStandardMaterial {...woodProps} color="#A6784B" />
             </mesh>
             {/* Dark shadowed riser kickplate crease for crisp architectural step separation */}
             <mesh position={[0.3, y - 0.18, z - 0.585]}>
@@ -1765,6 +1843,30 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         height={0.68}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
+      />
+      {/* ICONIC PLEATED TERRACOTTA AWNING OVER CENTER UPPER GRANDSTAND E0–E5 — STRUCTURALLY GROUNDED TO DECK & REAR PARAPET (Zero Floating!) */}
+      <PleatedCanvasAwning
+        position={[0.3, 8.65, 9.0]}
+        rotationY={-Math.PI / 2}
+        width={7.8}
+        length={19.8}
+        slopeRise={2.15}
+        pleatCount={22}
+        isDay={isDay}
+        supportFrame={{
+          frontX: -3.62,
+          rearX: 3.68,
+          frontDeckLocalY: -3.7,
+          rearDeckLocalY: -1.68,
+          // Front columns strictly on outer East/West flank walls so all 19.4m of E0–E5 sightlines stay 100% open!
+          frontPostZ: [-9.72, 9.72],
+          rearPostZ: [-9.72, -4.86, 0, 4.86, 9.72],
+          midPosts: [
+            { localX: 0.0, localZ: -9.72, deckLocalY: -2.8 },
+            { localX: 0.0, localZ: 9.72, deckLocalY: -2.8 },
+          ],
+          bulbCount: 15,
+        }}
       />
 
       {/* ====================================================================
@@ -1928,16 +2030,13 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
               <meshStandardMaterial color="#3A2516" roughness={0.82} />
             </mesh>
             {[-0.44, 0, 0.44].map((fx, fIdx) => (
-              <mesh key={`win-fern-${fIdx}`} position={[fx, -0.82, 0.22]} rotation={[0, fIdx * 0.65, 0]}>
-                <planeGeometry args={[0.48, 0.36]} />
-                <meshStandardMaterial
-                  map={textures.pineFoliageMap}
-                  color={isDay ? '#3D6E35' : '#1E3C1D'}
-                  alphaTest={0.32}
-                  side={THREE.DoubleSide}
-                  roughness={0.88}
-                />
-              </mesh>
+              <mesh
+                key={`win-fern-${fIdx}`}
+                position={[fx, -0.96, 0.22]}
+                rotation={[0, fIdx * 0.65, 0]}
+                geometry={winFernGeo}
+                material={winFernMat}
+              />
             ))}
           </group>
         ))}
@@ -2061,22 +2160,18 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           <cylinderGeometry args={[0.032, 0.064, 2.15, 6]} />
           <meshStandardMaterial color="#302116" roughness={0.92} />
         </mesh>
-        {/* Subtle Inner Dark-Spruce Volumetric Core so the tree reads lush & full from every angle */}
-        <mesh position={[0, 1.24, 0]} castShadow>
-          <coneGeometry args={[0.56, 1.88, 10]} />
-          <meshStandardMaterial color={isDay ? '#1D3E1C' : '#0E1F10'} roughness={0.95} />
+        {/* Slim Recessed Dark-Spruce Core hidden cleanly inside 54 curved 3D botanical pine boughs (ZERO toy cone!) */}
+        <mesh position={[0, 1.16, 0]}>
+          <coneGeometry args={[0.26, 1.72, 8]} />
+          <meshStandardMaterial color={isDay ? '#1A381A' : '#0E1F10'} roughness={0.95} />
         </mesh>
-        {/* GPU-Instanced 34 Spiraling Multi-Tiered Alpha-Masked Pine Boughs + 24 Baubles + 42 Micro-Lights (4 draw calls instead of 100!) */}
-        <instancedMesh ref={xmasBoughRef} args={[undefined, undefined, 34]} frustumCulled={false}>
-          <planeGeometry args={[1, 1]} />
-          <meshStandardMaterial
-            map={textures.pineFoliageMap}
-            color={isDay ? '#2B5929' : '#152E17'}
-            alphaTest={0.32}
-            side={THREE.DoubleSide}
-            roughness={0.88}
-          />
-        </instancedMesh>
+        {/* GPU-Instanced 54 Spiraling Curved 3D Botanical Pine Boughs + 24 Baubles + 42 Micro-Lights */}
+        <instancedMesh
+          ref={xmasBoughRef}
+          args={[xmasBoughGeo, undefined, 54]}
+          material={xmasBoughMat}
+          frustumCulled={false}
+        />
         <instancedMesh ref={xmasRedBaubleRef} args={[undefined, undefined, 12]} frustumCulled={false}>
           <sphereGeometry args={[1, 8, 8]} />
           <meshStandardMaterial color="#A61B2B" roughness={0.28} metalness={0.26} />
@@ -2736,9 +2831,29 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           <meshStandardMaterial {...woodProps} color="#88613E" />
         </mesh>
       ))}
+      {/* Floor 3 Left Wing Terrace Deck — Warm Honey-Cedar Wood Decking + Warm Perimeter Cornice LED Trim (zero dead black slab!) */}
       <mesh position={[-17.0, 5.63, 3.6]} castShadow receiveShadow>
         <boxGeometry args={[7.2, 0.22, 12.6]} />
-        <meshStandardMaterial color="#181C24" roughness={0.58} metalness={0.55} />
+        <meshStandardMaterial {...woodProps} color={isDay ? '#98704A' : '#8A613C'} roughness={0.68} />
+      </mesh>
+      {/* Crisp Warm-Gold Cove LED Rim outlining the North & East edges of the Floor 3 B7/E7 Terrace */}
+      <mesh position={[-13.34, 5.71, 3.6]}>
+        <boxGeometry args={[0.03, 0.03, 12.6]} />
+        <meshStandardMaterial
+          color="#FFEBC0"
+          emissive="#FFB644"
+          emissiveIntensity={isDay ? 0.1 : cfg.ledStripIntensity * 0.95}
+          toneMapped={isDay}
+        />
+      </mesh>
+      <mesh position={[-17.0, 5.71, -2.72]}>
+        <boxGeometry args={[7.24, 0.03, 0.03]} />
+        <meshStandardMaterial
+          color="#FFEBC0"
+          emissive="#FFB644"
+          emissiveIntensity={isDay ? 0.1 : cfg.ledStripIntensity * 0.95}
+          toneMapped={isDay}
+        />
       </mesh>
       {/* Crisp Dark Steel Front Fascia Beam along Floor 3 E7–E12 */}
       <mesh position={[-13.42, 5.61, 3.6]}>

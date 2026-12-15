@@ -317,6 +317,7 @@ export const CinematicLighting = memo(function CinematicLighting() {
   const galleryLightRef = useRef<THREE.PointLight>(null);
   const rightWingWarmRef = useRef<THREE.PointLight>(null);
   const leftBarWarmRef = useRef<THREE.PointLight>(null);
+  const upperZoneEWarmRef = useRef<THREE.PointLight>(null);
 
   const tmpColor = useMemo(() => new THREE.Color(), []);
   const tmpFogColor = useMemo(() => new THREE.Color(), []);
@@ -334,12 +335,15 @@ export const CinematicLighting = memo(function CinematicLighting() {
 
     gl.toneMappingExposure = THREE.MathUtils.lerp(gl.toneMappingExposure, cfg.exposure, t);
 
-    if (!(scene.fog instanceof THREE.FogExp2)) {
-      scene.fog = new THREE.FogExp2(cfg.fogColor, cfg.fogDensity);
+    // Distance-delayed linear fog: 0% haze inside the entire venue courtyard (d < 50m),
+    // smoothly veiling only distant Tam Đảo ridges & far valley silhouettes beyond 50–255m!
+    if (!(scene.fog instanceof THREE.Fog)) {
+      scene.fog = new THREE.Fog(cfg.fogColor, cfg.fogNear, cfg.fogFar);
     } else {
       tmpFogColor.set(cfg.fogColor);
       scene.fog.color.lerp(tmpFogColor, t);
-      scene.fog.density = THREE.MathUtils.lerp(scene.fog.density, cfg.fogDensity, t);
+      scene.fog.near = THREE.MathUtils.lerp(scene.fog.near, cfg.fogNear, t);
+      scene.fog.far = THREE.MathUtils.lerp(scene.fog.far, cfg.fogFar, t);
     }
 
     if (ambientRef.current) {
@@ -376,22 +380,22 @@ export const CinematicLighting = memo(function CinematicLighting() {
       keyLightRef.current.position.lerp(tmpKeyPos, t);
     }
 
-    // Electric Cobalt-Blue stage wash in Night / Molten-Gold in Sunset!
+    // Electric Cobalt-Blue stage wash in Night / Soft Twilight-Sapphire in Sunset (silky, zero white blowout!)
     if (stageCobaltRef.current) {
       tmpColor.set(cfg.stageWashColor);
       stageCobaltRef.current.color.lerp(tmpColor, t);
       stageCobaltRef.current.intensity = THREE.MathUtils.lerp(
         stageCobaltRef.current.intensity,
-        cfg.stageWashIntensity * 22 * pulse,
+        cfg.stageWashIntensity * 16.5 * pulse,
         t
       );
     }
 
-    // Royal Violet-Magenta side-stage accent in Night / Warm peach-gold in Sunset!
+    // Royal Violet-Magenta side-stage accent in Night / Soft Lavender-Rose Jewel Accent in Sunset!
     if (stageMagentaRef.current) {
-      tmpColor.set(lightingMood === 'night' ? '#B938FF' : '#FFB868');
+      tmpColor.set(lightingMood === 'night' ? '#B938FF' : lightingMood === 'sunset' ? '#C868FF' : '#FFE0A6');
       stageMagentaRef.current.color.lerp(tmpColor, t);
-      const targetInt = lightingMood === 'day' ? 1.5 : lightingMood === 'night' ? 40 : 28;
+      const targetInt = lightingMood === 'day' ? 1.5 : lightingMood === 'night' ? 24 : 11;
       stageMagentaRef.current.intensity = THREE.MathUtils.lerp(
         stageMagentaRef.current.intensity,
         targetInt,
@@ -399,38 +403,47 @@ export const CinematicLighting = memo(function CinematicLighting() {
       );
     }
 
-    // Warm Champagne-Gold Stairs, Fore-Deck & Promenade Pool
+    // Warm Champagne-Gold Stairs, Fore-Deck & Promenade Pool (elevated for even glow without glare!)
     if (stairsGoldRef.current) {
       stairsGoldRef.current.intensity = THREE.MathUtils.lerp(
         stairsGoldRef.current.intensity,
-        cfg.warmFillIntensity * 18,
+        cfg.warmFillIntensity * 10.5,
         t
       );
     }
 
-    // Zone B Lanterns & Left Promenade/Bar Warm Tungsten Pool
+    // Zone B Lanterns & Center Promenade Warm Tungsten Pool (soft diffuse fill, zero hotspot!)
     if (galleryLightRef.current) {
       galleryLightRef.current.intensity = THREE.MathUtils.lerp(
         galleryLightRef.current.intensity,
-        cfg.warmFillIntensity * 15,
+        cfg.warmFillIntensity * 7.5,
         t
       );
     }
 
-    // Right Wing Mơ Màng Coffee & Pleated Orange Awning / D3-D10 Warm Pool
+    // Right Wing Mơ Màng Coffee & Pleated Orange Awning / D3-D10 Warm Pool (wide even throw, zero hotspot!)
     if (rightWingWarmRef.current) {
       rightWingWarmRef.current.intensity = THREE.MathUtils.lerp(
         rightWingWarmRef.current.intensity,
-        cfg.warmFillIntensity * 23,
+        cfg.warmFillIntensity * 11.5,
         t
       );
     }
 
-    // Left Bar Pavilion & A4-A5 Timber Ceiling Cozy Warm Tungsten Pool (Photos 5, 6, 7!)
+    // Left Bar Pavilion & A4-A5 Timber Ceiling Cozy Warm Tungsten Pool
     if (leftBarWarmRef.current) {
       leftBarWarmRef.current.intensity = THREE.MathUtils.lerp(
         leftBarWarmRef.current.intensity,
-        cfg.warmFillIntensity * 17,
+        cfg.warmFillIntensity * 9.0,
+        t
+      );
+    }
+
+    // Center Upper Grandstand E0–E5 Under-Awning Warm Champagne-Gold Canopy Glow (even wash across E0–E5!)
+    if (upperZoneEWarmRef.current) {
+      upperZoneEWarmRef.current.intensity = THREE.MathUtils.lerp(
+        upperZoneEWarmRef.current.intensity,
+        cfg.warmFillIntensity * 8.0,
         t
       );
     }
@@ -579,60 +592,69 @@ export const CinematicLighting = memo(function CinematicLighting() {
         shadow-normalBias={0.035}
       />
 
-      {/* === REAL CONCERT DUAL-TONE LIGHTING RIG (ZERO BLOWN-OUT HOTSPOTS!) === */}
-      {/* 1. Electric Cobalt-Blue Concert Wash centered high over Circular Stage (Gold in Sunset) */}
+      {/* === REAL CONCERT DUAL-TONE LIGHTING RIG (SILKY EVEN DIFFUSE POOLS — ZERO BLOWN-OUT GLARE!) === */}
+      {/* 1. Soft Twilight-Sapphire Stage Wash by default (smoothly lerps to Electric Cobalt-Blue in Night) */}
       <pointLight
         ref={stageCobaltRef}
-        position={[S.x, S.y + 3.9, S.z - 1.2]}
-        color="#1E64FF"
-        intensity={58}
-        distance={24}
-        decay={1.68}
+        position={[S.x, S.y + 4.35, S.z - 1.2]}
+        color={LIGHTING_CONFIGS.sunset.stageWashColor}
+        intensity={LIGHTING_CONFIGS.sunset.stageWashIntensity * 16.5}
+        distance={26}
+        decay={1.5}
       />
-      {/* 2. Royal Violet-Magenta Stage-Left Accent matching Photos 2, 3, 6! */}
+      {/* 2. Soft Lavender-Rose Side-Stage Jewel Accent by default (lerps to Royal Violet-Magenta in Night) */}
       <pointLight
         ref={stageMagentaRef}
-        position={[S.x - 2.9, S.y + 2.8, S.z + 1.8]}
-        color="#B938FF"
-        intensity={40}
-        distance={18}
-        decay={1.72}
+        position={[S.x - 2.9, S.y + 3.2, S.z + 1.8]}
+        color="#C868FF"
+        intensity={11}
+        distance={20}
+        decay={1.55}
       />
-      {/* 3. Warm 3000K Champagne-Gold Pool softly grazing the Pale Pine S-Wave Stairs & Stepping Stones! */}
+      {/* 3. Warm 3000K Champagne-Gold Pool elevated high over Pale Pine S-Wave Stairs & Stepping Stones */}
       <pointLight
         ref={stairsGoldRef}
-        position={[S.x + 0.1, S.y + 2.3, S.z + 6.45]}
+        position={[S.x + 0.1, S.y + 3.6, S.z + 6.45]}
         color="#FFD682"
-        intensity={42}
-        distance={26}
-        decay={1.68}
+        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 10.5}
+        distance={28}
+        decay={1.48}
       />
-      {/* 4. Zone B Lantern Canopy & Left Bar/Promenade Warm Tungsten Glow */}
+      {/* 4. Zone B Lantern Canopy & Center Promenade Soft Warm Tungsten Glow */}
       <pointLight
         ref={galleryLightRef}
-        position={[-2.0, 5.4, 5.8]}
+        position={[-1.5, 6.2, 5.0]}
         color="#FFAE42"
-        intensity={42}
-        distance={32}
-        decay={1.68}
+        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 7.5}
+        distance={34}
+        decay={1.45}
       />
-      {/* 5. Right Wing Mơ Màng Coffee & Orange Pleated Awning / D3-D10 Warm Pool */}
+      {/* 5. Right Wing Mơ Màng Coffee & Pleated Orange Awning / D3-D10 Even Warm Pool */}
       <pointLight
         ref={rightWingWarmRef}
-        position={[11.4, 6.4, -7.2]}
+        position={[9.8, 7.8, -7.2]}
         color="#FFA43B"
-        intensity={58}
-        distance={34}
-        decay={1.62}
+        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 11.5}
+        distance={36}
+        decay={1.45}
       />
       {/* 6. Left Bar Pavilion, Hanging Sign & A4-A5 Timber Ceiling Cozy Warm Pool */}
       <pointLight
         ref={leftBarWarmRef}
-        position={[-9.6, 3.35, -1.4]}
+        position={[-9.6, 3.85, -1.4]}
         color="#FFAE45"
-        intensity={44}
-        distance={22}
-        decay={1.65}
+        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 9.0}
+        distance={24}
+        decay={1.5}
+      />
+      {/* 7. Center Upper Grandstand E0–E5 Under-Awning Even Warm Champagne-Gold Pool */}
+      <pointLight
+        ref={upperZoneEWarmRef}
+        position={[0.3, 9.25, 7.6]}
+        color="#FFB44A"
+        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 8.0}
+        distance={30}
+        decay={1.45}
       />
 
       {/* Piercing Volumetric Concert Beams (Night/Sunset) + Golden Morning Sunbeams (Day!) */}

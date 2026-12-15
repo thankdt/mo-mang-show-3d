@@ -172,7 +172,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   showPerformanceStats: false,
   toastMessage: null,
 
-  lightingMood: 'night',
+  lightingMood: 'sunset',
   renderViewMode: 'realistic',
   graphicsQuality: detectInitialGraphicsQuality(),
   webglFailed: false,
