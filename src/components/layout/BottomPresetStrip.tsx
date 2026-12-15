@@ -24,6 +24,7 @@ import type { GraphicsQuality } from '@/types/venue';
  * Keeps 100% of left & right viewport open while offering instant 1-click access to all 9 viewpoints + spatial tools.
  */
 export function BottomPresetStrip() {
+  const activeNav = useVenueStore((s) => s.activeNav);
   const activePresetId = useVenueStore((s) => s.activePresetId);
   const cameraMode = useVenueStore((s) => s.cameraMode);
   const renderViewMode = useVenueStore((s) => s.renderViewMode);
@@ -55,8 +56,8 @@ export function BottomPresetStrip() {
     return () => document.removeEventListener('mousedown', onOutside);
   }, []);
 
-  // Hide dock cleanly in Zen Fullscreen or immersive Seat View (SeatViewHud owns bottom bar there!)
-  if (isZenFullscreen || cameraMode === 'seat-view') return null;
+  // Hide dock cleanly in Zen Fullscreen, immersive Seat View, or overlay pages (Lịch diễn / Giới thiệu / Vé của tôi)
+  if (isZenFullscreen || cameraMode === 'seat-view' || activeNav !== 'seats') return null;
 
   const isTopDown = activePresetId === 'top-down';
   const isWalk = cameraMode === 'first-person' || cameraMode === 'free-explore';

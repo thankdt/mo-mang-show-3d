@@ -218,10 +218,26 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   orders: loadSavedOrders(),
 
   setActiveNav: (nav) =>
-    set((s) => ({
-      activeNav: nav,
-      isShowDropdownOpen: nav === 'seats' ? s.isShowDropdownOpen : false,
-    })),
+    set((s) => {
+      if (nav === 'seats') {
+        return { activeNav: nav };
+      }
+      const overview = CAMERA_PRESETS[0];
+      return {
+        activeNav: nav,
+        isShowDropdownOpen: false,
+        hoveredSeatId: null,
+        hoveredZoneId: null,
+        cameraMode: 'overview',
+        activePresetId: overview.id,
+        cameraRequest: {
+          seq: s.cameraRequest.seq + 1,
+          position: overview.position,
+          target: overview.target,
+          fov: overview.fov ?? 56,
+        },
+      };
+    }),
   setSidebarTab: (tab) => set({ sidebarTab: tab }),
   setMapPanelOpen: (open) => set({ isMapPanelOpen: open }),
   toggleMapPanel: () => set((s) => ({ isMapPanelOpen: !s.isMapPanelOpen })),

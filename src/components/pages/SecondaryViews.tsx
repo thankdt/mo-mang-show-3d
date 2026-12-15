@@ -69,10 +69,15 @@ export function SecondaryViews() {
   if (activeNav === 'seats') return null;
 
   return (
-    <div className="fixed inset-x-0 top-[58px] lg:top-14 bottom-0 z-30 bg-[#070B10]/90 backdrop-blur-lg overflow-y-auto p-3 sm:p-4 md:p-8 pb-safe flex justify-center">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setActiveNav('seats');
+      }}
+      className="fixed inset-x-0 top-[58px] lg:top-14 bottom-0 z-30 bg-[#050912]/14 overflow-y-auto p-3 sm:p-4 md:p-8 pb-safe flex justify-center"
+    >
       <div className="w-full max-w-5xl my-auto">
-        <div className="glass-panel rounded-2xl border border-[#E8B951]/35 overflow-hidden shadow-2xl">
-          <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-white/10 flex items-center justify-between gap-2 bg-[#0A1018]/90">
+        <div className="rounded-2xl bg-[#080E1B]/72 backdrop-blur-xl border border-[#E8B951]/42 overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.62)]">
+          <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-white/10 flex items-center justify-between gap-2 bg-[#0A1120]/68">
             <h2 className="text-sm sm:text-lg font-bold text-[#F9DE91] flex items-center gap-2 min-w-0 truncate">
               {activeNav === 'home' && <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
               {activeNav === 'schedule' && <Calendar className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
@@ -221,8 +226,8 @@ export function SecondaryViews() {
                         key={sh.id}
                         className={`rounded-2xl overflow-hidden border transition flex flex-col md:flex-row ${
                           isSelected
-                            ? 'bg-[#E8B951]/10 border-[#E8B951]/60'
-                            : 'bg-[#0D1521] border-white/10 hover:border-white/25'
+                            ? 'bg-[#E8B951]/14 border-[#E8B951]/65'
+                            : 'bg-[#0B1220]/68 border-white/12 hover:border-white/25'
                         }`}
                       >
                         <div className="md:w-[240px] shrink-0 bg-[#080D14]">

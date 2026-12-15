@@ -321,24 +321,8 @@ export function SeatViewHud() {
   }
 
   // 4B. ACTIVE ZONE SEAT-PICKING CONTEXT PILL (Top-Left when zoomed into any zone via hover/click!)
-  if (
-    cameraMode === 'overview' &&
-    activePresetId.startsWith('zone-') &&
-    !seat &&
-    !isMapPanelOpen
-  ) {
-    const zoneNameMap: Record<string, string> = {
-      'zone-a1-a2': 'Khu A1–A2 & Lưới Võng',
-      'zone-a3': 'Khu Lưới Võng A3',
-      'zone-a4-a5': 'Khu A4–A6',
-      'zone-a7-a9': 'Khu A7–A9',
-      'zone-b': 'Khu B (B1–B12)',
-      'zone-c': 'Khu C (Tầng trên)',
-      'zone-d': 'Khu D (Khán đài mái che)',
-      'zone-e': 'Khu E (Tầng 2–3 mái che)',
-    };
-    const activeZoneTitle = zoneNameMap[activePresetId] ?? 'Khu vực chọn ghế';
-    return (
+  const activeZonePill =
+    cameraMode === 'overview' && activePresetId.startsWith('zone-') && !isMapPanelOpen ? (
       <div className="pointer-events-auto hidden lg:flex fixed top-[74px] left-6 z-20 items-center gap-2">
         <button
           type="button"
@@ -349,11 +333,29 @@ export function SeatViewHud() {
         </button>
         <div className="spatial-glass px-3.5 py-1.5 rounded-full border border-[#E8B951]/45 flex items-center gap-2 text-xs">
           <span className="w-2 h-2 rounded-full bg-[#F9DE91] shadow-[0_0_8px_#F9DE91]" />
-          <span className="font-bold text-[#F9DE91]">{activeZoneTitle}</span>
+          <span className="font-bold text-[#F9DE91]">
+            {
+              (
+                {
+                  'zone-a1-a2': 'Khu A1–A2 & Lưới Võng',
+                  'zone-a3': 'Khu Lưới Võng A3',
+                  'zone-a4-a5': 'Khu A4–A6',
+                  'zone-a7-a9': 'Khu A7–A9',
+                  'zone-b': 'Khu B (B1–B12)',
+                  'zone-c': 'Khu C (Tầng trên)',
+                  'zone-d': 'Khu D (Khán đài mái che)',
+                  'zone-e': 'Khu E (Tầng 2–3 mái che)',
+                } as Record<string, string>
+              )[activePresetId] ?? 'Khu vực chọn ghế'
+            }
+          </span>
           <span className="text-white/65 text-[11px]">• Nhấn ghế bất kỳ để chọn mua</span>
         </div>
       </div>
-    );
+    ) : null;
+
+  if (activeZonePill && !seat) {
+    return activeZonePill;
   }
 
   // 5. EDITORIAL FIRST-IMPRESSION WATERMARK (Top-Left over Sky — pure luxury cinema!)
