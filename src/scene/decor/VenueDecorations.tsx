@@ -10,6 +10,7 @@ import {
 } from '@/scene/materials/foliageShader';
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
+import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
 
 function createRng(seedInit: number) {
   let s = seedInit >>> 0;
@@ -679,6 +680,18 @@ export const VenueDecorations = memo(function VenueDecorations() {
   const lanternTasselRef = useRef<THREE.InstancedMesh>(null);
   const starWireRef = useRef<THREE.InstancedMesh>(null);
   const starBodyRef = useRef<THREE.InstancedMesh>(null);
+  const wreathRingGeo = useMemo(() => new THREE.TorusGeometry(0.26, 0.078, 8, 18), []);
+  const wreathBowGeo = useMemo(
+    () =>
+      mergeStaticGeos([
+        placeGeo(new THREE.BoxGeometry(0.13, 0.068, 0.028), [-0.075, 0.26, 0.055], [0, 0, 0.36]),
+        placeGeo(new THREE.BoxGeometry(0.13, 0.068, 0.028), [0.075, 0.26, 0.055], [0, 0, -0.36]),
+        placeGeo(new THREE.SphereGeometry(0.036, 8, 8), [0, 0.25, 0.065]),
+      ]),
+    []
+  );
+  const wreathRingRef = useRef<THREE.InstancedMesh>(null);
+  const wreathBowRef = useRef<THREE.InstancedMesh>(null);
   const wreathGoldBaubleRef = useRef<THREE.InstancedMesh>(null);
   const wreathRedBaubleRef = useRef<THREE.InstancedMesh>(null);
   const ribbonGroupRef = useRef<THREE.Group>(null);
@@ -840,7 +853,19 @@ export const VenueDecorations = memo(function VenueDecorations() {
       starBodyRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // GPU-Instanced Wreath Holiday Baubles (2 draw calls instead of 48!)
+    // GPU-Instanced Wreath Rings, Crimson Bows & Holiday Baubles (4 draw calls total instead of 80!)
+    if (wreathRingRef.current && wreathBowRef.current) {
+      wreaths.forEach((w, idx) => {
+        dummy.position.set(...w.pos);
+        dummy.rotation.set(0, w.rotY, 0);
+        dummy.scale.setScalar(w.s);
+        dummy.updateMatrix();
+        wreathRingRef.current!.setMatrixAt(idx, dummy.matrix);
+        wreathBowRef.current!.setMatrixAt(idx, dummy.matrix);
+      });
+      wreathRingRef.current.instanceMatrix.needsUpdate = true;
+      wreathBowRef.current.instanceMatrix.needsUpdate = true;
+    }
     if (wreathGoldBaubleRef.current && wreathRedBaubleRef.current) {
       let gIdx = 0;
       let rIdx = 0;
@@ -881,6 +906,8 @@ export const VenueDecorations = memo(function VenueDecorations() {
       fairyArchTree.trunkGeo.dispose();
       fairyArchTree.sideGeo.dispose();
       candyCaneGeo.dispose();
+      wreathRingGeo.dispose();
+      wreathBowGeo.dispose();
     };
   }, [
     chalkboardTex,
@@ -896,6 +923,8 @@ export const VenueDecorations = memo(function VenueDecorations() {
     wreathMat,
     fairyArchTree,
     candyCaneGeo,
+    wreathRingGeo,
+    wreathBowGeo,
   ]);
 
   // Gentle Tam Đảo mountain-breeze sway on the crimson silk wish ribbons
@@ -1191,29 +1220,20 @@ export const VenueDecorations = memo(function VenueDecorations() {
         </group>
       </group>
 
-      {/* === 4. LUSH EVERGREEN CHRISTMAS WREATHS WITH RED BOWS & GPU-INSTANCED BAUBLES === */}
+      {/* === 4. LUSH EVERGREEN CHRISTMAS WREATHS WITH RED BOWS & GPU-INSTANCED BAUBLES (4 draw calls instead of 80!) === */}
       <group name="FestivePineWreaths">
-        {wreaths.map((w, idx) => (
-          <group key={idx} position={w.pos} rotation={[0, w.rotY, 0]} scale={w.s}>
-            {/* Thick dark evergreen pine wreath ring with volumetric botanical SSS shader */}
-            <mesh material={wreathMat}>
-              <torusGeometry args={[0.26, 0.078, 8, 18]} />
-            </mesh>
-            {/* Crimson satin top bow */}
-            <mesh position={[-0.075, 0.26, 0.055]} rotation={[0, 0, 0.36]}>
-              <boxGeometry args={[0.13, 0.068, 0.028]} />
-              <meshStandardMaterial color="#C81D30" roughness={0.54} />
-            </mesh>
-            <mesh position={[0.075, 0.26, 0.055]} rotation={[0, 0, -0.36]}>
-              <boxGeometry args={[0.13, 0.068, 0.028]} />
-              <meshStandardMaterial color="#C81D30" roughness={0.54} />
-            </mesh>
-            <mesh position={[0, 0.25, 0.065]}>
-              <sphereGeometry args={[0.036, 8, 8]} />
-              <meshStandardMaterial color="#B51728" roughness={0.5} />
-            </mesh>
-          </group>
-        ))}
+        <instancedMesh
+          ref={wreathRingRef}
+          args={[wreathRingGeo, wreathMat, wreaths.length]}
+          frustumCulled={false}
+        />
+        <instancedMesh
+          ref={wreathBowRef}
+          args={[wreathBowGeo, undefined, wreaths.length]}
+          frustumCulled={false}
+        >
+          <meshStandardMaterial color="#C81D30" roughness={0.54} />
+        </instancedMesh>
         <instancedMesh ref={wreathGoldBaubleRef} args={[undefined, undefined, wreaths.length * 3]} frustumCulled={false}>
           <sphereGeometry args={[0.026, 6, 6]} />
           <meshStandardMaterial

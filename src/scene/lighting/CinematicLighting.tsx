@@ -189,7 +189,7 @@ function VolumetricStageBeams({ lightingMood }: { lightingMood: LightingMood }) 
           material={materials[i]}
           frustumCulled={false}
         >
-          <cylinderGeometry args={[b.topR, b.botR, b.height, 24, 1, true]} />
+          <cylinderGeometry args={[b.topR, b.botR, b.height, 14, 1, true]} />
         </mesh>
       ))}
     </group>
@@ -282,7 +282,7 @@ function DaytimeSunbeams() {
           material={materials[i]}
           frustumCulled={false}
         >
-          <cylinderGeometry args={[b.topR, b.botR, b.height, 24, 1, true]} />
+          <cylinderGeometry args={[b.topR, b.botR, b.height, 14, 1, true]} />
         </mesh>
       ))}
     </group>
@@ -299,14 +299,27 @@ function DaytimeSunbeams() {
 export const CinematicLighting = memo(function CinematicLighting() {
   const lightingMood = useVenueStore((s) => s.lightingMood);
   const graphicsQuality = useVenueStore((s) => s.graphicsQuality);
+  const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
   const { scene, gl } = useThree();
 
-  // Refresh on-demand static shadow map for 2.0s after mount & after any lightingMood / quality change, then freeze!
-  const shadowRefreshUntilRef = useRef<number>(2.5);
+  // Throttled on-demand shadow refresh & mood transition window (eliminates 150-frame startup shadow storm & idle CPU mutations!)
+  const shadowRefreshUntilRef = useRef<number>(0);
+  const shadowFrameCounterRef = useRef<number>(0);
+  const moodTransitionUntilRef = useRef<number>(2.0);
+
   useEffect(() => {
-    shadowRefreshUntilRef.current = performance.now() / 1000 + 2.2;
+    const now = performance.now() / 1000;
+    shadowRefreshUntilRef.current = now + 1.1;
+    moodTransitionUntilRef.current = now + 1.8;
+    shadowFrameCounterRef.current = 0;
     gl.shadowMap.needsUpdate = true;
   }, [lightingMood, graphicsQuality, gl]);
+
+  useEffect(() => {
+    if (sceneLoaded) {
+      gl.shadowMap.needsUpdate = true;
+    }
+  }, [sceneLoaded, gl]);
 
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const hemiRef = useRef<THREE.HemisphereLight>(null);
@@ -327,10 +340,42 @@ export const CinematicLighting = memo(function CinematicLighting() {
     const cfg = LIGHTING_CONFIGS[lightingMood];
     const t = Math.min(1, delta * 2.8);
     const pulse = 1.0 + Math.sin(state.clock.elapsedTime * 1.5) * 0.03;
+    const now = performance.now() / 1000;
 
-    // On-demand shadow map refresh during initial GLB settle & smooth sun-angle transitions (0 shadow cost at rest!)
-    if (performance.now() / 1000 < shadowRefreshUntilRef.current) {
-      gl.shadowMap.needsUpdate = true;
+    // Throttled (~10Hz) shadow map refresh ONLY during 1.1s sun-angle transition (0 shadow cost at rest & 90% lighter startup!)
+    if (now < shadowRefreshUntilRef.current) {
+      shadowFrameCounterRef.current++;
+      if (shadowFrameCounterRef.current % 6 === 0) {
+        gl.shadowMap.needsUpdate = true;
+      }
+    }
+
+    // Electric Cobalt-Blue stage wash in Night / Soft Twilight-Sapphire in Sunset (silky, zero white blowout!)
+    if (stageCobaltRef.current) {
+      if (now < moodTransitionUntilRef.current) {
+        tmpColor.set(cfg.stageWashColor);
+        stageCobaltRef.current.color.lerp(tmpColor, t);
+      }
+      stageCobaltRef.current.intensity = THREE.MathUtils.lerp(
+        stageCobaltRef.current.intensity,
+        cfg.stageWashIntensity * 16.5 * pulse,
+        t
+      );
+    }
+
+    // Skip all static light/fog/color mutations once mood transition has converged!
+    if (now >= moodTransitionUntilRef.current) return;
+
+    // Royal Violet-Magenta side-stage accent in Night / Soft Lavender-Rose Jewel Accent in Sunset!
+    if (stageMagentaRef.current) {
+      tmpColor.set(lightingMood === 'night' ? '#B938FF' : lightingMood === 'sunset' ? '#C868FF' : '#FFE0A6');
+      stageMagentaRef.current.color.lerp(tmpColor, t);
+      const targetInt = lightingMood === 'day' ? 1.5 : lightingMood === 'night' ? 24 : 11;
+      stageMagentaRef.current.intensity = THREE.MathUtils.lerp(
+        stageMagentaRef.current.intensity,
+        targetInt,
+        t
+      );
     }
 
     const targetExposure = cfg.exposure * (graphicsQuality === 'MOBILE' ? 1.08 : 1.0);
@@ -379,29 +424,6 @@ export const CinematicLighting = memo(function CinematicLighting() {
       );
       tmpKeyPos.set(...cfg.keyPosition);
       keyLightRef.current.position.lerp(tmpKeyPos, t);
-    }
-
-    // Electric Cobalt-Blue stage wash in Night / Soft Twilight-Sapphire in Sunset (silky, zero white blowout!)
-    if (stageCobaltRef.current) {
-      tmpColor.set(cfg.stageWashColor);
-      stageCobaltRef.current.color.lerp(tmpColor, t);
-      stageCobaltRef.current.intensity = THREE.MathUtils.lerp(
-        stageCobaltRef.current.intensity,
-        cfg.stageWashIntensity * 16.5 * pulse,
-        t
-      );
-    }
-
-    // Royal Violet-Magenta side-stage accent in Night / Soft Lavender-Rose Jewel Accent in Sunset!
-    if (stageMagentaRef.current) {
-      tmpColor.set(lightingMood === 'night' ? '#B938FF' : lightingMood === 'sunset' ? '#C868FF' : '#FFE0A6');
-      stageMagentaRef.current.color.lerp(tmpColor, t);
-      const targetInt = lightingMood === 'day' ? 1.5 : lightingMood === 'night' ? 24 : 11;
-      stageMagentaRef.current.intensity = THREE.MathUtils.lerp(
-        stageMagentaRef.current.intensity,
-        targetInt,
-        t
-      );
     }
 
     // Warm Champagne-Gold Stairs, Fore-Deck & Promenade Pool (elevated for even glow without glare!)

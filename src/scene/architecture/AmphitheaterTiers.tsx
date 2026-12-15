@@ -12,6 +12,7 @@ import {
 import { useStageSignTexture, useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
+import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
 
 const WOOD_NORMAL_SCALE = new THREE.Vector2(1.05, 1.05);
 const CONCRETE_NORMAL_SCALE = new THREE.Vector2(0.85, 0.85);
@@ -44,12 +45,12 @@ function GlassBalconyRail({
     <group position={[midX, y, midZ]} rotation={[0, rotY, 0]}>
       <mesh position={[0, height * 0.5, 0]}>
         <boxGeometry args={[len, height, 0.022]} />
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#C2DEFF"
           transparent
-          opacity={0.14}
-          roughness={0.2}
-          metalness={0.08}
+          opacity={0.15}
+          roughness={0.16}
+          metalness={0.12}
           depthWrite={false}
         />
       </mesh>
@@ -868,34 +869,153 @@ function PleatedCanvasAwning({
     return g;
   }, [width, length, slopeRise, pleatCount]);
 
-  useEffect(() => () => geo.dispose(), [geo]);
+  const { steelFrameGeo, ledStripsGeo, bulbsGeo } = useMemo(() => {
+    const roofYAt = (lx: number) => ((lx + width * 0.5) / width) * slopeRise + 0.04;
+    const slopeAngle = Math.atan2(slopeRise, width);
+    const rafterSpan = Math.hypot(width, slopeRise);
 
-  const roofYAt = (lx: number) => ((lx + width * 0.5) / width) * slopeRise + 0.04;
-  const slopeAngle = Math.atan2(slopeRise, width);
-  const rafterSpan = Math.hypot(width, slopeRise);
+    const steelParts: THREE.BufferGeometry[] = [];
+    const ledParts: THREE.BufferGeometry[] = [];
+    const bulbParts: THREE.BufferGeometry[] = [];
 
-  const renderStrut = (
-    key: string,
-    ax: number,
-    ay: number,
-    az: number,
-    bx: number,
-    by: number,
-    bz: number,
-    thickness = 0.065
-  ) => {
-    const dx = bx - ax;
-    const dy = by - ay;
-    const dz = bz - az;
-    const len = Math.hypot(dx, dy, dz);
-    const rotZ = Math.atan2(dy, dx);
-    return (
-      <mesh key={key} position={[(ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5]} rotation={[0, 0, rotZ]}>
-        <boxGeometry args={[len, thickness, thickness]} />
-        <meshStandardMaterial color="#161A22" roughness={0.44} metalness={0.78} />
-      </mesh>
-    );
-  };
+    const pushStrut = (
+      ax: number,
+      ay: number,
+      az: number,
+      bx: number,
+      by: number,
+      bz: number,
+      thickness = 0.065
+    ) => {
+      const len = Math.hypot(bx - ax, by - ay, bz - az);
+      const rotZ = Math.atan2(by - ay, bx - ax);
+      steelParts.push(
+        placeGeo(
+          new THREE.BoxGeometry(len, thickness, thickness),
+          [(ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5],
+          [0, 0, rotZ]
+        )
+      );
+    };
+
+    const rafterZs = [-length * 0.488, -length * 0.165, length * 0.165, length * 0.488];
+    rafterZs.forEach((rz, idx) => {
+      const th = idx === 0 || idx === 3 ? 0.075 : 0.048;
+      steelParts.push(
+        placeGeo(
+          new THREE.BoxGeometry(rafterSpan, th, th),
+          [0, slopeRise * 0.5 + 0.045, rz],
+          [0, 0, slopeAngle]
+        )
+      );
+      ledParts.push(
+        placeGeo(
+          new THREE.BoxGeometry(rafterSpan * 0.94, 0.02, 0.022),
+          [0, slopeRise * 0.5 - 0.01, rz],
+          [0, 0, slopeAngle]
+        )
+      );
+    });
+
+    if (supportFrame) {
+      steelParts.push(
+        placeGeo(new THREE.BoxGeometry(0.09, 0.11, length * 0.99), [
+          supportFrame.frontX,
+          roofYAt(supportFrame.frontX) - 0.02,
+          0,
+        ])
+      );
+      steelParts.push(
+        placeGeo(new THREE.BoxGeometry(0.09, 0.11, length * 0.99), [
+          supportFrame.rearX,
+          roofYAt(supportFrame.rearX) - 0.02,
+          0,
+        ])
+      );
+
+      for (const pz of supportFrame.frontPostZ) {
+        const topY = roofYAt(supportFrame.frontX) - 0.02;
+        const botY = supportFrame.frontDeckLocalY;
+        const h = topY - botY;
+        steelParts.push(
+          placeGeo(new THREE.BoxGeometry(0.1, h, 0.1), [supportFrame.frontX, botY + h * 0.5, pz])
+        );
+        steelParts.push(
+          placeGeo(new THREE.BoxGeometry(0.2, 0.08, 0.2), [supportFrame.frontX, botY + 0.04, pz])
+        );
+        pushStrut(
+          supportFrame.frontX,
+          topY - 0.95,
+          pz,
+          supportFrame.frontX + 1.05,
+          roofYAt(supportFrame.frontX + 1.05),
+          pz,
+          0.055
+        );
+      }
+
+      supportFrame.rearPostZ.forEach((pz, idx) => {
+        const topY = roofYAt(supportFrame.rearX) - 0.02;
+        const botY = supportFrame.rearDeckLocalY;
+        const h = topY - botY;
+        steelParts.push(
+          placeGeo(new THREE.BoxGeometry(0.11, h, 0.11), [supportFrame.rearX, botY + h * 0.5, pz])
+        );
+        steelParts.push(
+          placeGeo(new THREE.BoxGeometry(0.22, 0.08, 0.22), [supportFrame.rearX, botY + 0.04, pz])
+        );
+        if (idx === 0 || idx === supportFrame.rearPostZ.length - 1) {
+          pushStrut(
+            supportFrame.rearX,
+            topY - 0.85,
+            pz,
+            supportFrame.rearX - 0.95,
+            roofYAt(supportFrame.rearX - 0.95),
+            pz,
+            0.055
+          );
+        }
+      });
+
+      supportFrame.midPosts?.forEach((mp) => {
+        const topY = roofYAt(mp.localX) - 0.02;
+        const h = topY - mp.deckLocalY;
+        steelParts.push(
+          placeGeo(new THREE.BoxGeometry(0.1, h, 0.1), [mp.localX, mp.deckLocalY + h * 0.5, mp.localZ])
+        );
+        steelParts.push(
+          placeGeo(new THREE.BoxGeometry(0.2, 0.08, 0.2), [mp.localX, mp.deckLocalY + 0.04, mp.localZ])
+        );
+      });
+
+      if (supportFrame.cantileverBrace) {
+        const cb = supportFrame.cantileverBrace;
+        pushStrut(cb.fromX, cb.fromY, cb.localZ, cb.toX, cb.toY, cb.localZ, 0.068);
+      }
+
+      const bCount = supportFrame.bulbCount ?? 9;
+      const by = roofYAt(supportFrame.frontX) - 0.14;
+      for (let bIdx = 0; bIdx < bCount; bIdx++) {
+        const bz = -length * 0.44 + (bIdx / Math.max(1, bCount - 1)) * length * 0.88;
+        bulbParts.push(placeGeo(new THREE.SphereGeometry(0.042, 8, 8), [supportFrame.frontX, by, bz]));
+      }
+    }
+
+    return {
+      steelFrameGeo: mergeStaticGeos(steelParts),
+      ledStripsGeo: mergeStaticGeos(ledParts),
+      bulbsGeo: bulbParts.length > 0 ? mergeStaticGeos(bulbParts) : null,
+    };
+  }, [width, length, slopeRise, supportFrame]);
+
+  useEffect(() => {
+    return () => {
+      geo.dispose();
+      steelFrameGeo.dispose();
+      ledStripsGeo.dispose();
+      bulbsGeo?.dispose();
+    };
+  }, [geo, steelFrameGeo, ledStripsGeo, bulbsGeo]);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]} name="PleatedOrangeAwning">
@@ -910,154 +1030,29 @@ function PleatedCanvasAwning({
           side={THREE.DoubleSide}
         />
       </mesh>
-      {/* Slim Dark Steel Perimeter & Intermediate Guide Rafters + Soft Warm Under-Rafter LED Accent */}
-      {[-length * 0.488, -length * 0.165, length * 0.165, length * 0.488].map((rz, idx) => (
-        <group key={`rafter-${idx}`}>
-          <mesh
-            position={[0, slopeRise * 0.5 + 0.045, rz]}
-            rotation={[0, 0, slopeAngle]}
-          >
-            <boxGeometry args={[rafterSpan, idx === 0 || idx === 3 ? 0.075 : 0.048, idx === 0 || idx === 3 ? 0.075 : 0.048]} />
-            <meshStandardMaterial color="#161A22" roughness={0.44} metalness={0.8} />
-          </mesh>
-          {!isDay && (
-            <mesh
-              position={[0, slopeRise * 0.5 - 0.01, rz]}
-              rotation={[0, 0, slopeAngle]}
-            >
-              <boxGeometry args={[rafterSpan * 0.94, 0.02, 0.022]} />
-              <meshStandardMaterial
-                color="#FFF4D6"
-                emissive="#FFC45E"
-                emissiveIntensity={1.05}
-                toneMapped
-              />
-            </mesh>
-          )}
-        </group>
-      ))}
-      {/* Grounded Structural Perimeter Header Beams, Support Columns & Diagonal Corner Braces */}
-      {supportFrame && (
-        <group name="AwningSteelStructure">
-          {/* Front & Rear Longitudinal Steel Header Beams */}
-          <mesh position={[supportFrame.frontX, roofYAt(supportFrame.frontX) - 0.02, 0]}>
-            <boxGeometry args={[0.09, 0.11, length * 0.99]} />
-            <meshStandardMaterial color="#151921" roughness={0.44} metalness={0.8} />
-          </mesh>
-          <mesh position={[supportFrame.rearX, roofYAt(supportFrame.rearX) - 0.02, 0]}>
-            <boxGeometry args={[0.09, 0.11, length * 0.99]} />
-            <meshStandardMaterial color="#151921" roughness={0.44} metalness={0.8} />
-          </mesh>
-
-          {/* Grounded Front Perimeter Posts (sightline-safe ends only) + Diagonal Corner Knee Braces */}
-          {supportFrame.frontPostZ.map((pz, idx) => {
-            const topY = roofYAt(supportFrame.frontX) - 0.02;
-            const botY = supportFrame.frontDeckLocalY;
-            const h = topY - botY;
-            return (
-              <group key={`front-post-${idx}`}>
-                <mesh position={[supportFrame.frontX, botY + h * 0.5, pz]} castShadow>
-                  <boxGeometry args={[0.10, h, 0.10]} />
-                  <meshStandardMaterial color="#151921" roughness={0.45} metalness={0.8} />
-                </mesh>
-                <mesh position={[supportFrame.frontX, botY + 0.04, pz]}>
-                  <boxGeometry args={[0.20, 0.08, 0.20]} />
-                  <meshStandardMaterial color="#12161D" roughness={0.48} metalness={0.82} />
-                </mesh>
-                {/* Diagonal knee-brace tying front post to raked side rafter */}
-                {renderStrut(
-                  `front-knee-${idx}`,
-                  supportFrame.frontX,
-                  topY - 0.95,
-                  pz,
-                  supportFrame.frontX + 1.05,
-                  roofYAt(supportFrame.frontX + 1.05),
-                  pz,
-                  0.055
-                )}
-              </group>
-            );
-          })}
-
-          {/* Grounded Rear Perimeter Posts along back grandstand parapet */}
-          {supportFrame.rearPostZ.map((pz, idx) => {
-            const topY = roofYAt(supportFrame.rearX) - 0.02;
-            const botY = supportFrame.rearDeckLocalY;
-            const h = topY - botY;
-            return (
-              <group key={`rear-post-${idx}`}>
-                <mesh position={[supportFrame.rearX, botY + h * 0.5, pz]} castShadow>
-                  <boxGeometry args={[0.11, h, 0.11]} />
-                  <meshStandardMaterial color="#151921" roughness={0.45} metalness={0.8} />
-                </mesh>
-                <mesh position={[supportFrame.rearX, botY + 0.04, pz]}>
-                  <boxGeometry args={[0.22, 0.08, 0.22]} />
-                  <meshStandardMaterial color="#12161D" roughness={0.48} metalness={0.82} />
-                </mesh>
-                {(idx === 0 || idx === supportFrame.rearPostZ.length - 1) &&
-                  renderStrut(
-                    `rear-knee-${idx}`,
-                    supportFrame.rearX,
-                    topY - 0.85,
-                    pz,
-                    supportFrame.rearX - 0.95,
-                    roofYAt(supportFrame.rearX - 0.95),
-                    pz,
-                    0.055
-                  )}
-              </group>
-            );
-          })}
-
-          {/* Optional Mid-Slope Side Columns */}
-          {supportFrame.midPosts?.map((mp, idx) => {
-            const topY = roofYAt(mp.localX) - 0.02;
-            const h = topY - mp.deckLocalY;
-            return (
-              <group key={`mid-post-${idx}`}>
-                <mesh position={[mp.localX, mp.deckLocalY + h * 0.5, mp.localZ]} castShadow>
-                  <boxGeometry args={[0.10, h, 0.10]} />
-                  <meshStandardMaterial color="#151921" roughness={0.45} metalness={0.8} />
-                </mesh>
-                <mesh position={[mp.localX, mp.deckLocalY + 0.04, mp.localZ]}>
-                  <boxGeometry args={[0.20, 0.08, 0.20]} />
-                  <meshStandardMaterial color="#12161D" roughness={0.48} metalness={0.82} />
-                </mesh>
-              </group>
-            );
-          })}
-
-          {/* Sightline-Safe Cantilevered Diagonal Truss Strut on open sightline flank */}
-          {supportFrame.cantileverBrace &&
-            renderStrut(
-              'cantilever-brace',
-              supportFrame.cantileverBrace.fromX,
-              supportFrame.cantileverBrace.fromY,
-              supportFrame.cantileverBrace.localZ,
-              supportFrame.cantileverBrace.toX,
-              supportFrame.cantileverBrace.toY,
-              supportFrame.cantileverBrace.localZ,
-              0.068
-            )}
-
-          {/* Subtle Warm Overhead String Bulbs nestled along Front Awning Header (Photo 4!) */}
-          {!isDay &&
-            Array.from({ length: supportFrame.bulbCount ?? 9 }).map((_, bIdx, arr) => {
-              const bz = -length * 0.44 + (bIdx / Math.max(1, arr.length - 1)) * length * 0.88;
-              const by = roofYAt(supportFrame.frontX) - 0.14;
-              return (
-                <mesh key={`awning-bulb-${bIdx}`} position={[supportFrame.frontX, by, bz]}>
-                  <sphereGeometry args={[0.042, 8, 8]} />
-                  <meshStandardMaterial
-                    color="#FFF6DC"
-                    emissive="#FFB948"
-                    emissiveIntensity={2.05}
-                    toneMapped={false}
-                  />
-                </mesh>
-              );
-            })}
-        </group>
+      {/* Batched Dark-Steel Rafters, Headers, Support Columns & Knee Braces (1 draw call instead of ~34!) */}
+      <mesh geometry={steelFrameGeo} castShadow>
+        <meshStandardMaterial color="#151921" roughness={0.45} metalness={0.8} />
+      </mesh>
+      {!isDay && (
+        <mesh geometry={ledStripsGeo}>
+          <meshStandardMaterial
+            color="#FFF4D6"
+            emissive="#FFC45E"
+            emissiveIntensity={1.05}
+            toneMapped
+          />
+        </mesh>
+      )}
+      {!isDay && bulbsGeo && (
+        <mesh geometry={bulbsGeo}>
+          <meshStandardMaterial
+            color="#FFF6DC"
+            emissive="#FFB948"
+            emissiveIntensity={2.05}
+            toneMapped={false}
+          />
+        </mesh>
       )}
     </group>
   );
@@ -1094,7 +1089,7 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         geos.push(g);
       }
     });
-    return geos;
+    return geos.length > 0 ? [mergeStaticGeos(geos)] : [];
   }, [tableScene]);
 
   const peppermintTex = useMemo(() => createPeppermintSwirlTexture(), []);
@@ -1260,6 +1255,71 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
     []
   );
 
+  // Batched 4 Right-Terrace Bistro Tables + Stools + Candle Lanterns (5 draw calls total instead of 68!)
+  const batchedBistroGeos = useMemo(() => {
+    const ironParts: THREE.BufferGeometry[] = [];
+    const woodParts: THREE.BufferGeometry[] = [];
+    const cupParts: THREE.BufferGeometry[] = [];
+    const flameParts: THREE.BufferGeometry[] = [];
+    const glassParts: THREE.BufferGeometry[] = [];
+
+    for (const t of cafeBistroTables) {
+      const cy = Math.cos(t.rotY);
+      const sy = Math.sin(t.rotY);
+      const toW = (lx: number, ly: number, lz: number): [number, number, number] => [
+        t.pos[0] + lx * cy + lz * sy,
+        t.pos[1] + ly,
+        t.pos[2] - lx * sy + lz * cy,
+      ];
+
+      ironParts.push(placeGeo(new THREE.CylinderGeometry(0.21, 0.23, 0.05, 12), toW(0, 0.025, 0)));
+      ironParts.push(placeGeo(new THREE.CylinderGeometry(0.028, 0.032, 0.68, 8), toW(0, 0.37, 0)));
+      ironParts.push(placeGeo(new THREE.CylinderGeometry(0.056, 0.06, 0.03, 10), toW(0.04, 0.755, 0.02)));
+
+      woodParts.push(placeGeo(new THREE.CylinderGeometry(0.33, 0.32, 0.042, 16), toW(0, 0.72, 0), [0, t.rotY, 0]));
+
+      glassParts.push(
+        placeGeo(new THREE.CylinderGeometry(0.048, 0.048, 0.12, 10, 1, true), toW(0.04, 0.83, 0.02))
+      );
+      cupParts.push(placeGeo(new THREE.CylinderGeometry(0.018, 0.02, 0.06, 8), toW(0.04, 0.808, 0.02)));
+      cupParts.push(placeGeo(new THREE.CylinderGeometry(0.034, 0.026, 0.072, 10), toW(-0.12, 0.775, -0.08)));
+      flameParts.push(placeGeo(new THREE.SphereGeometry(0.018, 8, 8), toW(0.04, 0.846, 0.02)));
+
+      for (const [sx, sIdx] of [
+        [-0.44, 0],
+        [0.44, 1],
+      ] as const) {
+        const sz = sIdx === 0 ? 0.06 : -0.06;
+        woodParts.push(placeGeo(new THREE.CylinderGeometry(0.155, 0.145, 0.036, 12), toW(sx, 0.44, sz)));
+        for (const [lx, lz] of [
+          [-0.08, -0.08],
+          [0.08, -0.08],
+          [-0.08, 0.08],
+          [0.08, 0.08],
+        ]) {
+          ironParts.push(placeGeo(new THREE.CylinderGeometry(0.012, 0.014, 0.44, 6), toW(sx + lx, 0.22, sz + lz)));
+        }
+      }
+    }
+
+    return {
+      iron: mergeStaticGeos(ironParts),
+      wood: mergeStaticGeos(woodParts),
+      cups: mergeStaticGeos(cupParts),
+      flames: mergeStaticGeos(flameParts),
+      glass: mergeStaticGeos(glassParts),
+    };
+  }, [cafeBistroTables]);
+
+  useEffect(() => {
+    return () => {
+      batchedBistroGeos.iron.dispose();
+      batchedBistroGeos.wood.dispose();
+      batchedBistroGeos.cups.dispose();
+      batchedBistroGeos.flames.dispose();
+      batchedBistroGeos.glass.dispose();
+    };
+  }, [batchedBistroGeos]);
   // Round black pedestal drink tables neatly placed between seat pairs in D3-D10 and E0-E1 (fits cleanly in 1.16m pitch!)
   const drinkTablePositions = useMemo(() => {
     const list: Array<{ x: number; y: number; z: number }> = [];
@@ -1959,12 +2019,12 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
             {/* Semi-Transparent Reflective Window Glazing Pane */}
             <mesh position={[0, 0, 0.02]}>
               <planeGeometry args={[bay.w, 2.02]} />
-              <meshPhysicalMaterial
+              <meshStandardMaterial
                 color={isDay ? '#8CA6B8' : '#3A2A1C'}
                 transparent
                 opacity={isDay ? 0.34 : 0.24}
                 roughness={0.14}
-                metalness={0.12}
+                metalness={0.14}
                 depthWrite={false}
               />
             </mesh>
@@ -2203,88 +2263,35 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         </group>
       </group>
 
-      {/* 4 Cozy Wooden Bistro Café Tables with Warm Tabletop Candle Lanterns & Stools on the Right Terrace */}
+      {/* 4 Cozy Wooden Bistro Café Tables with Warm Tabletop Candle Lanterns & Stools (Batched: 5 draw calls instead of 68!) */}
       <group name="MoMangCafeBistroTerrace">
-        {cafeBistroTables.map((t, idx) => (
-          <group key={`bistro-${idx}`} position={t.pos} rotation={[0, t.rotY, 0]}>
-            {/* Cast-iron base + slim steel column */}
-            <mesh position={[0, 0.025, 0]} castShadow>
-              <cylinderGeometry args={[0.21, 0.23, 0.05, 12]} />
-              <meshStandardMaterial color="#181C23" roughness={0.5} metalness={0.72} />
-            </mesh>
-            <mesh position={[0, 0.37, 0]} castShadow>
-              <cylinderGeometry args={[0.028, 0.032, 0.68, 8]} />
-              <meshStandardMaterial color="#181C23" roughness={0.46} metalness={0.76} />
-            </mesh>
-            {/* Warm rustic round timber tabletop */}
-            <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
-              <cylinderGeometry args={[0.33, 0.32, 0.042, 16]} />
-              <meshStandardMaterial {...woodProps} color="#845A38" roughness={0.48} />
-            </mesh>
-            {/* Warm Tabletop Brass-and-Glass Hurricane Candle Lantern */}
-            <group position={[0.04, 0.74, 0.02]}>
-              <mesh position={[0, 0.015, 0]}>
-                <cylinderGeometry args={[0.056, 0.06, 0.03, 10]} />
-                <meshStandardMaterial color="#2A2018" roughness={0.45} metalness={0.65} />
-              </mesh>
-              <mesh position={[0, 0.09, 0]}>
-                <cylinderGeometry args={[0.048, 0.048, 0.12, 10, 1, true]} />
-                <meshPhysicalMaterial
-                  color="#FFF2D6"
-                  transparent
-                  opacity={0.28}
-                  roughness={0.14}
-                  depthWrite={false}
-                />
-              </mesh>
-              {/* Warm glowing candle flame core */}
-              <mesh position={[0, 0.068, 0]}>
-                <cylinderGeometry args={[0.018, 0.02, 0.06, 8]} />
-                <meshStandardMaterial color="#F3E7CF" roughness={0.82} />
-              </mesh>
-              <mesh position={[0, 0.106, 0]}>
-                <sphereGeometry args={[0.018, 8, 8]} />
-                <meshStandardMaterial
-                  color={isDay ? '#EBDAB6' : '#FFF4CC'}
-                  emissive={isDay ? '#000000' : '#FFA938'}
-                  emissiveIntensity={isDay ? 0 : 2.3}
-                  toneMapped={isDay}
-                />
-              </mesh>
-              {!isDay && (
-                <mesh position={[0, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                  <circleGeometry args={[0.26, 14]} />
-                  <meshBasicMaterial color="#FFB852" transparent opacity={0.18} depthWrite={false} />
-                </mesh>
-              )}
-            </group>
-            {/* Warm ceramic coffee cup beside candle */}
-            <mesh position={[-0.12, 0.775, -0.08]}>
-              <cylinderGeometry args={[0.034, 0.026, 0.072, 10]} />
-              <meshStandardMaterial color="#EAE3D5" roughness={0.38} />
-            </mesh>
-            {/* 2 Tucked-In Cozy Wooden Bistro Stools */}
-            {[-0.44, 0.44].map((sx, sIdx) => (
-              <group key={`stool-${sIdx}`} position={[sx, 0, sIdx === 0 ? 0.06 : -0.06]}>
-                <mesh position={[0, 0.44, 0]} castShadow>
-                  <cylinderGeometry args={[0.155, 0.145, 0.036, 12]} />
-                  <meshStandardMaterial color="#7C5434" roughness={0.56} />
-                </mesh>
-                {[
-                  [-0.08, -0.08],
-                  [0.08, -0.08],
-                  [-0.08, 0.08],
-                  [0.08, 0.08],
-                ].map(([lx, lz], lIdx) => (
-                  <mesh key={lIdx} position={[lx, 0.22, lz]}>
-                    <cylinderGeometry args={[0.012, 0.014, 0.44, 6]} />
-                    <meshStandardMaterial color="#1A1E26" roughness={0.48} metalness={0.74} />
-                  </mesh>
-                ))}
-              </group>
-            ))}
-          </group>
-        ))}
+        <mesh geometry={batchedBistroGeos.iron} castShadow>
+          <meshStandardMaterial color="#181C23" roughness={0.48} metalness={0.74} />
+        </mesh>
+        <mesh geometry={batchedBistroGeos.wood} castShadow receiveShadow>
+          <meshStandardMaterial {...woodProps} color="#825836" roughness={0.5} />
+        </mesh>
+        <mesh geometry={batchedBistroGeos.cups}>
+          <meshStandardMaterial color="#EDE5D6" roughness={0.45} />
+        </mesh>
+        <mesh geometry={batchedBistroGeos.flames}>
+          <meshStandardMaterial
+            color={isDay ? '#EBDAB6' : '#FFF4CC'}
+            emissive={isDay ? '#000000' : '#FFA938'}
+            emissiveIntensity={isDay ? 0 : 2.3}
+            toneMapped={isDay}
+          />
+        </mesh>
+        <mesh geometry={batchedBistroGeos.glass}>
+          <meshStandardMaterial
+            color="#FFF2D6"
+            transparent
+            opacity={0.28}
+            roughness={0.14}
+            metalness={0.1}
+            depthWrite={false}
+          />
+        </mesh>
       </group>
 
       {/* D1 & D2 Elevated South-East VIP Riser Decks (so D1=4.55m & D2=5.08m clear D3 & South Skirt 100%!) */}

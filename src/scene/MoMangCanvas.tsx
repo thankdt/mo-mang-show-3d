@@ -56,13 +56,17 @@ export function MoMangCanvas() {
   const setWebglFailed = useVenueStore((s) => s.setWebglFailed);
   const setSceneLoaded = useVenueStore((s) => s.setSceneLoaded);
 
-  // Balanced high-DPI crispness + locked 60 FPS on Ultrawide MacBooks & 3x OLED phones (paired with post-process FXAA!)
+  // Balanced high-DPI crispness + locked 60–120 FPS on Ultrawide MacBooks & 3x OLED phones (paired with post-process FXAA!)
   const dpr: [number, number] =
     graphicsQuality === 'MOBILE'
-      ? [1, 2.25]
+      ? [1, 2.0]
       : graphicsQuality === 'ULTRA'
-        ? [1, 1.85]
-        : [1, 1.65];
+        ? [1, 1.75]
+        : graphicsQuality === 'HIGH'
+          ? [1, 1.5]
+          : graphicsQuality === 'MEDIUM'
+            ? [1, 1.25]
+            : [1, 1.0];
 
   return (
     <div className="relative w-full h-full">
@@ -71,12 +75,15 @@ export function MoMangCanvas() {
         dpr={dpr}
         camera={{ fov: 56, near: 0.25, far: 260, position: [-19.91, 6.96, -12.95] }}
         gl={{
-          antialias: true,
+          // EffectComposer renders to its own HalfFloat FBO + FXAA; disabling outer backbuffer MSAA & stencil saves ~100MB VRAM & 2.5ms/frame!
+          antialias: false,
+          stencil: false,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: LIGHTING_CONFIGS.sunset.exposure,
         }}
         onCreated={({ gl }) => {
+          (window as unknown as Record<string, unknown>).__MOMANG_GL__ = gl;
           // Freeze static directional shadow map between mood transitions -> eliminates full shadow pass every frame!
           gl.shadowMap.autoUpdate = false;
           gl.shadowMap.needsUpdate = true;

@@ -10,6 +10,7 @@ import {
 } from '@/scene/materials/foliageShader';
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
+import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
 
 function createRng(seedInit: number) {
   let s = seedInit >>> 0;
@@ -990,11 +991,39 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
     };
   }, [bokehGeo]);
 
+  const mergedTreeGeos = useMemo(() => {
+    const trunkParts = heroTreeData.map((tree) =>
+      placeGeo(tree.trunkGeo.clone(), [tree.spec.x, tree.spec.y, tree.spec.z])
+    );
+    const branchParts: THREE.BufferGeometry[] = [];
+    for (const tree of heroTreeData) {
+      for (const br of tree.branches) {
+        branchParts.push(placeGeo(br.geo.clone(), [tree.spec.x, tree.spec.y, tree.spec.z]));
+      }
+    }
+    return {
+      trunks: mergeStaticGeos(trunkParts),
+      branches: mergeStaticGeos(branchParts),
+    };
+  }, [heroTreeData]);
+
+  const mergedCablesGeo = useMemo(
+    () => mergeStaticGeos(cableGeos.map((cg) => cg.clone())),
+    [cableGeos]
+  );
+
   useEffect(() => {
     return () => {
-      cableGeos.forEach((g) => g.dispose());
+      mergedTreeGeos.trunks.dispose();
+      mergedTreeGeos.branches.dispose();
     };
-  }, [cableGeos]);
+  }, [mergedTreeGeos]);
+
+  useEffect(() => {
+    return () => {
+      mergedCablesGeo.dispose();
+    };
+  }, [mergedCablesGeo]);
 
   useFrame((state, delta) => {
     FOLIAGE_WIND_UNIFORM.value = state.clock.elapsedTime;
@@ -1009,30 +1038,24 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
 
   return (
     <group name="PineForestAndFoliageV70">
-      {/* Tree Trunks & Organic Tapering Pine Branches */}
-      {heroTreeData.map((tree) => (
-        <group key={tree.spec.id} position={[tree.spec.x, tree.spec.y, tree.spec.z]}>
-          <mesh geometry={tree.trunkGeo} castShadow receiveShadow>
-            <meshStandardMaterial
-              map={textures.barkMap}
-              normalMap={textures.barkNormal}
-              normalScale={barkNormalScale}
-              roughnessMap={textures.barkRoughness}
-              roughness={0.94}
-              color={isDay ? '#5D4634' : '#3C2D22'}
-            />
-          </mesh>
-          {tree.branches.map((br, bIdx) => (
-            <mesh key={bIdx} geometry={br.geo} castShadow>
-              <meshStandardMaterial
-                map={textures.barkMap}
-                roughness={0.94}
-                color={isDay ? '#4E3929' : '#2D221A'}
-              />
-            </mesh>
-          ))}
-        </group>
-      ))}
+      {/* Batched Hero Pine Trunks & 32 Organic Tapering Pine Branches (2 draw calls instead of 40!) */}
+      <mesh geometry={mergedTreeGeos.trunks} castShadow receiveShadow>
+        <meshStandardMaterial
+          map={textures.barkMap}
+          normalMap={textures.barkNormal}
+          normalScale={barkNormalScale}
+          roughnessMap={textures.barkRoughness}
+          roughness={0.94}
+          color={isDay ? '#5D4634' : '#3C2D22'}
+        />
+      </mesh>
+      <mesh geometry={mergedTreeGeos.branches} castShadow>
+        <meshStandardMaterial
+          map={textures.barkMap}
+          roughness={0.94}
+          color={isDay ? '#4E3929' : '#2D221A'}
+        />
+      </mesh>
 
       {/* Volumetric SSS & Wind-Sway Alpine Pine Needles, Under-Canopy Collar & Eave Garlands */}
       {foliageInstances.length > 0 && (
@@ -1054,12 +1077,10 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
         receiveShadow
       />
 
-      {/* Overhead Festoon Cables & Edison Drop Cords */}
-      {cableGeos.map((cg, idx) => (
-        <mesh key={idx} geometry={cg}>
-          <meshBasicMaterial color="#12141A" transparent opacity={0.58} />
-        </mesh>
-      ))}
+      {/* Batched 21 Overhead Festoon Cables (1 draw call instead of 21!) */}
+      <mesh geometry={mergedCablesGeo}>
+        <meshBasicMaterial color="#12141A" transparent opacity={0.58} />
+      </mesh>
       {dropCords.map((c, idx) => (
         <mesh key={`cord-${idx}`} position={[c.x, c.y, c.z]}>
           <cylinderGeometry args={[0.004, 0.004, c.len, 4]} />

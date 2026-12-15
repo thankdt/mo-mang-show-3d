@@ -12,6 +12,7 @@ import {
 import { useStageSignTexture, useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
+import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
 
 /**
  * True-scale local elevation anchors relative to VENUE_CONFIG.stageCenter.y (0.82m world):
@@ -1036,23 +1037,39 @@ function GlowingLotusSculpture({
   petalMat: THREE.Material;
   innerPetalMat: THREE.Material;
 }) {
-  const outerPetals = [
-    { rotZ: 0.04, rotX: -0.14, rotY: 0.0, z: 0.02, s: [1.0, 1.16, 1] as [number, number, number] },
-    { rotZ: 0.38, rotX: -0.18, rotY: -0.12, z: 0.0, s: [1.08, 1.28, 1] as [number, number, number] },
-    { rotZ: -0.34, rotX: -0.18, rotY: 0.12, z: 0.0, s: [1.02, 1.2, 1] as [number, number, number] },
-    { rotZ: 0.74, rotX: -0.22, rotY: -0.22, z: -0.02, s: [1.04, 1.22, 1] as [number, number, number] },
-    { rotZ: -0.7, rotX: -0.22, rotY: 0.22, z: -0.02, s: [0.96, 1.1, 1] as [number, number, number] },
-    { rotZ: 1.08, rotX: -0.28, rotY: -0.3, z: -0.04, s: [0.88, 1.0, 1] as [number, number, number] },
-    { rotZ: -1.04, rotX: -0.28, rotY: 0.3, z: -0.04, s: [0.82, 0.92, 1] as [number, number, number] },
-  ];
+  const { mergedOuterGeo, mergedInnerGeo } = useMemo(() => {
+    const outerDefs = [
+      { rotZ: 0.04, rotX: -0.14, rotY: 0.0, z: 0.02, s: [1.0, 1.16, 1] as [number, number, number] },
+      { rotZ: 0.38, rotX: -0.18, rotY: -0.12, z: 0.0, s: [1.08, 1.28, 1] as [number, number, number] },
+      { rotZ: -0.34, rotX: -0.18, rotY: 0.12, z: 0.0, s: [1.02, 1.2, 1] as [number, number, number] },
+      { rotZ: 0.74, rotX: -0.22, rotY: -0.22, z: -0.02, s: [1.04, 1.22, 1] as [number, number, number] },
+      { rotZ: -0.7, rotX: -0.22, rotY: 0.22, z: -0.02, s: [0.96, 1.1, 1] as [number, number, number] },
+      { rotZ: 1.08, rotX: -0.28, rotY: -0.3, z: -0.04, s: [0.88, 1.0, 1] as [number, number, number] },
+      { rotZ: -1.04, rotX: -0.28, rotY: 0.3, z: -0.04, s: [0.82, 0.92, 1] as [number, number, number] },
+    ];
+    const innerDefs = [
+      { rotZ: 0.0, rotX: 0.04, rotY: 0.0, z: 0.1, s: [0.92, 0.98, 1] as [number, number, number] },
+      { rotZ: 0.36, rotX: 0.0, rotY: -0.14, z: 0.08, s: [0.88, 0.94, 1] as [number, number, number] },
+      { rotZ: -0.36, rotX: 0.0, rotY: 0.14, z: 0.08, s: [0.88, 0.94, 1] as [number, number, number] },
+      { rotZ: 0.72, rotX: -0.06, rotY: -0.22, z: 0.06, s: [0.8, 0.86, 1] as [number, number, number] },
+      { rotZ: -0.72, rotX: -0.06, rotY: 0.22, z: 0.06, s: [0.8, 0.86, 1] as [number, number, number] },
+    ];
+    return {
+      mergedOuterGeo: mergeStaticGeos(
+        outerDefs.map((p) => placeGeo(outerPetalGeo.clone(), [0, 0, p.z], [p.rotX, p.rotY, p.rotZ], p.s))
+      ),
+      mergedInnerGeo: mergeStaticGeos(
+        innerDefs.map((p) => placeGeo(innerPetalGeo.clone(), [0, 0.03, p.z], [p.rotX, p.rotY, p.rotZ], p.s))
+      ),
+    };
+  }, [outerPetalGeo, innerPetalGeo]);
 
-  const innerPetals = [
-    { rotZ: 0.0, rotX: 0.04, rotY: 0.0, z: 0.1, s: [0.92, 0.98, 1] as [number, number, number] },
-    { rotZ: 0.36, rotX: 0.0, rotY: -0.14, z: 0.08, s: [0.88, 0.94, 1] as [number, number, number] },
-    { rotZ: -0.36, rotX: 0.0, rotY: 0.14, z: 0.08, s: [0.88, 0.94, 1] as [number, number, number] },
-    { rotZ: 0.72, rotX: -0.06, rotY: -0.22, z: 0.06, s: [0.8, 0.86, 1] as [number, number, number] },
-    { rotZ: -0.72, rotX: -0.06, rotY: 0.22, z: 0.06, s: [0.8, 0.86, 1] as [number, number, number] },
-  ];
+  useEffect(() => {
+    return () => {
+      mergedOuterGeo.dispose();
+      mergedInnerGeo.dispose();
+    };
+  }, [mergedOuterGeo, mergedInnerGeo]);
 
   return (
     <group position={position} rotation={[0, rotY, 0]} scale={[mirror * scale, scale, scale]}>
@@ -1065,26 +1082,8 @@ function GlowingLotusSculpture({
         <meshStandardMaterial color="#181C24" roughness={0.55} metalness={0.5} />
       </mesh>
       <group position={[0, stemHeight - 0.08, 0.06]} rotation={[0.18, 0, 0.14]}>
-        {outerPetals.map((p, idx) => (
-          <mesh
-            key={`o-${idx}`}
-            geometry={outerPetalGeo}
-            material={petalMat}
-            position={[0, 0, p.z]}
-            rotation={[p.rotX, p.rotY, p.rotZ]}
-            scale={p.s}
-          />
-        ))}
-        {innerPetals.map((p, idx) => (
-          <mesh
-            key={`i-${idx}`}
-            geometry={innerPetalGeo}
-            material={innerPetalMat}
-            position={[0, 0.03, p.z]}
-            rotation={[p.rotX, p.rotY, p.rotZ]}
-            scale={p.s}
-          />
-        ))}
+        <mesh geometry={mergedOuterGeo} material={petalMat} />
+        <mesh geometry={mergedInnerGeo} material={innerPetalMat} />
         <mesh position={[0, 0.08, 0.08]}>
           <sphereGeometry args={[0.07, 10, 10]} />
           <meshStandardMaterial
@@ -1270,14 +1269,35 @@ function StageBandInstruments({
     []
   );
 
-  const musicianChairs = useMemo(
-    () => [
-      { pos: [-1.45, 0.0, -0.35] as [number, number, number], rotY: 0.48, clone: whiteChairScene.clone(true) },
-      { pos: [1.45, 0.0, -0.15] as [number, number, number], rotY: -0.52, clone: whiteChairScene.clone(true) },
-      { pos: [2.05, 0.0, -0.75] as [number, number, number], rotY: -0.68, clone: whiteChairScene.clone(true) },
-    ],
-    [whiteChairScene]
-  );
+  // Batched 3 Ornate White Musician Chairs on Stage (1 draw call instead of 39!)
+  const mergedMusicianChairs = useMemo(() => {
+    const placements = [
+      { pos: [-1.45, 0.0, -0.35] as [number, number, number], rotY: 0.48 },
+      { pos: [1.45, 0.0, -0.15] as [number, number, number], rotY: -0.52 },
+      { pos: [2.05, 0.0, -0.75] as [number, number, number], rotY: -0.68 },
+    ];
+    whiteChairScene.updateMatrixWorld(true);
+    const baseParts: THREE.BufferGeometry[] = [];
+    let mat: THREE.MeshStandardMaterial | null = null;
+    whiteChairScene.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const m = child as THREE.Mesh;
+        const g = m.geometry.clone();
+        g.applyMatrix4(m.matrixWorld);
+        baseParts.push(g);
+        if (!mat && m.material) mat = (m.material as THREE.MeshStandardMaterial).clone();
+      }
+    });
+    const singleChair = baseParts.length > 0 ? mergeStaticGeos(baseParts) : new THREE.BufferGeometry();
+    const allThree = mergeStaticGeos(
+      placements.map((p) => placeGeo(singleChair.clone(), p.pos, [0, p.rotY, 0], 0.96))
+    );
+    singleChair.dispose();
+    return {
+      geo: allThree,
+      mat: mat ?? new THREE.MeshStandardMaterial({ color: '#EFE8DC', roughness: 0.44, metalness: 0.22 }),
+    };
+  }, [whiteChairScene]);
 
   const guitarBodyGeo = useMemo(() => {
     const s = new THREE.Shape();
@@ -1325,7 +1345,7 @@ function StageBandInstruments({
       return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 44, 0.0075, 5, false);
     };
 
-    return [
+    return mergeStaticGeos([
       // Stage deck down the 40cm circular drum to Left Wedge Monitor ([-2.55, -0.14, 4.15])
       makeCable([
         [-1.8, 0.01, -0.6],
@@ -1358,7 +1378,7 @@ function StageBandInstruments({
       makeCoil(2.2, apronDy, 4.38, 0.13, 2.3),
       makeCoil(-3.36, apronDy, 4.74, 0.15, 2.8),
       makeCoil(-1.82, 0.009, 0.56, 0.13, 2.4),
-    ];
+    ]);
   }, []);
 
   useEffect(() => {
@@ -1371,9 +1391,22 @@ function StageBandInstruments({
       cableMat.dispose();
       guitarBodyGeo.dispose();
       gooseneckGeo.dispose();
-      stageCableGeos.forEach((g) => g.dispose());
+      stageCableGeos.dispose();
+      mergedMusicianChairs.geo.dispose();
+      mergedMusicianChairs.mat.dispose();
     };
-  }, [chromeMat, brassMat, drumShellMat, drumHeadMat, darkMat, cableMat, guitarBodyGeo, gooseneckGeo, stageCableGeos]);
+  }, [
+    chromeMat,
+    brassMat,
+    drumShellMat,
+    drumHeadMat,
+    darkMat,
+    cableMat,
+    guitarBodyGeo,
+    gooseneckGeo,
+    stageCableGeos,
+    mergedMusicianChairs,
+  ]);
 
   return (
     <group name="StageBandInstruments" position={[0, STAGE_DECK_Y, 0]}>
@@ -1431,10 +1464,8 @@ function StageBandInstruments({
         ))}
       </group>
 
-      {/* Ornate White Musician Chairs on Stage */}
-      {musicianChairs.map((c, idx) => (
-        <primitive key={idx} object={c.clone} position={c.pos} rotation={[0, c.rotY, 0]} scale={0.96} />
-      ))}
+      {/* Batched 3 Ornate White Musician Chairs on Stage (1 draw call instead of 39!) */}
+      <mesh geometry={mergedMusicianChairs.geo} material={mergedMusicianChairs.mat} castShadow receiveShadow />
 
       {/* Pro Perforated Music Stands with Glowing Warm Gooseneck Clip Lamps & Sheet Music */}
       {[
@@ -1508,10 +1539,8 @@ function StageBandInstruments({
         </group>
       </group>
 
-      {/* Coiled Stage Audio Cables running across deck & down the 40cm drum to Monitors & PA Subwoofer */}
-      {stageCableGeos.map((geo, idx) => (
-        <mesh key={`cable-${idx}`} geometry={geo} material={cableMat} castShadow />
-      ))}
+      {/* Batched Coiled Stage Audio Cables running across deck & down the 40cm drum (1 draw call instead of 7!) */}
+      <mesh geometry={stageCableGeos} material={cableMat} />
 
       {/* Compact Floor Moving-Head Stage Fixtures */}
       {[
@@ -2160,7 +2189,72 @@ export const CurvedStage = memo(function CurvedStage() {
     return lights;
   }, [canopyR, canopyY, graphicsQuality]);
 
+  // Batched static geometries for S-wave stairs + fore-apron, cliffside rope rail, ceramic pots, and skylight steel grid!
+  const batchedStageGeos = useMemo(() => {
+    const risers: THREE.BufferGeometry[] = [placeGeo(foreApron.riserGeo.clone(), [0, -0.284, 0])];
+    const caps: THREE.BufferGeometry[] = [placeGeo(foreApron.capGeo.clone(), [0, -0.284, 0])];
+    const leds: THREE.BufferGeometry[] = [placeGeo(foreApron.ledGeo.clone(), [0, -0.284, 0])];
+    for (const st of waveSteps) {
+      risers.push(placeGeo(st.riserGeo.clone(), [0, st.y, 0]));
+      caps.push(placeGeo(st.capGeo.clone(), [0, st.y, 0]));
+      leds.push(placeGeo(st.ledGeo.clone(), [0, st.y, 0]));
+    }
+
+    const postParts: THREE.BufferGeometry[] = [];
+    for (const p of roundPerimeterRail.posts) {
+      postParts.push(placeGeo(new THREE.CylinderGeometry(0.036, 0.044, 0.88, 8), [p.x, STAGE_DECK_Y + 0.44, p.z], [0, p.rotY, 0]));
+      postParts.push(placeGeo(new THREE.SphereGeometry(0.042, 8, 6), [p.x, STAGE_DECK_Y + 0.89, p.z]));
+    }
+    const ropeParts = roundPerimeterRail.ropes.map((g) => g.clone());
+
+    const potMerged = mergeStaticGeos([
+      placeGeo(new THREE.CylinderGeometry(0.142, 0.106, 0.26, 14), [0, 0.13, 0]),
+      placeGeo(new THREE.TorusGeometry(0.14, 0.015, 6, 14), [0, 0.254, 0], [Math.PI / 2, 0, 0]),
+    ]);
+    const soilGeo = placeGeo(new THREE.CircleGeometry(0.13, 12), [0, 0.242, 0], [-Math.PI / 2, 0, 0]);
+
+    const canopySteelParts: THREE.BufferGeometry[] = [
+      placeGeo(new THREE.TorusGeometry(canopyR, 0.064, 10, 64), [0, canopyY - 0.018, 0], [Math.PI / 2, 0, 0]),
+    ];
+    const offsets = [-3.3, -2.0, -0.7, 0.7, 2.0, 3.3];
+    for (const o of offsets) {
+      const halfChord = Math.sqrt(Math.max(0, canopyR * canopyR - o * o)) - 0.05;
+      if (halfChord <= 0.2) continue;
+      canopySteelParts.push(placeGeo(new THREE.BoxGeometry(halfChord * 2, 0.085, 0.055), [0, canopyY - 0.042, o]));
+      canopySteelParts.push(placeGeo(new THREE.BoxGeometry(0.055, 0.085, halfChord * 2), [o, canopyY - 0.042, 0]));
+    }
+
+    return {
+      stairRisers: mergeStaticGeos(risers),
+      stairCaps: mergeStaticGeos(caps),
+      stairLeds: mergeStaticGeos(leds),
+      railPosts: mergeStaticGeos(postParts),
+      railRopes: mergeStaticGeos(ropeParts),
+      potMerged,
+      soilGeo,
+      canopySteel: mergeStaticGeos(canopySteelParts),
+    };
+  }, [foreApron, waveSteps, roundPerimeterRail, canopyR, canopyY]);
+
+  useEffect(() => {
+    return () => {
+      batchedStageGeos.stairRisers.dispose();
+      batchedStageGeos.stairCaps.dispose();
+      batchedStageGeos.stairLeds.dispose();
+      batchedStageGeos.railPosts.dispose();
+      batchedStageGeos.railRopes.dispose();
+      batchedStageGeos.potMerged.dispose();
+      batchedStageGeos.soilGeo.dispose();
+      batchedStageGeos.canopySteel.dispose();
+    };
+  }, [batchedStageGeos]);
+
   const herbFrondRef = useRef<THREE.InstancedMesh>(null);
+  const stagePotRef = useRef<THREE.InstancedMesh>(null);
+  const stageSoilRef = useRef<THREE.InstancedMesh>(null);
+  const parapetSprayRef = useRef<THREE.InstancedMesh>(null);
+  const parapetCardRef = useRef<THREE.InstancedMesh>(null);
+  const parapetPuffRef = useRef<THREE.InstancedMesh>(null);
   const stalkStemRef = useRef<THREE.InstancedMesh>(null);
   const stalkTipRef = useRef<THREE.InstancedMesh>(null);
   const stalkSparkleRef = useRef<THREE.InstancedMesh>(null);
@@ -2258,26 +2352,26 @@ export const CurvedStage = memo(function CurvedStage() {
       });
       ropeFairyBulbRef.current.instanceMatrix.needsUpdate = true;
     }
-  }, [potHerbFronds, fiberOpticMeadow, canopyFairyLights, roundPerimeterRail, isDay]);
+
+    if (stagePotRef.current && stageSoilRef.current) {
+      stagePlanters.forEach((pot, idx) => {
+        dummy.position.set(pot.x, pot.y, pot.z);
+        dummy.rotation.set(0, pot.rotY, 0);
+        dummy.scale.setScalar(pot.scale);
+        dummy.updateMatrix();
+        stagePotRef.current!.setMatrixAt(idx, dummy.matrix);
+        stageSoilRef.current!.setMatrixAt(idx, dummy.matrix);
+      });
+      stagePotRef.current.instanceMatrix.needsUpdate = true;
+      stageSoilRef.current.instanceMatrix.needsUpdate = true;
+    }
+  }, [potHerbFronds, fiberOpticMeadow, canopyFairyLights, roundPerimeterRail, stagePlanters, isDay]);
 
   useFrame(({ clock }) => {
     if (sparkleMatRef.current && !isDay) {
       sparkleMatRef.current.opacity = 0.72 + Math.sin(clock.elapsedTime * 2.4) * 0.14;
     }
   });
-
-  // THICKER, CRISPER 6×6 ORTHOGONAL BLACK STEEL SQUARE-GRID SKYLIGHT MULLIONS (0.055m × 0.085m) inside Ø9.3m Canopy!
-  const canopyGridBeams = useMemo(() => {
-    const beams: Array<{ pos: [number, number, number]; args: [number, number, number] }> = [];
-    const offsets = [-3.3, -2.0, -0.7, 0.7, 2.0, 3.3];
-    for (const o of offsets) {
-      const halfChord = Math.sqrt(Math.max(0, canopyR * canopyR - o * o)) - 0.05;
-      if (halfChord <= 0.2) continue;
-      beams.push({ pos: [0, canopyY - 0.042, o], args: [halfChord * 2, 0.085, 0.055] });
-      beams.push({ pos: [o, canopyY - 0.042, 0], args: [0.055, 0.085, halfChord * 2] });
-    }
-    return beams;
-  }, [canopyR, canopyY]);
 
   // 16 Organic Billowy Glowing Cotton-Cloud Pendants hanging at varied staggered heights (0.22m–0.72m below glass!)
   const clouds = useMemo(() => {
@@ -2386,6 +2480,91 @@ export const CurvedStage = memo(function CurvedStage() {
     return items;
   }, []);
 
+  // Populate GPU-instanced Left & Right Fore-Apron Parapet Hydrangea Borders (3 draw calls instead of 86!)
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    let sprayIdx = 0;
+    let cardIdx = 0;
+    let puffIdx = 0;
+
+    for (const g of leftParapetGarden) {
+      if (parapetSprayRef.current) {
+        dummy.position.set(g.x, FORE_APRON_Y + 0.02, g.z);
+        dummy.rotation.set(0, g.rotY, 0);
+        dummy.scale.set(g.s, Math.max(0.8, g.h / 0.5), g.s);
+        dummy.updateMatrix();
+        parapetSprayRef.current.setMatrixAt(sprayIdx++, dummy.matrix);
+      }
+      if (parapetCardRef.current) {
+        dummy.position.set(g.x, FORE_APRON_Y + g.h * 0.62, g.z);
+        dummy.rotation.set(0, g.rotY + 0.4, 0);
+        dummy.scale.set(0.7 * g.s, 0.56 * g.s, 1);
+        dummy.updateMatrix();
+        parapetCardRef.current.setMatrixAt(cardIdx, dummy.matrix);
+        col.set(isDay ? '#F8F0F4' : g.tint);
+        parapetCardRef.current.setColorAt(cardIdx, col);
+        cardIdx++;
+      }
+      if (parapetPuffRef.current) {
+        const cy = Math.cos(g.rotY);
+        const sy = Math.sin(g.rotY);
+        for (const p of g.puffs) {
+          dummy.position.set(
+            g.x + p.dx * cy + p.dz * sy,
+            FORE_APRON_Y + p.dy,
+            g.z - p.dx * sy + p.dz * cy
+          );
+          dummy.rotation.set(0, g.rotY, 0);
+          dummy.scale.setScalar(p.ps * 1.04);
+          dummy.updateMatrix();
+          parapetPuffRef.current.setMatrixAt(puffIdx, dummy.matrix);
+          col.set(p.col);
+          parapetPuffRef.current.setColorAt(puffIdx, col);
+          puffIdx++;
+        }
+      }
+    }
+
+    for (const g of rightParapetGarden) {
+      if (parapetSprayRef.current) {
+        dummy.position.set(g.x, FORE_APRON_Y + 0.02, g.z);
+        dummy.rotation.set(0, g.rotY, 0);
+        dummy.scale.set(g.s * 0.92, Math.max(0.75, g.h / 0.5), g.s * 0.92);
+        dummy.updateMatrix();
+        parapetSprayRef.current.setMatrixAt(sprayIdx++, dummy.matrix);
+      }
+      if (parapetPuffRef.current) {
+        const cy = Math.cos(g.rotY);
+        const sy = Math.sin(g.rotY);
+        for (const p of g.puffs) {
+          dummy.position.set(
+            g.x + p.dx * cy + p.dz * sy,
+            FORE_APRON_Y + p.dy,
+            g.z - p.dx * sy + p.dz * cy
+          );
+          dummy.rotation.set(0, g.rotY, 0);
+          dummy.scale.setScalar(p.ps * 1.04);
+          dummy.updateMatrix();
+          parapetPuffRef.current.setMatrixAt(puffIdx, dummy.matrix);
+          col.set(p.col);
+          parapetPuffRef.current.setColorAt(puffIdx, col);
+          puffIdx++;
+        }
+      }
+    }
+
+    if (parapetSprayRef.current) parapetSprayRef.current.instanceMatrix.needsUpdate = true;
+    if (parapetCardRef.current) {
+      parapetCardRef.current.instanceMatrix.needsUpdate = true;
+      if (parapetCardRef.current.instanceColor) parapetCardRef.current.instanceColor.needsUpdate = true;
+    }
+    if (parapetPuffRef.current) {
+      parapetPuffRef.current.instanceMatrix.needsUpdate = true;
+      if (parapetPuffRef.current.instanceColor) parapetPuffRef.current.instanceColor.needsUpdate = true;
+    }
+  }, [leftParapetGarden, rightParapetGarden, isDay]);
+
   // 2 Pro Angled Black Wedge Floor Monitors squarely ON TOP of the front wooden apron!
   const monitors = useMemo(() => {
     return [
@@ -2468,12 +2647,10 @@ export const CurvedStage = memo(function CurvedStage() {
         </mesh>
       )}
 
-      {/* === FORE-STAGE ROUND WOODEN APRON WITH PARALLEL S-WAVE FRONT (Top cleanly at yLocal = -0.10 -> 0.72m world!) === */}
-      <group position={[0, -0.284, 0]}>
-        <mesh geometry={foreApron.riserGeo} material={riserMat} castShadow receiveShadow />
-        <mesh geometry={foreApron.capGeo} material={treadCapMat} castShadow receiveShadow />
-        <mesh geometry={foreApron.ledGeo} material={stairLedMat} />
-      </group>
+      {/* === BATCHED FORE-STAGE APRON + 5 CURVED S-WAVE WOODEN STAIRS (3 draw calls total instead of 18!) === */}
+      <mesh geometry={batchedStageGeos.stairRisers} material={riserMat} castShadow receiveShadow />
+      <mesh geometry={batchedStageGeos.stairCaps} material={treadCapMat} castShadow receiveShadow />
+      <mesh geometry={batchedStageGeos.stairLeds} material={stairLedMat} />
 
       {/* Warm Woven Burgundy-Crimson Drum Rug on the Round Stage Deck (offset +9mm + polygonOffset -> zero Z-fighting!) */}
       <mesh position={[-1.35, STAGE_DECK_Y + 0.009, -1.15]} rotation={[-Math.PI / 2, 0, 0.14]} receiveShadow>
@@ -2488,25 +2665,14 @@ export const CurvedStage = memo(function CurvedStage() {
         />
       </mesh>
 
-      {/* Signature Round-Rim Weathered Pine Wooden Posts & Drooping Black Safety Rope Railing around Cliffside Curve */}
+      {/* Signature Round-Rim Weathered Pine Wooden Posts & Drooping Black Safety Rope Railing (2 draw calls instead of 38!) */}
       <group name="RoundStageRopeRailing">
-        {roundPerimeterRail.posts.map((p, idx) => (
-          <group key={idx} position={[p.x, STAGE_DECK_Y, p.z]} rotation={[0, p.rotY, 0]}>
-            <mesh position={[0, 0.44, 0]} castShadow>
-              <cylinderGeometry args={[0.036, 0.044, 0.88, 8]} />
-              <meshStandardMaterial color={isDay ? '#9C8A75' : '#7E6E5B'} roughness={0.88} />
-            </mesh>
-            <mesh position={[0, 0.89, 0]}>
-              <sphereGeometry args={[0.042, 8, 6]} />
-              <meshStandardMaterial color={isDay ? '#8A7864' : '#6E5E4D'} roughness={0.84} />
-            </mesh>
-          </group>
-        ))}
-        {roundPerimeterRail.ropes.map((geo, idx) => (
-          <mesh key={idx} geometry={geo}>
-            <meshStandardMaterial color="#181A1F" roughness={0.85} />
-          </mesh>
-        ))}
+        <mesh geometry={batchedStageGeos.railPosts}>
+          <meshStandardMaterial color={isDay ? '#9C8A75' : '#7E6E5B'} roughness={0.88} />
+        </mesh>
+        <mesh geometry={batchedStageGeos.railRopes}>
+          <meshStandardMaterial color="#181A1F" roughness={0.85} />
+        </mesh>
         {/* Sparkling Champagne-Gold Fairy Micro-Lights draped along the curved cliffside safety ropes */}
         {!isDay && (
           <instancedMesh
@@ -2605,15 +2771,6 @@ export const CurvedStage = memo(function CurvedStage() {
         />
       </mesh>
 
-      {/* === 5 CURVED CONCENTRIC ARC S-WAVE WOODEN STAIRS: SLATTED RISERS + BULLNOSE CAPS + 2700K LEDS === */}
-      {waveSteps.map((st, idx) => (
-        <group key={idx} position={[0, st.y, 0]}>
-          <mesh geometry={st.riserGeo} material={riserMat} castShadow receiveShadow />
-          <mesh geometry={st.capGeo} material={treadCapMat} castShadow receiveShadow />
-          <mesh geometry={st.ledGeo} material={stairLedMat} />
-        </group>
-      ))}
-
       {/* Subtle Warm 3000K Champagne Stair-Edge Bounce Grazing the Dark Stepping-Stone Promenade (yLocal = -0.82 -> 0.00m world!) */}
       {!isDay && (
         <mesh position={[0.08, -0.805, 7.55]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -2629,20 +2786,18 @@ export const CurvedStage = memo(function CurvedStage() {
         </mesh>
       )}
 
-      {/* === 17 COOL MATTE OFF-WHITE CERAMIC PLANTERS + LUSH HERBS + 240 TALL FIBER-OPTIC REEDS (0.55m–1.25m!) === */}
-      {stagePlanters.map((pot, i) => (
-        <group key={i} position={[pot.x, pot.y, pot.z]} scale={pot.scale}>
-          <mesh position={[0, 0.13, 0]} material={ceramicPotMat} castShadow receiveShadow>
-            <cylinderGeometry args={[0.142, 0.106, 0.26, 16]} />
-          </mesh>
-          <mesh position={[0, 0.254, 0]} rotation={[Math.PI / 2, 0, 0]} material={ceramicPotMat}>
-            <torusGeometry args={[0.14, 0.015, 6, 16]} />
-          </mesh>
-          <mesh position={[0, 0.242, 0]} rotation={[-Math.PI / 2, 0, 0]} material={ceramicSoilMat}>
-            <circleGeometry args={[0.13, 12]} />
-          </mesh>
-        </group>
-      ))}
+      {/* === 17 GPU-INSTANCED CERAMIC PLANTERS + LUSH HERBS + 240 TALL FIBER-OPTIC REEDS (2 draw calls instead of 51!) === */}
+      <instancedMesh
+        ref={stagePotRef}
+        args={[batchedStageGeos.potMerged, ceramicPotMat, stagePlanters.length]}
+        frustumCulled={false}
+        receiveShadow
+      />
+      <instancedMesh
+        ref={stageSoilRef}
+        args={[batchedStageGeos.soilGeo, ceramicSoilMat, stagePlanters.length]}
+        frustumCulled={false}
+      />
 
       {/* Single-Draw-Call Instanced Curved 3D Botanical Herbs & Ferns with Volumetric SSS + Breeze Shader */}
       <instancedMesh
@@ -2748,13 +2903,11 @@ export const CurvedStage = memo(function CurvedStage() {
             depthWrite={false}
           />
         </mesh>
-        {/* Heavy Architectural Outer Black Steel Perimeter Ring */}
-        <mesh position={[0, canopyY - 0.018, 0]} rotation={[Math.PI / 2, 0, 0]} material={steelMat}>
-          <torusGeometry args={[canopyR, 0.064, 12, 72]} />
-        </mesh>
+        {/* Batched Outer Black Steel Perimeter Ring + 6×6 Orthogonal Skylight Grid Mullions (1 draw call instead of 13!) */}
+        <mesh geometry={batchedStageGeos.canopySteel} material={steelMat} />
         {/* Gleaming Continuous Warm-White Perimeter LED Tube */}
         <mesh position={[0, canopyY - 0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[canopyR + 0.036, 0.025, 8, 72]} />
+          <torusGeometry args={[canopyR + 0.036, 0.025, 8, 64]} />
           <meshStandardMaterial
             color="#FFFDF2"
             emissive="#FFE196"
@@ -2762,12 +2915,6 @@ export const CurvedStage = memo(function CurvedStage() {
             toneMapped={isDay}
           />
         </mesh>
-        {/* Thick, Crisp Orthogonal 6×6 Black Steel Square-Grid Skylight Mullions (0.055m × 0.085m!) */}
-        {canopyGridBeams.map((b, idx) => (
-          <mesh key={idx} position={b.pos} material={steelMat}>
-            <boxGeometry args={b.args} />
-          </mesh>
-        ))}
 
         {/* Dedicated Cluster of ~64 Warm Fairy Micro-Lights directly ABOVE the Glass Panes gleaming through skylight grid! */}
         {!isDay && (
@@ -3084,66 +3231,42 @@ export const CurvedStage = memo(function CurvedStage() {
         </mesh>
       </group>
 
-      {/* === LUSH DENSE LOW PASTEL PINK / BLUE / LAVENDER HYDRANGEA GARDEN HEDGE ALONG LEFT WOODEN FORE-DECK EDGE === */}
-      <group name="LeftParapetHydrangeaBorder">
-        {leftParapetGarden.map((g, idx) => (
-          <group key={idx} position={[g.x, FORE_APRON_Y, g.z]} rotation={[0, g.rotY, 0]}>
-            <mesh
-              position={[0, 0.02, 0]}
-              scale={[g.s, Math.max(0.8, g.h / 0.5), g.s]}
-              geometry={parapetSprayGeo}
-              material={stageHerbMat}
-            />
-            <mesh position={[0, g.h * 0.62, 0]} rotation={[0, 0.4, 0]}>
-              <planeGeometry args={[0.7 * g.s, 0.56 * g.s]} />
-              <meshStandardMaterial
-                map={textures.hydrangeaMap}
-                alphaTest={0.32}
-                side={THREE.DoubleSide}
-                color={isDay ? '#F8F0F4' : g.tint}
-                emissive={isDay ? '#000000' : '#3C2844'}
-                emissiveIntensity={isDay ? 0 : 0.2}
-                roughness={0.88}
-              />
-            </mesh>
-            {g.puffs.map((p, pIdx) => (
-              <mesh key={pIdx} geometry={hydrangeaPuffGeo} position={[p.dx, p.dy, p.dz]} scale={p.ps * 1.04}>
-                <meshStandardMaterial
-                  color={p.col}
-                  roughness={0.9}
-                  metalness={0.0}
-                  emissive={isDay ? '#000000' : p.col}
-                  emissiveIntensity={isDay ? 0 : 0.14}
-                />
-              </mesh>
-            ))}
-          </group>
-        ))}
-      </group>
-
-      {/* === LUSH RIGHT FORE-APRON SHOULDER PASTEL HYDRANGEA BORDER & TWIN WARM CORNER LANTERNS === */}
-      <group name="RightParapetHydrangeaBorder">
-        {rightParapetGarden.map((g, idx) => (
-          <group key={idx} position={[g.x, FORE_APRON_Y, g.z]} rotation={[0, g.rotY, 0]}>
-            <mesh
-              position={[0, 0.02, 0]}
-              scale={[g.s * 0.92, Math.max(0.75, g.h / 0.5), g.s * 0.92]}
-              geometry={parapetSprayGeo}
-              material={stageHerbMat}
-            />
-            {g.puffs.map((p, pIdx) => (
-              <mesh key={pIdx} geometry={hydrangeaPuffGeo} position={[p.dx, p.dy, p.dz]} scale={p.ps * 1.04}>
-                <meshStandardMaterial
-                  color={p.col}
-                  roughness={0.9}
-                  metalness={0.0}
-                  emissive={isDay ? '#000000' : p.col}
-                  emissiveIntensity={isDay ? 0 : 0.14}
-                />
-              </mesh>
-            ))}
-          </group>
-        ))}
+      {/* === GPU-INSTANCED LEFT & RIGHT FORE-APRON HYDRANGEA PARAPET BORDERS (3 draw calls instead of 86!) === */}
+      <group name="ParapetHydrangeaBordersInstanced">
+        <instancedMesh
+          ref={parapetSprayRef}
+          args={[parapetSprayGeo, stageHerbMat, leftParapetGarden.length + rightParapetGarden.length]}
+          frustumCulled={false}
+        />
+        <instancedMesh
+          ref={parapetCardRef}
+          args={[undefined, undefined, leftParapetGarden.length]}
+          frustumCulled={false}
+        >
+          <planeGeometry args={[1, 1]} />
+          <meshStandardMaterial
+            map={textures.hydrangeaMap}
+            alphaTest={0.32}
+            side={THREE.DoubleSide}
+            color="#FFFFFF"
+            emissive={isDay ? '#000000' : '#3C2844'}
+            emissiveIntensity={isDay ? 0 : 0.2}
+            roughness={0.88}
+          />
+        </instancedMesh>
+        <instancedMesh
+          ref={parapetPuffRef}
+          args={[hydrangeaPuffGeo, undefined, (leftParapetGarden.length + rightParapetGarden.length) * 2]}
+          frustumCulled={false}
+        >
+          <meshStandardMaterial
+            color="#FFFFFF"
+            roughness={0.9}
+            metalness={0.0}
+            emissive={isDay ? '#000000' : '#34243A'}
+            emissiveIntensity={isDay ? 0 : 0.14}
+          />
+        </instancedMesh>
         {/* Twin Warm Glowing Timber Corner Stage Lanterns flanking left & right apron corners */}
         {[
           [-3.48, FORE_APRON_Y + 0.16, 4.92],

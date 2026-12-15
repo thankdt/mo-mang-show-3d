@@ -11,6 +11,7 @@ import {
 } from '@/scene/materials/foliageShader';
 import { useStageSignTexture, useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
+import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
 
 /**
  * Procedural high-resolution glowing turquoise-cyan circular medallion lightbox texture:
@@ -247,76 +248,10 @@ function CircularCafeMedallionSign({
 }
 
 /**
- * Modular Lush Potted Alpine Fern & Dwarf Cypress Planter framing Ticket Booth,
- * Staircases, Bar Counter Base & Walkway Corners (Photos 3, 4, 5, 6, 7, 11!).
+ * Batched IlluminatedStaircase: merges all wooden treads + soffit (1 draw call),
+ * all steel stringers + support columns + handrails + balusters (1 draw call),
+ * and all warm step LED tubes (1 draw call) -> 3 draw calls per staircase instead of ~44!
  */
-function AlpinePlanter({
-  position,
-  variant = 'fern',
-  scale = 1.0,
-  rotY = 0,
-  fernGeo,
-  cypressBoughGeo,
-  pineMat,
-  fernMat,
-  isDay,
-}: {
-  position: [number, number, number];
-  variant?: 'fern' | 'cypress';
-  scale?: number;
-  rotY?: number;
-  fernGeo: THREE.BufferGeometry;
-  cypressBoughGeo: THREE.BufferGeometry;
-  pineMat: THREE.MeshStandardMaterial;
-  fernMat: THREE.MeshStandardMaterial;
-  isDay: boolean;
-}) {
-  return (
-    <group position={position} rotation={[0, rotY, 0]} scale={scale}>
-      {/* Rustic dark charcoal / woven planter pot */}
-      <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.21, 0.16, 0.32, 10]} />
-        <meshStandardMaterial color={variant === 'fern' ? '#362D25' : '#26221E'} roughness={0.86} />
-      </mesh>
-      <mesh position={[0, 0.31, 0]}>
-        <cylinderGeometry args={[0.225, 0.215, 0.04, 10]} />
-        <meshStandardMaterial color="#241D17" roughness={0.84} />
-      </mesh>
-      {/* Rich dark potting soil cap inside pot rim */}
-      <mesh position={[0, 0.305, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.195, 10]} />
-        <meshStandardMaterial color="#1D1610" roughness={0.96} />
-      </mesh>
-      {variant === 'cypress' ? (
-        <group>
-          {/* Slim recessed inner spruce stem + 15 spiraling arched 3D botanical cypress boughs (ZERO toy cone!) */}
-          <mesh position={[0, 0.56, 0]}>
-            <coneGeometry args={[0.11, 0.58, 7]} />
-            <meshStandardMaterial color={isDay ? '#1E3F1E' : '#102212'} roughness={0.95} />
-          </mesh>
-          {Array.from({ length: 15 }).map((_, i) => {
-            const t = i / 14;
-            const bScale = (1 - t * 0.64) * 0.84;
-            return (
-              <mesh
-                key={i}
-                position={[0, 0.31 + t * 0.56, 0]}
-                rotation={[0.32 - t * 0.14, i * 1.62, 0]}
-                scale={[bScale, bScale * 0.92, bScale]}
-                geometry={cypressBoughGeo}
-                material={pineMat}
-              />
-            );
-          })}
-        </group>
-      ) : (
-        /* Lush 8-frond radial 3D curved Boston fern rosette with clean alpha margins, SSS & breeze shader! */
-        <mesh position={[0, 0.29, 0]} geometry={fernGeo} material={fernMat} />
-      )}
-    </group>
-  );
-}
-
 function IlluminatedStaircase({
   start,
   end,
@@ -342,87 +277,110 @@ function IlluminatedStaircase({
   const stepDepth = horizLen / steps;
   const stepRise = dy / steps;
 
+  const { woodGeo, steelGeo, ledGeo } = useMemo(() => {
+    const woodParts: THREE.BufferGeometry[] = [];
+    const steelParts: THREE.BufferGeometry[] = [];
+    const ledParts: THREE.BufferGeometry[] = [];
+
+    // 1. Twin inclined side stringers
+    for (const sx of [-width * 0.49, width * 0.49]) {
+      steelParts.push(
+        placeGeo(
+          new THREE.BoxGeometry(0.08, 0.24, slopeLen + 0.18),
+          [sx, dy * 0.5 - 0.14, horizLen * 0.5],
+          [slopePitch, 0, 0]
+        )
+      );
+    }
+
+    // 2. Solid timber under-soffit + all wooden treads & warm LED strips
+    woodParts.push(
+      placeGeo(
+        new THREE.BoxGeometry(width - 0.04, 0.16, slopeLen + 0.08),
+        [0, dy * 0.5 - 0.14, horizLen * 0.5],
+        [slopePitch, 0, 0]
+      )
+    );
+
+    for (let i = 0; i < steps; i++) {
+      const y = (i + 0.5) * stepRise;
+      const z = (i + 0.5) * stepDepth;
+      woodParts.push(
+        placeGeo(
+          new THREE.BoxGeometry(width, Math.max(0.08, stepRise + 0.02), stepDepth + 0.05),
+          [0, y, z]
+        )
+      );
+      ledParts.push(
+        placeGeo(
+          new THREE.BoxGeometry(width * 0.92, 0.026, 0.026),
+          [0, y + stepRise * 0.44, z - stepDepth * 0.48]
+        )
+      );
+    }
+
+    // 3. Mid-span & top vertical steel support columns
+    if (dy > 1.4) {
+      for (const frac of [0.45, 0.88]) {
+        const topY = frac * dy - 0.16;
+        const colH = topY + start[1] + 0.35;
+        if (colH >= 0.35) {
+          for (const sx of [-width * 0.46, width * 0.46]) {
+            steelParts.push(
+              placeGeo(new THREE.BoxGeometry(0.1, colH, 0.1), [sx, topY - colH * 0.5, frac * horizLen])
+            );
+          }
+        }
+      }
+    }
+
+    // 4. Twin steel handrails + baluster posts
+    for (const rx of [-width / 2 - 0.04, width / 2 + 0.04]) {
+      steelParts.push(
+        placeGeo(
+          new THREE.BoxGeometry(0.04, 0.04, slopeLen + 0.2),
+          [rx, dy / 2 + 0.85, horizLen / 2],
+          [slopePitch, 0, 0]
+        )
+      );
+      for (const frac of [0.08, 0.5, 0.92]) {
+        steelParts.push(
+          placeGeo(new THREE.BoxGeometry(0.032, 0.86, 0.032), [rx, frac * dy + 0.43, frac * horizLen])
+        );
+      }
+    }
+
+    return {
+      woodGeo: mergeStaticGeos(woodParts),
+      steelGeo: mergeStaticGeos(steelParts),
+      ledGeo: mergeStaticGeos(ledParts),
+    };
+  }, [width, steps, dy, horizLen, slopeLen, slopePitch, stepDepth, stepRise, start]);
+
+  useEffect(() => {
+    return () => {
+      woodGeo.dispose();
+      steelGeo.dispose();
+      ledGeo.dispose();
+    };
+  }, [woodGeo, steelGeo, ledGeo]);
+
   return (
     <group position={start} rotation={[0, yaw, 0]}>
-      {/* Twin Heavy Dark-Steel Inclined Side Stringers + Solid Timber Under-Soffit (Zero Floating Stair Treads!) */}
-      {[-width * 0.49, width * 0.49].map((sx, idx) => (
-        <mesh
-          key={`stringer-${idx}`}
-          position={[sx, dy * 0.5 - 0.14, horizLen * 0.5]}
-          rotation={[slopePitch, 0, 0]}
-          castShadow
-        >
-          <boxGeometry args={[0.08, 0.24, slopeLen + 0.18]} />
-          <meshStandardMaterial color="#161A22" roughness={0.46} metalness={0.78} />
-        </mesh>
-      ))}
-      <mesh
-        position={[0, dy * 0.5 - 0.14, horizLen * 0.5]}
-        rotation={[slopePitch, 0, 0]}
-        receiveShadow
-      >
-        <boxGeometry args={[width - 0.04, 0.16, slopeLen + 0.08]} />
-        <meshStandardMaterial color="#3B2718" roughness={0.82} />
+      <mesh geometry={steelGeo} castShadow>
+        <meshStandardMaterial color="#181C24" roughness={0.45} metalness={0.78} />
       </mesh>
-      {/* Grounded Mid-Span & Top Vertical Dark-Steel Support Columns under Elevated Stair Runs */}
-      {dy > 1.4 &&
-        [0.45, 0.88].map((frac, idx) => {
-          const topY = frac * dy - 0.16;
-          const colH = topY + start[1] + 0.35;
-          if (colH < 0.35) return null;
-          return (
-            <group key={`stair-col-${idx}`}>
-              {[-width * 0.46, width * 0.46].map((sx, sIdx) => (
-                <mesh key={sIdx} position={[sx, topY - colH * 0.5, frac * horizLen]} castShadow>
-                  <boxGeometry args={[0.1, colH, 0.1]} />
-                  <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
-                </mesh>
-              ))}
-            </group>
-          );
-        })}
-      {Array.from({ length: steps }).map((_, i) => {
-        const y = (i + 0.5) * stepRise;
-        const z = (i + 0.5) * stepDepth;
-        return (
-          <group key={i} position={[0, y, z]}>
-            <mesh castShadow receiveShadow>
-              <boxGeometry args={[width, Math.max(0.08, stepRise + 0.02), stepDepth + 0.05]} />
-              <meshStandardMaterial color="#78583B" roughness={0.7} />
-            </mesh>
-            <mesh position={[0, stepRise * 0.44, -stepDepth * 0.48]}>
-              <boxGeometry args={[width * 0.92, 0.026, 0.026]} />
-              <meshStandardMaterial
-                color="#FFE5A6"
-                emissive="#FFB53F"
-                emissiveIntensity={ledIntensity}
-                toneMapped={isDay}
-              />
-            </mesh>
-          </group>
-        );
-      })}
-      {[-width / 2 - 0.04, width / 2 + 0.04].map((rx, idx) => (
-        <group key={idx}>
-          <mesh
-            position={[rx, dy / 2 + 0.85, horizLen / 2]}
-            rotation={[slopePitch, 0, 0]}
-          >
-            <boxGeometry args={[0.04, 0.04, slopeLen + 0.2]} />
-            <meshStandardMaterial color="#1F242D" roughness={0.4} metalness={0.78} />
-          </mesh>
-          {/* Vertical steel baluster posts grounding the handrail cleanly to the treads */}
-          {[0.08, 0.5, 0.92].map((frac, pIdx) => (
-            <mesh
-              key={pIdx}
-              position={[rx, frac * dy + 0.43, frac * horizLen]}
-            >
-              <boxGeometry args={[0.032, 0.86, 0.032]} />
-              <meshStandardMaterial color="#1A1E26" roughness={0.44} metalness={0.76} />
-            </mesh>
-          ))}
-        </group>
-      ))}
+      <mesh geometry={woodGeo} castShadow receiveShadow>
+        <meshStandardMaterial color="#78583B" roughness={0.7} />
+      </mesh>
+      <mesh geometry={ledGeo}>
+        <meshStandardMaterial
+          color="#FFE5A6"
+          emissive="#FFB53F"
+          emissiveIntensity={ledIntensity}
+          toneMapped={isDay}
+        />
+      </mesh>
     </group>
   );
 }
@@ -446,10 +404,78 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
   );
 
   // Shared 3D curved botanical geometries & volumetric SSS + breeze shaders for ALL Bar/Row planters, columns & perimeter beds!
-  const pottedFernGeo = useMemo(() => createPottedFernClusterGeometry(0.56, 0.46), []);
-  const cypressBoughGeo = useMemo(() => createCurvedFrondBladeGeometry(0.68, 0.42, 0.14), []);
+  const pottedFernGeo = useMemo(() => placeGeo(createPottedFernClusterGeometry(0.56, 0.46), [0, 0.29, 0]), []);
+  const cypressClusterGeo = useMemo(() => {
+    const blade = createCurvedFrondBladeGeometry(0.68, 0.42, 0.14);
+    const parts: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 15; i++) {
+      const t = i / 14;
+      const bScale = (1 - t * 0.64) * 0.84;
+      parts.push(
+        placeGeo(
+          blade.clone(),
+          [0, 0.31 + t * 0.56, 0],
+          [0.32 - t * 0.14, i * 1.62, 0],
+          [bScale, bScale * 0.92, bScale]
+        )
+      );
+    }
+    blade.dispose();
+    return mergeStaticGeos(parts);
+  }, []);
+  const planterPotGeo = useMemo(
+    () =>
+      mergeStaticGeos([
+        placeGeo(new THREE.CylinderGeometry(0.21, 0.16, 0.32, 10), [0, 0.16, 0]),
+        placeGeo(new THREE.CylinderGeometry(0.225, 0.215, 0.04, 10), [0, 0.31, 0]),
+      ]),
+    []
+  );
+  const planterSoilGeo = useMemo(
+    () => placeGeo(new THREE.CircleGeometry(0.195, 10), [0, 0.305, 0], [-Math.PI / 2, 0, 0]),
+    []
+  );
+  const cypressCoreGeo = useMemo(
+    () => placeGeo(new THREE.ConeGeometry(0.11, 0.58, 7), [0, 0.56, 0]),
+    []
+  );
   const colGarlandGeo = useMemo(() => createCurvedFrondBladeGeometry(0.36, 0.3, 0.08), []);
   const perimeterHydrangeaGeo = useMemo(() => createBotanicalSprayGeometry(1.02, 0.8), []);
+
+  // Batched structural steel columns + base shoes + cross-bracing + 8 rear light poles (1 draw call instead of 50!)
+  const structuralSteelGeo = useMemo(() => {
+    const parts: THREE.BufferGeometry[] = [];
+    for (const col of VENUE_CONFIG.structuralColumns) {
+      parts.push(
+        placeGeo(
+          new THREE.BoxGeometry(col.radius * 2, col.height, col.radius * 2),
+          [col.x, col.y + col.height / 2, col.z]
+        )
+      );
+      parts.push(
+        placeGeo(
+          new THREE.BoxGeometry(col.radius * 3.0, 0.12, col.radius * 3.0),
+          [col.x, col.y + 0.06, col.z]
+        )
+      );
+    }
+    parts.push(placeGeo(new THREE.BoxGeometry(12.8, 0.065, 0.065), [0.3, 2.42, 12.2], [0, 0, 0.36]));
+    parts.push(placeGeo(new THREE.BoxGeometry(12.8, 0.065, 0.065), [0.3, 2.42, 12.2], [0, 0, -0.36]));
+    const poles: Array<[number, number, number]> = [
+      [17.8, 8.18, -14.4],
+      [17.8, 8.18, -7.2],
+      [17.8, 8.18, 0.0],
+      [-9.2, 7.4, 12.6],
+      [0.4, 7.4, 12.6],
+      [10.0, 7.4, 12.6],
+      [-20.6, 8.98, 0.0],
+      [-20.6, 8.98, 9.6],
+    ];
+    for (const [px, py, pz] of poles) {
+      parts.push(placeGeo(new THREE.CylinderGeometry(0.045, 0.055, 2.9, 6), [px, py + 1.45, pz]));
+    }
+    return mergeStaticGeos(parts);
+  }, []);
 
   const planterPineMat = useMemo(
     () =>
@@ -500,7 +526,11 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
     return () => {
       steelMat.dispose();
       pottedFernGeo.dispose();
-      cypressBoughGeo.dispose();
+      cypressClusterGeo.dispose();
+      planterPotGeo.dispose();
+      planterSoilGeo.dispose();
+      cypressCoreGeo.dispose();
+      structuralSteelGeo.dispose();
       colGarlandGeo.dispose();
       perimeterHydrangeaGeo.dispose();
       planterPineMat.dispose();
@@ -510,7 +540,11 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
   }, [
     steelMat,
     pottedFernGeo,
-    cypressBoughGeo,
+    cypressClusterGeo,
+    planterPotGeo,
+    planterSoilGeo,
+    cypressCoreGeo,
+    structuralSteelGeo,
     colGarlandGeo,
     perimeterHydrangeaGeo,
     planterPineMat,
@@ -518,9 +552,9 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
     perimeterHydrangeaMat,
   ]);
 
-  // Lush potted alpine cypress & fern planters framing Ticket Booth, Staircases & Walkway Corners (zero sightline block!)
-  const architecturalPlanters = useMemo(
-    () => [
+  // All 19 Potted Alpine Cypress & Boston Fern Planters (12 architectural + 7 bar counter base -> 5 GPU InstancedMeshes instead of 181 meshes!)
+  const allPlanters = useMemo(() => {
+    const arch = [
       // Ticket Check-in Desk flanking planters (tucked East clear of B1-B4 sightline!)
       { pos: [6.58, 0.02, 2.75] as [number, number, number], variant: 'cypress' as const, scale: 1.0, rotY: 0.4 },
       { pos: [8.88, 0.02, 2.05] as [number, number, number], variant: 'fern' as const, scale: 1.05, rotY: 1.1 },
@@ -536,9 +570,21 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
       { pos: [-5.05, 0.02, -0.35] as [number, number, number], variant: 'fern' as const, scale: 1.02, rotY: 2.0 },
       { pos: [5.25, 0.02, -3.95] as [number, number, number], variant: 'cypress' as const, scale: 1.08, rotY: 0.2 },
       { pos: [-5.25, 0.02, -2.95] as [number, number, number], variant: 'cypress' as const, scale: 1.04, rotY: 1.3 },
-    ],
-    []
-  );
+    ];
+    // 7 Bar Counter Base Ferns (local [fx, 0.1, -1.4] inside CafeBarPavilion at [-9.6, 0.0, 1.3])
+    const barFerns = [-2.62, -1.75, -0.88, 0.0, 0.88, 1.75, 2.62].map((fx, i) => ({
+      pos: [-9.6 + fx, 0.1, 1.3 - 1.4] as [number, number, number],
+      variant: 'fern' as const,
+      scale: 0.86 + (i % 3) * 0.08,
+      rotY: i * 0.75,
+    }));
+    const list = [...arch, ...barFerns];
+    return {
+      all: list,
+      ferns: list.filter((p) => p.variant === 'fern'),
+      cypresses: list.filter((p) => p.variant === 'cypress'),
+    };
+  }, []);
 
   // Foreground structural steel columns wrapped in cozy dark evergreen garland & fairy glints (GPU-instanced -> 2 draw calls!)
   const columnGarlandData = useMemo(() => {
@@ -567,6 +613,12 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
 
   const colGarlandFrondRef = useRef<THREE.InstancedMesh>(null);
   const colGarlandGlintRef = useRef<THREE.InstancedMesh>(null);
+  const planterPotRef = useRef<THREE.InstancedMesh>(null);
+  const planterSoilRef = useRef<THREE.InstancedMesh>(null);
+  const planterFernRef = useRef<THREE.InstancedMesh>(null);
+  const planterCypressCoreRef = useRef<THREE.InstancedMesh>(null);
+  const planterCypressRef = useRef<THREE.InstancedMesh>(null);
+  const perimHydrangeaRef = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
     const dummy = new THREE.Object3D();
     if (colGarlandFrondRef.current) {
@@ -611,18 +663,62 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
     return arr;
   }, []);
 
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    if (planterPotRef.current && planterSoilRef.current) {
+      allPlanters.all.forEach((p, i) => {
+        dummy.position.set(...p.pos);
+        dummy.rotation.set(0, p.rotY, 0);
+        dummy.scale.setScalar(p.scale);
+        dummy.updateMatrix();
+        planterPotRef.current!.setMatrixAt(i, dummy.matrix);
+        planterSoilRef.current!.setMatrixAt(i, dummy.matrix);
+        col.set(p.variant === 'fern' ? '#362D25' : '#26221E');
+        planterPotRef.current!.setColorAt(i, col);
+      });
+      planterPotRef.current.instanceMatrix.needsUpdate = true;
+      if (planterPotRef.current.instanceColor) planterPotRef.current.instanceColor.needsUpdate = true;
+      planterSoilRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (planterFernRef.current) {
+      allPlanters.ferns.forEach((p, i) => {
+        dummy.position.set(...p.pos);
+        dummy.rotation.set(0, p.rotY, 0);
+        dummy.scale.setScalar(p.scale);
+        dummy.updateMatrix();
+        planterFernRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      planterFernRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (planterCypressCoreRef.current && planterCypressRef.current) {
+      allPlanters.cypresses.forEach((p, i) => {
+        dummy.position.set(...p.pos);
+        dummy.rotation.set(0, p.rotY, 0);
+        dummy.scale.setScalar(p.scale);
+        dummy.updateMatrix();
+        planterCypressCoreRef.current!.setMatrixAt(i, dummy.matrix);
+        planterCypressRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      planterCypressCoreRef.current.instanceMatrix.needsUpdate = true;
+      planterCypressRef.current.instanceMatrix.needsUpdate = true;
+    }
+    if (perimHydrangeaRef.current) {
+      perimeterHydrangeas.forEach((h, i) => {
+        dummy.position.set(h.pos[0], h.pos[1] - 0.36 * h.s, h.pos[2]);
+        dummy.rotation.set(0, h.rotY, 0);
+        dummy.scale.setScalar(h.s);
+        dummy.updateMatrix();
+        perimHydrangeaRef.current!.setMatrixAt(i, dummy.matrix);
+      });
+      perimHydrangeaRef.current.instanceMatrix.needsUpdate = true;
+    }
+  }, [allPlanters, perimeterHydrangeas]);
+
   return (
     <group name="StructuralAndFacilitiesV41">
-      {VENUE_CONFIG.structuralColumns.map((col) => (
-        <group key={col.id} position={[col.x, col.y, col.z]}>
-          <mesh position={[0, col.height / 2, 0]} material={steelMat} castShadow>
-            <boxGeometry args={[col.radius * 2, col.height, col.radius * 2]} />
-          </mesh>
-          <mesh position={[0, 0.06, 0]} material={steelMat}>
-            <boxGeometry args={[col.radius * 3.0, 0.12, col.radius * 3.0]} />
-          </mesh>
-        </group>
-      ))}
+      {/* Batched Structural Steel Columns, Base Plates, Cross-Bracing & Rear Light Poles (1 draw call instead of 50!) */}
+      <mesh geometry={structuralSteelGeo} material={steelMat} castShadow />
       {/* GPU-Instanced Column Pine Garland Spirals with 3D Curved Fronds & Volumetric Botanical Shader (2 draw calls!) */}
       <instancedMesh
         ref={colGarlandFrondRef}
@@ -645,32 +741,6 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
           />
         </instancedMesh>
       )}
-
-      {/* Structural Steel Cross-Bracing between Rear & Side Column Bays for Authentic Timber-Steel Rigidity */}
-      <group name="StructuralCrossBracing">
-        <mesh position={[0.3, 2.42, 12.2]} rotation={[0, 0, 0.36]} material={steelMat}>
-          <boxGeometry args={[12.8, 0.065, 0.065]} />
-        </mesh>
-        <mesh position={[0.3, 2.42, 12.2]} rotation={[0, 0, -0.36]} material={steelMat}>
-          <boxGeometry args={[12.8, 0.065, 0.065]} />
-        </mesh>
-      </group>
-
-      {/* Slim Rear Perimeter Light Poles behind back rows (holding open-sky festoon strings!) */}
-      {[
-        [17.8, 8.18, -14.4],
-        [17.8, 8.18, -7.2],
-        [17.8, 8.18, 0.0],
-        [-9.2, 7.4, 12.6],
-        [0.4, 7.4, 12.6],
-        [10.0, 7.4, 12.6],
-        [-20.6, 8.98, 0.0],
-        [-20.6, 8.98, 9.6],
-      ].map(([px, py, pz], idx) => (
-        <mesh key={`pole-${idx}`} position={[px, py + 1.45, pz]} material={steelMat}>
-          <cylinderGeometry args={[0.045, 0.055, 2.9, 6]} />
-        </mesh>
-      ))}
 
       {/* Illuminated Staircases connecting true-scale floors */}
       <IlluminatedStaircase
@@ -874,21 +944,7 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
           />
         </mesh>
 
-        {/* Lush Continuous Row of 7 Multi-Frond Potted Green Ferns along the Bar Counter Base (Photos 6 & 7!) */}
-        {[-2.62, -1.75, -0.88, 0.0, 0.88, 1.75, 2.62].map((fx, i) => (
-          <AlpinePlanter
-            key={`bar-fern-${i}`}
-            position={[fx, 0.1, -1.4]}
-            variant="fern"
-            scale={0.86 + (i % 3) * 0.08}
-            rotY={i * 0.75}
-            fernGeo={pottedFernGeo}
-            cypressBoughGeo={cypressBoughGeo}
-            pineMat={planterPineMat}
-            fernMat={planterFernMat}
-            isDay={isDay}
-          />
-        ))}
+        {/* 7 Bar Counter Base Ferns are batched directly into the global allPlanters InstancedMeshes! */}
 
         {/* Cozy Dark-Timber & Recessed Warm Glass Alpine Bar Back Wall */}
         <mesh position={[0, 1.18, 1.08]} castShadow>
@@ -1081,34 +1137,49 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
         </mesh>
       </group>
 
-      <group name="ArchitecturalPlanters">
-        {architecturalPlanters.map((p, idx) => (
-          <AlpinePlanter
-            key={`planter-${idx}`}
-            position={p.pos}
-            variant={p.variant}
-            scale={p.scale}
-            rotY={p.rotY}
-            fernGeo={pottedFernGeo}
-            cypressBoughGeo={cypressBoughGeo}
-            pineMat={planterPineMat}
-            fernMat={planterFernMat}
-            isDay={isDay}
-          />
-        ))}
-      </group>
-
-      <group name="PerimeterBotanicals">
-        {perimeterHydrangeas.map((h, idx) => (
-          <mesh
-            key={idx}
-            position={[h.pos[0], h.pos[1] - 0.36 * h.s, h.pos[2]]}
-            rotation={[0, h.rotY, 0]}
-            scale={h.s}
-            geometry={perimeterHydrangeaGeo}
-            material={perimeterHydrangeaMat}
-          />
-        ))}
+      {/* Batched GPU-Instanced Architectural & Bar Planters + Perimeter Botanicals (6 draw calls instead of 191!) */}
+      <group name="ArchitecturalPlantersInstanced">
+        <instancedMesh
+          ref={planterPotRef}
+          args={[planterPotGeo, undefined, allPlanters.all.length]}
+          frustumCulled={false}
+          castShadow
+          receiveShadow
+        >
+          <meshStandardMaterial color="#FFFFFF" roughness={0.85} />
+        </instancedMesh>
+        <instancedMesh
+          ref={planterSoilRef}
+          args={[planterSoilGeo, undefined, allPlanters.all.length]}
+          frustumCulled={false}
+        >
+          <meshStandardMaterial color="#1D1610" roughness={0.96} />
+        </instancedMesh>
+        <instancedMesh
+          ref={planterFernRef}
+          args={[pottedFernGeo, undefined, allPlanters.ferns.length]}
+          material={planterFernMat}
+          frustumCulled={false}
+        />
+        <instancedMesh
+          ref={planterCypressCoreRef}
+          args={[cypressCoreGeo, undefined, allPlanters.cypresses.length]}
+          frustumCulled={false}
+        >
+          <meshStandardMaterial color={isDay ? '#1E3F1E' : '#102212'} roughness={0.95} />
+        </instancedMesh>
+        <instancedMesh
+          ref={planterCypressRef}
+          args={[cypressClusterGeo, undefined, allPlanters.cypresses.length]}
+          material={planterPineMat}
+          frustumCulled={false}
+        />
+        <instancedMesh
+          ref={perimHydrangeaRef}
+          args={[perimeterHydrangeaGeo, undefined, perimeterHydrangeas.length]}
+          material={perimeterHydrangeaMat}
+          frustumCulled={false}
+        />
       </group>
     </group>
   );
