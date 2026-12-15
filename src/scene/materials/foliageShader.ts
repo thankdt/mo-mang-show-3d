@@ -49,7 +49,7 @@ export function createBotanicalShaderMaterial(opts: FoliageMaterialOptions): THR
   const mat = new THREE.MeshStandardMaterial({
     ...(map ? { map } : {}),
     color: new THREE.Color(color),
-    ...(alphaTest > 0 ? { alphaTest } : {}),
+    ...(alphaTest > 0 ? { alphaTest, alphaToCoverage: true } : {}),
     side: doubleSide ? THREE.DoubleSide : THREE.FrontSide,
     roughness,
     metalness: 0.0,

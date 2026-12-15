@@ -178,7 +178,7 @@ function ZoneBPaperLanterns({
         const x = -5.8 + (i / (cols - 1)) * 12.2 + stagger * 0.35;
         const groupIdx = ((idx + r * 2) % 3) as 0 | 1 | 2; // 0 = Turquoise-Cyan, 1 = Amber-Orange, 2 = Warm Cream-White
         items.push({
-          pos: [x, 4.3 + ((idx * 3) % 3) * 0.075, z],
+          pos: [x, 4.38 + ((idx * 3) % 3) * 0.055, z],
           scale: 0.84 + (idx % 3) * 0.08,
           groupIdx,
           rotY: idx * 0.85,
@@ -545,14 +545,14 @@ function SnowValanceGarlandTrim({
       { start: [7.93, -13.8], end: [7.93, 2.2], y: 3.92, normal: [-1, 0], snowDensity: 1.05, snowScale: 0.92 },
       // 2. Zone E0 front beam (x = -9.4..10.0, y = 4.86, z = 5.34, facing -Z toward stage)
       { start: [-9.4, 5.34], end: [10.0, 5.34], y: 4.86, normal: [0, -1], snowDensity: 1.0, snowScale: 0.92 },
-      // 3a. Left Bar & A4-A5 B5-B6 front beam (x = -13.1..-6.0, y = 2.88, z = -0.05, facing -Z)
-      { start: [-13.1, -0.05], end: [-6.0, -0.05], y: 2.88, normal: [0, -1], snowDensity: 0.65, snowScale: 0.72 },
+      // 3a. Left Bar & A4-A5 B5-B6 front beam (x = -12.7..-5.9, y = 2.38, z = -0.05, facing -Z)
+      { start: [-12.7, -0.05], end: [-5.9, -0.05], y: 2.38, normal: [0, -1], snowDensity: 0.65, snowScale: 0.72 },
       // 3b. Left Bar & A4-A5 overhanging timber eave outer edge (delicate high valance — zero camera blockage!)
-      { start: [-13.15, -1.62], end: [-5.9, -1.62], y: 2.89, normal: [0, -1], snowDensity: 0.95, snowScale: 0.68 },
-      // 4. Left Upper E7–E12 front edge (x = -13.55, y = 5.64, z = 0.0..9.6, facing +X toward stage)
-      { start: [-13.55, 0.0], end: [-13.55, 9.6], y: 5.64, normal: [1, 0], snowDensity: 0.92, snowScale: 0.88 },
-      // 5. Left Lower B7–B12 front beam accent (x = -13.42, y = 2.74, z = -2.9..6.5, facing +X)
-      { start: [-13.42, -2.9], end: [-13.42, 6.5], y: 2.74, normal: [1, 0], snowDensity: 0.55, snowScale: 0.74 },
+      { start: [-13.15, -1.62], end: [-5.9, -1.62], y: 2.53, normal: [0, -1], snowDensity: 0.95, snowScale: 0.68 },
+      // 4. Left Upper E7–E12 front edge (x = -13.55, y = 5.97, z = 0.0..9.6, facing +X toward stage)
+      { start: [-13.55, 0.0], end: [-13.55, 9.6], y: 5.97, normal: [1, 0], snowDensity: 0.92, snowScale: 0.88 },
+      // 5. Left Lower B7–B12 front beam accent (x = -13.42, y = 3.07, z = -2.9..6.5, facing +X)
+      { start: [-13.42, -2.9], end: [-13.42, 6.5], y: 3.07, normal: [1, 0], snowDensity: 0.55, snowScale: 0.74 },
     ];
 
     const qualityMul = graphicsQuality === 'MOBILE' ? 0.62 : 1.0;
@@ -1175,72 +1175,76 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
 
   // Exact stepped cheek-wall polygons enclosing ALL exposed grandstand flanks cleanly (zero floating shelves!)
   const skirtPolygons = useMemo(() => {
-    // Zone D (D3–D10, x = 8.06..17.36, yBase = 3.80 -> yTop = 4.05..6.85)
+    const dRowY = [3.96, 4.49, 5.04, 5.62, 6.22, 6.85, 7.5, 8.18];
+    const cColY = [3.15, 3.55, 3.97, 4.41];
+    const eCenterY = [4.95, 5.4, 5.87, 6.36, 6.87, 7.4];
+    const bLeftY = [3.18, 3.44, 3.71, 3.99, 4.28, 4.58];
+    const eLeftY = [6.08, 6.6, 7.15, 7.73, 8.34, 8.98];
+
+    // Zone D (D3–D10, x = 8.06..17.36, yBase = 3.80 -> yTop = 3.98..7.96)
     const zoneD: Array<[number, number]> = [
       [8.04, 3.8],
       [17.42, 3.8],
-      [17.42, 6.85],
+      [17.42, dRowY[7]],
     ];
     for (let r = 7; r >= 0; r--) {
       const xLeft = 8.65 + r * 1.16 - 0.59;
-      const yTop = 4.05 + r * 0.4;
+      const yTop = dRowY[r];
       zoneD.push([xLeft, yTop]);
-      if (r > 0) zoneD.push([xLeft, yTop - 0.4]);
+      if (r > 0) zoneD.push([xLeft, dRowY[r - 1]]);
     }
 
-    // Zone C (4 tiers, x = 8.07..12.28, yBase = 3.74 -> yTop = 4.10..4.94)
+    // Zone C (4 tiers, x = 8.07..12.28, local y = worldY + 0.95)
     const zoneC: Array<[number, number]> = [
       [8.04, 3.74],
       [12.32, 3.74],
-      [12.32, 4.94],
+      [12.32, cColY[3] + 0.95],
     ];
     for (let c = 3; c >= 0; c--) {
       const xLeft = 8.6 + c * 1.05 - 0.53;
-      const yTop = 4.1 + c * 0.28;
+      const yTop = cColY[c] + 0.95;
       zoneC.push([xLeft, yTop]);
-      if (c > 0) zoneC.push([xLeft, yTop - 0.28]);
+      if (c > 0) zoneC.push([xLeft, cColY[c - 1] + 0.95]);
     }
 
-    // Zone E0–E5 (6 tiers along +Z, z = 5.37..12.28, yBase = 4.72 -> yTop = 4.95..6.75)
+    // Zone E0–E5 (6 tiers along +Z, z = 5.37..12.28, yBase = 4.72 -> yTop = 4.95..7.40)
     const zoneE: Array<[number, number]> = [
       [5.35, 4.72],
       [12.55, 4.72],
-      [12.55, 6.75],
+      [12.55, eCenterY[5]],
     ];
     for (let r = 5; r >= 0; r--) {
       const zFront = 5.95 + r * 1.15 - 0.58;
-      const yTop = 4.95 + r * 0.36;
+      const yTop = eCenterY[r];
       zoneE.push([zFront, yTop]);
-      if (r > 0) zoneE.push([zFront, yTop - 0.36]);
+      if (r > 0) zoneE.push([zFront, eCenterY[r - 1]]);
     }
 
-    // Zone B7–B12 (ascending toward -X: x = -13.45..-20.1, yBase = 2.63 -> yTop = 2.85..4.05)
+    // Zone B7–B12 (ascending toward -X: x = -13.45..-20.1, yBase = 2.96 -> yTop = 3.18..4.58)
     const zoneB7: Array<[number, number]> = [
-      [-20.22, 2.63],
-      [-13.42, 2.63],
-      [-13.42, 2.85],
+      [-20.22, 2.96],
+      [-13.42, 2.96],
+      [-13.42, bLeftY[0]],
     ];
     for (let r = 1; r <= 5; r++) {
       const xRight = -14.0 - r * 1.1 + 0.56;
-      const yTop = 2.85 + r * 0.24;
-      zoneB7.push([xRight, yTop - 0.24]);
-      zoneB7.push([xRight, yTop]);
+      zoneB7.push([xRight, bLeftY[r - 1]]);
+      zoneB7.push([xRight, bLeftY[r]]);
     }
-    zoneB7.push([-20.22, 4.05]);
+    zoneB7.push([-20.22, bLeftY[5]]);
 
-    // Zone E7–E12 (ascending toward -X: x = -13.63..-20.38, yBase = 5.52 -> yTop = 5.75..7.65)
+    // Zone E7–E12 (ascending toward -X: x = -13.63..-20.38, yBase = 5.85 -> yTop = 6.08..8.98)
     const zoneE7: Array<[number, number]> = [
-      [-20.42, 5.52],
-      [-13.6, 5.52],
-      [-13.6, 5.75],
+      [-20.42, 5.85],
+      [-13.6, 5.85],
+      [-13.6, eLeftY[0]],
     ];
     for (let r = 0; r <= 5; r++) {
       const xRight = -14.2 - r * 1.12 + 0.57;
-      const yTop = 5.75 + r * 0.38;
-      if (r > 0) zoneE7.push([xRight, yTop - 0.38]);
-      zoneE7.push([xRight, yTop]);
+      if (r > 0) zoneE7.push([xRight, eLeftY[r - 1]]);
+      zoneE7.push([xRight, eLeftY[r]]);
     }
-    zoneE7.push([-20.42, 7.65]);
+    zoneE7.push([-20.42, eLeftY[5]]);
 
     return { zoneD, zoneC, zoneE, zoneB7, zoneE7 };
   }, []);
@@ -1522,8 +1526,8 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         )}
       </group>
       {[
-        { z: 1.2, y: 0.44, x: 0.73, w: 11.2, d: 1.05 },
-        { z: 2.25, y: 0.66, x: -0.95, w: 7.8, d: 1.05 },
+        { z: 1.2, y: 0.48, x: 0.82, w: 11.4, d: 1.05 },
+        { z: 2.25, y: 0.74, x: -0.95, w: 7.8, d: 1.05 },
       ].map((step, i) => (
         <group key={i}>
           <mesh position={[step.x, step.y * 0.5, step.z]} castShadow receiveShadow>
@@ -1584,9 +1588,9 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
 
       {/* B1–B3 GALLERY (Damp Weathered Timber + Dark Corrugated Ceiling + 44 Lanterns + 4 Overhead Moving Heads — Photos 10 & 11!) */}
       {[
-        { z: 5.95, y: 1.28 },
-        { z: 7.07, y: 1.52 },
-        { z: 8.19, y: 1.76 },
+        { z: 5.95, y: 1.3 },
+        { z: 7.07, y: 1.58 },
+        { z: 8.19, y: 1.88 },
       ].map((br, idx) => (
         <mesh key={idx} position={[-0.7, br.y * 0.5, br.z]} receiveShadow>
           <boxGeometry args={[17.8, br.y, 1.12]} />
@@ -1628,20 +1632,20 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
       </group>
 
       {/* Walkway behind B3 */}
-      <mesh position={[0.4, 0.88, 9.52]} receiveShadow>
-        <boxGeometry args={[17.6, 1.76, 1.6]} />
+      <mesh position={[0.4, 0.94, 9.52]} receiveShadow>
+        <boxGeometry args={[17.6, 1.88, 1.6]} />
         <meshStandardMaterial {...concreteProps} color="#3E434C" />
       </mesh>
       {/* B4 Stepped Wooden Lounge Bench (Solidly Grounded Plinths — Zero Hollow Under-Gap!) */}
-      <mesh position={[0.85, 1.04, 10.55]} castShadow receiveShadow>
-        <boxGeometry args={[13.2, 2.08, 1.14]} />
+      <mesh position={[0.85, 1.13, 10.55]} castShadow receiveShadow>
+        <boxGeometry args={[13.2, 2.26, 1.14]} />
         <meshStandardMaterial {...woodProps} color="#7B5535" />
       </mesh>
-      <mesh position={[0.85, 1.19, 11.7]} castShadow receiveShadow>
-        <boxGeometry args={[13.2, 2.38, 1.16]} />
+      <mesh position={[0.85, 1.32, 11.7]} castShadow receiveShadow>
+        <boxGeometry args={[13.2, 2.64, 1.16]} />
         <meshStandardMaterial {...woodProps} color="#855D3B" />
       </mesh>
-      <mesh position={[0.85, 2.07, 9.98]}>
+      <mesh position={[0.85, 2.25, 9.98]}>
         <boxGeometry args={[13.2, 0.02, 0.02]} />
         <meshStandardMaterial color="#FFE5B2" emissive="#FFAE3E" emissiveIntensity={cfg.ledStripIntensity * 0.9} toneMapped={isDay} />
       </mesh>
@@ -1651,7 +1655,7 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
       </mesh>
 
       {/* Authentic Dual FOH Sound & DMX Lighting Console Desk beside B2 right wing (Photo 11!) */}
-      <group position={[6.95, 1.52, 7.1]} rotation={[0, -0.14, 0]}>
+      <group position={[7.45, 1.58, 7.1]} rotation={[0, -0.14, 0]}>
         {/* Heavy Black Road Flight-Case Stand */}
         <mesh position={[0, 0.42, 0]} castShadow>
           <boxGeometry args={[1.95, 0.84, 0.82]} />
@@ -1719,8 +1723,8 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         color="#412B1A"
       />
       {/* Full Rear Slatted-Timber Retaining Enclosure Wall behind B4 & E5 descending cleanly to Hillside */}
-      <mesh position={[0.3, 3.12, 12.68]} castShadow receiveShadow>
-        <boxGeometry args={[20.1, 7.65, 0.22]} />
+      <mesh position={[0.3, 3.44, 12.68]} castShadow receiveShadow>
+        <boxGeometry args={[20.1, 8.3, 0.22]} />
         <meshStandardMaterial
           map={textures.slattedWoodMap}
           normalMap={textures.slattedWoodNormal}
@@ -1730,7 +1734,7 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           roughness={0.82}
         />
       </mesh>
-      <mesh position={[0.3, 6.97, 12.68]}>
+      <mesh position={[0.3, 7.61, 12.68]}>
         <boxGeometry args={[20.2, 0.08, 0.28]} />
         <meshStandardMaterial color="#151921" roughness={0.45} metalness={0.78} />
       </mesh>
@@ -1766,22 +1770,23 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           <meshStandardMaterial color="#151921" roughness={0.45} metalness={0.78} />
         </mesh>
       ))}
-      {[0, 1, 2, 3, 4, 5].map((rIdx) => {
+      {[4.95, 5.4, 5.87, 6.36, 6.87, 7.4].map((y, rIdx, arr) => {
         const z = 5.95 + rIdx * 1.15;
-        const y = 4.95 + rIdx * 0.36;
+        const h = y - 4.72;
+        const riserH = rIdx === 0 ? 0.24 : y - arr[rIdx - 1];
         return (
           <group key={rIdx}>
-            <mesh position={[0.3, y - 0.18, z]} castShadow receiveShadow>
-              <boxGeometry args={[19.4, 0.36, 1.16]} />
+            <mesh position={[0.3, 4.72 + h * 0.5, z]} castShadow receiveShadow>
+              <boxGeometry args={[19.5, h, 1.16]} />
               <meshStandardMaterial {...woodProps} color="#A6784B" />
             </mesh>
             {/* Dark shadowed riser kickplate crease for crisp architectural step separation */}
-            <mesh position={[0.3, y - 0.18, z - 0.585]}>
-              <boxGeometry args={[19.4, 0.30, 0.015]} />
+            <mesh position={[0.3, y - riserH * 0.5, z - 0.585]}>
+              <boxGeometry args={[19.5, riserH * 0.86, 0.015]} />
               <meshStandardMaterial color="#2A1C11" roughness={0.92} />
             </mesh>
             <mesh position={[0.3, y - 0.02, z - 0.59]}>
-              <boxGeometry args={[19.4, 0.025, 0.025]} />
+              <boxGeometry args={[19.5, 0.025, 0.025]} />
               <meshStandardMaterial
                 color="#FFE5AE"
                 emissive="#FFB244"
@@ -1796,30 +1801,30 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         start={[-9.4, 5.36]}
         end={[10.0, 5.36]}
         y={4.95}
-        height={0.68}
+        height={0.44}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
       {/* ICONIC PLEATED TERRACOTTA AWNING OVER CENTER UPPER GRANDSTAND E0–E5 — STRUCTURALLY GROUNDED TO DECK & REAR PARAPET (Zero Floating!) */}
       <PleatedCanvasAwning
-        position={[0.3, 8.65, 9.0]}
+        position={[0.3, 9.2, 9.0]}
         rotationY={-Math.PI / 2}
         width={7.8}
         length={19.8}
-        slopeRise={2.15}
+        slopeRise={2.6}
         pleatCount={22}
         isDay={isDay}
         supportFrame={{
           frontX: -3.62,
           rearX: 3.68,
-          frontDeckLocalY: -3.7,
-          rearDeckLocalY: -1.68,
+          frontDeckLocalY: -4.25,
+          rearDeckLocalY: -1.8,
           // Front columns strictly on outer East/West flank walls so all 19.4m of E0–E5 sightlines stay 100% open!
           frontPostZ: [-9.72, 9.72],
           rearPostZ: [-9.72, -4.86, 0, 4.86, 9.72],
           midPosts: [
-            { localX: 0.0, localZ: -9.72, deckLocalY: -2.8 },
-            { localX: 0.0, localZ: 9.72, deckLocalY: -2.8 },
+            { localX: 0.0, localZ: -9.72, deckLocalY: -3.05 },
+            { localX: 0.0, localZ: 9.72, deckLocalY: -3.05 },
           ],
           bulbCount: 15,
         }}
@@ -1828,11 +1833,11 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
       {/* ====================================================================
           3. RIGHT WING (+X): Stepped A7-A9 -> Rich Multi-Depth "Mơ Màng Coffee" Alpine Café -> Grounded D3-D10 + Awning!
          ==================================================================== */}
-      {/* Exact 3 Stepped Timber Tiers for A7 (0.22m), A8 (0.42m), A9 (0.62m) Grounded into Hillside */}
+      {/* Exact 3 Stepped Timber Tiers for A7 (0.22m), A8 (0.48m), A9 (0.74m) Grounded into Hillside */}
       {[
         { x: 5.2, y: 0.22, z: -8.9, d: 8.6, col: '#69472C' },
-        { x: 6.25, y: 0.42, z: -9.1, d: 9.0, col: '#724E31' },
-        { x: 7.32, y: 0.62, z: -9.4, d: 9.6, col: '#7A5536' },
+        { x: 6.25, y: 0.48, z: -9.2, d: 9.2, col: '#724E31' },
+        { x: 7.32, y: 0.74, z: -9.4, d: 9.6, col: '#7A5536' },
       ].map((tier, idx) => (
         <group key={`right-a-${idx}`}>
           <mesh position={[tier.x, (tier.y - 0.9) * 0.5, tier.z]} castShadow receiveShadow>
@@ -2282,18 +2287,30 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         ))}
       </group>
 
-      {/* FLOOR 2–3 RIGHT OPEN-AIR GRANDSTAND D3–D10 (Trimmed cleanly at z = -13.80 so Zone C stays 100% unobstructed!) */}
-      <mesh position={[12.75, 3.92, -5.7]} castShadow receiveShadow>
-        <boxGeometry args={[9.7, 0.24, 16.2]} />
+      {/* D1 & D2 Elevated South-East VIP Riser Decks (so D1=4.55m & D2=5.08m clear D3 & South Skirt 100%!) */}
+      <mesh position={[12.75, 3.92, -5.2]} castShadow receiveShadow>
+        <boxGeometry args={[9.7, 0.24, 17.2]} />
         <meshStandardMaterial {...woodProps} color="#5B3F28" />
       </mesh>
-      {/* D2 Stepped Wooden Riser Deck on South End of Zone D Terrace (so D2 seats sit solidly!) */}
-      <mesh position={[9.52, 4.17, 2.02]} castShadow receiveShadow>
-        <boxGeometry args={[2.95, 0.26, 1.04]} />
+      <mesh position={[9.56, 4.26, 1.18]} castShadow receiveShadow>
+        <boxGeometry args={[3.1, 0.58, 1.08]} />
+        <meshStandardMaterial {...woodProps} color="#765233" />
+      </mesh>
+      <mesh position={[9.56, 4.53, 0.635]}>
+        <boxGeometry args={[3.06, 0.02, 0.02]} />
+        <meshStandardMaterial
+          color="#FFE5AE"
+          emissive="#FFAD3E"
+          emissiveIntensity={cfg.ledStripIntensity * 0.85}
+          toneMapped={isDay}
+        />
+      </mesh>
+      <mesh position={[9.76, 4.53, 2.28]} castShadow receiveShadow>
+        <boxGeometry args={[3.22, 1.1, 1.12]} />
         <meshStandardMaterial {...woodProps} color="#7A5636" />
       </mesh>
-      <mesh position={[9.52, 4.29, 1.495]}>
-        <boxGeometry args={[2.92, 0.02, 0.02]} />
+      <mesh position={[9.76, 5.06, 1.715]}>
+        <boxGeometry args={[3.18, 0.02, 0.02]} />
         <meshStandardMaterial
           color="#FFE5AE"
           emissive="#FFAD3E"
@@ -2317,8 +2334,8 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         color="#3F2A1A"
       />
       {/* Full Rear Slatted-Timber Retaining Enclosure Wall behind D10 descending cleanly into East Hillside */}
-      <mesh position={[17.48, 2.68, -6.4]} castShadow receiveShadow>
-        <boxGeometry args={[0.24, 8.65, 17.75]} />
+      <mesh position={[17.48, 3.35, -6.4]} castShadow receiveShadow>
+        <boxGeometry args={[0.24, 9.98, 17.75]} />
         <meshStandardMaterial
           map={textures.slattedWoodMap}
           normalMap={textures.slattedWoodNormal}
@@ -2328,7 +2345,7 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           roughness={0.82}
         />
       </mesh>
-      <mesh position={[17.48, 7.03, -6.4]}>
+      <mesh position={[17.48, 8.36, -6.4]}>
         <boxGeometry args={[0.3, 0.08, 17.8]} />
         <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
       </mesh>
@@ -2366,22 +2383,23 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
         </mesh>
       ))}
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((rIdx) => {
+      {[3.96, 4.49, 5.04, 5.62, 6.22, 6.85, 7.5, 8.18].map((y, rIdx, arr) => {
         const x = 8.65 + rIdx * 1.16;
-        const y = 4.05 + rIdx * 0.4;
+        const h = y - 3.8;
+        const riserH = rIdx === 0 ? 0.16 : y - arr[rIdx - 1];
         return (
           <group key={rIdx}>
-            <mesh position={[x, y - 0.2, -6.65]} castShadow receiveShadow>
-              <boxGeometry args={[1.18, 0.4, 14.3]} />
+            <mesh position={[x, 3.8 + h * 0.5, -6.62]} castShadow receiveShadow>
+              <boxGeometry args={[1.18, h, 14.4]} />
               <meshStandardMaterial {...woodProps} color="#7A5636" />
             </mesh>
             {/* Dark recessed riser shadow strip */}
-            <mesh position={[x - 0.595, y - 0.2, -6.65]}>
-              <boxGeometry args={[0.015, 0.34, 14.3]} />
+            <mesh position={[x - 0.595, y - riserH * 0.5, -6.62]}>
+              <boxGeometry args={[0.015, riserH * 0.86, 14.4]} />
               <meshStandardMaterial color="#20150D" roughness={0.94} />
             </mesh>
-            <mesh position={[x - 0.6, y - 0.018, -6.65]}>
-              <boxGeometry args={[0.018, 0.018, 14.3]} />
+            <mesh position={[x - 0.6, y - 0.018, -6.62]}>
+              <boxGeometry args={[0.018, 0.018, 14.4]} />
               <meshStandardMaterial
                 color="#FFE5AE"
                 emissive="#FFAD3E"
@@ -2394,31 +2412,31 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
       })}
       <GlassBalconyRail
         start={[7.98, -13.8]}
-        end={[7.98, 2.5]}
-        y={4.02}
-        height={0.68}
+        end={[7.98, 2.8]}
+        y={3.96}
+        height={0.4}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
       {/* ICONIC PLEATED TERRACOTTA AWNING OVER GRANDSTAND D3–D10 — STRUCTURALLY GROUNDED TO DECK (Zero Hovering!) */}
       <PleatedCanvasAwning
-        position={[13.0, 8.65, -7.2]}
+        position={[13.0, 9.45, -7.2]}
         width={10.4}
         length={15.6}
-        slopeRise={2.55}
+        slopeRise={3.55}
         pleatCount={18}
         isDay={isDay}
         supportFrame={{
           frontX: -5.0,
           rearX: 4.44,
-          frontDeckLocalY: -4.63,
-          rearDeckLocalY: -1.8,
+          frontDeckLocalY: -5.49,
+          rearDeckLocalY: -1.27,
           // South corner column grounded to deck; North front supported via sightline-safe cantilevered truss so Zone C stays 100% clear!
           frontPostZ: [7.68],
           rearPostZ: [-7.68, -2.55, 2.55, 7.68],
           midPosts: [
-            { localX: -0.35, localZ: -7.68, deckLocalY: -3.2 },
-            { localX: -0.35, localZ: 7.68, deckLocalY: -3.2 },
+            { localX: -0.35, localZ: -7.68, deckLocalY: -3.35 },
+            { localX: -0.35, localZ: 7.68, deckLocalY: -3.35 },
           ],
           cantileverBrace: {
             localZ: -7.68,
@@ -2452,8 +2470,8 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
             roughness={0.82}
           />
         </mesh>
-        <mesh position={[12.24, 3.0, -16.05]} castShadow>
-          <boxGeometry args={[0.16, 2.35, 4.55]} />
+        <mesh position={[12.24, 3.18, -16.08]} castShadow>
+          <boxGeometry args={[0.16, 2.7, 4.65]} />
           <meshStandardMaterial
             map={textures.slattedWoodMap}
             normalMap={textures.slattedWoodNormal}
@@ -2500,17 +2518,17 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           <meshStandardMaterial color="#161A22" roughness={0.46} metalness={0.78} />
         </mesh>
       </group>
-      {[0, 1, 2, 3].map((cCol) => {
+      {[3.15, 3.55, 3.97, 4.41].map((y, cCol) => {
         const x = 8.5 + cCol * 1.05;
-        const y = 3.15 + cCol * 0.28;
+        const h = y - 2.92;
         return (
           <group key={cCol}>
-            <mesh position={[x, y - 0.14, -16.05]} castShadow receiveShadow>
-              <boxGeometry args={[1.06, 0.28, 4.45]} />
+            <mesh position={[x, 2.92 + h * 0.5, -16.08]} castShadow receiveShadow>
+              <boxGeometry args={[1.06, h, 4.55]} />
               <meshStandardMaterial {...woodProps} color="#7A5636" />
             </mesh>
-            <mesh position={[x - 0.53, y - 0.015, -16.05]}>
-              <boxGeometry args={[0.022, 0.022, 4.45]} />
+            <mesh position={[x - 0.53, y - 0.015, -16.08]}>
+              <boxGeometry args={[0.022, 0.022, 4.55]} />
               <meshStandardMaterial
                 color="#FFD98E"
                 emissive="#FFA638"
@@ -2522,10 +2540,10 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         );
       })}
       <GlassBalconyRail
-        start={[7.88, -18.3]}
+        start={[7.88, -18.35]}
         end={[7.88, -13.8]}
         y={3.15}
-        height={0.68}
+        height={0.44}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
@@ -2597,13 +2615,13 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         <boxGeometry args={[12.2, 1.54, 4.1]} />
         <meshStandardMaterial {...woodProps} color="#5C3F27" />
       </mesh>
-      {/* A4 Row 2 Riser Step (y = 0.54, z = -5.38) */}
-      <mesh position={[-10.3, 0.44, -5.38]} castShadow receiveShadow>
-        <boxGeometry args={[11.8, 0.2, 1.12]} />
+      {/* A4 Row 2 Riser Step (y = 0.58, z = -5.38) */}
+      <mesh position={[-10.2, 0.46, -5.38]} castShadow receiveShadow>
+        <boxGeometry args={[12.0, 0.24, 1.12]} />
         <meshStandardMaterial {...woodProps} color="#6D4B2F" />
       </mesh>
-      <mesh position={[-10.3, 0.525, -5.945]}>
-        <boxGeometry args={[11.7, 0.016, 0.016]} />
+      <mesh position={[-10.2, 0.565, -5.945]}>
+        <boxGeometry args={[11.9, 0.016, 0.016]} />
         <meshStandardMaterial
           color="#FFE8B6"
           emissive="#FFB23E"
@@ -2611,12 +2629,12 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           toneMapped={isDay}
         />
       </mesh>
-      {/* A5 Riser Step (y = 0.72, z = -4.26) */}
-      <mesh position={[-8.2, 0.53, -4.26]} castShadow receiveShadow>
-        <boxGeometry args={[7.2, 0.38, 1.12]} />
+      {/* A5 Riser Step (y = 0.82, z = -4.26) */}
+      <mesh position={[-8.2, 0.58, -4.26]} castShadow receiveShadow>
+        <boxGeometry args={[7.2, 0.48, 1.12]} />
         <meshStandardMaterial {...woodProps} color="#765234" />
       </mesh>
-      <mesh position={[-8.2, 0.705, -4.825]}>
+      <mesh position={[-8.2, 0.805, -4.825]}>
         <boxGeometry args={[7.1, 0.016, 0.016]} />
         <meshStandardMaterial
           color="#FFE8B6"
@@ -2632,9 +2650,9 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           <boxGeometry args={[2.5, 0.24, 6.0]} />
           <meshStandardMaterial {...woodProps} color="#724F32" />
         </mesh>
-        {/* A6 Back Row Riser Step (x = -18.35, y = 1.72) */}
-        <mesh position={[-18.35, 1.58, -6.45]} castShadow receiveShadow>
-          <boxGeometry args={[1.18, 0.28, 5.7]} />
+        {/* A6 Back Row Riser Step (x = -18.35, y = 1.84) */}
+        <mesh position={[-18.35, 1.645, -6.45]} castShadow receiveShadow>
+          <boxGeometry args={[1.18, 0.39, 5.75]} />
           <meshStandardMaterial {...woodProps} color="#7E5838" />
         </mesh>
         {/* Slatted-timber apron skirt wrapping A6 deck perimeter */}
@@ -2692,40 +2710,40 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         />
       </group>
 
-      {/* FLOOR 2 B5–B6 BALCONY ABOVE QUẦY BAR (Grounded with Dark Steel Edge Fascia & Side Framing!) */}
-      <mesh position={[-9.6, 2.86, 1.3]} castShadow receiveShadow>
-        <boxGeometry args={[7.0, 0.22, 2.8]} />
+      {/* FLOOR 2 B5–B6 BALCONY ABOVE QUẦY BAR (Sleek Low Profile so B7–B12 Looks 100% Over It!) */}
+      <mesh position={[-9.25, 2.35, 1.3]} castShadow receiveShadow>
+        <boxGeometry args={[6.8, 0.22, 2.8]} />
         <meshStandardMaterial {...woodProps} color="#855E3D" />
       </mesh>
-      <mesh position={[-9.6, 2.84, -0.09]}>
-        <boxGeometry args={[7.15, 0.22, 0.12]} />
+      <mesh position={[-9.25, 2.33, -0.09]}>
+        <boxGeometry args={[6.95, 0.22, 0.12]} />
         <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
       </mesh>
-      {/* Stepped Riser for B6 Back Row (y = 3.21, z = 1.87) */}
-      <mesh position={[-9.6, 3.08, 1.88]} castShadow receiveShadow>
-        <boxGeometry args={[6.9, 0.26, 1.18]} />
+      {/* Stepped Riser for B6 Back Row (y = 2.68, z = 1.85) */}
+      <mesh position={[-9.15, 2.57, 1.85]} castShadow receiveShadow>
+        <boxGeometry args={[6.6, 0.22, 1.16]} />
         <meshStandardMaterial {...woodProps} color="#8B6340" />
       </mesh>
       <GlassBalconyRail
-        start={[-13.1, -0.05]}
-        end={[-6.1, -0.05]}
-        y={2.95}
-        height={0.72}
+        start={[-12.65, -0.05]}
+        end={[-5.85, -0.05]}
+        y={2.46}
+        height={0.42}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
 
-      {/* FLOOR 2 LEFT GALLERY B7–B12 + FLOOR 3 E7–E12 — FULL ENCLOSED SLATTED-TIMBER SKIRTS, CLIFF PIERS & SECOND TERRACOTTA AWNING! */}
-      <mesh position={[-16.8, 2.74, 1.85]} castShadow receiveShadow>
+      {/* FLOOR 2 LEFT GALLERY B7–B12 + FLOOR 3 E7–E12 — UNOBSTRUCTED STADIUM CURVE, COLUMN-FREE FRONT & RAISED TERRACOTTA AWNING! */}
+      <mesh position={[-16.8, 3.07, 1.85]} castShadow receiveShadow>
         <boxGeometry args={[6.9, 0.22, 9.8]} />
         <meshStandardMaterial {...concreteProps} color="#585652" />
       </mesh>
       {/* Crisp Dark Steel Front Fascia Beam + Lower Slatted-Timber Fascia Apron around B7–B12 Deck */}
-      <mesh position={[-13.38, 2.72, 1.85]}>
+      <mesh position={[-13.38, 3.05, 1.85]}>
         <boxGeometry args={[0.14, 0.24, 9.9]} />
         <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
       </mesh>
-      <mesh position={[-16.8, 2.34, -3.02]} castShadow>
+      <mesh position={[-16.8, 2.67, -3.02]} castShadow>
         <boxGeometry args={[6.95, 0.84, 0.16]} />
         <meshStandardMaterial
           map={textures.slattedWoodMap}
@@ -2754,46 +2772,49 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         slattedWoodRoughness={textures.slattedWoodRoughness}
         color="#412B1B"
       />
-      {/* 6 Grounded Deep Cliff Steel Columns + Horizontal & Diagonal Bracing descending into West Valley Slope */}
+      {/* Grounded Deep Cliff Steel Columns (Outer Corners + Rear Piers ONLY -> 100% Column-Free Stage Window for B7–B12!) */}
       {[
-        [-13.55, -2.85],
-        [-20.25, -2.85],
-        [-13.55, 1.85],
+        [-13.55, -2.92],
+        [-20.25, -2.92],
         [-20.25, 1.85],
-        [-13.55, 6.55],
-        [-20.25, 6.55],
+        [-13.55, 6.68],
+        [-20.25, 6.68],
       ].map(([px, pz], idx) => (
-        <mesh key={`b7-pier-${idx}`} position={[px, -1.45, pz]} castShadow>
-          <boxGeometry args={[0.2, 8.2, 0.2]} />
+        <mesh key={`b7-pier-${idx}`} position={[px, -1.25, pz]} castShadow>
+          <boxGeometry args={[0.2, 8.6, 0.2]} />
           <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
         </mesh>
       ))}
       {/* Horizontal Tie Beams & Diagonal Cliff X-Braces beneath B7–B12 */}
-      <mesh position={[-16.9, 0.45, -2.85]}>
+      <mesh position={[-16.9, 0.65, -2.92]}>
         <boxGeometry args={[6.8, 0.14, 0.14]} />
         <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
       </mesh>
-      <mesh position={[-16.9, 1.48, -2.85]} rotation={[0, 0, 0.32]}>
+      <mesh position={[-16.9, 1.72, -2.92]} rotation={[0, 0, 0.32]}>
         <boxGeometry args={[7.1, 0.08, 0.08]} />
         <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
       </mesh>
-      <mesh position={[-16.9, 1.48, -2.85]} rotation={[0, 0, -0.32]}>
+      <mesh position={[-16.9, 1.72, -2.92]} rotation={[0, 0, -0.32]}>
         <boxGeometry args={[7.1, 0.08, 0.08]} />
         <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
       </mesh>
-      {[1, 2, 3, 4, 5].map((rIdx) => (
-        <mesh key={rIdx} position={[-14.0 - rIdx * 1.1, 2.85 + rIdx * 0.24 - 0.12, 1.85]} receiveShadow>
-          <boxGeometry args={[1.12, 0.24, 9.6]} />
-          <meshStandardMaterial {...woodProps} color="#88613E" />
-        </mesh>
-      ))}
-      {/* Floor 3 Left Wing Terrace Deck — Warm Honey-Cedar Wood Decking + Warm Perimeter Cornice LED Trim (zero dead black slab!) */}
-      <mesh position={[-17.0, 5.63, 3.6]} castShadow receiveShadow>
+      {[3.18, 3.44, 3.71, 3.99, 4.28, 4.58].slice(1).map((y, idx) => {
+        const rIdx = idx + 1;
+        const h = y - 2.96;
+        return (
+          <mesh key={rIdx} position={[-14.0 - rIdx * 1.1, 2.96 + h * 0.5, 1.85]} receiveShadow>
+            <boxGeometry args={[1.12, h, 9.6]} />
+            <meshStandardMaterial {...woodProps} color="#88613E" />
+          </mesh>
+        );
+      })}
+      {/* Floor 3 Left Wing Terrace Deck — Warm Honey-Cedar Wood Decking + Warm Perimeter Cornice LED Trim */}
+      <mesh position={[-17.0, 5.96, 3.6]} castShadow receiveShadow>
         <boxGeometry args={[7.2, 0.22, 12.6]} />
         <meshStandardMaterial {...woodProps} color={isDay ? '#98704A' : '#8A613C'} roughness={0.68} />
       </mesh>
       {/* Crisp Warm-Gold Cove LED Rim outlining the North & East edges of the Floor 3 B7/E7 Terrace */}
-      <mesh position={[-13.34, 5.71, 3.6]}>
+      <mesh position={[-13.34, 6.04, 3.6]}>
         <boxGeometry args={[0.03, 0.03, 12.6]} />
         <meshStandardMaterial
           color="#FFEBC0"
@@ -2802,7 +2823,7 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           toneMapped={isDay}
         />
       </mesh>
-      <mesh position={[-17.0, 5.71, -2.72]}>
+      <mesh position={[-17.0, 6.04, -2.72]}>
         <boxGeometry args={[7.24, 0.03, 0.03]} />
         <meshStandardMaterial
           color="#FFEBC0"
@@ -2812,7 +2833,7 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         />
       </mesh>
       {/* Crisp Dark Steel Front Fascia Beam along Floor 3 E7–E12 */}
-      <mesh position={[-13.42, 5.61, 3.6]}>
+      <mesh position={[-13.42, 5.94, 3.6]}>
         <boxGeometry args={[0.16, 0.24, 12.65]} />
         <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
       </mesh>
@@ -2836,8 +2857,8 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         color="#3F2A1A"
       />
       {/* Full West Rear Slatted-Timber Enclosure Wall behind BOTH B7–B12 & E7–E12 (Zero Floating Backside!) */}
-      <mesh position={[-20.48, 5.18, 3.55]} castShadow receiveShadow>
-        <boxGeometry args={[0.22, 5.3, 12.9]} />
+      <mesh position={[-20.48, 5.85, 3.55]} castShadow receiveShadow>
+        <boxGeometry args={[0.22, 6.65, 12.9]} />
         <meshStandardMaterial
           map={textures.slattedWoodMap}
           normalMap={textures.slattedWoodNormal}
@@ -2847,7 +2868,7 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           roughness={0.82}
         />
       </mesh>
-      <mesh position={[-20.48, 7.85, 3.55]}>
+      <mesh position={[-20.48, 9.18, 3.55]}>
         <boxGeometry args={[0.28, 0.08, 12.95]} />
         <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
       </mesh>
@@ -2856,40 +2877,41 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         [-20.32, 9.72],
         [-13.55, 9.72],
       ].map(([cx, cz], idx) => (
-        <mesh key={`e7-rear-pier-${idx}`} position={[cx, 1.15, cz]} castShadow>
-          <boxGeometry args={[0.2, 8.95, 0.2]} />
+        <mesh key={`e7-rear-pier-${idx}`} position={[cx, 1.32, cz]} castShadow>
+          <boxGeometry args={[0.2, 9.3, 0.2]} />
           <meshStandardMaterial color="#151921" roughness={0.46} metalness={0.78} />
         </mesh>
       ))}
       <GlassBalconyRail
         start={[-13.45, -3.0]}
         end={[-13.45, 6.8]}
-        y={2.85}
-        height={0.72}
+        y={3.18}
+        height={0.44}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
       <GlassBalconyRail
         start={[-20.2, -3.0]}
         end={[-13.45, -3.0]}
-        y={2.85}
-        height={0.72}
+        y={3.18}
+        height={0.48}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
 
-      {/* FLOOR 3 LEFT HIGH GRANDSTAND E7–E12 (1.12m pitch × +0.38m rise!) */}
-      {[0, 1, 2, 3, 4, 5].map((rIdx) => {
+      {/* FLOOR 3 LEFT HIGH GRANDSTAND E7–E12 (Parabolic C-Value Stadium Curve!) */}
+      {[6.08, 6.6, 7.15, 7.73, 8.34, 8.98].map((y, rIdx, arr) => {
         const x = -14.2 - rIdx * 1.12;
-        const y = 5.75 + rIdx * 0.38;
+        const h = y - 5.85;
+        const riserH = rIdx === 0 ? 0.23 : y - arr[rIdx - 1];
         return (
           <group key={rIdx}>
-            <mesh position={[x, y - 0.19, 4.85]} castShadow receiveShadow>
-              <boxGeometry args={[1.14, 0.38, 9.8]} />
+            <mesh position={[x, 5.85 + h * 0.5, 4.85]} castShadow receiveShadow>
+              <boxGeometry args={[1.14, h, 9.8]} />
               <meshStandardMaterial {...woodProps} color="#966A43" />
             </mesh>
-            <mesh position={[x + 0.575, y - 0.19, 4.85]}>
-              <boxGeometry args={[0.015, 0.32, 9.8]} />
+            <mesh position={[x + 0.575, y - riserH * 0.5, 4.85]}>
+              <boxGeometry args={[0.015, riserH * 0.86, 9.8]} />
               <meshStandardMaterial color="#281A10" roughness={0.92} />
             </mesh>
             <mesh position={[x + 0.58, y - 0.02, 4.85]}>
@@ -2907,30 +2929,30 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
       <GlassBalconyRail
         start={[-13.62, -0.05]}
         end={[-13.62, 9.75]}
-        y={5.75}
-        height={0.68}
+        y={6.08}
+        height={0.44}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
 
       {/* SECOND ICONIC WARM TERRACOTTA PLEATED CANVAS AWNING OVER LEFT UPPER WING E7–E12 (Photos 2, 5, 6, 8!) */}
       <PleatedCanvasAwning
-        position={[-17.05, 9.05, 4.85]}
+        position={[-17.05, 9.95, 4.85]}
         rotationY={Math.PI}
         width={7.4}
         length={10.2}
-        slopeRise={1.9}
+        slopeRise={2.75}
         pleatCount={13}
         isDay={isDay}
         supportFrame={{
           frontX: -3.43,
           rearX: 3.37,
-          frontDeckLocalY: -3.3,
-          rearDeckLocalY: -1.4,
+          frontDeckLocalY: -3.87,
+          rearDeckLocalY: -0.97,
           // South corner grounded cleanly to E7 deck; North front cantilevered overhead above eye line so ALL E7–E12 sightlines stay 100% open!
           frontPostZ: [-4.95],
           rearPostZ: [-4.95, -1.65, 1.65, 4.95],
-          midPosts: [{ localX: 0.0, localZ: -4.95, deckLocalY: -2.35 }],
+          midPosts: [{ localX: 0.0, localZ: -4.95, deckLocalY: -2.42 }],
           cantileverBrace: {
             localZ: 4.95,
             fromX: 3.37,

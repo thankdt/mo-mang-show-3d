@@ -56,17 +56,14 @@ export function MoMangCanvas() {
   const setWebglFailed = useVenueStore((s) => s.setWebglFailed);
   const setSceneLoaded = useVenueStore((s) => s.setSceneLoaded);
 
+  // Use high native Retina DPR ([1, 2.5] on 3x OLED phones, [1, 2] on Retina desktops) so Mobile & PC are both razor-sharp!
   const dpr: [number, number] =
-    graphicsQuality === 'ULTRA'
-      ? [1, 1.5]
-      : graphicsQuality === 'HIGH'
-        ? [1, 1.25]
-        : [1, 1];
+    graphicsQuality === 'MOBILE' ? [1, 2.5] : [1, 2];
 
   return (
     <div className="relative w-full h-full">
       <Canvas
-        shadows={graphicsQuality !== 'MOBILE'}
+        shadows
         dpr={dpr}
         camera={{ fov: 56, near: 0.25, far: 260, position: [-19.91, 6.96, -12.95] }}
         gl={{

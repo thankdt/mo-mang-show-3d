@@ -191,9 +191,9 @@ function buildHeroPineBranches(
     // Lower limbs (1..6) reach out West & North-West over the misty cliff chasm (100% clear of stage, sign & A3 sightlines!).
     // Upper limbs (7..14) rise high above y = 5.1m to arch gracefully over the misty chasm & upper-left skylight rim!
     configs.push(
-      { hFrac: 0.305, dx: -4.4, dy: 0.75, dz: -0.85, r: 0.072, archLift: 0.62 }, // world y ~ 1.60m -> 2.3m
-      { hFrac: 0.355, dx: -4.85, dy: 0.95, dz: 0.72, r: 0.068, archLift: 0.65 }, // world y ~ 2.19m -> 3.1m
-      { hFrac: 0.405, dx: -3.85, dy: 1.08, dz: -2.45, r: 0.065, archLift: 0.68 }, // world y ~ 2.78m -> 3.8m
+      { hFrac: 0.425, dx: -4.4, dy: 0.95, dz: -0.95, r: 0.068, archLift: 0.68 }, // raised cleanly above A6 sightlines!
+      { hFrac: 0.465, dx: -4.85, dy: 1.05, dz: 0.62, r: 0.065, archLift: 0.68 },
+      { hFrac: 0.495, dx: -3.85, dy: 1.15, dz: -2.45, r: 0.063, archLift: 0.7 },
       { hFrac: 0.455, dx: -5.45, dy: 1.25, dz: -0.18, r: 0.064, archLift: 0.7 }, // world y ~ 3.37m -> 4.5m
       { hFrac: 0.505, dx: -4.35, dy: 1.32, dz: 1.32, r: 0.06, archLift: 0.72 }, // world y ~ 3.96m -> 5.2m
       { hFrac: 0.555, dx: -3.45, dy: 1.35, dz: -2.95, r: 0.058, archLift: 0.7 }, // world y ~ 4.55m -> 5.8m
@@ -322,7 +322,7 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
     for (const tree of heroTreeData) {
       if (tree.spec.isStageTree) {
         const isCenter = tree.spec.id === 'pine-stage-hero';
-        const perBranch = graphicsQuality === 'MOBILE' ? 7 : isCenter ? 12 : 11;
+        const perBranch = graphicsQuality === 'MOBILE' ? 9 : isCenter ? 12 : 11;
         for (const br of tree.branches) {
           for (let k = 0; k < perBranch; k++) {
             const u = 0.2 + (k / Math.max(1, perBranch - 1)) * 0.84;
@@ -348,7 +348,7 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
           }
         }
         // Organic conifer crown cluster capping upper trunk so top never pokes out like a bare pole
-        const crownClusters = graphicsQuality === 'MOBILE' ? 5 : 10;
+        const crownClusters = graphicsQuality === 'MOBILE' ? 8 : 10;
         for (let c = 0; c < crownClusters; c++) {
           const hFrac = 0.7 + (c / crownClusters) * 0.3;
           const pt = tree.trunkCurve.getPoint(Math.min(0.99, hFrac));
@@ -368,7 +368,7 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
         }
         // Center hero pine: bushy dark evergreen pine garland collar from 2.35m up to glass skylight (~3.92m local)
         if (isCenter) {
-          const collarCount = graphicsQuality === 'MOBILE' ? 18 : 36;
+          const collarCount = graphicsQuality === 'MOBILE' ? 28 : 36;
           const startFrac = tree.spec.fairyWrapHeight / tree.spec.height;
           const endFrac = Math.max(
             startFrac + 0.06,
@@ -380,11 +380,11 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
             const ang = c * 1.38;
             list.push({
               pos: new THREE.Vector3(
-                tree.spec.x + pt.x + Math.cos(ang) * 0.12,
+                tree.spec.x + pt.x + Math.cos(ang) * 0.055,
                 tree.spec.y + pt.y,
-                tree.spec.z + pt.z + Math.sin(ang) * 0.12
+                tree.spec.z + pt.z + Math.sin(ang) * 0.055
               ),
-              scale: 0.28 + (c % 3) * 0.045,
+              scale: 0.18 + (c % 3) * 0.03,
               yaw: ang,
               pitch: 0.24,
               tint: pineTints[idx++ % pineTints.length],
@@ -393,7 +393,7 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
         }
       } else {
         // Realistic tapered multi-tiered highland Tam Đảo pine silhouette
-        const tiers = graphicsQuality === 'MOBILE' ? 4 : 6;
+        const tiers = graphicsQuality === 'MOBILE' ? 5 : 6;
         for (let tIdx = 0; tIdx < tiers; tIdx++) {
           const hFrac = 0.42 + (tIdx / (tiers - 1)) * 0.54;
           const pt = tree.trunkCurve.getPoint(hFrac);
@@ -428,7 +428,7 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
       const dx = end[0] - start[0];
       const dz = end[1] - start[1];
       const len = Math.hypot(dx, dz);
-      const step = graphicsQuality === 'MOBILE' ? spacing * 1.45 : spacing;
+      const step = graphicsQuality === 'MOBILE' ? spacing * 1.15 : spacing;
       const count = Math.max(4, Math.floor(len / step));
       for (let i = 0; i <= count; i++) {
         const t = i / count;
@@ -448,17 +448,17 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
 
     // Zone E0 front eave (Floor 2 center balcony edge above Zone B) + E0–E5 upper pleated awning front beam
     addEavePineGarland([-9.45, 5.26], [10.05, 5.26], 4.86, 0.36, 0.36);
-    addEavePineGarland([-9.45, 5.34], [10.05, 5.34], 8.62, 0.56, 0.28);
+    addEavePineGarland([-9.45, 5.34], [10.05, 5.34], 9.17, 0.56, 0.28);
     // Zone D front eave (Right balcony edge above A7–A9 / Mơ Màng Coffee) + upper awning front beam (trimmed cleanly at z = -13.80!)
     addEavePineGarland([7.88, -13.8], [7.88, 2.35], 3.94, 0.36, 0.36);
-    addEavePineGarland([7.82, -13.8], [7.82, 0.4], 8.6, 0.52, 0.3);
+    addEavePineGarland([7.82, -13.8], [7.82, 0.4], 9.4, 0.52, 0.3);
     // Left Bar / A4–A5 roof edge (B5–B6 balcony front eave above Bar) + Left Wing E7–E12 front & North rim
-    addEavePineGarland([-13.08, -0.1], [-6.08, -0.1], 2.86, 0.34, 0.38);
-    addEavePineGarland([-13.48, -2.6], [-13.48, 9.65], 5.64, 0.36, 0.4);
-    addEavePineGarland([-20.1, -2.68], [-13.45, -2.68], 5.66, 0.36, 0.42);
+    addEavePineGarland([-12.68, -0.1], [-5.88, -0.1], 2.38, 0.34, 0.34);
+    addEavePineGarland([-13.48, -2.6], [-13.48, 9.65], 5.97, 0.36, 0.36);
+    addEavePineGarland([-20.1, -2.68], [-13.45, -2.68], 5.99, 0.36, 0.38);
     // Lush warm-lit greenery rim bordering A1–A2 front stepped terrace & Bar overhang front lip
     addEavePineGarland([-4.9, -0.45], [6.2, -0.45], 0.26, 0.48, 0.28);
-    addEavePineGarland([-13.1, -1.64], [-5.9, -1.64], 2.88, 0.38, 0.34);
+    addEavePineGarland([-13.1, -1.64], [-5.9, -1.64], 2.52, 0.38, 0.32);
 
     return list;
   }, [heroTreeData, graphicsQuality, isDay]);
@@ -514,13 +514,13 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
       }
     };
 
-    const mul = graphicsQuality === 'MOBILE' ? 0.65 : 1.0;
-    addLineIvy([-9.45, 5.29], [10.05, 5.29], 4.86, Math.round(24 * mul), 0.54);
+    const mul = graphicsQuality === 'MOBILE' ? 0.85 : 1.0;
+    addLineIvy([-9.45, 5.29], [10.05, 5.29], 4.86, Math.round(24 * mul), 0.46);
     addLineIvy([7.9, -13.8], [7.9, 2.35], 3.94, Math.round(22 * mul), 0.52);
-    addLineIvy([-13.08, -0.1], [-6.08, -0.1], 2.9, Math.round(12 * mul), 0.44);
-    addLineIvy([-13.1, -1.66], [-5.9, -1.66], 2.86, Math.round(12 * mul), 0.4);
-    addLineIvy([-13.52, -2.6], [-13.52, 9.6], 5.66, Math.round(16 * mul), 0.46);
-    addLineIvy([-20.1, -2.7], [-13.45, -2.7], 5.66, Math.round(11 * mul), 0.44);
+    addLineIvy([-12.68, -0.1], [-5.88, -0.1], 2.4, Math.round(12 * mul), 0.38);
+    addLineIvy([-13.1, -1.66], [-5.9, -1.66], 2.5, Math.round(12 * mul), 0.36);
+    addLineIvy([-13.52, -2.6], [-13.52, 9.6], 5.99, Math.round(16 * mul), 0.28);
+    addLineIvy([-20.1, -2.7], [-13.45, -2.7], 5.99, Math.round(11 * mul), 0.34);
     addLineIvy([-4.9, -0.46], [6.2, -0.46], 0.48, Math.round(16 * mul), 0.36);
 
     return items;
@@ -552,7 +552,7 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
     const cables: THREE.TubeGeometry[] = [];
     const cords: Array<{ x: number; y: number; z: number; len: number }> = [];
     const rnd = createRng(2026);
-    const stepMul = graphicsQuality === 'MOBILE' ? 2 : 1;
+    const stepMul = graphicsQuality === 'MOBILE' ? 1.25 : 1;
 
     const pushBulb = (
       pos: THREE.Vector3,
@@ -669,16 +669,13 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
     // 3. Dense Glowing Spiral Golden Fairy Wraps on ALL Courtyard, Gallery & Mezzanine Support Columns!
     const wrappedCols: Array<{ x: number; y: number; z: number; radius: number; height: number }> = [
       ...VENUE_CONFIG.structuralColumns,
-      // Zone B / E0 front terrace gallery columns (glowing golden pillars across center courtyard!)
-      { x: -6.0, y: 1.25, z: 5.42, radius: 0.13, height: 3.55 },
-      { x: -1.8, y: 1.25, z: 5.42, radius: 0.13, height: 3.55 },
-      { x: 2.4, y: 1.25, z: 5.42, radius: 0.13, height: 3.55 },
-      { x: 6.4, y: 1.25, z: 5.42, radius: 0.13, height: 3.55 },
-      // Zone E0–E5 front awning flank posts + B7/E7 foreground corner pillars
-      { x: -9.42, y: 4.95, z: 5.38, radius: 0.11, height: 3.65 },
-      { x: 10.02, y: 4.95, z: 5.38, radius: 0.11, height: 3.65 },
-      { x: -13.55, y: 2.74, z: -2.85, radius: 0.13, height: 2.85 },
-      { x: -13.55, y: 2.74, z: 1.85, radius: 0.13, height: 2.85 },
+      // Zone B / E0 outer flank gallery columns (glowing golden pillars framing center courtyard with 0% B1–B4 blockage!)
+      { x: -8.85, y: 1.25, z: 5.42, radius: 0.13, height: 3.55 },
+      { x: 8.85, y: 1.25, z: 5.42, radius: 0.13, height: 3.55 },
+      // Zone E0–E5 front awning flank posts + B7/E7 outer flank pillar (zero mid-span blockage!)
+      { x: -9.42, y: 4.95, z: 5.38, radius: 0.11, height: 4.2 },
+      { x: 10.02, y: 4.95, z: 5.38, radius: 0.11, height: 4.2 },
+      { x: -17.2, y: 3.07, z: -2.95, radius: 0.13, height: 2.88 },
     ];
     for (const col of wrappedCols) {
       const total = Math.floor(54 / stepMul);
@@ -726,13 +723,13 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
 
     // Zone E0 front eave + E0–E5 upper pleated awning front beam garland lights
     addGarlandFairyWrap([-9.45, 5.25], [10.05, 5.25], 4.86, 98, 0.16);
-    addGarlandFairyWrap([-9.45, 5.32], [10.05, 5.32], 8.62, 52, 0.14);
+    addGarlandFairyWrap([-9.45, 5.32], [10.05, 5.32], 9.17, 52, 0.14);
     // Zone D front balcony eave + Zone D upper pleated awning front eave garland lights
     addGarlandFairyWrap([7.86, -13.8], [7.86, 2.35], 3.94, 88, 0.16);
-    addGarlandFairyWrap([7.8, -13.8], [7.8, 0.4], 8.6, 44, 0.14);
+    addGarlandFairyWrap([7.8, -13.8], [7.8, 0.4], 9.4, 44, 0.14);
     // Left Bar / A4–A5 roof edge + Left Wing E7–E12 eave garland lights
-    addGarlandFairyWrap([-13.08, -0.11], [-6.08, -0.11], 2.86, 48, 0.15);
-    addGarlandFairyWrap([-13.46, -2.5], [-13.46, 9.6], 5.64, 56, 0.15);
+    addGarlandFairyWrap([-12.68, -0.11], [-5.88, -0.11], 2.38, 48, 0.15);
+    addGarlandFairyWrap([-13.46, -2.5], [-13.46, 9.6], 5.97, 56, 0.15);
 
     // 4. Shimmering Vertical Icicle Fairy-Light Curtains across Zone B Front Beam & Wing Eaves
     const addIcicleCurtain = (
@@ -757,13 +754,13 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
         }
       }
     };
-    addIcicleCurtain([-8.8, 5.32], [9.6, 5.32], 4.82, 148, 1.24);
+    addIcicleCurtain([-8.8, 5.32], [9.6, 5.32], 4.82, 148, 1.02);
     addIcicleCurtain([7.92, -13.8], [7.92, 2.0], 3.9, 78, 0.7);
-    addIcicleCurtain([-13.0, -0.05], [-6.1, -0.05], 2.84, 54, 0.8);
-    addIcicleCurtain([-13.55, 0.1], [-13.55, 9.4], 5.58, 48, 0.68);
+    addIcicleCurtain([-12.65, -0.05], [-5.9, -0.05], 2.34, 54, 0.64);
+    addIcicleCurtain([-13.55, 0.1], [-13.55, 9.4], 5.91, 48, 0.36);
 
     // Criss-crossing cozy warm fairy canopy directly beneath D-deck over A7-A9 Mơ Màng Coffee!
-    const coffeeStrings = graphicsQuality === 'MOBILE' ? 4 : 7;
+    const coffeeStrings = graphicsQuality === 'MOBILE' ? 6 : 7;
     for (let r = 0; r < coffeeStrings; r++) {
       const z = -13.6 + (r / (coffeeStrings - 1)) * 12.8;
       const bulbsPerLine = Math.floor(11 / stepMul);
@@ -779,25 +776,25 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
     const centerApex = new THREE.Vector3(0.08, 9.1, -12.75);
     const leftApex = new THREE.Vector3(-6.95, 10.1, -16.85);
     const strands: Array<[THREE.Vector3, THREE.Vector3, number]> = [
-      [centerApex, new THREE.Vector3(17.8, 10.2, -14.4), 0.72],
-      [centerApex, new THREE.Vector3(17.8, 10.2, -7.2), 0.82],
-      [centerApex, new THREE.Vector3(17.8, 10.2, 0.0), 0.88],
-      [centerApex, new THREE.Vector3(9.8, 8.72, 5.36), 0.72],
-      [centerApex, new THREE.Vector3(0.4, 8.72, 5.36), 0.78],
-      [leftApex, new THREE.Vector3(-9.3, 8.75, 5.36), 0.72],
-      [leftApex, new THREE.Vector3(-20.6, 11.6, 9.6), 0.85],
-      [leftApex, new THREE.Vector3(-20.6, 11.6, 0.0), 0.75],
-      [new THREE.Vector3(17.8, 10.2, -14.4), new THREE.Vector3(17.8, 10.2, -7.2), 0.38],
-      [new THREE.Vector3(17.8, 10.2, -7.2), new THREE.Vector3(17.8, 10.2, 0.0), 0.38],
-      [new THREE.Vector3(17.8, 10.2, 0.0), new THREE.Vector3(10.0, 10.95, 12.68), 0.45],
-      [new THREE.Vector3(10.0, 10.95, 12.68), new THREE.Vector3(0.4, 10.95, 12.68), 0.35],
-      [new THREE.Vector3(0.4, 10.95, 12.68), new THREE.Vector3(-9.3, 10.95, 12.68), 0.35],
-      [new THREE.Vector3(-9.3, 10.95, 12.68), new THREE.Vector3(-20.6, 11.6, 9.6), 0.48],
-      [new THREE.Vector3(-20.6, 11.6, 9.6), new THREE.Vector3(-20.6, 11.6, 0.0), 0.42],
-      // Lush mid-height warm Edison festoon garlands crisscrossing the central courtyard above sightlines (y = 6.4m..8.6m!)
-      [new THREE.Vector3(7.9, 8.5, -10.5), new THREE.Vector3(-13.2, 8.3, -1.6), 1.05],
-      [new THREE.Vector3(7.9, 8.5, -5.2), new THREE.Vector3(-13.2, 8.4, 3.2), 1.15],
-      [new THREE.Vector3(7.9, 8.5, 0.2), new THREE.Vector3(-9.1, 8.55, 5.34), 0.95],
+      [centerApex, new THREE.Vector3(17.8, 11.3, -14.4), 0.72],
+      [centerApex, new THREE.Vector3(17.8, 11.3, -7.2), 0.82],
+      [centerApex, new THREE.Vector3(17.8, 11.3, 0.0), 0.88],
+      [centerApex, new THREE.Vector3(9.8, 9.25, 5.36), 0.72],
+      [centerApex, new THREE.Vector3(0.4, 9.25, 5.36), 0.78],
+      [leftApex, new THREE.Vector3(-9.3, 9.25, 5.36), 0.72],
+      [leftApex, new THREE.Vector3(-20.6, 12.8, 9.6), 0.85],
+      [leftApex, new THREE.Vector3(-20.6, 12.8, 0.0), 0.75],
+      [new THREE.Vector3(17.8, 11.3, -14.4), new THREE.Vector3(17.8, 11.3, -7.2), 0.38],
+      [new THREE.Vector3(17.8, 11.3, -7.2), new THREE.Vector3(17.8, 11.3, 0.0), 0.38],
+      [new THREE.Vector3(17.8, 11.3, 0.0), new THREE.Vector3(10.0, 11.65, 12.68), 0.45],
+      [new THREE.Vector3(10.0, 11.65, 12.68), new THREE.Vector3(0.4, 11.65, 12.68), 0.35],
+      [new THREE.Vector3(0.4, 11.65, 12.68), new THREE.Vector3(-9.3, 11.65, 12.68), 0.35],
+      [new THREE.Vector3(-9.3, 11.65, 12.68), new THREE.Vector3(-20.6, 12.8, 9.6), 0.48],
+      [new THREE.Vector3(-20.6, 12.8, 9.6), new THREE.Vector3(-20.6, 12.8, 0.0), 0.42],
+      // Lush mid-height warm Edison festoon garlands crisscrossing the central courtyard above sightlines!
+      [new THREE.Vector3(7.9, 9.2, -10.5), new THREE.Vector3(-13.2, 9.1, -1.6), 1.05],
+      [new THREE.Vector3(7.9, 9.2, -5.2), new THREE.Vector3(-13.2, 9.2, 3.2), 1.15],
+      [new THREE.Vector3(7.9, 9.2, 0.2), new THREE.Vector3(-9.1, 9.15, 5.34), 0.95],
       [new THREE.Vector3(-13.2, 8.4, -0.8), new THREE.Vector3(9.4, 8.55, 5.34), 1.05],
       [new THREE.Vector3(0.08, 7.9, -12.75), new THREE.Vector3(7.9, 8.4, -3.2), 0.85],
       [new THREE.Vector3(0.08, 7.9, -12.75), new THREE.Vector3(-12.6, 8.0, -0.5), 0.85],

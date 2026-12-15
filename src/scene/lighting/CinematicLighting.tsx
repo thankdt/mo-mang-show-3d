@@ -2,8 +2,8 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Sparkles } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
-import { ShaderPass } from 'postprocessing';
+import { EffectComposer, Bloom, SMAA, Vignette } from '@react-three/postprocessing';
+import { EdgeDetectionMode, ShaderPass, SMAAPreset } from 'postprocessing';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
 import { useVenueStore } from '@/store/useVenueStore';
@@ -333,7 +333,8 @@ export const CinematicLighting = memo(function CinematicLighting() {
       gl.shadowMap.needsUpdate = true;
     }
 
-    gl.toneMappingExposure = THREE.MathUtils.lerp(gl.toneMappingExposure, cfg.exposure, t);
+    const targetExposure = cfg.exposure * (graphicsQuality === 'MOBILE' ? 1.08 : 1.0);
+    gl.toneMappingExposure = THREE.MathUtils.lerp(gl.toneMappingExposure, targetExposure, t);
 
     // Distance-delayed linear fog: 0% haze inside the entire venue courtyard (d < 50m),
     // smoothly veiling only distant Tam Đảo ridges & far valley silhouettes beyond 50–255m!
@@ -451,6 +452,12 @@ export const CinematicLighting = memo(function CinematicLighting() {
 
   const cfg = LIGHTING_CONFIGS[lightingMood];
   const shadowMapSize = graphicsQuality === 'MOBILE' ? 512 : 1024;
+  const msaaSamples = useMemo(() => {
+    if (!gl.capabilities.isWebGL2) return 0;
+    const maxSamples = gl.capabilities.maxSamples || 0;
+    const desired = graphicsQuality === 'MOBILE' ? 2 : graphicsQuality === 'ULTRA' ? 8 : 4;
+    return Math.min(desired, maxSamples);
+  }, [gl, graphicsQuality]);
 
   // Fullscreen GPU NaN/Infinity sanitizer running STRICTLY BEFORE MipmapBlur Bloom:
   // Eliminates Apple Silicon Metal / WebGL2 single-pixel NaN -> 512px+ black-tile Bloom blackouts ("chớp đen 1 nửa") forever!
@@ -574,13 +581,13 @@ export const CinematicLighting = memo(function CinematicLighting() {
         intensity={cfg.hemiIntensity}
       />
 
-      {/* Primary Key Directional Light */}
+      {/* Primary Key Directional Light (Static Baked Shadow Map -> 0ms per-frame shadow cost on Desktop & Mobile!) */}
       <directionalLight
         ref={keyLightRef}
         position={cfg.keyPosition}
         color={cfg.keyColor}
         intensity={cfg.keyIntensity}
-        castShadow={graphicsQuality !== 'MOBILE'}
+        castShadow
         shadow-mapSize={[shadowMapSize, shadowMapSize]}
         shadow-camera-left={-24}
         shadow-camera-right={24}
@@ -657,60 +664,63 @@ export const CinematicLighting = memo(function CinematicLighting() {
         decay={1.45}
       />
 
-      {/* Piercing Volumetric Concert Beams (Night/Sunset) + Golden Morning Sunbeams (Day!) */}
-      {graphicsQuality !== 'MOBILE' && <VolumetricStageBeams lightingMood={lightingMood} />}
-      {graphicsQuality !== 'MOBILE' && lightingMood === 'day' && <DaytimeSunbeams />}
+      {/* Piercing Volumetric Concert Beams (Night/Sunset) + Golden Morning Sunbeams (Day!) — Active on Desktop & Mobile! */}
+      <VolumetricStageBeams lightingMood={lightingMood} />
+      {lightingMood === 'day' && <DaytimeSunbeams />}
 
       {/* Subtle Floating Mountain-Mist Dust Motes & Drifting Golden Fireflies catching Stage Spotlights / Morning Sunlight */}
-      {graphicsQuality !== 'MOBILE' && (
-        <>
+      <>
+        <Sparkles
+          count={graphicsQuality === 'MOBILE' ? (lightingMood === 'day' ? 36 : 68) : lightingMood === 'day' ? 58 : 115}
+          scale={[15, 7.2, 14]}
+          position={[S.x, S.y + 3.2, S.z + 0.8]}
+          size={lightingMood === 'day' ? 1.35 : 2.15}
+          speed={lightingMood === 'day' ? 0.12 : 0.24}
+          opacity={lightingMood === 'night' ? 0.68 : lightingMood === 'sunset' ? 0.36 : 0.32}
+          color={lightingMood === 'night' ? '#D4ECFF' : lightingMood === 'sunset' ? '#FFE29E' : '#FFF4CC'}
+        />
+        <Sparkles
+          count={graphicsQuality === 'MOBILE' ? (lightingMood === 'day' ? 28 : 58) : lightingMood === 'day' ? 42 : 105}
+          scale={[34, 11, 28]}
+          position={[0, 5.2, -2]}
+          size={lightingMood === 'day' ? 1.2 : 2.1}
+          speed={0.18}
+          opacity={lightingMood === 'night' ? 0.62 : lightingMood === 'sunset' ? 0.3 : 0.24}
+          color={lightingMood === 'day' ? '#FFF0C2' : '#FFE084'}
+        />
+        {lightingMood === 'night' && (
           <Sparkles
-            count={lightingMood === 'day' ? 58 : 115}
-            scale={[15, 7.2, 14]}
-            position={[S.x, S.y + 3.2, S.z + 0.8]}
-            size={lightingMood === 'day' ? 1.35 : 2.15}
-            speed={lightingMood === 'day' ? 0.12 : 0.24}
-            opacity={lightingMood === 'night' ? 0.68 : lightingMood === 'sunset' ? 0.34 : 0.32}
-            color={lightingMood === 'night' ? '#D4ECFF' : lightingMood === 'sunset' ? '#FFE29E' : '#FFF4CC'}
+            count={graphicsQuality === 'MOBILE' ? 38 : 68}
+            scale={[28, 9, 26]}
+            position={[-6, 4.2, -10]}
+            size={1.85}
+            speed={0.2}
+            opacity={0.48}
+            color="#E2C8FF"
           />
-          <Sparkles
-            count={lightingMood === 'day' ? 42 : 105}
-            scale={[34, 11, 28]}
-            position={[0, 5.2, -2]}
-            size={lightingMood === 'day' ? 1.2 : 2.1}
-            speed={0.18}
-            opacity={lightingMood === 'night' ? 0.62 : lightingMood === 'sunset' ? 0.28 : 0.24}
-            color={lightingMood === 'day' ? '#FFF0C2' : '#FFE084'}
-          />
-          {lightingMood === 'night' && (
-            <Sparkles
-              count={68}
-              scale={[28, 9, 26]}
-              position={[-6, 4.2, -10]}
-              size={1.85}
-              speed={0.2}
-              opacity={0.48}
-              color="#E2C8FF"
-            />
-          )}
-        </>
-      )}
+        )}
+      </>
 
-      {/* Controlled Flicker-Free Photographic Mipmap-Blur Bloom preceded by GPU NaN/Inf Sanitizer Pass! */}
-      {graphicsQuality !== 'MOBILE' && (
-        <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
-          <primitive object={sanitizePass} />
-          <Bloom
-            mipmapBlur
-            resolutionScale={0.5}
-            luminanceThreshold={cfg.bloomThreshold}
-            luminanceSmoothing={0.44}
-            intensity={cfg.bloomIntensity}
-            radius={0.74}
-          />
-          <Vignette offset={0.28} darkness={lightingMood === 'day' ? 0.14 : 0.34} />
-        </EffectComposer>
-      )}
+      {/* Hardware WebGL2 MSAA + NaN Sanitizer + MipmapBlur Bloom + Vignette + Post-Process SMAA -> Zero Jagged Edges! */}
+      <EffectComposer multisampling={msaaSamples} frameBufferType={THREE.HalfFloatType}>
+        <primitive object={sanitizePass} />
+        <Bloom
+          mipmapBlur
+          resolutionScale={0.5}
+          luminanceThreshold={cfg.bloomThreshold}
+          luminanceSmoothing={0.44}
+          intensity={cfg.bloomIntensity}
+          radius={0.72}
+        />
+        <Vignette
+          offset={0.3}
+          darkness={lightingMood === 'day' ? 0.12 : graphicsQuality === 'MOBILE' ? 0.14 : 0.26}
+        />
+        <SMAA
+          preset={graphicsQuality === 'MOBILE' ? SMAAPreset.HIGH : SMAAPreset.ULTRA}
+          edgeDetectionMode={EdgeDetectionMode.COLOR}
+        />
+      </EffectComposer>
     </group>
   );
 });

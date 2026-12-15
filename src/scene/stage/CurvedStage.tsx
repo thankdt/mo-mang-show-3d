@@ -2837,24 +2837,24 @@ export const CurvedStage = memo(function CurvedStage() {
           </mesh>
         </group>
 
-        {/* 2 Bold Pro Black Line-Array Speaker Hangs suspended directly from Front-Left & Front-Right Steel Grid Beams! */}
+        {/* 2 Compact Sightline-Safe Pro Black Line-Array Speaker Hangs tucked snugly beneath Steel Grid Beams! */}
         {[
-          [-3.65, canopyY - 0.72, 1.45, 0.26],
-          [3.65, canopyY - 0.72, 1.45, -0.26],
+          [-3.72, canopyY - 0.46, 1.55, 0.26],
+          [3.72, canopyY - 0.46, 1.55, -0.26],
         ].map(([sx, sy, sz, ry], idx) => (
           <group key={idx} position={[sx, sy, sz]} rotation={[0.16, ry, 0]}>
-            <mesh position={[0, 0.48, 0]} material={steelMat}>
-              <boxGeometry args={[0.72, 0.06, 0.48]} />
+            <mesh position={[0, 0.24, 0]} material={steelMat}>
+              <boxGeometry args={[0.64, 0.05, 0.42]} />
             </mesh>
-            {[0, 0.26, 0.52].map((dy, k) => (
-              <mesh key={k} position={[0, dy - 0.24, k * 0.026]} rotation={[k * 0.04, 0, 0]} castShadow>
-                <boxGeometry args={[0.66, 0.23, 0.44]} />
+            {[0, 0.22].map((dy, k) => (
+              <mesh key={k} position={[0, dy - 0.16, k * 0.022]} rotation={[k * 0.04, 0, 0]} castShadow>
+                <boxGeometry args={[0.58, 0.2, 0.38]} />
                 <meshStandardMaterial color="#10131A" roughness={0.52} metalness={0.38} />
               </mesh>
             ))}
-            {[-0.25, 0.25].map((cx, cIdx) => (
-              <mesh key={cIdx} position={[cx, 0.62, 0]} material={steelMat}>
-                <cylinderGeometry args={[0.014, 0.014, 0.34, 6]} />
+            {[-0.22, 0.22].map((cx, cIdx) => (
+              <mesh key={cIdx} position={[cx, 0.36, 0]} material={steelMat}>
+                <cylinderGeometry args={[0.014, 0.014, 0.24, 6]} />
               </mesh>
             ))}
           </group>

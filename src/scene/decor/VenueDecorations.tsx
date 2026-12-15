@@ -450,20 +450,20 @@ export const VenueDecorations = memo(function VenueDecorations() {
   // === 2. INSTANCED WOVEN BAMBOO / WARM GLASS PENDANT LANTERNS UNDER AWNINGS & WALKWAYS ===
   const hangingLanterns = useMemo(() => {
     const list: Array<{ pos: [number, number, number]; wireLen: number; scale: number }> = [];
-    // Along Zone D front pleated awning eave (facing stage!)
+    // Along Zone D front pleated awning eave (raised above D10 sightline!)
     for (let i = 0; i < 8; i++) {
       const z = -12.8 + (i / 7) * 12.6;
-      list.push({ pos: [8.15, 7.65, z], wireLen: 0.95, scale: 0.95 + (i % 2) * 0.12 });
+      list.push({ pos: [8.15, 8.45, z], wireLen: 0.85, scale: 0.95 + (i % 2) * 0.12 });
     }
-    // Along Left Wing E7–E12 pleated awning eave
+    // Along Left Wing E7–E12 pleated awning eave (raised above E12 sightline!)
     for (let i = 0; i < 6; i++) {
       const z = 0.4 + (i / 5) * 8.6;
-      list.push({ pos: [-13.65, 8.2, z], wireLen: 0.85, scale: 0.92 + (i % 2) * 0.1 });
+      list.push({ pos: [-13.65, 9.1, z], wireLen: 0.8, scale: 0.92 + (i % 2) * 0.1 });
     }
-    // Along Center Upper Grandstand E0–E5 pleated awning front eave (matching Zone D & E7–E12 awnings!)
+    // Along Center Upper Grandstand E0–E5 pleated awning front eave (raised above E5 sightline!)
     for (let i = 0; i < 8; i++) {
       const x = -8.4 + (i / 7) * 17.4;
-      list.push({ pos: [x, 7.75, 5.42], wireLen: 0.9, scale: 0.94 + (i % 2) * 0.1 });
+      list.push({ pos: [x, 8.35, 5.42], wireLen: 0.8, scale: 0.94 + (i % 2) * 0.1 });
     }
     // Cozy warm lanterns tucked along Zone E0 front balcony eave (alternating with star ornaments)
     for (let i = 0; i < 7; i++) {
@@ -482,10 +482,10 @@ export const VenueDecorations = memo(function VenueDecorations() {
       { pos: [8.06, 2.75, -5.25] as [number, number, number], rotY: -Math.PI / 2, s: 1.05 },
       { pos: [8.06, 2.75, -1.85] as [number, number, number], rotY: -Math.PI / 2, s: 1.0 },
       // Mounted on Left Bar eave support columns & Zone B front columns (clear of turquoise medallion sign!)
-      { pos: [-12.55, 2.25, -1.35] as [number, number, number], rotY: Math.PI, s: 0.88 },
-      { pos: [-9.45, 2.25, -1.35] as [number, number, number], rotY: Math.PI, s: 0.88 },
-      { pos: [-5.8, 3.25, 5.34] as [number, number, number], rotY: Math.PI, s: 0.95 },
-      { pos: [6.4, 3.25, 5.34] as [number, number, number], rotY: Math.PI, s: 0.95 },
+      { pos: [-12.55, 1.9, -1.35] as [number, number, number], rotY: Math.PI, s: 0.88 },
+      { pos: [-9.45, 1.9, -1.35] as [number, number, number], rotY: Math.PI, s: 0.88 },
+      { pos: [-8.85, 3.25, 5.34] as [number, number, number], rotY: Math.PI, s: 0.95 },
+      { pos: [8.85, 3.25, 5.34] as [number, number, number], rotY: Math.PI, s: 0.95 },
     ],
     []
   );
@@ -521,9 +521,9 @@ export const VenueDecorations = memo(function VenueDecorations() {
       // Left Bar front corner beside A4–A5 walkway
       { cx: -6.15, cy: 0.18, cz: -1.65, rx: 0.65, rz: 0.52, count: isMobile ? 8 : 14 },
       // Manicured rooftop botanical planter border dressing foreground B7/E7 North terrace & Left Bar eave
-      { cx: -16.8, cy: 5.74, cz: -2.42, rx: 2.85, rz: 0.32, count: isMobile ? 10 : 18 },
-      { cx: -13.72, cy: 5.74, cz: -1.2, rx: 0.28, rz: 1.15, count: isMobile ? 7 : 12 },
-      { cx: -9.5, cy: 3.01, cz: -1.52, rx: 3.05, rz: 0.24, count: isMobile ? 8 : 15 },
+      { cx: -16.8, cy: 6.07, cz: -2.42, rx: 2.85, rz: 0.32, count: isMobile ? 10 : 18 },
+      { cx: -13.72, cy: 6.07, cz: -1.2, rx: 0.28, rz: 1.15, count: isMobile ? 7 : 12 },
+      { cx: -9.5, cy: 2.65, cz: -1.52, rx: 3.05, rz: 0.24, count: isMobile ? 8 : 15 },
     ];
 
     const puffs: Array<{ pos: THREE.Vector3; scale: number; col: THREE.Color }> = [];
@@ -626,8 +626,8 @@ export const VenueDecorations = memo(function VenueDecorations() {
     addBeamGarland(-4.6, 2.96, 6.0, 2.96, 1.04, beamDens);
     addBeamGarland(-4.6, 5.28, 6.0, 5.28, 1.04, beamDens);
     // Lush fairy-lit greenery lining the foreground B7/E7 North terrace rim & A1 curved front planter!
-    addBeamGarland(-20.0, -2.55, -13.45, -2.55, 5.74, beamDens * 0.85);
-    addBeamGarland(-13.45, -2.55, -13.45, 0.05, 5.74, beamDens * 0.85);
+    addBeamGarland(-20.0, -2.55, -13.45, -2.55, 6.07, beamDens * 0.85);
+    addBeamGarland(-13.45, -2.55, -13.45, 0.05, 6.07, beamDens * 0.85);
     addBeamGarland(-4.9, -0.45, 6.3, -0.45, 0.24, beamDens * 0.75);
     for (const jx of [-3.5, -1.4, 0.7, 2.8, 4.9]) {
       addBeamGarland(jx, 3.05, jx, 5.2, 1.04, beamDens * 0.7);
@@ -637,8 +637,8 @@ export const VenueDecorations = memo(function VenueDecorations() {
     const stars: Array<{ pos: [number, number, number]; wireLen: number; scale: number; phase: number }> = [];
     for (let i = 0; i < 8; i++) {
       stars.push({
-        pos: [-8.2 + i * 2.35, 4.18 - (i % 2) * 0.18, 5.24],
-        wireLen: 0.56 + (i % 2) * 0.18,
+        pos: [-8.2 + i * 2.35, 4.24 - (i % 2) * 0.14, 5.24],
+        wireLen: 0.52 + (i % 2) * 0.14,
         scale: 0.92 + (i % 3) * 0.12,
         phase: i * 0.9,
       });
@@ -653,8 +653,8 @@ export const VenueDecorations = memo(function VenueDecorations() {
     }
     for (let i = 0; i < 4; i++) {
       stars.push({
-        pos: [-12.2 + i * 1.9, 2.28 - (i % 2) * 0.14, -1.52],
-        wireLen: 0.45 + (i % 2) * 0.14,
+        pos: [-12.2 + i * 1.9, 1.96 - (i % 2) * 0.12, -1.52],
+        wireLen: 0.42 + (i % 2) * 0.12,
         scale: 0.82,
         phase: i * 1.3,
       });

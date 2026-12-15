@@ -18,15 +18,15 @@ function estimateFloorElevation(x: number, z: number): number {
   if (distStage < 4.2) return 0.82; // True-scale Ø7.20m stage deck
   if (x > 7.9 && z > -18.0 && z < 4.0) {
     // Right Wing D3-D10 bleachers & C terrace
-    return 4.0 + Math.max(0, Math.min(3.0, (x - 8.6) * 0.35));
+    return 3.98 + Math.max(0, Math.min(4.0, (x - 8.6) * 0.48));
   }
   if (x < -13.4 && z > -2.8 && z < 9.5) {
     // Left Wing B7-B12 cliff gallery
-    return 2.85 + Math.max(0, Math.min(1.2, (-14.0 - x) * 0.22));
+    return 3.18 + Math.max(0, Math.min(1.45, (-14.0 - x) * 0.25));
   }
   if (z > 5.3 && x > -9.5 && x < 10.5) {
     // Center Gallery B1-B4 lower ground floor
-    return 1.28 + Math.max(0, Math.min(1.15, (z - 5.8) * 0.2));
+    return 1.3 + Math.max(0, Math.min(1.35, (z - 5.8) * 0.23));
   }
   if (z > -0.3 && z <= 5.3 && x > -5.5 && x < 7.2) {
     // A1-A2 & Center Hammock stepped deck
@@ -54,11 +54,11 @@ function computeResponsiveFov(baseFov: number, aspect: number): number {
 }
 
 /**
- * Portrait-optimized framing for the initial `overview` preset so narrow phones (390×844) see the entire
- * glowing round stage, 5 S-wave stairs, Mơ Màng Coffee & Zone D cleanly with zero foreground pillar clipping!
+ * Portrait-optimized framing mirroring the beloved PC cinematic diagonal `Toàn cảnh` axis so narrow phones
+ * (390×844) see BOTH the glowing circular stage + sunset sky + starry pine AND the grand 3-tier amphitheater!
  */
-const PORTRAIT_OVERVIEW_POS: [number, number, number] = [-8.6, 5.15, -0.6];
-const PORTRAIT_OVERVIEW_TARGET: [number, number, number] = [0.4, 2.35, -12.6];
+const PORTRAIT_OVERVIEW_POS: [number, number, number] = [-19.9, 7.15, -12.6];
+const PORTRAIT_OVERVIEW_TARGET: [number, number, number] = [-1.6, 2.35, -6.2];
 
 export function CameraRig() {
   const { camera, gl, size } = useThree();
@@ -97,8 +97,11 @@ export function CameraRig() {
   const tourClockRef = useRef(0);
   const lastTourIdxRef = useRef(-1);
 
-  // Initialize camera on first mount (adapts automatically to Portrait phone vs Landscape desktop!)
+  // Initialize camera on first mount ONLY (skip on Vite HMR re-mounts so user's manual orbit is NEVER reset!)
   useEffect(() => {
+    const win = window as unknown as { __MOMANG_CAM_MOUNTED__?: boolean };
+    if (win.__MOMANG_CAM_MOUNTED__) return;
+    win.__MOMANG_CAM_MOUNTED__ = true;
     const aspect = size.width / Math.max(1, size.height);
     const isPortraitOverview = aspect < 0.85 && activePresetId === 'overview';
     const initPos = isPortraitOverview ? PORTRAIT_OVERVIEW_POS : cameraRequest.position;
@@ -298,6 +301,23 @@ export function CameraRig() {
 
   // Smooth Cubic In-Out Easing + Per-Frame Mode Execution
   useFrame((_, delta) => {
+    // Expose live read-only camera & OrbitControls target for instant inspection without touching scene state
+    const win = window as unknown as {
+      __MOMANG_LIVE_CAM__?: { position: [number, number, number]; target: [number, number, number]; fov: number };
+    };
+    const tgt = controlsRef.current?.target;
+    win.__MOMANG_LIVE_CAM__ = {
+      position: [
+        Math.round(camera.position.x * 100) / 100,
+        Math.round(camera.position.y * 100) / 100,
+        Math.round(camera.position.z * 100) / 100,
+      ],
+      target: tgt
+        ? [Math.round(tgt.x * 100) / 100, Math.round(tgt.y * 100) / 100, Math.round(tgt.z * 100) / 100]
+        : [0, 1.5, 0],
+      fov: camera instanceof THREE.PerspectiveCamera ? Math.round(camera.fov * 10) / 10 : 56,
+    };
+
     const dt = Math.min(delta, 0.05);
     const anim = animRef.current;
 

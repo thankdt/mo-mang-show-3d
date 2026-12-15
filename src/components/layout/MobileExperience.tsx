@@ -155,13 +155,13 @@ export function MobileExperience() {
          ==================================================================== */}
       {!hasPickedInitialShow && (
         <div
-          className="fixed inset-0 z-[45] flex flex-col bg-[#060911]/88 backdrop-blur-md text-white overflow-hidden"
+          className="fixed inset-0 z-[45] flex flex-col bg-gradient-to-b from-[#161024]/30 via-[#1A1122]/18 to-[#090B14]/38 text-white overflow-hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Chọn đêm nhạc Mơ Màng Show Tam Đảo"
         >
           {/* Sticky Editorial Brand Header */}
-          <div className="shrink-0 px-4 pt-safe pb-3 border-b border-white/10 bg-gradient-to-b from-[#080C16]/95 to-[#080C16]/75">
+          <div className="shrink-0 px-4 pt-safe pb-3 border-b border-white/12 bg-gradient-to-b from-[#140E20]/84 to-[#140E20]/48">
             <div className="flex items-center justify-between gap-2 pt-2">
               <MoMangLogo compact />
               <button
@@ -305,7 +305,7 @@ export function MobileExperience() {
           <button
             type="button"
             onClick={() => setShowSheetOpen(true)}
-            className="glass-pill rounded-full pl-1 pr-2.5 py-1 flex items-center gap-1.5 min-w-0 max-w-[164px] sm:max-w-[230px] active:scale-[0.98] transition"
+            className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[146px] sm:max-w-[230px] active:scale-[0.98] transition"
             aria-label="Đổi đêm nhạc"
           >
             <img
@@ -326,17 +326,17 @@ export function MobileExperience() {
           <button
             type="button"
             onClick={cycleMood}
-            className="glass-pill rounded-full px-2.5 py-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#F9DE91] active:scale-95 transition"
+            className="glass-pill rounded-full px-2.5 py-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-[#F9DE91] active:scale-95 transition whitespace-nowrap"
             aria-label="Chuyển ánh sáng Đêm / Hoàng hôn / Ngày"
           >
             {lightingMood === 'night' ? (
-              <Moon className="w-3.5 h-3.5" />
+              <Moon className="w-3.5 h-3.5 shrink-0" />
             ) : lightingMood === 'sunset' ? (
-              <Sunrise className="w-3.5 h-3.5" />
+              <Sunrise className="w-3.5 h-3.5 shrink-0" />
             ) : (
-              <Sun className="w-3.5 h-3.5" />
+              <Sun className="w-3.5 h-3.5 shrink-0" />
             )}
-            <span className="hidden xs:inline">{MOOD_LABEL[lightingMood]}</span>
+            <span>{MOOD_LABEL[lightingMood]}</span>
           </button>
 
           <button

@@ -399,7 +399,7 @@ export function SeatComparisonModal() {
         {/* Live Split-Viewport 3D Render Canvas */}
         <div className="relative h-[260px] md:h-[360px] w-full bg-[#060A12] shrink-0">
           <Canvas
-            dpr={[1, 1.5]}
+            dpr={[1, 2]}
             gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
           >
             <Suspense fallback={null}>

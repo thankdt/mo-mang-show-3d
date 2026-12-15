@@ -389,6 +389,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       ];
       set((s) => ({
         activeSeatId: seatId,
+        isShowDropdownOpen: false,
         cameraRequest: {
           seq: s.cameraRequest.seq + 1,
           position: camPos,
@@ -409,6 +410,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       activeSeatId: seat.id,
       cameraMode: 'seat-view',
       isMapPanelOpen: false,
+      isShowDropdownOpen: false,
       activePresetId: `seat:${seat.id}`,
       cameraRequest: {
         seq: s.cameraRequest.seq + 1,

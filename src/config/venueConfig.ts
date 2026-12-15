@@ -106,19 +106,19 @@ export const VENUE_CONFIG = {
 
   /** Slim load-bearing steel columns cleanly capped strictly beneath Floor 2 & Floor 3 decks */
   structuralColumns: [
-    // Supporting Floor 2 E0-E5 deck above B1-B4 (capped cleanly at y = 4.82m!)
-    { id: 'col-b-left', x: -5.8, y: 0.0, z: 5.45, radius: 0.085, height: 4.82 },
-    { id: 'col-b-right', x: 6.4, y: 0.0, z: 5.45, radius: 0.085, height: 4.82 },
-    { id: 'col-b-back-l', x: -5.8, y: 0.0, z: 12.2, radius: 0.085, height: 4.82 },
-    { id: 'col-b-back-r', x: 6.4, y: 0.0, z: 12.2, radius: 0.085, height: 4.82 },
+    // Supporting Floor 2 E0-E5 deck above B1-B4 (outer flank columns -> 100% column-free stage view for B1-B4!)
+    { id: 'col-b-left', x: -8.85, y: 0.0, z: 5.45, radius: 0.085, height: 4.82 },
+    { id: 'col-b-right', x: 8.85, y: 0.0, z: 5.45, radius: 0.085, height: 4.82 },
+    { id: 'col-b-back-l', x: -8.85, y: 0.0, z: 12.2, radius: 0.085, height: 4.82 },
+    { id: 'col-b-back-r', x: 8.85, y: 0.0, z: 12.2, radius: 0.085, height: 4.82 },
     // Supporting Right Wing D3-D10 deck above A7-A9 / Mơ Màng Coffee (aligned cleanly at z = -13.80!)
     { id: 'col-d-front-n', x: 7.95, y: 0.0, z: -13.8, radius: 0.085, height: 3.92 },
     { id: 'col-d-front-s', x: 7.95, y: 0.0, z: 0.2, radius: 0.085, height: 3.92 },
-    // Supporting Left Wing B5-B6 & Floor 3 E7-E12 decks (capped strictly below slabs!)
-    { id: 'col-w-bar-1', x: -12.8, y: 0.0, z: 0.15, radius: 0.085, height: 2.86 },
-    { id: 'col-w-bar-2', x: -6.4, y: 0.0, z: 0.15, radius: 0.085, height: 2.86 },
-    { id: 'col-w-b7-n', x: -13.5, y: 2.75, z: -2.4, radius: 0.085, height: 2.88 },
-    { id: 'col-w-b7-s', x: -13.5, y: 2.75, z: 6.2, radius: 0.085, height: 2.88 },
+    // Supporting Floor 2 B5-B6 & Left Wing Floor 3 E7-E12 decks (sightline-safe flank placement!)
+    { id: 'col-w-bar-1', x: -12.8, y: 0.0, z: 0.15, radius: 0.085, height: 2.38 },
+    { id: 'col-w-bar-2', x: -6.4, y: 0.0, z: 0.15, radius: 0.085, height: 2.38 },
+    { id: 'col-w-b7-n', x: -17.2, y: 3.07, z: -2.95, radius: 0.085, height: 2.88 },
+    { id: 'col-w-b7-s', x: -13.5, y: 3.07, z: 6.68, radius: 0.085, height: 2.88 },
   ],
 
   /** Navigation spatial clamping bounds for Free Explore / First Person */

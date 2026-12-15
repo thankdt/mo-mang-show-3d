@@ -521,12 +521,12 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
   // Lush potted alpine cypress & fern planters framing Ticket Booth, Staircases & Walkway Corners (zero sightline block!)
   const architecturalPlanters = useMemo(
     () => [
-      // Ticket Check-in Desk flanking planters
-      { pos: [5.48, 0.02, 2.52] as [number, number, number], variant: 'cypress' as const, scale: 1.0, rotY: 0.4 },
-      { pos: [8.04, 0.02, 1.85] as [number, number, number], variant: 'fern' as const, scale: 1.05, rotY: 1.1 },
+      // Ticket Check-in Desk flanking planters (tucked East clear of B1-B4 sightline!)
+      { pos: [6.58, 0.02, 2.75] as [number, number, number], variant: 'cypress' as const, scale: 1.0, rotY: 0.4 },
+      { pos: [8.88, 0.02, 2.05] as [number, number, number], variant: 'fern' as const, scale: 1.05, rotY: 1.1 },
       // Staircase foot & landing planters
-      { pos: [-4.98, 0.02, 0.35] as [number, number, number], variant: 'fern' as const, scale: 0.95, rotY: 0.3 },
-      { pos: [-6.62, 0.02, 0.35] as [number, number, number], variant: 'cypress' as const, scale: 0.92, rotY: 0.9 },
+      { pos: [-6.58, 0.02, 0.35] as [number, number, number], variant: 'fern' as const, scale: 0.95, rotY: 0.3 },
+      { pos: [-8.18, 0.02, 0.35] as [number, number, number], variant: 'cypress' as const, scale: 0.92, rotY: 0.9 },
       { pos: [7.88, 0.02, 3.05] as [number, number, number], variant: 'fern' as const, scale: 1.0, rotY: 1.8 },
       { pos: [9.62, 0.02, 3.05] as [number, number, number], variant: 'cypress' as const, scale: 1.05, rotY: 2.2 },
       { pos: [-12.35, 0.02, -0.98] as [number, number, number], variant: 'fern' as const, scale: 1.0, rotY: 0.7 },
@@ -658,14 +658,14 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
 
       {/* Slim Rear Perimeter Light Poles behind back rows (holding open-sky festoon strings!) */}
       {[
-        [17.8, 6.85, -14.4],
-        [17.8, 6.85, -7.2],
-        [17.8, 6.85, 0.0],
-        [-9.2, 6.75, 12.6],
-        [0.4, 6.75, 12.6],
-        [10.0, 6.75, 12.6],
-        [-20.6, 7.65, 0.0],
-        [-20.6, 7.65, 9.6],
+        [17.8, 8.18, -14.4],
+        [17.8, 8.18, -7.2],
+        [17.8, 8.18, 0.0],
+        [-9.2, 7.4, 12.6],
+        [0.4, 7.4, 12.6],
+        [10.0, 7.4, 12.6],
+        [-20.6, 8.98, 0.0],
+        [-20.6, 8.98, 9.6],
       ].map(([px, py, pz], idx) => (
         <mesh key={`pole-${idx}`} position={[px, py + 1.45, pz]} material={steelMat}>
           <cylinderGeometry args={[0.045, 0.055, 2.9, 6]} />
@@ -674,23 +674,23 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
 
       {/* Illuminated Staircases connecting true-scale floors */}
       <IlluminatedStaircase
-        start={[-5.8, 0.05, 0.6]}
-        end={[-5.8, 1.28, 5.4]}
+        start={[-7.35, 0.05, 0.6]}
+        end={[-7.35, 1.3, 5.4]}
         width={1.25}
         steps={9}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
       <IlluminatedStaircase
-        start={[8.8, 0.05, 3.2]}
-        end={[8.8, 4.0, 6.2]}
+        start={[8.8, 0.05, 3.3]}
+        end={[8.8, 4.55, 6.4]}
         width={1.35}
-        steps={15}
+        steps={16}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
       <IlluminatedStaircase
-        start={[10.5, 1.35, 5.6]}
+        start={[10.5, 1.4, 5.6]}
         end={[10.5, 4.95, 10.6]}
         width={1.35}
         steps={15}
@@ -699,15 +699,15 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
       />
       <IlluminatedStaircase
         start={[-13.3, 0.05, -0.6]}
-        end={[-13.3, 2.85, 3.4]}
+        end={[-13.3, 3.18, 3.4]}
         width={1.25}
-        steps={12}
+        steps={13}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
       <IlluminatedStaircase
-        start={[-16.4, 2.85, 6.8]}
-        end={[-16.4, 5.75, 10.4]}
+        start={[-16.4, 3.18, 6.8]}
+        end={[-16.4, 6.08, 10.4]}
         width={1.25}
         steps={13}
         ledIntensity={cfg.ledStripIntensity}
@@ -727,8 +727,8 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
           />
         </mesh>
         {/* Warm Planked Timber Ceiling Soffit under B5-B6 Balcony (z = -0.1..2.8) */}
-        <mesh position={[0.1, 2.72, 0.05]}>
-          <boxGeometry args={[7.2, 0.08, 2.9]} />
+        <mesh position={[0.25, 2.24, 0.05]}>
+          <boxGeometry args={[6.9, 0.08, 2.8]} />
           <meshStandardMaterial
             map={textures.woodMap}
             normalMap={textures.woodNormal}
@@ -737,8 +737,8 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
           />
         </mesh>
 
-        {/* SLOPED WARM TIMBER-PLANK OVERHANGING SOFFIT ROOF over Left Bar & A4-A5 Promenade (x = -13.2..-5.8, z = -1.6..2.8, y = 2.82..3.05 — Photos 5, 6, 7!) */}
-        <group name="LeftBarTimberOverhangRoof">
+        {/* SLOPED WARM TIMBER-PLANK OVERHANGING SOFFIT ROOF over Left Bar & A4-A5 Promenade (lowered -0.36m so B7-B12 has 100% open stage sightline!) */}
+        <group name="LeftBarTimberOverhangRoof" position={[0, -0.36, 0]}>
           {/* Sloped warm-timber planked ceiling underside extending smoothly from B5-B6 fascia (z=-0.05, y=3.04) out to front eave (z=-1.62, y=2.82) */}
           <mesh position={[0.1, 2.93, -2.14]} rotation={[-0.14, 0, 0]} castShadow receiveShadow>
             <boxGeometry args={[7.4, 0.075, 1.66]} />
@@ -790,15 +790,15 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
           })}
           {/* Grounded Perimeter Dark-Steel Eave Support Columns + Diagonal Knee Braces (Clear of Stairs & Seats!) */}
           {[-2.95, 3.25].map((cx, cIdx) => (
-            <group key={`bar-eave-col-${cIdx}`} position={[cx, 0, -2.72]}>
-              <mesh position={[0, 1.41, 0]} material={steelMat} castShadow>
-                <boxGeometry args={[0.11, 2.82, 0.11]} />
+            <group key={`bar-eave-col-${cIdx}`} position={[cx, 0.36, -2.72]}>
+              <mesh position={[0, 1.23, 0]} material={steelMat} castShadow>
+                <boxGeometry args={[0.11, 2.46, 0.11]} />
               </mesh>
               <mesh position={[0, 0.06, 0]} material={steelMat}>
                 <boxGeometry args={[0.22, 0.12, 0.22]} />
               </mesh>
               {/* Diagonal steel knee brace tying eave post back into rafter */}
-              <mesh position={[0, 2.55, 0.35]} rotation={[0.78, 0, 0]} material={steelMat}>
+              <mesh position={[0, 2.19, 0.35]} rotation={[0.78, 0, 0]} material={steelMat}>
                 <boxGeometry args={[0.065, 0.85, 0.065]} />
               </mesh>
             </group>
@@ -831,8 +831,8 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
 
         {/* Slatted-Timber Side Framing Screens giving the Bar Pavilion true Alpine Cabin Enclosure */}
         {[-3.08, 3.08].map((wx, wIdx) => (
-          <mesh key={`bar-side-${wIdx}`} position={[wx, 1.4, 0.12]} castShadow receiveShadow>
-            <boxGeometry args={[0.16, 2.72, 2.1]} />
+          <mesh key={`bar-side-${wIdx}`} position={[wx, 1.15, 0.12]} castShadow receiveShadow>
+            <boxGeometry args={[0.16, 2.24, 2.1]} />
             <meshStandardMaterial
               map={textures.slattedWoodMap}
               normalMap={textures.slattedWoodNormal}
@@ -891,8 +891,8 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
         ))}
 
         {/* Cozy Dark-Timber & Recessed Warm Glass Alpine Bar Back Wall */}
-        <mesh position={[0, 1.44, 1.08]} castShadow>
-          <boxGeometry args={[5.8, 2.75, 0.22]} />
+        <mesh position={[0, 1.18, 1.08]} castShadow>
+          <boxGeometry args={[5.8, 2.26, 0.22]} />
           <meshStandardMaterial
             map={textures.cafeInteriorMap}
             emissiveMap={textures.cafeInteriorMap}
@@ -903,9 +903,9 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
         </mesh>
         {/* Hanging Warm Vintage Glass Globe Pendants along Bar Front (Photo 8!) */}
         {[-1.95, -0.65, 0.65, 1.95].map((px, i) => (
-          <group key={`bar-lamp-${i}`} position={[px, 2.34, -0.92]}>
-            <mesh position={[0, 0.18, 0]}>
-              <cylinderGeometry args={[0.004, 0.004, 0.36, 4]} />
+          <group key={`bar-lamp-${i}`} position={[px, 1.98, -0.92]}>
+            <mesh position={[0, 0.14, 0]}>
+              <cylinderGeometry args={[0.004, 0.004, 0.28, 4]} />
               <meshBasicMaterial color="#181B20" />
             </mesh>
             <mesh>
@@ -988,8 +988,8 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
             </mesh>
           ))}
         </group>
-        <mesh position={[0, 2.48, -1.32]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[3.5, 0.78]} />
+        <mesh position={[0, 2.12, -1.32]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[3.5, 0.72]} />
           <meshStandardMaterial
             map={cafeSignTex}
             emissiveMap={cafeSignTex}
@@ -1002,8 +1002,8 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
         </mesh>
       </group>
 
-      {/* Check-in Ticket Desk at East Promenade Entrance */}
-      <group name="TicketBooth" position={[6.8, 0.0, 2.2]} rotation={[0, -0.45, 0]}>
+      {/* Check-in Ticket Desk at East Promenade Entrance (Tucked East so B1–B4 & B4-21 have 100% clear stage sightline!) */}
+      <group name="TicketBooth" position={[7.75, 0.0, 2.45]} rotation={[0, -0.45, 0]}>
         <mesh position={[0, 0.54, 0]} castShadow>
           <boxGeometry args={[1.95, 1.08, 0.78]} />
           <meshStandardMaterial

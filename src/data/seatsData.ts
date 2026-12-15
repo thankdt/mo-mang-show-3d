@@ -68,10 +68,10 @@ function makeSeat(params: {
   const yaw = Math.atan2(dx, dz);
   const eyeOffset =
     params.seatType === 'hammock-beanbag'
-      ? 0.72
+      ? 0.76
       : params.seatType === 'bench-cushion'
-        ? 0.88
-        : 1.06;
+        ? 0.94
+        : 1.12;
   const eyeY = params.y + eyeOffset;
   const distanceToStage = Math.round(Math.hypot(dx, eyeY - (S.y + 0.9), dz) * 10) / 10;
 
@@ -163,8 +163,8 @@ function generateAllSeats(): SeatRecord[] {
         rowIndex: 1,
         seatType: 'orange-shell',
         tier: 'VVIP',
-        x,
-        y: 0.44,
+        x: x + 0.16,
+        y: 0.48,
         z: 1.2,
         shelter: 'open-air',
         aisleProximity: prox,
@@ -185,7 +185,7 @@ function generateAllSeats(): SeatRecord[] {
         seatType: 'orange-shell',
         tier: 'VVIP',
         x: -4.2 + i * 0.58,
-        y: 0.66,
+        y: 0.74,
         z: 2.25,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 11 ? 'aisle' : 'middle',
@@ -288,9 +288,9 @@ function generateAllSeats(): SeatRecord[] {
         rowIndex: 1,
         seatType: 'white-ornate',
         tier: 'VIP',
-        x,
-        y: 0.54,
-        z: -5.38, // 1.12m row pitch!
+        x: x + 0.24,
+        y: 0.58,
+        z: -5.38, // 1.12m row pitch + checkerboard stagger!
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
@@ -310,7 +310,7 @@ function generateAllSeats(): SeatRecord[] {
         seatType: 'director-fold',
         tier: 'Standard',
         x: -11.4 + i * 0.58,
-        y: 0.72,
+        y: 0.82,
         z: -4.26, // 1.12m behind A4 row 2!
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 11 ? 'aisle' : 'middle',
@@ -353,8 +353,8 @@ function generateAllSeats(): SeatRecord[] {
         seatType: 'orange-shell',
         tier: 'Standard',
         x: -18.35, // 1.05m row pitch!
-        y: 1.72,
-        z: -4.35 - i * 0.6,
+        y: 1.84,
+        z: -4.32 - i * 0.6,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 7 ? 'aisle' : 'middle',
         mapX: 82,
@@ -367,9 +367,9 @@ function generateAllSeats(): SeatRecord[] {
   // 3. RIGHT GROUND DECK BESIDE STAGE: A7 (9), A8 (10), A9 (12) — 0.62m lateral × 1.05m row pitch!
   // =========================================================================
   const rightA = [
-    { code: 'A7', count: 9, x: 5.2, y: 0.22, mapX: 432 },
-    { code: 'A8', count: 10, x: 6.25, y: 0.42, mapX: 444 },
-    { code: 'A9', count: 12, x: 7.3, y: 0.62, mapX: 456 },
+    { code: 'A7', count: 9, x: 5.2, y: 0.22, zOff: 0.0, mapX: 432 },
+    { code: 'A8', count: 10, x: 6.25, y: 0.48, zOff: -0.26, mapX: 444 },
+    { code: 'A9', count: 12, x: 7.3, y: 0.74, zOff: 0.0, mapX: 456 },
   ];
   for (const spec of rightA) {
     for (let i = 0; i < spec.count; i++) {
@@ -385,7 +385,7 @@ function generateAllSeats(): SeatRecord[] {
           tier: 'VIP',
           x: spec.x,
           y: spec.y,
-          z: -6.0 - i * 0.62,
+          z: -6.0 + spec.zOff - i * 0.61,
           shelter: 'semi-covered',
           aisleProximity: i === 0 || i === spec.count - 1 ? 'aisle' : 'middle',
           mapX: spec.mapX + t * 14,
@@ -399,12 +399,12 @@ function generateAllSeats(): SeatRecord[] {
   // 4. CENTER COVERED GALLERY: B1–B3 (23 each @ 1.12m pitch) + 1.55m Aisle + B4 (41 bench seats)
   // =========================================================================
   const bRows = [
-    { code: 'B1', z: 5.95, y: 1.28, mapY: 294, centerTier: 'VIP' as TicketTier },
-    { code: 'B2', z: 7.07, y: 1.52, mapY: 304, centerTier: 'Standard' as TicketTier },
-    { code: 'B3', z: 8.19, y: 1.76, mapY: 314, centerTier: 'Standard' as TicketTier },
+    { code: 'B1', z: 5.95, y: 1.3, stagger: 0.0, mapY: 294, centerTier: 'VIP' as TicketTier },
+    { code: 'B2', z: 7.07, y: 1.58, stagger: 0.26, mapY: 304, centerTier: 'Standard' as TicketTier },
+    { code: 'B3', z: 8.19, y: 1.88, stagger: 0.0, mapY: 314, centerTier: 'Standard' as TicketTier },
   ];
   for (const br of bRows) {
-    // Left sub-block 1..4 (0.60m pitch)
+    // Left sub-block 1..4 (shifted East of Left Bar wall so 100% clear sightline to stage!)
     for (let i = 0; i < 4; i++) {
       const t = i / 3;
       seats.push(
@@ -416,7 +416,7 @@ function generateAllSeats(): SeatRecord[] {
           rowIndex: 0,
           seatType: 'white-ornate',
           tier: 'Standard',
-          x: -8.4 + i * 0.6,
+          x: -6.45 + i * 0.56 + br.stagger * 0.5,
           y: br.y,
           z: br.z,
           shelter: 'covered',
@@ -426,7 +426,7 @@ function generateAllSeats(): SeatRecord[] {
         })
       );
     }
-    // Center main block 5..23 (19 seats @ 0.60m pitch = 10.8m wide!)
+    // Center main block 5..23 (19 seats @ 0.57m pitch + checkerboard row stagger!)
     for (let i = 0; i < 19; i++) {
       const t = i / 18;
       seats.push(
@@ -438,7 +438,7 @@ function generateAllSeats(): SeatRecord[] {
           rowIndex: 0,
           seatType: 'white-ornate',
           tier: br.centerTier,
-          x: -4.6 + i * 0.6,
+          x: -4.05 + i * 0.57 + br.stagger,
           y: br.y,
           z: br.z,
           shelter: 'covered',
@@ -462,7 +462,7 @@ function generateAllSeats(): SeatRecord[] {
         seatType: 'bench-cushion',
         tier: 'Standard',
         x: -4.7 + i * 0.58,
-        y: 2.08,
+        y: 2.26,
         z: 10.55 + Math.sin(t * Math.PI * 2) * 0.14,
         shelter: 'covered',
         aisleProximity: i === 0 || i === 19 ? 'aisle' : 'middle',
@@ -483,7 +483,7 @@ function generateAllSeats(): SeatRecord[] {
         seatType: 'bench-cushion',
         tier: 'VIP',
         x: -4.85 + i * 0.58,
-        y: 2.38,
+        y: 2.64,
         z: 11.7 + Math.sin(t * Math.PI * 2) * 0.14,
         shelter: 'covered',
         aisleProximity: i === 0 || i === 20 ? 'aisle' : 'middle',
@@ -494,7 +494,7 @@ function generateAllSeats(): SeatRecord[] {
   }
 
   // =========================================================================
-  // 5. LEFT FLOOR-2 BALCONY ABOVE BAR: B5 (10), B6 (10) & LEFT GALLERY: B7–B12 (84 seats @ 1.10m pitch!)
+  // 5. LEFT FLOOR-2 BALCONY ABOVE BAR: B5 (10), B6 (10) & LEFT GALLERY: B7–B12 (84 seats — Unobstructed Stadium Curve!)
   // =========================================================================
   for (const [idx, code] of (['B5', 'B6'] as const).entries()) {
     for (let i = 0; i < 10; i++) {
@@ -506,11 +506,11 @@ function generateAllSeats(): SeatRecord[] {
           zoneLabel: 'B5 - B6',
           section: 'B',
           rowIndex: idx,
-          seatType: 'white-ornate',
+          seatType: 'orange-shell',
           tier: i < 3 ? 'Standard' : 'VIP',
-          x: -12.4 + i * 0.62,
-          y: 2.95 + idx * 0.26,
-          z: 0.75 + idx * 1.12,
+          x: -11.75 + i * 0.58 + idx * 0.24,
+          y: 2.46 + idx * 0.22,
+          z: 0.75 + idx * 1.1,
           shelter: 'covered',
           aisleProximity: i === 0 || i === 9 ? 'aisle' : 'middle',
           mapX: 180 + t * 72,
@@ -519,13 +519,13 @@ function generateAllSeats(): SeatRecord[] {
       );
     }
   }
-  const bLeftCols: Array<{ code: string; count: number; x: number; y: number; mapX: number }> = [
-    { code: 'B7', count: 15, x: -14.0, y: 2.85, mapX: 60 },
-    { code: 'B8', count: 15, x: -15.1, y: 3.09, mapX: 50 },
-    { code: 'B9', count: 15, x: -16.2, y: 3.33, mapX: 40 },
-    { code: 'B10', count: 13, x: -17.3, y: 3.57, mapX: 30 },
-    { code: 'B11', count: 13, x: -18.4, y: 3.81, mapX: 20 },
-    { code: 'B12', count: 13, x: -19.5, y: 4.05, mapX: 10 },
+  const bLeftCols: Array<{ code: string; count: number; x: number; y: number; stagger: number; mapX: number }> = [
+    { code: 'B7', count: 15, x: -14.0, y: 3.18, stagger: 0.0, mapX: 60 },
+    { code: 'B8', count: 15, x: -15.1, y: 3.44, stagger: 0.28, mapX: 50 },
+    { code: 'B9', count: 15, x: -16.2, y: 3.71, stagger: 0.0, mapX: 40 },
+    { code: 'B10', count: 13, x: -17.3, y: 3.99, stagger: 0.28, mapX: 30 },
+    { code: 'B11', count: 13, x: -18.4, y: 4.28, stagger: 0.0, mapX: 20 },
+    { code: 'B12', count: 13, x: -19.5, y: 4.58, stagger: 0.28, mapX: 10 },
   ];
   for (const col of bLeftCols) {
     for (let i = 0; i < col.count; i++) {
@@ -550,7 +550,7 @@ function generateAllSeats(): SeatRecord[] {
           tier,
           x: col.x,
           y: col.y,
-          z: 6.2 - i * 0.62, // true 0.62m lateral spacing!
+          z: 6.22 - i * 0.61 - col.stagger, // true 0.61m lateral spacing + checkerboard stagger!
           shelter: 'covered',
           aisleProximity: i === 0 || i === col.count - 1 ? 'aisle' : 'middle',
           mapX: col.mapX + 4,
@@ -561,9 +561,11 @@ function generateAllSeats(): SeatRecord[] {
   }
 
   // =========================================================================
-  // 6. RIGHT WING UPPER TERRACE C (32 @ 0.60m × 1.05m) + D1–D2 (8) + D3–D10 (177 @ 0.62m × 1.16m!)
+  // 6. RIGHT WING UPPER TERRACE C (32) + D1–D2 (8) + D3–D10 (177 — Parabolic Stadium Sightline Curve!)
   // =========================================================================
+  const cColY = [3.15, 3.55, 3.97, 4.41];
   for (let cCol = 0; cCol < 4; cCol++) {
+    const staggerZ = (cCol % 2) * 0.25;
     for (let cRow = 0; cRow < 8; cRow++) {
       const seatNum = cCol * 8 + cRow + 1;
       seats.push(
@@ -576,8 +578,8 @@ function generateAllSeats(): SeatRecord[] {
           seatType: 'white-ornate',
           tier: cCol === 0 ? 'VIP' : 'Standard',
           x: 8.5 + cCol * 1.05,
-          y: 3.15 + cCol * 0.28,
-          z: -14.15 - cRow * 0.54,
+          y: cColY[cCol],
+          z: -14.12 - cRow * 0.53 - staggerZ,
           shelter: 'open-air',
           aisleProximity: cRow === 0 || cRow === 7 ? 'aisle' : 'middle',
           mapX: 484 + cCol * 10,
@@ -586,7 +588,7 @@ function generateAllSeats(): SeatRecord[] {
       );
     }
   }
-  // D1 (1..4) & D2 (1..4) front right terrace
+  // D1 (1..4) & D2 (1..4) elevated south-east VIP terrace (clears D3 & South cheek wall 100%!)
   for (let r = 0; r < 2; r++) {
     const code = r === 0 ? 'D1' : 'D2';
     for (let i = 0; i < 4; i++) {
@@ -599,9 +601,9 @@ function generateAllSeats(): SeatRecord[] {
           rowIndex: r,
           seatType: 'orange-shell',
           tier: 'VIP',
-          x: 8.5 + i * 0.66,
-          y: 4.0 + r * 0.3,
-          z: 0.95 + r * 1.1,
+          x: 8.5 + i * 0.66 + r * 0.24,
+          y: 4.55 + r * 0.53,
+          z: 1.18 + r * 1.1,
           shelter: 'open-air',
           aisleProximity: i === 0 || i === 3 ? 'aisle' : 'middle',
           mapX: 486 + i * 11,
@@ -610,18 +612,20 @@ function generateAllSeats(): SeatRecord[] {
       );
     }
   }
-  // D3–D10: True-scale 0.62m lateral pitch + 1.15m center aisle × 1.16m row depth × +0.40m rise (exact photo 36 & 40!)
+  // D3–D10: Parabolic C-Value Stadium Riser Curve + Checkerboard Half-Pitch Stagger (100% Clear Full-Stage Sightline from D10!)
+  const dRowY = [3.96, 4.49, 5.04, 5.62, 6.22, 6.85, 7.5, 8.18];
   for (let rowIdx = 0; rowIdx < 8; rowIdx++) {
     const code = `D${rowIdx + 3}`;
     const count = rowIdx === 7 ? 23 : 22;
     const x = 8.65 + rowIdx * 1.16;
-    const y = 4.05 + rowIdx * 0.4;
+    const y = dRowY[rowIdx];
+    const staggerZ = (rowIdx % 2) * 0.27;
     const mapX = 538 + rowIdx * 10;
 
     for (let i = 0; i < count; i++) {
       const seatNum = i + 1;
       const aisleGap = seatNum >= 13 ? 1.05 : 0;
-      const z = -13.4 + i * 0.58 + aisleGap;
+      const z = -13.48 + i * 0.57 + aisleGap + staggerZ;
       const mapAisle = seatNum >= 13 ? 12 : 0;
       const mapY = 58 + i * 6.5 + mapAisle;
 
@@ -646,7 +650,7 @@ function generateAllSeats(): SeatRecord[] {
           x,
           y,
           z,
-          shelter: 'open-air',
+          shelter: 'covered',
           aisleProximity:
             seatNum === 1 || seatNum === 12 || seatNum === 13 || seatNum === count
               ? 'aisle'
@@ -659,19 +663,21 @@ function generateAllSeats(): SeatRecord[] {
   }
 
   // =========================================================================
-  // 7. FLOOR 2 CENTER GRANDSTAND ABOVE B1–B4: E0–E5 (6 rows × 32 seats @ 0.58m × 1.15m pitch, +0.36m rise — Photo 39!)
+  // 7. FLOOR 2 CENTER GRANDSTAND ABOVE B1–B4: E0–E5 (Parabolic Stadium Curve + Checkerboard Stagger!)
   // =========================================================================
+  const eCenterY = [4.95, 5.4, 5.87, 6.36, 6.87, 7.4];
   for (let rowIdx = 0; rowIdx < 6; rowIdx++) {
     const code = `E${rowIdx}`;
     const z = 5.95 + rowIdx * 1.15;
-    const y = 4.95 + rowIdx * 0.36;
+    const y = eCenterY[rowIdx];
+    const staggerX = (rowIdx % 2) * 0.26;
     const mapY = 380 + rowIdx * 11;
     const seatType: SeatModelType = rowIdx === 0 ? 'orange-shell' : 'white-ornate';
 
     for (let i = 0; i < 32; i++) {
       const seatNum = i + 1;
       const t = i / 31;
-      const x = -8.7 + i * 0.58; // true 0.58m pitch -> 18.0m wide!
+      const x = -8.78 + i * 0.575 + staggerX; // 0.575m pitch + checkerboard stagger!
       const mapX = 198 + t * 336;
 
       let tier: TicketTier = 'VIP';
@@ -697,7 +703,7 @@ function generateAllSeats(): SeatRecord[] {
           x,
           y,
           z,
-          shelter: 'open-air',
+          shelter: 'covered',
           aisleProximity:
             seatNum === 1 || seatNum === 13 || seatNum === 14 || seatNum === 27 || seatNum === 28 || seatNum === 32
               ? 'aisle'
@@ -710,15 +716,15 @@ function generateAllSeats(): SeatRecord[] {
   }
 
   // =========================================================================
-  // 8. FLOOR 3 LEFT HIGH GRANDSTAND ABOVE B7–B12: E7–E12 (87 seats @ 0.62m × 1.12m pitch, +0.38m rise!)
+  // 8. FLOOR 3 LEFT HIGH GRANDSTAND ABOVE B7–B12: E7–E12 (Parabolic Stadium Curve + Checkerboard Stagger!)
   // =========================================================================
-  const eLeftCols: Array<{ code: string; count: number; x: number; y: number; mapX: number }> = [
-    { code: 'E7', count: 15, x: -14.2, y: 5.75, mapX: 146 },
-    { code: 'E8', count: 15, x: -15.32, y: 6.13, mapX: 136 },
-    { code: 'E9', count: 15, x: -16.44, y: 6.51, mapX: 126 },
-    { code: 'E10', count: 14, x: -17.56, y: 6.89, mapX: 116 },
-    { code: 'E11', count: 14, x: -18.68, y: 7.27, mapX: 106 },
-    { code: 'E12', count: 14, x: -19.8, y: 7.65, mapX: 96 },
+  const eLeftCols: Array<{ code: string; count: number; x: number; y: number; stagger: number; mapX: number }> = [
+    { code: 'E7', count: 15, x: -14.2, y: 6.08, stagger: 0.0, mapX: 146 },
+    { code: 'E8', count: 15, x: -15.32, y: 6.6, stagger: 0.28, mapX: 136 },
+    { code: 'E9', count: 15, x: -16.44, y: 7.15, stagger: 0.0, mapX: 126 },
+    { code: 'E10', count: 14, x: -17.56, y: 7.73, stagger: 0.28, mapX: 116 },
+    { code: 'E11', count: 14, x: -18.68, y: 8.34, stagger: 0.0, mapX: 106 },
+    { code: 'E12', count: 14, x: -19.8, y: 8.98, stagger: 0.28, mapX: 96 },
   ];
   for (const col of eLeftCols) {
     for (let i = 0; i < col.count; i++) {
@@ -737,8 +743,8 @@ function generateAllSeats(): SeatRecord[] {
           tier,
           x: col.x,
           y: col.y,
-          z: 9.2 - i * 0.62,
-          shelter: 'open-air',
+          z: 9.24 - i * 0.61 - col.stagger,
+          shelter: 'covered',
           aisleProximity: i === 0 || i === col.count - 1 ? 'aisle' : 'middle',
           mapX: col.mapX,
           mapY: 422 - t * 124,
