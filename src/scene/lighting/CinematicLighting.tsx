@@ -2,8 +2,8 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Sparkles } from '@react-three/drei';
-import { EffectComposer, Bloom, SMAA, Vignette } from '@react-three/postprocessing';
-import { EdgeDetectionMode, ShaderPass, SMAAPreset } from 'postprocessing';
+import { EffectComposer, Bloom, FXAA, Vignette } from '@react-three/postprocessing';
+import { ShaderPass } from 'postprocessing';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
 import { useVenueStore } from '@/store/useVenueStore';
@@ -452,12 +452,6 @@ export const CinematicLighting = memo(function CinematicLighting() {
 
   const cfg = LIGHTING_CONFIGS[lightingMood];
   const shadowMapSize = graphicsQuality === 'MOBILE' ? 512 : 1024;
-  const msaaSamples = useMemo(() => {
-    if (!gl.capabilities.isWebGL2) return 0;
-    const maxSamples = gl.capabilities.maxSamples || 0;
-    const desired = graphicsQuality === 'MOBILE' ? 2 : graphicsQuality === 'ULTRA' ? 8 : 4;
-    return Math.min(desired, maxSamples);
-  }, [gl, graphicsQuality]);
 
   // Fullscreen GPU NaN/Infinity sanitizer running STRICTLY BEFORE MipmapBlur Bloom:
   // Eliminates Apple Silicon Metal / WebGL2 single-pixel NaN -> 512px+ black-tile Bloom blackouts ("chớp đen 1 nửa") forever!
@@ -493,7 +487,7 @@ export const CinematicLighting = memo(function CinematicLighting() {
           }
           void main() {
             vec4 c = texture(inputBuffer, vUv);
-            fragColor = vec4(clean(c.r), clean(c.g), clean(c.b), clamp(c.a, 0.0, 1.0));
+            fragColor = vec4(clean(c.r), clean(c.g), clean(c.b), 1.0);
           }
         `
         : `
@@ -504,7 +498,7 @@ export const CinematicLighting = memo(function CinematicLighting() {
           }
           void main() {
             vec4 c = texture2D(inputBuffer, vUv);
-            gl_FragColor = vec4(clean(c.r), clean(c.g), clean(c.b), clamp(c.a, 0.0, 1.0));
+            gl_FragColor = vec4(clean(c.r), clean(c.g), clean(c.b), 1.0);
           }
         `,
       depthWrite: false,
@@ -701,9 +695,10 @@ export const CinematicLighting = memo(function CinematicLighting() {
         )}
       </>
 
-      {/* Hardware WebGL2 MSAA + NaN Sanitizer + MipmapBlur Bloom + Vignette + Post-Process SMAA -> Zero Jagged Edges! */}
-      <EffectComposer multisampling={msaaSamples} frameBufferType={THREE.HalfFloatType}>
+      {/* Flicker-Free & Blackout-Free Pipeline (multisampling=0 prevents Apple Silicon Metal TBDR HalfFloat tile blackout + zero-pass FXAA!) */}
+      <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
         <primitive object={sanitizePass} />
+        <FXAA />
         <Bloom
           mipmapBlur
           resolutionScale={0.5}
@@ -715,10 +710,6 @@ export const CinematicLighting = memo(function CinematicLighting() {
         <Vignette
           offset={0.3}
           darkness={lightingMood === 'day' ? 0.12 : graphicsQuality === 'MOBILE' ? 0.14 : 0.26}
-        />
-        <SMAA
-          preset={graphicsQuality === 'MOBILE' ? SMAAPreset.HIGH : SMAAPreset.ULTRA}
-          edgeDetectionMode={EdgeDetectionMode.COLOR}
         />
       </EffectComposer>
     </group>

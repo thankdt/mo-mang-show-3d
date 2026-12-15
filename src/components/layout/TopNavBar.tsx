@@ -50,18 +50,21 @@ export function TopNavBar() {
   const resetCamera = useVenueStore((s) => s.resetCamera);
 
   const showDropdownOpen = useVenueStore((s) => s.isShowDropdownOpen);
+  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
   const setShowDropdownOpen = useVenueStore((s) => s.setShowDropdownOpen);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
+      // Keep the 5-show schedule dropdown persistently visible until the customer picks a show!
+      if (!hasPickedShow) return;
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setShowDropdownOpen(false);
       }
     };
     document.addEventListener('mousedown', onOutside);
     return () => document.removeEventListener('mousedown', onOutside);
-  }, [setShowDropdownOpen]);
+  }, [hasPickedShow, setShowDropdownOpen]);
 
   if (isZenFullscreen) return null;
 
@@ -91,7 +94,13 @@ export function TopNavBar() {
         <div ref={dropdownRef} className="relative hidden sm:block">
           <button
             type="button"
-            onClick={() => setShowDropdownOpen(!showDropdownOpen)}
+            onClick={() => {
+              if (!hasPickedShow) {
+                setShowDropdownOpen(true);
+                return;
+              }
+              setShowDropdownOpen(!showDropdownOpen);
+            }}
             className="glass-pill hover:border-[#E8B951]/50 rounded-full pl-1.5 pr-3 py-1 flex items-center gap-2 transition cursor-pointer max-w-[235px]"
           >
             <img

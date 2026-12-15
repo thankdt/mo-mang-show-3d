@@ -55,6 +55,7 @@ interface VenueState {
   sidebarTab: 'map' | 'list';
   isMapPanelOpen: boolean;
   isShowDropdownOpen: boolean;
+  hasPickedShow: boolean;
   isMobileDrawerOpen: boolean;
   isZenFullscreen: boolean;
   showZoneLabels: boolean;
@@ -171,6 +172,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   sidebarTab: 'map',
   isMapPanelOpen: false,
   isShowDropdownOpen: true,
+  hasPickedShow: false,
   isMobileDrawerOpen: false,
   isZenFullscreen: false,
   showZoneLabels: false,
@@ -220,7 +222,10 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   setActiveNav: (nav) =>
     set((s) => {
       if (nav === 'seats') {
-        return { activeNav: nav };
+        return {
+          activeNav: nav,
+          isShowDropdownOpen: s.hasPickedShow ? s.isShowDropdownOpen : true,
+        };
       }
       const overview = CAMERA_PRESETS[0];
       return {
@@ -283,7 +288,6 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       activeSeatId: null,
       hoveredSeatId: null,
       hoveredZoneId: null,
-      isShowDropdownOpen: false,
       cameraRequest: {
         seq: s.cameraRequest.seq + 1,
         position: preset.position,
@@ -326,6 +330,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     }
     set({
       selectedShowId: showId,
+      hasPickedShow: true,
+      isShowDropdownOpen: false,
       cartSeatIds: [],
       holdExpiresAt: null,
       appliedVoucher: null,
@@ -389,7 +395,6 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       ];
       set((s) => ({
         activeSeatId: seatId,
-        isShowDropdownOpen: false,
         cameraRequest: {
           seq: s.cameraRequest.seq + 1,
           position: camPos,
@@ -410,7 +415,6 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       activeSeatId: seat.id,
       cameraMode: 'seat-view',
       isMapPanelOpen: false,
-      isShowDropdownOpen: false,
       activePresetId: `seat:${seat.id}`,
       cameraRequest: {
         seq: s.cameraRequest.seq + 1,

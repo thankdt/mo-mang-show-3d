@@ -56,9 +56,13 @@ export function MoMangCanvas() {
   const setWebglFailed = useVenueStore((s) => s.setWebglFailed);
   const setSceneLoaded = useVenueStore((s) => s.setSceneLoaded);
 
-  // Use high native Retina DPR ([1, 2.5] on 3x OLED phones, [1, 2] on Retina desktops) so Mobile & PC are both razor-sharp!
+  // Balanced high-DPI crispness + locked 60 FPS on Ultrawide MacBooks & 3x OLED phones (paired with post-process FXAA!)
   const dpr: [number, number] =
-    graphicsQuality === 'MOBILE' ? [1, 2.5] : [1, 2];
+    graphicsQuality === 'MOBILE'
+      ? [1, 2.25]
+      : graphicsQuality === 'ULTRA'
+        ? [1, 1.85]
+        : [1, 1.65];
 
   return (
     <div className="relative w-full h-full">
