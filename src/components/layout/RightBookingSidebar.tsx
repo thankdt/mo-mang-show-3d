@@ -313,7 +313,7 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
                   : 'bg-white/[0.05] text-white/75 border-white/12 hover:text-white'
               }`}
             >
-              Tất cả (868)
+              Tất cả ({ALL_SEATS.length})
             </button>
             {MACRO_ZONES.map((z) => {
               const active = filterZone === z.label;

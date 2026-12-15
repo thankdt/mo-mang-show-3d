@@ -5,6 +5,7 @@ import { MobileExperience } from '@/components/layout/MobileExperience';
 import { RightBookingSidebar } from '@/components/layout/RightBookingSidebar';
 import { TopNavBar } from '@/components/layout/TopNavBar';
 import { LoadingOverlay } from '@/components/ui/LoadingOverlay';
+import { ALL_SEATS } from '@/data/seatsData';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { SeatViewHud } from '@/features/seat-view/SeatViewHud';
 import { MoMangCanvas } from '@/scene/MoMangCanvas';
@@ -102,7 +103,7 @@ export function App() {
           <div className="w-full h-full flex flex-col items-center justify-center p-6 pt-20">
             <div className="max-w-xl w-full space-y-3">
               <div className="text-center text-xs text-amber-300">
-                Chế độ dự phòng 2D (WebGL tạm ngưng) — Toàn bộ 868 ghế vẫn chọn và đặt bình thường.
+                Chế độ dự phòng 2D (WebGL tạm ngưng) — Toàn bộ {ALL_SEATS.length} ghế vẫn chọn và đặt bình thường.
               </div>
               <InteractiveSeatMap2D />
             </div>

@@ -1076,27 +1076,12 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
   const isDay = lightingMood === 'day';
 
   const { scene: tableScene } = useGLTF(assetUrl('models/drink-table.glb'));
-  const { scene: beanbagScene } = useGLTF(assetUrl('models/beanbag-cushion.glb'));
   const coffeeWallTex = useStageSignTexture(
     ['Mơ Màng Coffee', 'Hoàng hôn chưa tàn mà nắng đã hết', 'Em chưa sẵn sàng mà anh đã đi...'],
     960,
     360,
     'coffee-script'
   );
-
-  const beanbagGeo = useMemo<THREE.BufferGeometry | null>(() => {
-    let geo: THREE.BufferGeometry | null = null;
-    beanbagScene.updateMatrixWorld(true);
-    beanbagScene.traverse((child) => {
-      if (!geo && (child as THREE.Mesh).isMesh) {
-        const m = child as THREE.Mesh;
-        const g = m.geometry.clone();
-        g.applyMatrix4(m.matrixWorld);
-        geo = g;
-      }
-    });
-    return geo;
-  }, [beanbagScene]);
 
   const tableGeo = useMemo(() => {
     const geos: THREE.BufferGeometry[] = [];
@@ -1117,10 +1102,9 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
   useEffect(() => {
     return () => {
       peppermintTex.dispose();
-      beanbagGeo?.dispose();
       tableGeo.forEach((g) => g.dispose());
     };
-  }, [peppermintTex, beanbagGeo, tableGeo]);
+  }, [peppermintTex, tableGeo]);
 
   // Sculpted gently curved front deck + overhanging bullnose lip + recessed warm cove LED for A1–A2 (Photos 4, 5, 11!)
   const a1CurvedFront = useMemo(() => {
@@ -1474,20 +1458,6 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
     }
   }, [drinkTablePositions, tableGeo, isDay]);
 
-  // Center Lưới Võng plush sculpted GLB beanbags in authentic Photo 10 Mustard-Gold & Crimson-Red hues!
-  const centerBeanbags = useMemo(() => {
-    const colors = ['#C88A1E', '#9C2B3A', '#D19524', '#C4841B', '#8E2A36', '#CF9322', '#A4323E', '#C2851E'];
-    return colors.map((col, idx) => ({
-      pos: [-3.9 + (idx / (colors.length - 1)) * 9.2, 1.05, 4.12 + (idx % 2 === 0 ? -0.14 : 0.14)] as [
-        number,
-        number,
-        number,
-      ],
-      rotY: Math.PI + ((idx % 3) - 1) * 0.24,
-      col,
-    }));
-  }, []);
-
   const woodProps = {
     map: textures.woodMap,
     normalMap: textures.woodNormal,
@@ -1611,20 +1581,6 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           />
         </mesh>
       </group>
-      {beanbagGeo &&
-        centerBeanbags.map((bb, idx) => (
-          <mesh
-            key={idx}
-            geometry={beanbagGeo}
-            position={bb.pos}
-            rotation={[0, bb.rotY, 0]}
-            scale={[1.18, 1.06, 1.24]}
-            castShadow
-            receiveShadow
-          >
-            <meshStandardMaterial color={bb.col} roughness={0.96} metalness={0.0} />
-          </mesh>
-        ))}
 
       {/* B1–B3 GALLERY (Damp Weathered Timber + Dark Corrugated Ceiling + 44 Lanterns + 4 Overhead Moving Heads — Photos 10 & 11!) */}
       {[
@@ -3020,4 +2976,3 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
 });
 
 useGLTF.preload(assetUrl('models/drink-table.glb'));
-useGLTF.preload(assetUrl('models/beanbag-cushion.glb'));

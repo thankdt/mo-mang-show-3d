@@ -196,6 +196,42 @@ function generateAllSeats(): SeatRecord[] {
   }
 
   // =========================================================================
+  // 1B. CENTER LƯỚI VÕNG (LV-01..LV-08): 8 Plush VVIP Hammock Beanbags behind A1–A2 (100% clickable & bookable!)
+  // =========================================================================
+  const centerHammockPalette = [
+    '#C88A1E',
+    '#9C2B3A',
+    '#D19524',
+    '#C4841B',
+    '#8E2A36',
+    '#CF9322',
+    '#A4323E',
+    '#C2851E',
+  ];
+  for (let i = 0; i < centerHammockPalette.length; i++) {
+    const t = i / (centerHammockPalette.length - 1);
+    seats.push(
+      makeSeat({
+        groupCode: 'LV',
+        seatNumber: i + 1,
+        zoneLabel: 'Lưới võng trung tâm',
+        section: 'A',
+        rowIndex: 0,
+        seatType: 'hammock-beanbag',
+        tier: 'VVIP',
+        x: -3.9 + t * 9.2,
+        y: 1.07,
+        z: 4.12 + (i % 2 === 0 ? -0.14 : 0.14),
+        shelter: 'open-air',
+        aisleProximity: i === 0 || i === centerHammockPalette.length - 1 ? 'aisle' : 'middle',
+        mapX: 300 + t * 142,
+        mapY: 284,
+        realisticAccentHex: centerHammockPalette[i],
+      })
+    );
+  }
+
+  // =========================================================================
   // 2. LEFT CLIFF WING: A3 (10 Net Beanbags), A4 (40: 2×20 @ 0.58m!), A5 (12), A6 (17)
   // =========================================================================
   for (let i = 0; i < 10; i++) {
@@ -750,7 +786,7 @@ export function buildInitialShowStatuses(seedOffset: number): Record<string, Sea
       map[seat.id] = 'available';
     }
   }
-  for (const id of ['A1-10', 'A1-11', 'A3-05', 'B4-10', 'D5-10', 'E0-15', 'C-04']) {
+  for (const id of ['A1-10', 'A1-11', 'A3-05', 'LV-04', 'LV-05', 'B4-10', 'D5-10', 'E0-15', 'C-04']) {
     if (map[id]) map[id] = 'available';
   }
   return map;

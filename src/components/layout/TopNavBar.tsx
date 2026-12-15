@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Calendar,
   Check,
@@ -49,7 +49,8 @@ export function TopNavBar() {
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
   const resetCamera = useVenueStore((s) => s.resetCamera);
 
-  const [showDropdownOpen, setShowDropdownOpen] = useState(false);
+  const showDropdownOpen = useVenueStore((s) => s.isShowDropdownOpen);
+  const setShowDropdownOpen = useVenueStore((s) => s.setShowDropdownOpen);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -60,7 +61,7 @@ export function TopNavBar() {
     };
     document.addEventListener('mousedown', onOutside);
     return () => document.removeEventListener('mousedown', onOutside);
-  }, []);
+  }, [setShowDropdownOpen]);
 
   if (isZenFullscreen) return null;
 
@@ -90,7 +91,7 @@ export function TopNavBar() {
         <div ref={dropdownRef} className="relative hidden sm:block">
           <button
             type="button"
-            onClick={() => setShowDropdownOpen((v) => !v)}
+            onClick={() => setShowDropdownOpen(!showDropdownOpen)}
             className="glass-pill hover:border-[#E8B951]/50 rounded-full pl-1.5 pr-3 py-1 flex items-center gap-2 transition cursor-pointer max-w-[235px]"
           >
             <img

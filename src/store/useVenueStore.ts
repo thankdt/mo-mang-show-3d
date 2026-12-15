@@ -54,6 +54,7 @@ interface VenueState {
   activeNav: NavSection;
   sidebarTab: 'map' | 'list';
   isMapPanelOpen: boolean;
+  isShowDropdownOpen: boolean;
   isMobileDrawerOpen: boolean;
   isZenFullscreen: boolean;
   showZoneLabels: boolean;
@@ -79,6 +80,7 @@ interface VenueState {
   seatStatusesByShow: Record<string, Record<string, SeatStatus>>;
   activeSeatId: string | null;
   hoveredSeatId: string | null;
+  hoveredZoneId: string | null;
   cartSeatIds: string[];
   holdExpiresAt: number | null;
   backendConnected: boolean;
@@ -104,6 +106,7 @@ interface VenueState {
   setSidebarTab: (tab: 'map' | 'list') => void;
   setMapPanelOpen: (open: boolean) => void;
   toggleMapPanel: () => void;
+  setShowDropdownOpen: (open: boolean) => void;
   setMobileDrawerOpen: (open: boolean) => void;
   setZenFullscreen: (val: boolean) => void;
   toggleZoneLabels: () => void;
@@ -130,6 +133,7 @@ interface VenueState {
   enterSeatView: (seatId?: string) => void;
   exitSeatView: () => void;
   setHoveredSeat: (seatId: string | null) => void;
+  setHoveredZoneId: (zoneId: string | null) => void;
 
   toggleSeatInCart: (seatId: string) => Promise<void>;
   removeSeatFromCart: (seatId: string) => Promise<void>;
@@ -166,6 +170,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   activeNav: 'seats',
   sidebarTab: 'map',
   isMapPanelOpen: false,
+  isShowDropdownOpen: true,
   isMobileDrawerOpen: false,
   isZenFullscreen: false,
   showZoneLabels: false,
@@ -194,6 +199,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   seatStatusesByShow: initialStatuses,
   activeSeatId: null,
   hoveredSeatId: null,
+  hoveredZoneId: null,
   cartSeatIds: [],
   holdExpiresAt: null,
   backendConnected: false,
@@ -211,10 +217,15 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   appliedVoucher: null,
   orders: loadSavedOrders(),
 
-  setActiveNav: (nav) => set({ activeNav: nav }),
+  setActiveNav: (nav) =>
+    set((s) => ({
+      activeNav: nav,
+      isShowDropdownOpen: nav === 'seats' ? s.isShowDropdownOpen : false,
+    })),
   setSidebarTab: (tab) => set({ sidebarTab: tab }),
   setMapPanelOpen: (open) => set({ isMapPanelOpen: open }),
   toggleMapPanel: () => set((s) => ({ isMapPanelOpen: !s.isMapPanelOpen })),
+  setShowDropdownOpen: (open) => set({ isShowDropdownOpen: open }),
   setMobileDrawerOpen: (open) => set({ isMobileDrawerOpen: open }),
   setZenFullscreen: (val) => set({ isZenFullscreen: val }),
   toggleZoneLabels: () => set((s) => ({ showZoneLabels: !s.showZoneLabels })),
@@ -235,10 +246,28 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   },
 
   goToPreset: (presetId) => {
-    const preset = CAMERA_PRESETS.find((p) => p.id === presetId) ?? CAMERA_PRESETS[0];
+    const extraZonePresets: Record<
+      string,
+      { id: string; position: [number, number, number]; target: [number, number, number]; fov: number }
+    > = {
+      'zone-a7-a9': {
+        id: 'zone-a7-a9',
+        position: [-1.2, 3.35, -7.2],
+        target: [6.2, 0.55, -9.2],
+        fov: 53,
+      },
+    };
+    const preset =
+      CAMERA_PRESETS.find((p) => p.id === presetId) ??
+      extraZonePresets[presetId] ??
+      CAMERA_PRESETS[0];
     set((s) => ({
       cameraMode: 'overview',
       activePresetId: preset.id,
+      activeSeatId: null,
+      hoveredSeatId: null,
+      hoveredZoneId: null,
+      isShowDropdownOpen: false,
       cameraRequest: {
         seq: s.cameraRequest.seq + 1,
         position: preset.position,
@@ -379,6 +408,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   },
 
   setHoveredSeat: (seatId) => set({ hoveredSeatId: seatId }),
+  setHoveredZoneId: (zoneId) => set({ hoveredZoneId: zoneId }),
 
   toggleSeatInCart: async (seatId) => {
     const state = get();

@@ -212,9 +212,12 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
             <text x="276" y="251" fill="#F9A8D4" fontSize="7.5" fontWeight="700">A1</text>
             <text x="276" y="271" fill="#F9A8D4" fontSize="7.5" fontWeight="700">A2</text>
 
-            <rect x="282" y="278" width="160" height="11" rx="3" fill="#EAB308" />
-            <text x="362" y="286" textAnchor="middle" fill="#171206" fontSize="7.5" fontWeight="800">
-              LƯỚI VÕNG TRUNG TÂM
+            <rect x="272" y="277" width="234" height="13" rx="3.5" fill="#1C190B" stroke="#EAB308" strokeWidth="1" />
+            <text x="276" y="286" fill="#FDE047" fontSize="6.8" fontWeight="800">
+              LV
+            </text>
+            <text x="501" y="286" textAnchor="end" fill="#FDE047" fontSize="6.3" fontWeight="700">
+              LƯỚI VÕNG
             </text>
 
             <rect x="272" y="290" width="256" height="32" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />

@@ -44,6 +44,7 @@ export function SeatViewHud() {
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const tourStopIndex = useVenueStore((s) => s.tourStopIndex);
   const isMapPanelOpen = useVenueStore((s) => s.isMapPanelOpen);
+  const isShowDropdownOpen = useVenueStore((s) => s.isShowDropdownOpen);
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
 
   const focusSeat = useVenueStore((s) => s.focusSeat);
@@ -54,6 +55,7 @@ export function SeatViewHud() {
   const openCompareModal = useVenueStore((s) => s.openCompareModal);
   const setMapPanelOpen = useVenueStore((s) => s.setMapPanelOpen);
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
+  const goToPreset = useVenueStore((s) => s.goToPreset);
 
   if (isZenFullscreen || activeNav !== 'seats') return null;
 
@@ -318,8 +320,50 @@ export function SeatViewHud() {
     );
   }
 
+  // 4B. ACTIVE ZONE SEAT-PICKING CONTEXT PILL (Top-Left when zoomed into any zone via hover/click!)
+  if (
+    cameraMode === 'overview' &&
+    activePresetId.startsWith('zone-') &&
+    !seat &&
+    !isMapPanelOpen
+  ) {
+    const zoneNameMap: Record<string, string> = {
+      'zone-a1-a2': 'Khu A1–A2 & Lưới Võng',
+      'zone-a3': 'Khu Lưới Võng A3',
+      'zone-a4-a5': 'Khu A4–A6',
+      'zone-a7-a9': 'Khu A7–A9',
+      'zone-b': 'Khu B (B1–B12)',
+      'zone-c': 'Khu C (Tầng trên)',
+      'zone-d': 'Khu D (Khán đài mái che)',
+      'zone-e': 'Khu E (Tầng 2–3 mái che)',
+    };
+    const activeZoneTitle = zoneNameMap[activePresetId] ?? 'Khu vực chọn ghế';
+    return (
+      <div className="pointer-events-auto hidden lg:flex fixed top-[74px] left-6 z-20 items-center gap-2">
+        <button
+          type="button"
+          onClick={() => goToPreset('overview')}
+          className="glass-pill hover:border-[#E8B951]/70 px-3 py-1.5 rounded-full text-xs font-semibold text-white hover:text-[#F9DE91] flex items-center gap-1.5 transition cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 text-[#E8B951]" /> Toàn cảnh
+        </button>
+        <div className="spatial-glass px-3.5 py-1.5 rounded-full border border-[#E8B951]/45 flex items-center gap-2 text-xs">
+          <span className="w-2 h-2 rounded-full bg-[#F9DE91] shadow-[0_0_8px_#F9DE91]" />
+          <span className="font-bold text-[#F9DE91]">{activeZoneTitle}</span>
+          <span className="text-white/65 text-[11px]">• Nhấn ghế bất kỳ để chọn mua</span>
+        </div>
+      </div>
+    );
+  }
+
   // 5. EDITORIAL FIRST-IMPRESSION WATERMARK (Top-Left over Sky — pure luxury cinema!)
-  if (cameraMode === 'overview' && activePresetId === 'overview' && !seat && !isMapPanelOpen) {
+  if (
+    cameraMode === 'overview' &&
+    activePresetId === 'overview' &&
+    !seat &&
+    !isMapPanelOpen &&
+    !isShowDropdownOpen
+  ) {
     return (
       <div className="pointer-events-none hidden lg:flex fixed top-[78px] left-7 z-10 flex-col items-start max-w-[340px]">
         <div className="text-[10px] uppercase tracking-[0.28em] text-[#F9DE91]/90 font-semibold drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">

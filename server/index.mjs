@@ -63,7 +63,7 @@ const VOUCHERS = {
 /** Determine canonical ticket tier on server from seatId prefix (never trust frontend price!) */
 function inferSeatTier(seatId) {
   const group = seatId.split('-')[0];
-  if (['A1', 'A2', 'A3', 'B4'].includes(group)) return 'VVIP';
+  if (['A1', 'A2', 'A3', 'LV', 'B4'].includes(group)) return 'VVIP';
   if (['A4', 'A5', 'A7', 'A8', 'A9', 'B1', 'B2', 'B3', 'B5', 'B6', 'D1', 'D2', 'E0', 'E1'].includes(group)) return 'VIP';
   if (group === 'C') {
     const num = Number(seatId.split('-')[1] || 1);

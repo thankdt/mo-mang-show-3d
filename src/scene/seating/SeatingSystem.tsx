@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { ThreeEvent, useFrame } from '@react-three/fiber';
 import { Html, useGLTF } from '@react-three/drei';
@@ -58,18 +58,78 @@ const REALISTIC_BASE_COLORS: Record<SeatModelType, string> = {
 // Authentic warm alpine velvet/canvas beanbag palette (mustard gold, deep crimson, terracotta, sage-olive — Photos 6, 7, 10!)
 const BEANBAG_PALETTE = ['#C88A1E', '#9B2D3A', '#BD5626', '#CFA034', '#8B2635', '#5C6B3C'];
 
+/** Maps every single seat in the 876-seat venue to its canonical hoverable & zoomable Zone Preset ID */
+function seatToZonePresetId(seat: SeatRecord): string {
+  if (seat.groupCode === 'A1' || seat.groupCode === 'A2' || seat.groupCode === 'LV') return 'zone-a1-a2';
+  if (seat.groupCode === 'A3') return 'zone-a3';
+  if (seat.groupCode === 'A4' || seat.groupCode === 'A5' || seat.groupCode === 'A6') return 'zone-a4-a5';
+  if (seat.groupCode === 'A7' || seat.groupCode === 'A8' || seat.groupCode === 'A9') return 'zone-a7-a9';
+  if (seat.section === 'B') return 'zone-b';
+  if (seat.section === 'C') return 'zone-c';
+  if (seat.section === 'D') return 'zone-d';
+  return 'zone-e';
+}
+
+const ZONE_HOVER_META: Record<
+  string,
+  { title: string; subtitle: string; badgePos: [number, number, number] }
+> = {
+  'zone-a1-a2': {
+    title: 'Khu A1–A2 & Lưới Võng',
+    subtitle: 'VVIP chính diện sân khấu',
+    badgePos: [0.6, 2.35, 2.1],
+  },
+  'zone-a3': {
+    title: 'Khu Lưới Võng A3',
+    subtitle: 'Gối lười vách thung lũng',
+    badgePos: [-10.3, 1.95, -9.4],
+  },
+  'zone-a4-a5': {
+    title: 'Khu A4–A6',
+    subtitle: 'Hành lang ghế trắng & quầy Bar',
+    badgePos: [-10.6, 2.15, -5.8],
+  },
+  'zone-a7-a9': {
+    title: 'Khu A7–A9',
+    subtitle: 'Cánh phải sân khấu • Mơ Màng Coffee',
+    badgePos: [6.2, 2.2, -8.8],
+  },
+  'zone-b': {
+    title: 'Khu B (B1–B12)',
+    subtitle: 'Khán đài dưới bầu trời đèn lồng',
+    badgePos: [0.5, 3.45, 7.2],
+  },
+  'zone-c': {
+    title: 'Khu C (Tầng trên)',
+    subtitle: 'Nhìn ngang toàn cảnh sân khấu',
+    badgePos: [10.1, 5.5, -17.1],
+  },
+  'zone-d': {
+    title: 'Khu D (Khán đài mái che)',
+    subtitle: '8 bậc ghế cam cao thoáng',
+    badgePos: [12.6, 6.95, -7.2],
+  },
+  'zone-e': {
+    title: 'Khu E (Tầng 2–3 mái che)',
+    subtitle: 'Khán đài cao toàn cảnh • E0–E12',
+    badgePos: [0.5, 7.65, 8.6],
+  },
+};
+
 function isSeatInActiveZone(
   seat: SeatRecord,
-  activePresetId: string,
+  activeZoneId: string,
   filterZone: string
 ): boolean {
-  switch (activePresetId) {
+  switch (activeZoneId) {
     case 'zone-a1-a2':
-      return seat.groupCode === 'A1' || seat.groupCode === 'A2';
+      return seat.groupCode === 'A1' || seat.groupCode === 'A2' || seat.groupCode === 'LV';
     case 'zone-a3':
       return seat.groupCode === 'A3';
     case 'zone-a4-a5':
-      return seat.groupCode === 'A4' || seat.groupCode === 'A5';
+      return seat.groupCode === 'A4' || seat.groupCode === 'A5' || seat.groupCode === 'A6';
+    case 'zone-a7-a9':
+      return seat.groupCode === 'A7' || seat.groupCode === 'A8' || seat.groupCode === 'A9';
     case 'zone-b':
       return seat.section === 'B';
     case 'zone-c':
@@ -87,16 +147,8 @@ function isSeatInActiveZone(
   return false;
 }
 
-function hasActiveZoneHighlight(activePresetId: string, filterZone: string): boolean {
-  if (
-    activePresetId === 'zone-a1-a2' ||
-    activePresetId === 'zone-a3' ||
-    activePresetId === 'zone-a4-a5' ||
-    activePresetId === 'zone-b' ||
-    activePresetId === 'zone-c' ||
-    activePresetId === 'zone-d' ||
-    activePresetId === 'zone-e'
-  ) {
+function hasActiveZoneHighlight(activeZoneId: string, filterZone: string): boolean {
+  if (activeZoneId.startsWith('zone-')) {
     return true;
   }
   return Boolean(filterZone && filterZone !== 'ALL');
@@ -134,7 +186,7 @@ function computeSeatColor(
   if (viewMode === 'ticket') {
     col.set(TIER_META[seat.tier].color);
   } else if (seat.seatType === 'hammock-beanbag') {
-    col.set(BEANBAG_PALETTE[seat.seatNumber % BEANBAG_PALETTE.length]);
+    col.set(seat.realisticAccentHex ?? BEANBAG_PALETTE[seat.seatNumber % BEANBAG_PALETTE.length]);
   } else {
     col.set(REALISTIC_BASE_COLORS[seat.seatType]);
   }
@@ -228,7 +280,11 @@ function SeatGroupInstanced({
       seats.forEach((seat, idx) => {
         dummy.position.set(seat.position.x, seat.position.y, seat.position.z);
         dummy.rotation.set(0, seat.yaw, 0);
-        dummy.scale.setScalar(1);
+        if (seat.groupCode === 'LV') {
+          dummy.scale.set(1.16, 1.05, 1.22);
+        } else {
+          dummy.scale.setScalar(1);
+        }
         dummy.updateMatrix();
         mesh.setMatrixAt(idx, dummy.matrix);
       });
@@ -333,6 +389,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
   const hoveredSeatId = useVenueStore((s) => s.hoveredSeatId);
+  const hoveredZoneId = useVenueStore((s) => s.hoveredZoneId);
   const renderViewMode = useVenueStore((s) => s.renderViewMode);
   const cameraMode = useVenueStore((s) => s.cameraMode);
   const activePresetId = useVenueStore((s) => s.activePresetId);
@@ -340,6 +397,67 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
   const focusSeat = useVenueStore((s) => s.focusSeat);
   const enterSeatView = useVenueStore((s) => s.enterSeatView);
   const setHoveredSeat = useVenueStore((s) => s.setHoveredSeat);
+  const setHoveredZoneId = useVenueStore((s) => s.setHoveredZoneId);
+  const goToPreset = useVenueStore((s) => s.goToPreset);
+
+  // Broad overview mode = hovering any zone illuminates that entire zone & reveals a clickable Zone Name badge!
+  // Once inside a zone (`activePresetId.startsWith('zone-')`), clicking chairs directly selects seats to buy.
+  const isBroadOverview =
+    cameraMode === 'overview' &&
+    (activePresetId === 'overview' || activePresetId === 'stage' || activePresetId === 'top-down');
+
+  const hoverClearTimerRef = useRef<number | null>(null);
+  const cancelHoverClear = useCallback(() => {
+    if (hoverClearTimerRef.current !== null) {
+      window.clearTimeout(hoverClearTimerRef.current);
+      hoverClearTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => cancelHoverClear();
+  }, [cancelHoverClear]);
+
+  const handleSeatHover = useCallback(
+    (seatId: string | null) => {
+      cancelHoverClear();
+      if (!seatId) {
+        setHoveredSeat(null);
+        // Short grace period so the user can move smoothly from chairs onto the floating Zone Name badge to click it!
+        hoverClearTimerRef.current = window.setTimeout(() => {
+          setHoveredZoneId(null);
+          hoverClearTimerRef.current = null;
+        }, 260);
+        return;
+      }
+
+      setHoveredSeat(seatId);
+      const seat = SEATS_BY_ID[seatId];
+      if (!seat || cameraMode === 'seat-view') return;
+      const seatZone = seatToZonePresetId(seat);
+      if (isBroadOverview || seatZone !== activePresetId) {
+        setHoveredZoneId(seatZone);
+      } else {
+        setHoveredZoneId(null);
+      }
+    },
+    [cancelHoverClear, setHoveredSeat, setHoveredZoneId, cameraMode, isBroadOverview, activePresetId]
+  );
+
+  const handleSeatClick = useCallback(
+    (seatId: string) => {
+      const seat = SEATS_BY_ID[seatId];
+      if (seat && isBroadOverview) {
+        // Stage 1 (Overview): clicking a hovered zone zooms straight into that zone's seat-picking camera!
+        cancelHoverClear();
+        goToPreset(seatToZonePresetId(seat));
+        return;
+      }
+      // Stage 2 (Inside Zone / Free Explore): select the exact chair to inspect or add to booking cart!
+      focusSeat(seatId, false);
+    },
+    [isBroadOverview, cancelHoverClear, goToPreset, focusSeat]
+  );
 
   const glowDiscTex = useMemo(() => createSoftGlowDiscTexture(), []);
   useEffect(() => {
@@ -348,14 +466,15 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
     };
   }, [glowDiscTex]);
 
-  // Active zone highlight: illuminates all seat rows of the chosen zone when clicking a zone preset, 3D pin, or zone filter!
+  // Effective illuminated zone: hovered zone takes immediate live priority, else active zone preset / filter!
+  const effectiveZoneId = hoveredZoneId ?? activePresetId;
   const zoneHighlightActive =
-    cameraMode !== 'seat-view' && hasActiveZoneHighlight(activePresetId, filterZone);
+    cameraMode !== 'seat-view' && hasActiveZoneHighlight(effectiveZoneId, filterZone);
 
   const highlightedZoneSeats = useMemo(() => {
     if (!zoneHighlightActive) return [];
-    return ALL_SEATS.filter((seat) => isSeatInActiveZone(seat, activePresetId, filterZone));
-  }, [zoneHighlightActive, activePresetId, filterZone]);
+    return ALL_SEATS.filter((seat) => isSeatInActiveZone(seat, effectiveZoneId, filterZone));
+  }, [zoneHighlightActive, effectiveZoneId, filterZone]);
 
   const highlightedZoneSeatIds = useMemo(
     () => new Set(highlightedZoneSeats.map((s) => s.id)),
@@ -573,6 +692,48 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
   const hoveredSeat = hoveredSeatId ? SEATS_BY_ID[hoveredSeatId] : null;
   const activeShow = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
 
+  // Live stats & anchor position for the hovered zone's clickable 3D Zone Name badge
+  const hoveredZoneBadge = useMemo(() => {
+    if (!interactive || !hoveredZoneId || cameraMode === 'seat-view') return null;
+    const meta = ZONE_HOVER_META[hoveredZoneId];
+    if (!meta) return null;
+    const zoneSeats = ALL_SEATS.filter((s) => isSeatInActiveZone(s, hoveredZoneId, 'ALL'));
+    let available = 0;
+    let minPrice = Infinity;
+    for (const s of zoneSeats) {
+      const st = statuses[s.id] ?? 'available';
+      if (st === 'available') available++;
+      const p = activeShow.tierPrices[s.tier];
+      if (p < minPrice) minPrice = p;
+    }
+    // Place badge right over the hovered sub-wing for wide multi-wing zones (E7–E12 vs E0–E5, B7–B12 vs B1–B4)
+    let pos: [number, number, number] = meta.badgePos;
+    if (hoveredSeat && seatToZonePresetId(hoveredSeat) === hoveredZoneId) {
+      if (hoveredZoneId === 'zone-e' && hoveredSeat.position.x < -10) {
+        pos = [-16.6, 8.2, 4.6];
+      } else if (hoveredZoneId === 'zone-b' && hoveredSeat.position.x < -10) {
+        pos = [-16.2, 4.75, 2.2];
+      } else if (hoveredZoneId === 'zone-a1-a2' && hoveredSeat.groupCode === 'LV') {
+        pos = [0.7, 2.45, 4.1];
+      }
+    }
+    return {
+      zoneId: hoveredZoneId,
+      title: meta.title,
+      subtitle: meta.subtitle,
+      pos,
+      available,
+      total: zoneSeats.length,
+      minPrice: Number.isFinite(minPrice) ? minPrice : activeShow.tierPrices.Economy,
+    };
+  }, [interactive, hoveredZoneId, cameraMode, statuses, activeShow, hoveredSeat]);
+
+  const showIndividualSeatTooltip =
+    interactive &&
+    Boolean(hoveredSeat) &&
+    cameraMode !== 'seat-view' &&
+    !hoveredZoneBadge;
+
   const highlightedIds = useMemo(() => {
     const ids = new Set(cartSeatIds);
     if (activeSeatId) ids.add(activeSeatId);
@@ -595,9 +756,9 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
           zoneHighlightActive={zoneHighlightActive}
           highlightedZoneSeatIds={highlightedZoneSeatIds}
           b4CushionMap={textures.b4CushionMap}
-          onSeatClick={(id) => focusSeat(id, false)}
+          onSeatClick={handleSeatClick}
           onSeatDoubleClick={(id) => enterSeatView(id)}
-          onSeatHover={setHoveredSeat}
+          onSeatHover={handleSeatHover}
           interactive={interactive}
         />
       ))}
@@ -718,8 +879,50 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
         })}
       </group>
 
-      {/* Crisp Floating Hover Seat Tooltip (hidden while sitting inside Seat View or non-interactive comparison canvas) */}
-      {interactive && hoveredSeat && cameraMode !== 'seat-view' && (
+      {/* Interactive Floating Zone Name Badge on Hover (click badge or zone to fly straight into seat-picking view!) */}
+      {hoveredZoneBadge && (
+        <Html position={hoveredZoneBadge.pos} center zIndexRange={[40, 0]}>
+          <button
+            type="button"
+            onMouseEnter={cancelHoverClear}
+            onMouseLeave={() => {
+              cancelHoverClear();
+              setHoveredZoneId(null);
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              cancelHoverClear();
+              goToPreset(hoveredZoneBadge.zoneId);
+            }}
+            className="group pointer-events-auto flex flex-col items-center text-center px-3.5 py-2 rounded-2xl bg-[#080E1B]/90 hover:bg-[#131D32]/95 border border-[#E8B951]/75 hover:border-[#F9DE91] shadow-[0_10px_34px_rgba(0,0,0,0.65),0_0_24px_rgba(232,185,81,0.32)] backdrop-blur-xl transition-all duration-150 whitespace-nowrap select-none cursor-pointer hover:scale-[1.03]"
+          >
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#F9DE91] shadow-[0_0_10px_#F9DE91] animate-pulse" />
+              <span className="text-[13px] font-bold tracking-wide text-[#FFF4CE] group-hover:text-white">
+                {hoveredZoneBadge.title}
+              </span>
+            </div>
+            <div className="text-[10.5px] text-white/75 mt-0.5">
+              {hoveredZoneBadge.subtitle}
+            </div>
+            <div className="flex items-center gap-2 mt-1.5 pt-1 border-t border-white/12 w-full justify-center text-[10.5px]">
+              <span className="text-emerald-300 font-semibold">
+                Còn {hoveredZoneBadge.available}/{hoveredZoneBadge.total} ghế
+              </span>
+              <span className="text-white/35">•</span>
+              <span className="text-[#F9DE91] font-semibold">
+                từ {hoveredZoneBadge.minPrice.toLocaleString('vi-VN')}đ
+              </span>
+              <span className="ml-1 px-2 py-0.5 rounded-full bg-[#E8B951] text-[#141008] font-bold text-[10px]">
+                Chọn ghế →
+              </span>
+            </div>
+          </button>
+        </Html>
+      )}
+
+      {/* Crisp Floating Hover Seat Tooltip (shown when inside a zone picking individual chairs!) */}
+      {showIndividualSeatTooltip && hoveredSeat && (
         <Html
           position={[hoveredSeat.position.x, hoveredSeat.position.y + 1.45, hoveredSeat.position.z]}
           center

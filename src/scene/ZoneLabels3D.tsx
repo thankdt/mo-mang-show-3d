@@ -23,6 +23,7 @@ export function ZoneLabels3D() {
   const cameraMode = useVenueStore((s) => s.cameraMode);
   const activePresetId = useVenueStore((s) => s.activePresetId);
   const goToPreset = useVenueStore((s) => s.goToPreset);
+  const setHoveredZoneId = useVenueStore((s) => s.setHoveredZoneId);
 
   const isWideView = activePresetId === 'overview' || activePresetId === 'top-down';
 
@@ -36,6 +37,8 @@ export function ZoneLabels3D() {
         <Html key={pin.label} position={pin.pos} center zIndexRange={[10, 0]}>
           <button
             type="button"
+            onMouseEnter={() => setHoveredZoneId(pin.presetId)}
+            onMouseLeave={() => setHoveredZoneId(null)}
             onClick={(e) => {
               e.stopPropagation();
               goToPreset(pin.presetId);
