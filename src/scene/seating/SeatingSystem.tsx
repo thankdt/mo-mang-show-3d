@@ -897,8 +897,9 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
     return groups;
   }, []);
 
-  // Batched Continuous Stadium Benches ("băng ghế") supporting ALL red-orange molded bucket shells (Photos 4, 5, 6, 8 — 3 draw calls total!)
-  const stadiumBenchGeos = useMemo(() => {
+  // Single-draw-call Slim Black-Steel Tandem Cross-Beams ("1 thanh xà ngang") + T-Pedestal Supports every ~3–4 seats
+  // for ALL red-orange stadium shells (ZERO wooden plank, ZERO boxed apron, ZERO individual 4 legs — matches Photo 5 crop 1:1!)
+  const tandemBeamGeo = useMemo(() => {
     const rowBuckets = new Map<string, SeatRecord[]>();
     for (const s of seatsByType['orange-shell']) {
       const key = `${s.groupCode}::${s.rowIndex}`;
@@ -907,8 +908,6 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
       else rowBuckets.set(key, [s]);
     }
 
-    const plankParts: THREE.BufferGeometry[] = [];
-    const apronParts: THREE.BufferGeometry[] = [];
     const steelParts: THREE.BufferGeometry[] = [];
 
     for (const rowSeats of rowBuckets.values()) {
@@ -928,7 +927,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
         alongX ? a.position.x - b.position.x : a.position.z - b.position.z
       );
 
-      // Split into contiguous bench runs whenever there is an aisle gap > 0.95m (e.g. D3–D10 center staircase aisle!)
+      // Split into contiguous tandem runs whenever there is an aisle gap > 0.95m (e.g. D3–D10 center staircase aisle!)
       const runs: SeatRecord[][] = [[sorted[0]]];
       for (let i = 1; i < sorted.length; i++) {
         const prev = sorted[i - 1];
@@ -947,92 +946,68 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
         const cy = first.position.y;
         const cz = (first.position.z + last.position.z) * 0.5;
         const span = Math.hypot(last.position.x - first.position.x, last.position.z - first.position.z);
-        const benchLen = span + 0.54;
+        // Beam tucked strictly beneath outer shell centers (+0.16m total) so NO bar ever protrudes past end chairs!
+        const beamLen = span + 0.18;
 
-        // Average forward normal of the seats in this bench segment (local +Z faces toward stage!)
         let sumSin = 0;
         let sumCos = 0;
         for (const s of run) {
           sumSin += Math.sin(s.yaw);
           sumCos += Math.cos(s.yaw);
         }
-        // Snap bench yaw cleanly orthogonal to the straight deck row axis so the bench aligns flush with the wooden step riser!
-        let benchYaw = Math.atan2(sumSin, sumCos);
+        let beamYaw = Math.atan2(sumSin, sumCos);
         if (run.length >= 2) {
           const rdx = last.position.x - first.position.x;
           const rdz = last.position.z - first.position.z;
           const rLen = Math.hypot(rdx, rdz) || 1;
           const ux = rdx / rLen;
           const uz = rdz / rLen;
-          // Two perpendicular candidates to row direction (ux, uz): (-uz, ux) and (uz, -ux)
           const n1x = -uz;
           const n1z = ux;
           const dot = n1x * sumSin + n1z * sumCos;
           const fx = dot >= 0 ? n1x : -n1x;
           const fz = dot >= 0 ? n1z : -n1z;
-          benchYaw = Math.atan2(fx, fz);
+          beamYaw = Math.atan2(fx, fz);
         }
 
-        const sinY = Math.sin(benchYaw);
-        const cosY = Math.cos(benchYaw);
+        const sinY = Math.sin(beamYaw);
+        const cosY = Math.cos(beamYaw);
         const toWorld = (lx: number, ly: number, lz: number): [number, number, number] => [
           cx + lx * cosY + lz * sinY,
           cy + ly,
           cz - lx * sinY + lz * cosY,
         ];
 
-        // 1. Continuous top dark-walnut/charcoal stadium bench plank (y = 0.362..0.396m, shells bolt flush onto y = 0.396m!)
-        plankParts.push(
-          placeGeo(new THREE.BoxGeometry(benchLen, 0.036, 0.43), toWorld(0, 0.378, 0.01), [0, benchYaw, 0])
+        // 1. Single slim horizontal black-steel tandem cross-bar (5.5cm × 5.2cm) directly under the red shells
+        steelParts.push(
+          placeGeo(new THREE.BoxGeometry(beamLen, 0.052, 0.058), toWorld(0, 0.358, 0.0), [0, beamYaw, 0])
         );
 
-        // 2. Recessed dark boxed bench front riser panel & rear apron skirt (authentic boxed "băng ghế" look in Photos 4, 5, 8!)
-        apronParts.push(
-          placeGeo(new THREE.BoxGeometry(benchLen - 0.06, 0.305, 0.032), toWorld(0, 0.21, 0.145), [0, benchYaw, 0])
-        );
-        apronParts.push(
-          placeGeo(new THREE.BoxGeometry(benchLen - 0.06, 0.18, 0.028), toWorld(0, 0.272, -0.155), [0, benchYaw, 0])
-        );
-
-        // 3. Top & bottom dark-steel bench rails + sturdy square stanchion legs spaced every ~2 seats
-        steelParts.push(
-          placeGeo(new THREE.BoxGeometry(benchLen - 0.02, 0.032, 0.036), toWorld(0, 0.346, 0.175), [0, benchYaw, 0])
-        );
-        steelParts.push(
-          placeGeo(new THREE.BoxGeometry(benchLen - 0.02, 0.028, 0.036), toWorld(0, 0.02, 0.175), [0, benchYaw, 0])
-        );
-        steelParts.push(
-          placeGeo(new THREE.BoxGeometry(benchLen - 0.02, 0.028, 0.036), toWorld(0, 0.02, -0.165), [0, benchYaw, 0])
-        );
-
-        const postCount = Math.max(2, Math.round(benchLen / 1.16) + 1);
-        const usableSpan = Math.max(0.24, benchLen - 0.14);
+        // 2. Slim single central T-pedestal legs spaced every ~3–4 seats (~1.85m), inset slightly from row ends
+        const postCount = run.length <= 4 ? 2 : Math.max(2, Math.round(span / 1.85) + 1);
+        const legSpan = Math.max(0.18, span - 0.34);
         for (let p = 0; p < postCount; p++) {
-          const lx = -usableSpan * 0.5 + (p / (postCount - 1)) * usableSpan;
+          const lx = postCount === 1 ? 0 : -legSpan * 0.5 + (p / (postCount - 1)) * legSpan;
+          // Single vertical square steel stanchion post
           steelParts.push(
-            placeGeo(new THREE.BoxGeometry(0.05, 0.36, 0.05), toWorld(lx, 0.18, 0.175), [0, benchYaw, 0])
+            placeGeo(new THREE.BoxGeometry(0.052, 0.35, 0.052), toWorld(lx, 0.18, 0.0), [0, beamYaw, 0])
           );
+          // Sleek low-profile T-foot stabilizer bar flush on floor
           steelParts.push(
-            placeGeo(new THREE.BoxGeometry(0.048, 0.36, 0.048), toWorld(lx, 0.18, -0.165), [0, benchYaw, 0])
+            placeGeo(new THREE.BoxGeometry(0.065, 0.018, 0.28), toWorld(lx, 0.009, 0.0), [0, beamYaw, 0])
           );
         }
       }
     }
 
-    return {
-      plank: mergeStaticGeos(plankParts),
-      apron: mergeStaticGeos(apronParts),
-      steel: mergeStaticGeos(steelParts),
-    };
+    return mergeStaticGeos(steelParts);
   }, [seatsByType]);
 
   useEffect(() => {
     return () => {
-      stadiumBenchGeos.plank.dispose();
-      stadiumBenchGeos.apron.dispose();
-      stadiumBenchGeos.steel.dispose();
+      tandemBeamGeo.dispose();
     };
-  }, [stadiumBenchGeos]);
+  }, [tandemBeamGeo]);
 
   const cartSet = useMemo(() => new Set(cartSeatIds), [cartSeatIds]);
 
@@ -1179,24 +1154,10 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
 
   return (
     <group name="SeatingSystem868">
-      {/* Continuous Boxed Timber & Dark-Steel Stadium Benches ("băng ghế") under all red-orange molded bucket shells! */}
-      <group name="ContinuousStadiumBenches">
-        <mesh geometry={stadiumBenchGeos.plank} castShadow receiveShadow raycast={NOOP_RAYCAST}>
-          <meshStandardMaterial
-            map={textures.woodMap}
-            roughnessMap={textures.woodRoughness}
-            color="#362419"
-            roughness={0.56}
-            metalness={0.05}
-          />
-        </mesh>
-        <mesh geometry={stadiumBenchGeos.apron} castShadow receiveShadow raycast={NOOP_RAYCAST}>
-          <meshStandardMaterial color="#1B1D24" roughness={0.78} metalness={0.18} />
-        </mesh>
-        <mesh geometry={stadiumBenchGeos.steel} castShadow raycast={NOOP_RAYCAST}>
-          <meshStandardMaterial color="#141820" roughness={0.44} metalness={0.78} />
-        </mesh>
-      </group>
+      {/* Slim Single Black-Steel Tandem Cross-Beam + T-Pedestal Stanchions ("cùng 1 băng", ZERO wood plank, ZERO 4 legs!) */}
+      <mesh geometry={tandemBeamGeo} castShadow raycast={NOOP_RAYCAST}>
+        <meshStandardMaterial color="#181C24" roughness={0.42} metalness={0.78} />
+      </mesh>
 
       {(Object.keys(seatsByType) as SeatModelType[]).map((seatType) => (
         <SeatGroupInstanced

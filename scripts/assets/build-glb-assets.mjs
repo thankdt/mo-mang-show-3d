@@ -230,9 +230,9 @@ async function buildOrangeShellChair() {
   shellMesh.receiveShadow = true;
   group.add(shellMesh);
 
-  // Low-profile dark-steel stadium bench-mount flange (bolts shell flush onto continuous bench plank — ZERO 4 legs!)
-  const mountPlate = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.018, 0.25), metalMat);
-  mountPlate.position.set(0, 0.398, 0.015);
+  // Compact under-seat steel saddle bracket clamping red shell directly onto the slim tandem beam (ZERO protruding plank, ZERO 4 legs!)
+  const mountPlate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.026, 0.15), metalMat);
+  mountPlate.position.set(0, 0.39, 0.0);
   group.add(mountPlate);
 
   await exportGLB(group, 'chair-orange-shell.glb');
