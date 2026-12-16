@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Armchair,
   ArrowLeftRight,
+  ArrowRight,
   Box,
   Calendar,
   Check,
@@ -57,6 +58,7 @@ export function Workspace2D() {
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
   const setExperienceMode = useVenueStore((s) => s.setExperienceMode);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
+  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
   const selectShow = useVenueStore((s) => s.selectShow);
   const seatStatusesByShow = useVenueStore((s) => s.seatStatusesByShow);
   const statuses = seatStatusesByShow[selectedShowId] ?? {};
@@ -309,9 +311,171 @@ export function Workspace2D() {
   );
 
   /* ==========================================================================
-     MOBILE WORKSPACE (< 1024px) — 2D-First Hero Map, Zero Blocking Entry Gate
+     MOBILE WORKSPACE (< 1024px) — Show-First Entry Gate -> 2D Hero Seat Map
      ========================================================================== */
   if (isMobileViewport) {
+    if (!hasPickedShow) {
+      return (
+        <div
+          style={{
+            background:
+              'radial-gradient(ellipse 100% 45% at 50% 0%, rgba(232,185,81,0.14) 0%, rgba(16,22,40,0.96) 46%, #050912 100%)',
+          }}
+          className="w-full h-[100dvh] flex flex-col text-[#F6F1E7] overflow-hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Chọn đêm nhạc Mơ Màng Show Tam Đảo"
+        >
+          {/* Sticky Editorial Brand Header */}
+          <header className="shrink-0 px-4 pt-safe pb-3 border-b border-[#E8B951]/20 bg-[#070D1B]/88 backdrop-blur-xl">
+            <div className="flex items-center justify-between gap-2 pt-1.5">
+              <MoMangLogo compact />
+              {orders.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectShow(selectedShowId);
+                    setActiveNav('my-tickets');
+                  }}
+                  className="px-3 py-1.5 rounded-full bg-[#E8B951]/16 border border-[#E8B951]/50 text-[11px] font-bold text-[#F9DE91] active:scale-95 transition flex items-center gap-1.5"
+                >
+                  <Ticket className="w-3.5 h-3.5" />
+                  <span>Vé của tôi ({orders.length})</span>
+                </button>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full bg-white/[0.06] border border-[#E8B951]/30 text-[10.5px] font-semibold text-[#F9DE91] flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-[#E8B951]" />
+                  <span>{DEMO_SHOWS.length} đêm nhạc mở bán</span>
+                </span>
+              )}
+            </div>
+
+            <div className="mt-3">
+              <div className="text-[10px] uppercase tracking-[0.22em] text-[#E8B951] font-bold">
+                Tam Đảo • Live in the Mist
+              </div>
+              <h1 className="font-editorial text-[26px] leading-[1.12] font-semibold text-white mt-0.5">
+                Chọn đêm nhạc của bạn
+              </h1>
+              <p className="text-[12px] text-white/65 mt-1 leading-relaxed">
+                Chọn 1 trong {DEMO_SHOWS.length} minishow sắp diễn ra để xem sơ đồ ghế 2D &amp; đặt vé trực tiếp.
+              </p>
+            </div>
+          </header>
+
+          {/* Scrollable 5-Show Editorial Poster Cards */}
+          <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3.5 space-y-3.5 pb-safe">
+            {DEMO_SHOWS.map((sh, idx) => {
+              const availableCount = availableByShow[sh.id] ?? ALL_SEATS.length;
+              const isFeatured = idx === 0;
+              return (
+                <button
+                  key={sh.id}
+                  type="button"
+                  onClick={() => {
+                    selectShow(sh.id);
+                    setActiveNav('seats');
+                    setToast(`Đang xem sơ đồ ghế đêm nhạc ${sh.artist}`);
+                  }}
+                  className={`w-full text-left rounded-[22px] overflow-hidden border transition active:scale-[0.985] shadow-[0_14px_34px_rgba(0,0,0,0.48)] ${
+                    isFeatured
+                      ? 'bg-gradient-to-b from-[#1A1610]/96 to-[#0B111E]/96 border-[#E8B951]/65'
+                      : 'bg-[#0B1221]/94 border-white/12'
+                  }`}
+                >
+                  {/* 16:9 Show Poster Hero */}
+                  <div
+                    className="relative w-full aspect-[16/9] overflow-hidden"
+                    style={{
+                      background:
+                        'linear-gradient(135deg, #24192B 0%, #15182B 52%, #0A0F1C 100%)',
+                    }}
+                  >
+                    <img
+                      src={assetUrl(sh.posterImage)}
+                      alt={sh.title}
+                      width={960}
+                      height={540}
+                      className="w-full h-full object-cover object-center"
+                      loading="eager"
+                      decoding="async"
+                      {...({ fetchpriority: idx < 3 ? 'high' : 'auto' } as Record<string, string>)}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A101D] via-[#0A101D]/25 to-black/25" />
+
+                    {/* Top Badges */}
+                    <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-2">
+                      <span
+                        className="px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-md border"
+                        style={{
+                          backgroundColor: isFeatured
+                            ? 'rgba(232,185,81,0.94)'
+                            : 'rgba(9,14,26,0.76)',
+                          color: isFeatured ? '#141008' : '#F9DE91',
+                          borderColor: isFeatured
+                            ? 'rgba(252,231,168,0.85)'
+                            : 'rgba(232,185,81,0.38)',
+                        }}
+                      >
+                        {isFeatured ? '★ Sắp diễn ra' : sh.genre}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/70 backdrop-blur-md border border-white/15 text-emerald-300">
+                        Còn {availableCount}/{ALL_SEATS.length} ghế
+                      </span>
+                    </div>
+
+                    {/* Artist & Subtitle */}
+                    <div className="absolute bottom-2.5 inset-x-3">
+                      <div className="font-editorial text-[22px] leading-tight font-semibold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.88)]">
+                        {sh.artist}
+                      </div>
+                      <div className="text-[11px] text-white/80 line-clamp-1 mt-0.5">
+                        {sh.subtitle}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Show Meta + Gold Primary CTA */}
+                  <div className="px-3.5 py-3 space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-white/80">
+                      <span className="inline-flex items-center gap-1.5 text-[#F9DE91] font-semibold">
+                        <Calendar className="w-3.5 h-3.5 shrink-0 text-[#E8B951]" />
+                        <span>{sh.dateLabel}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-white/70">
+                        <Clock className="w-3.5 h-3.5 shrink-0 text-[#E8B951]/85" />
+                        <span>{sh.timeLabel}</span>
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-[10.5px] text-white/55">
+                      <MapPin className="w-3 h-3 shrink-0 text-[#E8B951]/80" />
+                      <span className="truncate">{sh.venue}</span>
+                    </div>
+
+                    <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-[10px] text-white/50">Giá vé (gồm 01 đồ uống)</div>
+                        <div className="text-[13px] font-extrabold text-[#F9DE91]">
+                          {sh.tierPrices.Economy.toLocaleString('vi-VN')}đ –{' '}
+                          {sh.tierPrices.VVIP.toLocaleString('vi-VN')}đ
+                        </div>
+                      </div>
+                      <span className="gold-cta shrink-0 px-3.5 py-2 rounded-xl text-[11.5px] font-extrabold flex items-center gap-1">
+                        <span>Chọn show này</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+            <div className="h-3" />
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="w-full h-[100dvh] flex flex-col bg-[#050912] text-[#F6F1E7] overflow-hidden">
         {/* Compact Safe-Area Header */}

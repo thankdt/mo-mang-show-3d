@@ -95,10 +95,11 @@ describe('Mơ Màng Show — 2D-First Ticketing Store & 3D/360° Transitions', (
     });
   });
 
-  it('boots in 2D-first mode with expected real initial store defaults', () => {
+  it('boots in 2D-first mode with expected real initial store defaults (including hasPickedShow=false for mobile show-first gate)', () => {
     expect(INITIAL_STORE_STATE.experienceMode).toBe('2d');
     expect(INITIAL_STORE_STATE.hasActivated3D).toBe(false);
     expect(INITIAL_STORE_STATE.seatViewOriginMode).toBe('2d');
+    expect(INITIAL_STORE_STATE.hasPickedShow).toBe(false);
     expect(INITIAL_STORE_STATE.lightingMood).toBe('sunset');
     expect(INITIAL_STORE_STATE.isShowDropdownOpen).toBe(false);
     expect(INITIAL_STORE_STATE.filterStatus).toBe('ALL');
