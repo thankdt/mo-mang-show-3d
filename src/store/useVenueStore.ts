@@ -68,6 +68,7 @@ interface VenueState {
   graphicsQuality: GraphicsQuality;
   webglFailed: boolean;
   sceneLoaded: boolean;
+  sceneLoadProgress: number;
 
   // Camera & Interaction
   cameraMode: CameraMode;
@@ -118,6 +119,7 @@ interface VenueState {
   setGraphicsQuality: (q: GraphicsQuality) => void;
   setWebglFailed: (failed: boolean) => void;
   setSceneLoaded: (loaded: boolean) => void;
+  setSceneLoadProgress: (pct: number) => void;
 
   setCameraMode: (mode: CameraMode) => void;
   goToPreset: (presetId: string) => void;
@@ -184,6 +186,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   graphicsQuality: detectInitialGraphicsQuality(),
   webglFailed: false,
   sceneLoaded: false,
+  sceneLoadProgress: 0,
 
   cameraMode: 'overview',
   activePresetId: 'overview',
@@ -257,6 +260,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   setGraphicsQuality: (q) => set({ graphicsQuality: q }),
   setWebglFailed: (failed) => set({ webglFailed: failed }),
   setSceneLoaded: (loaded) => set({ sceneLoaded: loaded }),
+  setSceneLoadProgress: (pct) => set({ sceneLoadProgress: pct }),
 
   setCameraMode: (mode) => {
     if (mode === 'seat-view') {

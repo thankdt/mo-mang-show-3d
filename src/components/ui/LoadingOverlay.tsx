@@ -1,17 +1,21 @@
-import { useProgress } from '@react-three/drei';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
 import { useVenueStore } from '@/store/useVenueStore';
 
-export function LoadingOverlay() {
-  const { progress, active } = useProgress();
+export function LoadingOverlay({ isMobileViewport = false }: { isMobileViewport?: boolean }) {
   const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
+  const pct = useVenueStore((s) => s.sceneLoadProgress);
+  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
 
-  if (sceneLoaded && !active) return null;
-
-  const pct = Math.min(100, Math.round(progress));
+  if (sceneLoaded) return null;
+  // On mobile, skip full-screen backdrop-blur while the initial show-selection screen is open (saves mobile GPU & avoids black wall!)
+  if (isMobileViewport && !hasPickedShow) return null;
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center bg-[#070B10]/85 backdrop-blur-md transition-opacity duration-500">
+    <div
+      className={`pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center transition-opacity duration-300 ${
+        isMobileViewport ? 'bg-[#070B10]/90' : 'bg-[#070B10]/85 backdrop-blur-md'
+      }`}
+    >
       <MoMangLogo />
       <div className="mt-4 w-56 h-1.5 rounded-full bg-white/10 overflow-hidden">
         <div

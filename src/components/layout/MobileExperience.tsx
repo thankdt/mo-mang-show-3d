@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -105,11 +105,27 @@ export function MobileExperience() {
   const toggleSeatInCart = useVenueStore((s) => s.toggleSeatInCart);
   const openCompareModal = useVenueStore((s) => s.openCompareModal);
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
+  const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
+  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
 
   const [hasPickedInitialShow, setHasPickedInitialShow] = useState(false);
   const [showSheetOpen, setShowSheetOpen] = useState(false);
   const [menuSheetOpen, setMenuSheetOpen] = useState(false);
   const presetStripRef = useRef<HTMLDivElement>(null);
+
+  // Precompute available seat counts per show once per status update (avoids 4,380 iterations on every render)
+  const availableByShow = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const sh of DEMO_SHOWS) {
+      const st = seatStatusesByShow[sh.id] ?? {};
+      let avail = 0;
+      for (let i = 0; i < ALL_SEATS.length; i++) {
+        if ((st[ALL_SEATS[i].id] ?? 'available') === 'available') avail++;
+      }
+      map[sh.id] = avail;
+    }
+    return map;
+  }, [seatStatusesByShow]);
 
   // Smoothly center the active zone thumbnail pill when user switches zones
   useEffect(() => {
@@ -132,7 +148,8 @@ export function MobileExperience() {
 
   const activeZoneLabel = ZONE_PRESET_LABELS[activePresetId] ?? null;
   const is3DExplore = activeNav === 'seats';
-  const showBottomControls = hasPickedInitialShow && is3DExplore && cameraMode !== 'seat-view' && !isMobileDrawerOpen;
+  const isMobileEntryOpen = !hasPickedInitialShow && !hasPickedShow;
+  const showBottomControls = !isMobileEntryOpen && is3DExplore && cameraMode !== 'seat-view' && !isMobileDrawerOpen;
 
   const cycleMood = () => {
     setLightingMood(lightingMood === 'night' ? 'sunset' : lightingMood === 'sunset' ? 'day' : 'night');
@@ -153,9 +170,13 @@ export function MobileExperience() {
              Lets the user pick their desired show immediately while the 3D stage
              silently warms up behind the translucent glass backdrop.
          ==================================================================== */}
-      {!hasPickedInitialShow && (
+      {!hasPickedInitialShow && !hasPickedShow && (
         <div
-          className="fixed inset-0 z-[45] flex flex-col bg-gradient-to-b from-[#161024]/30 via-[#1A1122]/18 to-[#090B14]/38 text-white overflow-hidden"
+          className={`fixed inset-0 z-[45] flex flex-col text-white overflow-hidden transition-colors duration-500 ${
+            sceneLoaded
+              ? 'bg-gradient-to-b from-[#161024]/30 via-[#1A1122]/18 to-[#090B14]/38'
+              : 'bg-gradient-to-b from-[#23152E] via-[#171122] to-[#090C16]'
+          }`}
           role="dialog"
           aria-modal="true"
           aria-label="Chọn đêm nhạc Mơ Màng Show Tam Đảo"
@@ -189,11 +210,7 @@ export function MobileExperience() {
           {/* Scrollable Editorial Poster Show Cards */}
           <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3.5 space-y-3.5 pb-safe">
             {DEMO_SHOWS.map((sh, idx) => {
-              const showStatuses = seatStatusesByShow[sh.id] ?? {};
-              const availableCount = ALL_SEATS.reduce(
-                (acc, s) => acc + ((showStatuses[s.id] ?? 'available') === 'available' ? 1 : 0),
-                0
-              );
+              const availableCount = availableByShow[sh.id] ?? ALL_SEATS.length;
               const isFeatured = idx === 0;
               return (
                 <button
@@ -206,13 +223,23 @@ export function MobileExperience() {
                       : 'bg-[#0E121C]/92 border-white/12'
                   }`}
                 >
-                  {/* Wide Poster Hero with Gradient & Status Badges */}
-                  <div className="relative w-full aspect-[16/9] overflow-hidden bg-black/50">
+                  {/* Wide Poster Hero with Instant Warm Twilight Gradient & High-Priority Async WebP Decode */}
+                  <div
+                    className="relative w-full aspect-[16/9] overflow-hidden"
+                    style={{
+                      background:
+                        'linear-gradient(135deg, #2B1A2E 0%, #1B1526 52%, #0D111C 100%)',
+                    }}
+                  >
                     <img
                       src={assetUrl(sh.posterImage)}
                       alt={sh.title}
+                      width={960}
+                      height={369}
                       className="w-full h-full object-cover object-center"
-                      loading={idx < 2 ? 'eager' : 'lazy'}
+                      loading="eager"
+                      decoding="async"
+                      {...({ fetchpriority: idx < 3 ? 'high' : 'auto' } as Record<string, string>)}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0B0E16] via-[#0B0E16]/25 to-black/25" />
 
@@ -286,7 +313,7 @@ export function MobileExperience() {
       {/* ====================================================================
           1. SLEEK FLOATING MOBILE TOP HEADER (Safe-Area Aware, Zero Duplicates)
          ==================================================================== */}
-      {hasPickedInitialShow && (
+      {(hasPickedInitialShow || hasPickedShow) && (
         <header className="pointer-events-none fixed top-0 inset-x-0 z-30 px-3 pt-safe pb-2 flex items-center justify-between gap-2">
         {/* Left: Compact Brand Logo + Tappable Show Switcher Pill */}
         <div className="pointer-events-auto flex items-center gap-2 min-w-0">
@@ -359,7 +386,7 @@ export function MobileExperience() {
       {/* ====================================================================
           2. WHISPER-LIGHT MOBILE HERO SUBTITLE & QUICK 360° ENTRY (Initial Overview Only)
          ==================================================================== */}
-      {hasPickedInitialShow &&
+      {!isMobileEntryOpen &&
         is3DExplore &&
         cameraMode === 'overview' &&
         activePresetId === 'overview' &&
@@ -508,10 +535,11 @@ export function MobileExperience() {
                   }`}
                 >
                   <img
-                    src={assetUrl(`images/presets/${preset.id}.png`)}
+                    src={assetUrl(`images/presets/${preset.id}.webp`)}
                     alt={preset.label}
                     className="absolute inset-0 w-full h-full object-cover"
                     loading="lazy"
+                    decoding="async"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
                   <span

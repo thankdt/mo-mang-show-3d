@@ -19,7 +19,7 @@ export const DEMO_SHOWS: ShowEvent[] = [
     venue: 'Mơ Màng Coffee & Show — Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ',
     hotline: '092 900 9999 - 096 331 0889',
     isDemoData: false,
-    posterImage: 'images/official/show-thanh-va.jpg',
+    posterImage: 'images/official/show-thanh-va.webp',
     tierPrices: {
       VVIP: 550000,
       VIP: 450000,
@@ -45,7 +45,7 @@ export const DEMO_SHOWS: ShowEvent[] = [
     venue: 'Mơ Màng Coffee & Show — Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ',
     hotline: '092 900 9999 - 096 331 0889',
     isDemoData: false,
-    posterImage: 'images/official/show-khac-viet.jpg',
+    posterImage: 'images/official/show-khac-viet.webp',
     tierPrices: {
       VVIP: 650000,
       VIP: 520000,
@@ -71,7 +71,7 @@ export const DEMO_SHOWS: ShowEvent[] = [
     venue: 'Mơ Màng Coffee & Show — Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ',
     hotline: '092 900 9999 - 096 331 0889',
     isDemoData: false,
-    posterImage: 'images/official/show-phuong-linh.jpg',
+    posterImage: 'images/official/show-phuong-linh.webp',
     tierPrices: {
       VVIP: 650000,
       VIP: 520000,
@@ -97,7 +97,7 @@ export const DEMO_SHOWS: ShowEvent[] = [
     venue: 'Mơ Màng Coffee & Show — Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ',
     hotline: '092 900 9999 - 096 331 0889',
     isDemoData: false,
-    posterImage: 'images/official/show-quoc-thien.jpg',
+    posterImage: 'images/official/show-quoc-thien.webp',
     tierPrices: {
       VVIP: 700000,
       VIP: 550000,
@@ -123,7 +123,7 @@ export const DEMO_SHOWS: ShowEvent[] = [
     venue: 'Mơ Màng Coffee & Show — Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ',
     hotline: '092 900 9999 - 096 331 0889',
     isDemoData: false,
-    posterImage: 'images/official/show-ung-hoang-phuc.jpg',
+    posterImage: 'images/official/show-ung-hoang-phuc.webp',
     tierPrices: {
       VVIP: 700000,
       VIP: 550000,

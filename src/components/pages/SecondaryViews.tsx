@@ -333,19 +333,21 @@ export function SecondaryViews() {
                 {/* Official Venue Photo Gallery from momangshow.vn (8 master venue photos) */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
                   {[
-                    'gallery-05-twilight-wide.jpg',
-                    'gallery-06-night-bowl.jpg',
-                    'gallery-07-audience-3tier.jpg',
-                    'gallery-08-glass-canopy.jpg',
-                    'gallery-01.jpg',
-                    'gallery-02.jpg',
-                    'gallery-03.jpg',
-                    'gallery-04.jpg',
+                    'gallery-05-twilight-wide.webp',
+                    'gallery-06-night-bowl.webp',
+                    'gallery-07-audience-3tier.webp',
+                    'gallery-08-glass-canopy.webp',
+                    'gallery-01.webp',
+                    'gallery-02.webp',
+                    'gallery-03.webp',
+                    'gallery-04.webp',
                   ].map((g, i) => (
                     <div key={g} className="rounded-xl overflow-hidden border border-white/10 aspect-[4/3]">
                       <img
                         src={assetUrl(`images/official/${g}`)}
                         alt={`Không gian thực tế Mơ Màng Show ${i + 1}`}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                       />
                     </div>

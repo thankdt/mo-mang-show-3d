@@ -18,12 +18,14 @@ import { useVenueStore } from '@/store/useVenueStore';
 function LoadingProgressSync() {
   const { active, progress } = useProgress();
   const setSceneLoaded = useVenueStore((s) => s.setSceneLoaded);
+  const setSceneLoadProgress = useVenueStore((s) => s.setSceneLoadProgress);
 
   useEffect(() => {
+    setSceneLoadProgress(Math.min(100, Math.round(progress)));
     if (!active && progress >= 100) {
       setSceneLoaded(true);
     }
-  }, [active, progress, setSceneLoaded]);
+  }, [active, progress, setSceneLoaded, setSceneLoadProgress]);
 
   return null;
 }

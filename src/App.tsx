@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect } from 'react';
+import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import { AlertTriangle, Minimize2 } from 'lucide-react';
 import { BottomPresetStrip } from '@/components/layout/BottomPresetStrip';
 import { MobileExperience } from '@/components/layout/MobileExperience';
@@ -8,9 +8,13 @@ import { LoadingOverlay } from '@/components/ui/LoadingOverlay';
 import { ALL_SEATS } from '@/data/seatsData';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { SeatViewHud } from '@/features/seat-view/SeatViewHud';
-import { MoMangCanvas } from '@/scene/MoMangCanvas';
 import { connectSeatSyncSocket } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
+
+// Lazy-load the 1.4MB Three.js/R3F 3D engine so Mobile & Desktop UI + Show Posters paint instantaneously (< 0.2s)!
+const MoMangCanvas = lazy(() =>
+  import('@/scene/MoMangCanvas').then((m) => ({ default: m.MoMangCanvas }))
+);
 
 // Lazy-load heavy non-initial modals & editorial views (defers qrcode + 2nd WebGL Canvas until opened!)
 const SecondaryViews = lazy(() =>
@@ -71,6 +75,35 @@ export function App() {
   const isCompareOpen = useVenueStore((s) => s.isCompareOpen);
   const isBookingModalOpen = useVenueStore((s) => s.isBookingModalOpen);
 
+  // Strict viewport gating so Mobile never mounts/downloads hidden Desktop UI images (and vice-versa)!
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
+  // On mobile, let the 5 show poster cards paint & claim HTTP priority first (~80ms), then stream 3D right behind!
+  const [shouldMount3D, setShouldMount3D] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 1023px)');
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    if (shouldMount3D) return;
+    let timer: number | null = null;
+    const raf = window.requestAnimationFrame(() => {
+      timer = window.setTimeout(() => setShouldMount3D(true), 80);
+    });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [shouldMount3D]);
+
   useEffect(() => {
     void syncServerShowState(selectedShowId);
     const disconnect = connectSeatSyncSocket((msg) => {
@@ -110,7 +143,11 @@ export function App() {
           </div>
         ) : (
           <WebGLErrorBoundary onFail={() => setWebglFailed(true)}>
-            <MoMangCanvas />
+            {shouldMount3D ? (
+              <Suspense fallback={null}>
+                <MoMangCanvas />
+              </Suspense>
+            ) : null}
           </WebGLErrorBoundary>
         )}
 
@@ -123,20 +160,17 @@ export function App() {
         )}
       </main>
 
-      {/* Progressive Asset Loading Splash */}
-      <LoadingOverlay />
+      {/* Progressive Asset Loading Splash (Desktop only, or Mobile after user enters 3D before warmup completes) */}
+      <LoadingOverlay isMobileViewport={isMobileViewport} />
 
-      {/* 2. FLOATING TRANSPARENT LUXURY NAVIGATION */}
-      <TopNavBar />
+      {/* 2. DESKTOP FLOATING NAVIGATION, DOCK & 2D PANEL (strictly unmounted on < 1024px!) */}
+      {!isMobileViewport && <TopNavBar />}
 
-      {/* 3. EDITORIAL HERO WATERMARK / SEAT INSPECTOR / ULTRA-SLIM BOTTOM SEAT-VIEW HUD */}
+      {/* 3. EDITORIAL HERO WATERMARK / SEAT INSPECTOR / IMMERSIVE 360° SEAT-VIEW HUD */}
       <SeatViewHud />
 
-      {/* 4. UNIFIED FLOATING SPATIAL BOTTOM DOCK (9 Viewpoints + Spatial Tools + Settings Popover) */}
-      <BottomPresetStrip />
-
-      {/* 5. FLOATING ROUNDED LIQUID-GLASS 2D SEAT MAP PANEL (Desktop: toggleable, never blocks initial 3D!) */}
-      <RightBookingSidebar />
+      {!isMobileViewport && <BottomPresetStrip />}
+      {!isMobileViewport && <RightBookingSidebar />}
 
       {/* Zen Fullscreen Restore Pill */}
       {isZenFullscreen && (
@@ -156,8 +190,8 @@ export function App() {
         </div>
       )}
 
-      {/* 6. DEDICATED MOBILE SPATIAL EXPERIENCE (< 1024px) */}
-      <MobileExperience />
+      {/* 6. DEDICATED MOBILE SPATIAL EXPERIENCE (< 1024px, strictly unmounted on Desktop!) */}
+      {isMobileViewport && <MobileExperience />}
 
       {/* 7. LAZY-LOADED MODALS & EDITORIAL OVERLAYS (zero initial bundle parse cost until opened!) */}
       {activeNav !== 'seats' && (

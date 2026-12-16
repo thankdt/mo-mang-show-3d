@@ -88,8 +88,10 @@ export function BottomPresetStrip() {
                 }`}
               >
                 <img
-                  src={assetUrl(`images/presets/${preset.id}.png`)}
+                  src={assetUrl(`images/presets/${preset.id}.webp`)}
                   alt={preset.label}
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />

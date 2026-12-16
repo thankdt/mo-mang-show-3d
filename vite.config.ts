@@ -28,12 +28,28 @@ export default defineConfig({
     target: 'es2020',
     rollupOptions: {
       output: {
-        manualChunks: {
-          icons: ['lucide-react'],
-          three: ['three'],
-          r3f: ['@react-three/fiber', 'zustand'],
-          drei: ['@react-three/drei'],
-          postfx: ['@react-three/postprocessing', 'postprocessing'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (
+            id.includes('/react/') ||
+            id.includes('/react-dom/') ||
+            id.includes('/scheduler/') ||
+            id.includes('/use-sync-external-store/') ||
+            id.includes('/zustand/') ||
+            id.includes('/clsx/')
+          ) {
+            return 'vendor';
+          }
+          if (id.includes('/lucide-react/')) return 'icons';
+          if (id.includes('/@react-three/postprocessing/') || id.includes('/postprocessing/')) {
+            return 'postfx';
+          }
+          if (id.includes('/@react-three/drei/') || id.includes('/three-stdlib/') || id.includes('/maath/')) {
+            return 'drei';
+          }
+          if (id.includes('/@react-three/fiber/')) return 'r3f';
+          if (id.includes('/three/')) return 'three';
+          return undefined;
         },
       },
     },
