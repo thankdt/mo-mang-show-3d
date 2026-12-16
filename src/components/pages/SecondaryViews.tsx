@@ -61,6 +61,7 @@ function TicketOrderCard({ order }: { order: BookingOrder }) {
 export function SecondaryViews() {
   const activeNav = useVenueStore((s) => s.activeNav);
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
+  const experienceMode = useVenueStore((s) => s.experienceMode);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const selectShow = useVenueStore((s) => s.selectShow);
   const orders = useVenueStore((s) => s.orders);
@@ -68,15 +69,23 @@ export function SecondaryViews() {
 
   if (activeNav === 'seats') return null;
 
+  const is2D = experienceMode === '2d';
+
   return (
     <div
       onClick={(e) => {
         if (e.target === e.currentTarget) setActiveNav('seats');
       }}
-      className="fixed inset-x-0 top-[58px] lg:top-14 bottom-0 z-30 bg-[#050912]/14 overflow-y-auto p-3 sm:p-4 md:p-8 pb-safe flex justify-center"
+      className={`fixed inset-x-0 bottom-0 z-30 overflow-y-auto p-3 sm:p-4 md:p-8 pb-safe flex justify-center ${
+        is2D ? 'top-[62px] bg-[#050912]/80 backdrop-blur-md' : 'top-[58px] lg:top-14 bg-[#050912]/14'
+      }`}
     >
       <div className="w-full max-w-5xl my-auto">
-        <div className="rounded-2xl bg-[#080E1B]/72 backdrop-blur-xl border border-[#E8B951]/42 overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.62)]">
+        <div
+          className={`rounded-2xl border border-[#E8B951]/42 overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.62)] ${
+            is2D ? 'bg-[#080E1B]/95 backdrop-blur-xl' : 'bg-[#080E1B]/72 backdrop-blur-xl'
+          }`}
+        >
           <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-white/10 flex items-center justify-between gap-2 bg-[#0A1120]/68">
             <h2 className="text-sm sm:text-lg font-bold text-[#F9DE91] flex items-center gap-2 min-w-0 truncate">
               {activeNav === 'home' && <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
@@ -84,7 +93,8 @@ export function SecondaryViews() {
               {activeNav === 'my-tickets' && <Ticket className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
               {activeNav === 'about' && <Info className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
               <span className="truncate">
-                {activeNav === 'home' && 'Mơ Màng Coffee & Show — Digital Twin 3D'}
+                {activeNav === 'home' &&
+                  (is2D ? 'Mơ Màng Coffee & Show — Đặt vé Sơ đồ 2D' : 'Mơ Màng Coffee & Show — Digital Twin 3D')}
                 {activeNav === 'schedule' && `Lịch diễn (${DEMO_SHOWS.length} đêm nhạc)`}
                 {activeNav === 'my-tickets' && `Vé của tôi (${orders.length})`}
                 {activeNav === 'about' && 'Về Mơ Màng Show — Tam Đảo'}
@@ -93,10 +103,12 @@ export function SecondaryViews() {
             <button
               type="button"
               onClick={() => setActiveNav('seats')}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white shrink-0"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white shrink-0 cursor-pointer"
             >
               <X className="w-4 h-4" />
-              <span className="hidden sm:inline">Quay lại sân khấu 3D</span>
+              <span className="hidden sm:inline">
+                {is2D ? 'Quay lại sơ đồ 2D' : 'Quay lại sân khấu 3D'}
+              </span>
               <span className="sm:hidden">Đóng</span>
             </button>
           </div>
@@ -190,9 +202,10 @@ export function SecondaryViews() {
                   <button
                     type="button"
                     onClick={() => setActiveNav('seats')}
-                    className="gold-cta px-6 py-3 rounded-xl font-bold text-sm flex items-center gap-2"
+                    className="gold-cta px-6 py-3 rounded-xl font-bold text-sm flex items-center gap-2 cursor-pointer"
                   >
-                    Khám phá sân khấu & Chọn ghế 3D <ArrowRight className="w-4 h-4" />
+                    {is2D ? 'Chọn ghế trên sơ đồ 2D' : 'Khám phá sân khấu & Chọn ghế 3D'}{' '}
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
@@ -243,7 +256,7 @@ export function SecondaryViews() {
                               <span className="text-base font-bold text-white">{sh.title}</span>
                               {isSelected && (
                                 <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#E8B951] text-[#141008] font-bold">
-                                  Đang xem trên 3D
+                                  {is2D ? 'Đang chọn vé' : 'Đang xem trên 3D'}
                                 </span>
                               )}
                             </div>
@@ -303,7 +316,9 @@ export function SecondaryViews() {
                     <Ticket className="w-10 h-10 text-[#E8B951]/50 mx-auto" />
                     <div className="text-sm font-semibold text-white">Bạn chưa có đơn đặt vé nào</div>
                     <p className="text-xs text-[#A1A8B3]">
-                      Hãy chọn vị trí ghế trên sân khấu 3D và hoàn tất quy trình đặt vé để nhận mã QR.
+                      {is2D
+                        ? 'Hãy chọn vị trí ghế trên sơ đồ 2D hoặc trải nghiệm 3D và hoàn tất quy trình đặt vé để nhận mã QR.'
+                        : 'Hãy chọn vị trí ghế trên sân khấu 3D và hoàn tất quy trình đặt vé để nhận mã QR.'}
                     </p>
                     <button
                       type="button"

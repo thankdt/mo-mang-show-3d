@@ -231,7 +231,7 @@ export function BookingModal() {
                 </div>
                 {cartSeatIds.length === 0 ? (
                   <div className="text-xs text-[#A1A8B3] py-2">
-                    Chưa có ghế nào trong giỏ. Hãy đóng cửa sổ này và chọn ghế trên mô hình 3D hoặc sơ đồ 2D.
+                    Chưa có ghế nào trong giỏ. Hãy đóng cửa sổ này và chọn ghế trên sơ đồ 2D hoặc mô hình 3D.
                   </div>
                 ) : (
                   <div className="divide-y divide-white/8">

@@ -2,13 +2,12 @@ import { MoMangLogo } from '@/components/ui/MoMangLogo';
 import { useVenueStore } from '@/store/useVenueStore';
 
 export function LoadingOverlay({ isMobileViewport = false }: { isMobileViewport?: boolean }) {
+  const experienceMode = useVenueStore((s) => s.experienceMode);
+  const hasActivated3D = useVenueStore((s) => s.hasActivated3D);
   const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
   const pct = useVenueStore((s) => s.sceneLoadProgress);
-  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
 
-  if (sceneLoaded) return null;
-  // On mobile, skip full-screen backdrop-blur while the initial show-selection screen is open (saves mobile GPU & avoids black wall!)
-  if (isMobileViewport && !hasPickedShow) return null;
+  if (!hasActivated3D || experienceMode !== '3d' || sceneLoaded) return null;
 
   return (
     <div

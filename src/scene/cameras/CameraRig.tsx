@@ -107,18 +107,47 @@ export function CameraRig() {
     if (win.__MOMANG_CAM_MOUNTED__) return;
     win.__MOMANG_CAM_MOUNTED__ = true;
     const aspect = size.width / Math.max(1, size.height);
-    const isPortraitOverview = aspect < 0.85 && activePresetId === 'overview';
-    const initPos = isPortraitOverview ? PORTRAIT_OVERVIEW_POS : cameraRequest.position;
-    const initTarget = isPortraitOverview ? PORTRAIT_OVERVIEW_TARGET : cameraRequest.target;
+    const isPortraitOverview = aspect < 0.85 && activePresetId === 'overview' && cameraMode !== 'seat-view';
+    const activeSeat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
+    const initPos: [number, number, number] =
+      cameraMode === 'seat-view'
+        ? (cameraRequest.position ??
+          (activeSeat
+            ? [activeSeat.eyePosition.x, activeSeat.eyePosition.y, activeSeat.eyePosition.z]
+            : cameraRequest.position))
+        : isPortraitOverview
+          ? PORTRAIT_OVERVIEW_POS
+          : cameraRequest.position;
+    const initTarget: [number, number, number] =
+      cameraMode === 'seat-view'
+        ? (cameraRequest.target ??
+          (activeSeat
+            ? [activeSeat.lookTarget.x, activeSeat.lookTarget.y, activeSeat.lookTarget.z]
+            : cameraRequest.target))
+        : isPortraitOverview
+          ? PORTRAIT_OVERVIEW_TARGET
+          : cameraRequest.target;
+
     camera.position.set(...initPos);
+    camera.lookAt(...initTarget);
+    const initEuler = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
+    dragLookRef.current.yaw = initEuler.y;
+    dragLookRef.current.pitch = initEuler.x;
+
     if (controlsRef.current) {
       controlsRef.current.target.set(...initTarget);
       controlsRef.current.update();
     }
     if (camera instanceof THREE.PerspectiveCamera) {
-      camera.fov = computeResponsiveFov(cameraRequest.fov ?? 56, aspect);
+      camera.fov =
+        cameraMode === 'seat-view'
+          ? THREE.MathUtils.clamp((cameraRequest.fov ?? 52) + (aspect < 0.85 ? 14 : 0), 48, 72)
+          : computeResponsiveFov(cameraRequest.fov ?? 56, aspect);
       camera.updateProjectionMatrix();
     }
+    return () => {
+      win.__MOMANG_CAM_MOUNTED__ = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

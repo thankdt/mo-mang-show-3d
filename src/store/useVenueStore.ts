@@ -12,11 +12,14 @@ import {
 import type {
   BookingOrder,
   CameraMode,
+  ExperienceMode,
   GraphicsQuality,
   LightingMood,
+  Map2DFocusRequest,
   NavSection,
   RenderViewMode,
   SeatStatus,
+  SeatStatusFilter,
   TicketTier,
 } from '@/types/venue';
 
@@ -52,6 +55,9 @@ export interface CameraRequest {
 interface VenueState {
   // Navigation & UI panels
   activeNav: NavSection;
+  experienceMode: ExperienceMode;
+  hasActivated3D: boolean;
+  seatViewOriginMode: ExperienceMode;
   sidebarTab: 'map' | 'list';
   isMapPanelOpen: boolean;
   isShowDropdownOpen: boolean;
@@ -76,6 +82,7 @@ interface VenueState {
   cameraRequest: CameraRequest;
   zoomStepRequest: { seq: number; delta: number };
   tourStopIndex: number;
+  map2DFocusRequest: Map2DFocusRequest;
 
   // Show & Seat Data
   selectedShowId: string;
@@ -90,6 +97,7 @@ interface VenueState {
   // Filters & Search
   filterZone: string;
   filterTier: TicketTier | 'ALL';
+  filterStatus: SeatStatusFilter;
   onlyAvailable: boolean;
   searchQuery: string;
 
@@ -105,6 +113,7 @@ interface VenueState {
 
   // Actions
   setActiveNav: (nav: NavSection) => void;
+  setExperienceMode: (mode: ExperienceMode) => void;
   setSidebarTab: (tab: 'map' | 'list') => void;
   setMapPanelOpen: (open: boolean) => void;
   toggleMapPanel: () => void;
@@ -127,6 +136,7 @@ interface VenueState {
   resetCamera: () => void;
   nudgeZoom: (delta: number) => void;
   setTourStopIndex: (idx: number) => void;
+  focusMap2D: (seatId: string | null, zoneLabel?: string | null) => void;
 
   selectShow: (showId: string) => void;
   syncServerShowState: (showId: string) => Promise<void>;
@@ -135,17 +145,19 @@ interface VenueState {
   focusSeat: (seatId: string | null, moveCamera?: boolean) => void;
   enterSeatView: (seatId?: string) => void;
   exitSeatView: () => void;
+  enter3DOverview: () => void;
   setHoveredSeat: (seatId: string | null) => void;
   setHoveredZoneId: (zoneId: string | null) => void;
 
   toggleSeatInCart: (seatId: string) => Promise<void>;
   removeSeatFromCart: (seatId: string) => Promise<void>;
   clearCart: () => Promise<void>;
-  findAdjacentSeats: (count: number) => void;
+  findAdjacentSeats: (count: number) => Promise<void>;
   expireHoldIfNeeded: () => void;
 
   setFilterZone: (zone: string) => void;
   setFilterTier: (tier: TicketTier | 'ALL') => void;
+  setFilterStatus: (status: SeatStatusFilter) => void;
   setOnlyAvailable: (v: boolean) => void;
   setSearchQuery: (q: string) => void;
 
@@ -171,9 +183,12 @@ const defaultPreset = CAMERA_PRESETS[0];
 
 export const useVenueStore = create<VenueState>((set, get) => ({
   activeNav: 'seats',
+  experienceMode: '2d',
+  hasActivated3D: false,
+  seatViewOriginMode: '2d',
   sidebarTab: 'map',
   isMapPanelOpen: false,
-  isShowDropdownOpen: true,
+  isShowDropdownOpen: false,
   hasPickedShow: false,
   isMobileDrawerOpen: false,
   isZenFullscreen: false,
@@ -199,6 +214,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   },
   zoomStepRequest: { seq: 0, delta: 0 },
   tourStopIndex: 0,
+  map2DFocusRequest: { seq: 0, seatId: null, zoneLabel: null },
 
   selectedShowId: DEMO_SHOWS[0].id,
   seatStatusesByShow: initialStatuses,
@@ -211,6 +227,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
   filterZone: 'ALL',
   filterTier: 'ALL',
+  filterStatus: 'ALL',
   onlyAvailable: false,
   searchQuery: '',
 
@@ -227,25 +244,64 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       if (nav === 'seats') {
         return {
           activeNav: nav,
-          isShowDropdownOpen: s.hasPickedShow ? s.isShowDropdownOpen : true,
+          isShowDropdownOpen: false,
         };
       }
       const overview = CAMERA_PRESETS[0];
+      const shouldResetCam = s.experienceMode === '3d';
       return {
         activeNav: nav,
         isShowDropdownOpen: false,
         hoveredSeatId: null,
         hoveredZoneId: null,
-        cameraMode: 'overview',
-        activePresetId: overview.id,
-        cameraRequest: {
-          seq: s.cameraRequest.seq + 1,
-          position: overview.position,
-          target: overview.target,
-          fov: overview.fov ?? 56,
-        },
+        ...(shouldResetCam
+          ? {
+              cameraMode: 'overview' as const,
+              activePresetId: overview.id,
+              cameraRequest: {
+                seq: s.cameraRequest.seq + 1,
+                position: overview.position,
+                target: overview.target,
+                fov: overview.fov ?? 56,
+              },
+            }
+          : {}),
       };
     }),
+  setExperienceMode: (mode) => {
+    if (mode === '3d') {
+      set({
+        experienceMode: '3d',
+        hasActivated3D: true,
+        seatViewOriginMode: '3d',
+        activeNav: 'seats',
+        isMapPanelOpen: false,
+        isMobileDrawerOpen: false,
+      });
+      return;
+    }
+    set((s) => {
+      const overview = CAMERA_PRESETS[0];
+      const shouldResetCam = s.cameraMode !== 'overview';
+      return {
+        experienceMode: '2d',
+        cameraMode: 'overview',
+        activeNav: 'seats',
+        isZenFullscreen: false,
+        ...(shouldResetCam
+          ? {
+              activePresetId: 'overview',
+              cameraRequest: {
+                seq: s.cameraRequest.seq + 1,
+                position: overview.position,
+                target: overview.target,
+                fov: overview.fov ?? 56,
+              },
+            }
+          : {}),
+      };
+    });
+  },
   setSidebarTab: (tab) => set({ sidebarTab: tab }),
   setMapPanelOpen: (open) => set({ isMapPanelOpen: open }),
   toggleMapPanel: () => set((s) => ({ isMapPanelOpen: !s.isMapPanelOpen })),
@@ -267,7 +323,19 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       get().enterSeatView(get().activeSeatId ?? 'A1-10');
       return;
     }
-    set({ cameraMode: mode });
+    if (mode === 'overview') {
+      set({ cameraMode: 'overview' });
+      return;
+    }
+    set({
+      cameraMode: mode,
+      experienceMode: '3d',
+      hasActivated3D: true,
+      seatViewOriginMode: '3d',
+      activeNav: 'seats',
+      isMapPanelOpen: false,
+      isMobileDrawerOpen: false,
+    });
   },
 
   goToPreset: (presetId) => {
@@ -326,6 +394,15 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
   setTourStopIndex: (idx) => set({ tourStopIndex: idx }),
 
+  focusMap2D: (seatId, zoneLabel) =>
+    set((s) => ({
+      map2DFocusRequest: {
+        seq: s.map2DFocusRequest.seq + 1,
+        seatId,
+        zoneLabel: zoneLabel ?? null,
+      },
+    })),
+
   selectShow: (showId) => {
     const prevShow = get().selectedShowId;
     const prevCart = get().cartSeatIds;
@@ -336,6 +413,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       selectedShowId: showId,
       hasPickedShow: true,
       isShowDropdownOpen: false,
+      activeSeatId: null,
+      hoveredSeatId: null,
       cartSeatIds: [],
       holdExpiresAt: null,
       appliedVoucher: null,
@@ -416,9 +495,14 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     const seat = SEATS_BY_ID[targetId];
     if (!seat) return;
     set((s) => ({
+      seatViewOriginMode: s.cameraMode === 'seat-view' ? s.seatViewOriginMode : s.experienceMode,
+      experienceMode: '3d',
+      hasActivated3D: true,
+      activeNav: 'seats',
       activeSeatId: seat.id,
       cameraMode: 'seat-view',
       isMapPanelOpen: false,
+      isMobileDrawerOpen: false,
       activePresetId: `seat:${seat.id}`,
       cameraRequest: {
         seq: s.cameraRequest.seq + 1,
@@ -430,6 +514,31 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   },
 
   exitSeatView: () => {
+    if (get().seatViewOriginMode === '2d') {
+      const overview = CAMERA_PRESETS[0];
+      set((s) => ({
+        experienceMode: '2d',
+        cameraMode: 'overview',
+        activePresetId: 'overview',
+        cameraRequest: {
+          seq: s.cameraRequest.seq + 1,
+          position: overview.position,
+          target: overview.target,
+          fov: overview.fov ?? 56,
+        },
+      }));
+      return;
+    }
+    get().goToPreset('overview');
+  },
+
+  enter3DOverview: () => {
+    set({
+      experienceMode: '3d',
+      hasActivated3D: true,
+      seatViewOriginMode: '3d',
+      activeNav: 'seats',
+    });
     get().goToPreset('overview');
   },
 
@@ -473,6 +582,13 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
     const nextCart = [...state.cartSeatIds, seatId];
     const holdRes = await requestSeatHold(showId, nextCart);
+    const latest = get();
+    if (latest.selectedShowId !== showId) {
+      if (holdRes.ok) {
+        void releaseSeatHold(showId, [seatId]);
+      }
+      return;
+    }
     if (!holdRes.ok) {
       set({
         toastMessage:
@@ -482,9 +598,21 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       return;
     }
 
+    if (!latest.cartSeatIds.includes(seatId) && latest.cartSeatIds.length >= VENUE_CONFIG.maxSeatsPerOrder) {
+      void releaseSeatHold(showId, [seatId]);
+      set({
+        toastMessage: `Mỗi đơn hàng chọn tối đa ${VENUE_CONFIG.maxSeatsPerOrder} ghế.`,
+      });
+      return;
+    }
+
+    const updatedCart = latest.cartSeatIds.includes(seatId)
+      ? latest.cartSeatIds
+      : [...latest.cartSeatIds, seatId];
+
     set({
       activeSeatId: seatId,
-      cartSeatIds: nextCart,
+      cartSeatIds: updatedCart,
       holdExpiresAt: holdRes.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
       toastMessage: `Đã thêm ghế ${seatId} (${seat.tier}) vào giỏ vé.`,
     });
@@ -492,11 +620,14 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
   removeSeatFromCart: async (seatId) => {
     const state = get();
-    const nextCart = state.cartSeatIds.filter((id) => id !== seatId);
-    await releaseSeatHold(state.selectedShowId, [seatId]);
+    const showId = state.selectedShowId;
+    await releaseSeatHold(showId, [seatId]);
+    const latest = get();
+    if (latest.selectedShowId !== showId) return;
+    const nextCart = latest.cartSeatIds.filter((id) => id !== seatId);
     set({
       cartSeatIds: nextCart,
-      holdExpiresAt: nextCart.length > 0 ? state.holdExpiresAt : null,
+      holdExpiresAt: nextCart.length > 0 ? latest.holdExpiresAt : null,
       toastMessage: `Đã bỏ ghế ${seatId} khỏi giỏ vé.`,
     });
   },
@@ -509,9 +640,14 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     set({ cartSeatIds: [], holdExpiresAt: null, appliedVoucher: null });
   },
 
-  findAdjacentSeats: (count) => {
+  findAdjacentSeats: async (count) => {
+    const safeCount = Math.max(
+      1,
+      Math.min(VENUE_CONFIG.maxSeatsPerOrder, Number.isFinite(count) ? Math.floor(count) : 1)
+    );
     const state = get();
-    const statusMap = state.seatStatusesByShow[state.selectedShowId] ?? {};
+    const showId = state.selectedShowId;
+    const statusMap = state.seatStatusesByShow[showId] ?? {};
     const targetTier = state.filterTier;
     const targetZone = state.filterZone;
 
@@ -527,8 +663,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
     for (const [, seats] of byGroup) {
       seats.sort((a, b) => a.seatNumber - b.seatNumber);
-      for (let i = 0; i <= seats.length - count; i++) {
-        const slice = seats.slice(i, i + count);
+      for (let i = 0; i <= seats.length - safeCount; i++) {
+        const slice = seats.slice(i, i + safeCount);
         const consecutive = slice.every(
           (s, idx) =>
             (idx === 0 || s.seatNumber === slice[idx - 1].seatNumber + 1) &&
@@ -536,21 +672,42 @@ export const useVenueStore = create<VenueState>((set, get) => ({
         );
         if (consecutive) {
           const ids = slice.map((s) => s.id);
-          void requestSeatHold(state.selectedShowId, ids).then((res) => {
-            if (!res.ok) return;
+          const res = await requestSeatHold(showId, ids);
+          if (!res.ok) {
             set({
-              activeSeatId: ids[0],
-              cartSeatIds: ids,
-              holdExpiresAt: res.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
-              toastMessage: `Đã chọn ${count} ghế liền nhau: ${ids.join(', ')}`,
+              toastMessage:
+                res.error ||
+                `Không thể giữ ${safeCount} ghế liền nhau (${res.conflictSeats?.join(', ') || ids.join(', ')}).`,
             });
-            get().focusSeat(ids[0], true);
+            return;
+          }
+          if (get().selectedShowId !== showId) {
+            void releaseSeatHold(showId, ids);
+            return;
+          }
+          const prevCart = get().cartSeatIds;
+          const toRelease = prevCart.filter((id) => !ids.includes(id));
+          if (toRelease.length > 0) {
+            void releaseSeatHold(showId, toRelease);
+          }
+          set({
+            activeSeatId: ids[0],
+            cartSeatIds: ids,
+            holdExpiresAt:
+              res.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
+            toastMessage: `Đã chọn ${safeCount} ghế liền nhau: ${ids.join(', ')}`,
           });
+          get().focusMap2D(ids[0]);
+          if (get().experienceMode === '3d') {
+            get().focusSeat(ids[0], true);
+          }
           return;
         }
       }
     }
-    set({ toastMessage: `Không tìm thấy ${count} ghế liền nhau còn trống theo bộ lọc hiện tại.` });
+    set({
+      toastMessage: `Không tìm thấy ${safeCount} ghế liền nhau còn trống theo bộ lọc hiện tại.`,
+    });
   },
 
   expireHoldIfNeeded: () => {
@@ -568,15 +725,34 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
   setFilterZone: (zone) => set({ filterZone: zone }),
   setFilterTier: (tier) => set({ filterTier: tier }),
-  setOnlyAvailable: (v) => set({ onlyAvailable: v }),
+  setFilterStatus: (status) => set({ filterStatus: status, onlyAvailable: status === 'available' }),
+  setOnlyAvailable: (v) => set({ onlyAvailable: v, filterStatus: v ? 'available' : 'ALL' }),
   setSearchQuery: (q) => set({ searchQuery: q }),
 
   openCompareModal: (seatA, seatB) =>
-    set((s) => ({
-      isCompareOpen: true,
-      compareSeatA: seatA ?? s.activeSeatId ?? s.compareSeatA,
-      compareSeatB: seatB ?? (s.activeSeatId === 'D5-10' ? 'A1-10' : s.compareSeatB),
-    })),
+    set((s) => {
+      const resolvedA = seatA ?? s.activeSeatId ?? s.compareSeatA;
+      let resolvedB = seatB ?? (resolvedA === s.compareSeatB ? undefined : s.compareSeatB);
+      if (!resolvedB || resolvedB === resolvedA) {
+        const candidatePool = [
+          ...s.cartSeatIds,
+          'D5-10',
+          'A1-10',
+          'LV-04',
+          'C-01',
+          'B4-05',
+          'E0-01',
+        ];
+        resolvedB =
+          candidatePool.find((id) => id !== resolvedA && Boolean(SEATS_BY_ID[id])) ??
+          (resolvedA === 'D5-10' ? 'A1-10' : 'D5-10');
+      }
+      return {
+        isCompareOpen: true,
+        compareSeatA: resolvedA,
+        compareSeatB: resolvedB,
+      };
+    }),
   closeCompareModal: () => set({ isCompareOpen: false }),
   setCompareSeats: (seatA, seatB) => set({ compareSeatA: seatA, compareSeatB: seatB }),
 

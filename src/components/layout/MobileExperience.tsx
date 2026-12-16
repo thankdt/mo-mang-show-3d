@@ -1,18 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowLeftRight,
-  ArrowRight,
   Calendar,
   Check,
   ChevronDown,
-  Clock,
   Compass,
   Cpu,
   Eye,
   Info,
   Layers,
   Map as MapIcon,
-  MapPin,
   Menu,
   Moon,
   Plus,
@@ -28,7 +26,7 @@ import { RightBookingSidebar } from '@/components/layout/RightBookingSidebar';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
 import { CAMERA_PRESETS } from '@/config/cameraPresets';
 import { TIER_META } from '@/config/venueConfig';
-import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
+import { SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
@@ -83,7 +81,6 @@ export function MobileExperience() {
   const selectShow = useVenueStore((s) => s.selectShow);
   const seatStatusesByShow = useVenueStore((s) => s.seatStatusesByShow);
   const statuses = seatStatusesByShow[selectedShowId] ?? {};
-  const setToast = useVenueStore((s) => s.setToast);
   const cameraMode = useVenueStore((s) => s.cameraMode);
   const activePresetId = useVenueStore((s) => s.activePresetId);
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
@@ -105,27 +102,11 @@ export function MobileExperience() {
   const toggleSeatInCart = useVenueStore((s) => s.toggleSeatInCart);
   const openCompareModal = useVenueStore((s) => s.openCompareModal);
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
-  const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
-  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
+  const setExperienceMode = useVenueStore((s) => s.setExperienceMode);
 
-  const [hasPickedInitialShow, setHasPickedInitialShow] = useState(false);
   const [showSheetOpen, setShowSheetOpen] = useState(false);
   const [menuSheetOpen, setMenuSheetOpen] = useState(false);
   const presetStripRef = useRef<HTMLDivElement>(null);
-
-  // Precompute available seat counts per show once per status update (avoids 4,380 iterations on every render)
-  const availableByShow = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const sh of DEMO_SHOWS) {
-      const st = seatStatusesByShow[sh.id] ?? {};
-      let avail = 0;
-      for (let i = 0; i < ALL_SEATS.length; i++) {
-        if ((st[ALL_SEATS[i].id] ?? 'available') === 'available') avail++;
-      }
-      map[sh.id] = avail;
-    }
-    return map;
-  }, [seatStatusesByShow]);
 
   // Smoothly center the active zone thumbnail pill when user switches zones
   useEffect(() => {
@@ -148,175 +129,20 @@ export function MobileExperience() {
 
   const activeZoneLabel = ZONE_PRESET_LABELS[activePresetId] ?? null;
   const is3DExplore = activeNav === 'seats';
-  const isMobileEntryOpen = !hasPickedInitialShow && !hasPickedShow;
-  const showBottomControls = !isMobileEntryOpen && is3DExplore && cameraMode !== 'seat-view' && !isMobileDrawerOpen;
+  const showBottomControls = is3DExplore && cameraMode !== 'seat-view' && !isMobileDrawerOpen;
 
   const cycleMood = () => {
     setLightingMood(lightingMood === 'night' ? 'sunset' : lightingMood === 'sunset' ? 'day' : 'night');
   };
 
-  const handleEnterShow = (showId: string, artistName: string) => {
-    selectShow(showId);
-    setActiveNav('seats');
-    resetCamera();
-    setHasPickedInitialShow(true);
-    setToast(`Đang xem đêm nhạc ${artistName} — Chạm ghế hoặc Sơ đồ 2D để chọn chỗ`);
-  };
-
   return (
     <div className="lg:hidden">
       {/* ====================================================================
-          0. FULL-SCREEN MOBILE ENTRY SHOW-SELECTION GATE (First Visit on Mobile!)
-             Lets the user pick their desired show immediately while the 3D stage
-             silently warms up behind the translucent glass backdrop.
+          1. SLEEK FLOATING MOBILE TOP HEADER (Safe-Area Aware, Zero Blocking Gate)
          ==================================================================== */}
-      {!hasPickedInitialShow && !hasPickedShow && (
-        <div
-          className={`fixed inset-0 z-[45] flex flex-col text-white overflow-hidden transition-colors duration-500 ${
-            sceneLoaded
-              ? 'bg-gradient-to-b from-[#161024]/30 via-[#1A1122]/18 to-[#090B14]/38'
-              : 'bg-gradient-to-b from-[#23152E] via-[#171122] to-[#090C16]'
-          }`}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Chọn đêm nhạc Mơ Màng Show Tam Đảo"
-        >
-          {/* Sticky Editorial Brand Header */}
-          <div className="shrink-0 px-4 pt-safe pb-3 border-b border-white/12 bg-gradient-to-b from-[#140E20]/84 to-[#140E20]/48">
-            <div className="flex items-center justify-between gap-2 pt-2">
-              <MoMangLogo compact />
-              <button
-                type="button"
-                onClick={() => setHasPickedInitialShow(true)}
-                className="px-3 py-1.5 rounded-full bg-white/[0.07] border border-white/15 text-[11px] font-medium text-white/80 active:scale-95 transition flex items-center gap-1"
-              >
-                <span>Khám phá 3D</span>
-                <ArrowRight className="w-3 h-3 text-[#F9DE91]" />
-              </button>
-            </div>
-            <div className="mt-3">
-              <div className="text-[10px] uppercase tracking-[0.22em] text-[#E8B951] font-semibold">
-                Tam Đảo • Live in the Mist
-              </div>
-              <h1 className="font-editorial text-[26px] leading-[1.12] font-semibold text-white mt-0.5">
-                Chọn đêm nhạc của bạn
-              </h1>
-              <p className="text-[12px] text-white/65 mt-1">
-                Chọn 1 trong {DEMO_SHOWS.length} minishow sắp diễn ra để xem không gian 3D &amp; đặt ghế trực tiếp.
-              </p>
-            </div>
-          </div>
-
-          {/* Scrollable Editorial Poster Show Cards */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3.5 space-y-3.5 pb-safe">
-            {DEMO_SHOWS.map((sh, idx) => {
-              const availableCount = availableByShow[sh.id] ?? ALL_SEATS.length;
-              const isFeatured = idx === 0;
-              return (
-                <button
-                  key={sh.id}
-                  type="button"
-                  onClick={() => handleEnterShow(sh.id, sh.artist)}
-                  className={`w-full text-left rounded-[22px] overflow-hidden border transition active:scale-[0.985] shadow-[0_12px_32px_rgba(0,0,0,0.45)] ${
-                    isFeatured
-                      ? 'bg-gradient-to-b from-[#171310]/95 to-[#0D1018]/95 border-[#E8B951]/55'
-                      : 'bg-[#0E121C]/92 border-white/12'
-                  }`}
-                >
-                  {/* Wide Poster Hero with Instant Warm Twilight Gradient & High-Priority Async WebP Decode */}
-                  <div
-                    className="relative w-full aspect-[16/9] overflow-hidden"
-                    style={{
-                      background:
-                        'linear-gradient(135deg, #2B1A2E 0%, #1B1526 52%, #0D111C 100%)',
-                    }}
-                  >
-                    <img
-                      src={assetUrl(sh.posterImage)}
-                      alt={sh.title}
-                      width={960}
-                      height={369}
-                      className="w-full h-full object-cover object-center"
-                      loading="eager"
-                      decoding="async"
-                      {...({ fetchpriority: idx < 3 ? 'high' : 'auto' } as Record<string, string>)}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B0E16] via-[#0B0E16]/25 to-black/25" />
-
-                    {/* Top badges */}
-                    <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-2">
-                      <span
-                        className="px-2.5 py-1 rounded-full text-[10px] font-semibold backdrop-blur-md border"
-                        style={{
-                          backgroundColor: isFeatured ? 'rgba(232,185,81,0.92)' : 'rgba(10,14,24,0.72)',
-                          color: isFeatured ? '#141008' : '#F9DE91',
-                          borderColor: isFeatured ? 'rgba(249,222,145,0.8)' : 'rgba(232,185,81,0.35)',
-                        }}
-                      >
-                        {isFeatured ? '★ Sắp diễn ra' : sh.genre}
-                      </span>
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-black/65 backdrop-blur-md border border-white/15 text-emerald-300">
-                        Còn {availableCount}/{ALL_SEATS.length} ghế
-                      </span>
-                    </div>
-
-                    {/* Artist & Subtitle anchored cleanly over bottom poster scrim */}
-                    <div className="absolute bottom-2.5 inset-x-3">
-                      <div className="font-editorial text-[22px] leading-tight font-semibold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
-                        {sh.artist}
-                      </div>
-                      <div className="text-[11px] text-white/80 line-clamp-1 mt-0.5">
-                        {sh.subtitle}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card Details + Gold Primary CTA */}
-                  <div className="px-3.5 py-3 space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-white/80">
-                      <span className="inline-flex items-center gap-1.5 text-[#F9DE91] font-medium">
-                        <Calendar className="w-3.5 h-3.5 shrink-0" />
-                        <span>{sh.dateLabel}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-white/70">
-                        <Clock className="w-3.5 h-3.5 shrink-0 text-[#E8B951]/80" />
-                        <span>{sh.timeLabel}</span>
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 text-[10.5px] text-white/55">
-                      <MapPin className="w-3 h-3 shrink-0 text-[#E8B951]/75" />
-                      <span className="truncate">{sh.venue}</span>
-                    </div>
-
-                    <div className="pt-1.5 border-t border-white/10 flex items-center justify-between gap-2">
-                      <div>
-                        <div className="text-[10px] text-white/50">Giá vé (gồm 01 đồ uống)</div>
-                        <div className="text-[13px] font-bold text-[#F9DE91]">
-                          {sh.tierPrices.Economy.toLocaleString('vi-VN')}đ – {sh.tierPrices.VVIP.toLocaleString('vi-VN')}đ
-                        </div>
-                      </div>
-                      <span className="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F3CE74] text-[#141008] text-[11.5px] font-bold flex items-center gap-1 shadow-[0_6px_18px_rgba(232,185,81,0.3)]">
-                        <span>Chọn show này</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-            <div className="h-4" />
-          </div>
-        </div>
-      )}
-
-      {/* ====================================================================
-          1. SLEEK FLOATING MOBILE TOP HEADER (Safe-Area Aware, Zero Duplicates)
-         ==================================================================== */}
-      {(hasPickedInitialShow || hasPickedShow) && (
-        <header className="pointer-events-none fixed top-0 inset-x-0 z-30 px-3 pt-safe pb-2 flex items-center justify-between gap-2">
+      <header className="pointer-events-none fixed top-0 inset-x-0 z-30 px-3 pt-safe pb-2 flex items-center justify-between gap-2">
         {/* Left: Compact Brand Logo + Tappable Show Switcher Pill */}
-        <div className="pointer-events-auto flex items-center gap-2 min-w-0">
+        <div className="pointer-events-auto flex items-center gap-1.5 min-w-0">
           <button
             type="button"
             onClick={() => {
@@ -332,7 +158,7 @@ export function MobileExperience() {
           <button
             type="button"
             onClick={() => setShowSheetOpen(true)}
-            className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[146px] sm:max-w-[230px] active:scale-[0.98] transition"
+            className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[128px] sm:max-w-[220px] active:scale-[0.98] transition"
             aria-label="Đổi đêm nhạc"
           >
             <img
@@ -348,12 +174,22 @@ export function MobileExperience() {
           </button>
         </div>
 
-        {/* Right: 1-Tap Lighting Mood Pill + Compact Menu/Tools Button */}
+        {/* Right: 1-Tap "Về 2D" Pill + Lighting Mood Pill + Menu Button */}
         <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
           <button
             type="button"
+            onClick={() => setExperienceMode('2d')}
+            className="h-9 px-2.5 rounded-full bg-[#E8B951]/22 border border-[#E8B951]/65 text-[11px] font-extrabold text-[#F9DE91] flex items-center gap-1 active:scale-95 transition whitespace-nowrap shadow-[0_0_14px_rgba(232,185,81,0.22)]"
+            aria-label="Quay về Sơ đồ 2D"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+            <span>Về 2D</span>
+          </button>
+
+          <button
+            type="button"
             onClick={cycleMood}
-            className="glass-pill rounded-full px-2.5 py-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-[#F9DE91] active:scale-95 transition whitespace-nowrap"
+            className="glass-pill rounded-full h-9 px-2.5 flex items-center gap-1 text-[10.5px] font-semibold text-[#F9DE91] active:scale-95 transition whitespace-nowrap"
             aria-label="Chuyển ánh sáng Đêm / Hoàng hôn / Ngày"
           >
             {lightingMood === 'night' ? (
@@ -363,7 +199,7 @@ export function MobileExperience() {
             ) : (
               <Sun className="w-3.5 h-3.5 shrink-0" />
             )}
-            <span>{MOOD_LABEL[lightingMood]}</span>
+            <span className="hidden sm:inline">{MOOD_LABEL[lightingMood]}</span>
           </button>
 
           <button
@@ -381,13 +217,11 @@ export function MobileExperience() {
           </button>
         </div>
       </header>
-      )}
 
       {/* ====================================================================
           2. WHISPER-LIGHT MOBILE HERO SUBTITLE & QUICK 360° ENTRY (Initial Overview Only)
          ==================================================================== */}
-      {!isMobileEntryOpen &&
-        is3DExplore &&
+      {is3DExplore &&
         cameraMode === 'overview' &&
         activePresetId === 'overview' &&
         !activeSeat &&
@@ -797,6 +631,16 @@ export function MobileExperience() {
                   Tiện ích không gian 3D
                 </div>
                 <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuSheetOpen(false);
+                      setExperienceMode('2d');
+                    }}
+                    className="col-span-2 py-2.5 px-3 rounded-xl bg-[#E8B951]/18 border border-[#E8B951]/55 flex items-center justify-center gap-2 text-xs font-bold text-[#F9DE91]"
+                  >
+                    <ArrowLeft className="w-4 h-4" /> Quay về Sơ đồ 2D
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

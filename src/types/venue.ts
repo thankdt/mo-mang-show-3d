@@ -24,6 +24,16 @@ export type GraphicsQuality = 'ULTRA' | 'HIGH' | 'MOBILE';
 
 export type NavSection = 'home' | 'schedule' | 'seats' | 'my-tickets' | 'about';
 
+export type ExperienceMode = '2d' | '3d';
+
+export type SeatStatusFilter = 'ALL' | 'available' | 'reserved' | 'sold';
+
+export interface Map2DFocusRequest {
+  seq: number;
+  seatId: string | null;
+  zoneLabel?: string | null;
+}
+
 export interface Vec3 {
   x: number;
   y: number;

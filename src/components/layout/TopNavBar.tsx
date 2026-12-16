@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
+  ArrowLeft,
   Calendar,
   Check,
   ChevronDown,
@@ -48,23 +49,21 @@ export function TopNavBar() {
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
   const resetCamera = useVenueStore((s) => s.resetCamera);
+  const setExperienceMode = useVenueStore((s) => s.setExperienceMode);
 
   const showDropdownOpen = useVenueStore((s) => s.isShowDropdownOpen);
-  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
   const setShowDropdownOpen = useVenueStore((s) => s.setShowDropdownOpen);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
-      // Keep the 5-show schedule dropdown persistently visible until the customer picks a show!
-      if (!hasPickedShow) return;
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setShowDropdownOpen(false);
       }
     };
     document.addEventListener('mousedown', onOutside);
     return () => document.removeEventListener('mousedown', onOutside);
-  }, [hasPickedShow, setShowDropdownOpen]);
+  }, [setShowDropdownOpen]);
 
   if (isZenFullscreen) return null;
 
@@ -94,13 +93,7 @@ export function TopNavBar() {
         <div ref={dropdownRef} className="relative hidden sm:block">
           <button
             type="button"
-            onClick={() => {
-              if (!hasPickedShow) {
-                setShowDropdownOpen(true);
-                return;
-              }
-              setShowDropdownOpen(!showDropdownOpen);
-            }}
+            onClick={() => setShowDropdownOpen(!showDropdownOpen)}
             className="glass-pill hover:border-[#E8B951]/50 rounded-full pl-1.5 pr-3 py-1 flex items-center gap-2 transition cursor-pointer max-w-[235px]"
           >
             <img
@@ -229,6 +222,17 @@ export function TopNavBar() {
             );
           })}
         </div>
+
+        {/* Return to Primary 2D Booking Workspace */}
+        <button
+          type="button"
+          onClick={() => setExperienceMode('2d')}
+          className="hidden lg:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#E8B951]/18 hover:bg-[#E8B951]/30 border border-[#E8B951]/55 text-xs font-bold text-[#F9DE91] transition-all cursor-pointer shrink-0"
+          title="Quay lại giao diện chọn vé Sơ đồ 2D"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Về Sơ đồ 2D</span>
+        </button>
 
         {/* Floating 2D Seat Map Drawer Toggle (Desktop) */}
         <button

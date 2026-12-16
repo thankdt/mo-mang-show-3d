@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowLeftRight,
   Compass,
   Cpu,
@@ -42,6 +43,7 @@ export function BottomPresetStrip() {
   const openCompareModal = useVenueStore((s) => s.openCompareModal);
   const nudgeZoom = useVenueStore((s) => s.nudgeZoom);
   const resetCamera = useVenueStore((s) => s.resetCamera);
+  const setExperienceMode = useVenueStore((s) => s.setExperienceMode);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -112,6 +114,15 @@ export function BottomPresetStrip() {
 
         {/* 2. Focused High-Value Spatial Action Tools (Zero clutter!) */}
         <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setExperienceMode('2d')}
+            title="Quay lại chế độ chọn vé Sơ đồ 2D"
+            className="px-2.5 h-[40px] rounded-xl flex items-center gap-1.5 text-[11px] font-bold bg-[#E8B951]/18 hover:bg-[#E8B951]/30 text-[#F9DE91] border border-[#E8B951]/45 transition cursor-pointer shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Về Sơ đồ 2D</span>
+          </button>
           <button
             type="button"
             onClick={() => goToExtraView('top-down')}
