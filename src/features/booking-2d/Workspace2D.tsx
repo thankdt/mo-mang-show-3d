@@ -790,12 +790,18 @@ export function Workspace2D() {
   }
 
   /* ==========================================================================
-     DESKTOP WORKSPACE (>= 1024px) — Comprehensive 2D-First Ticketing Studio
+     DESKTOP WORKSPACE (>= 1024px) — Flagship 2D-First Ticketing Studio
      ========================================================================== */
   return (
-    <div className="w-full h-[100dvh] flex flex-col bg-[#050912] text-[#F6F1E7] overflow-hidden">
+    <div
+      style={{
+        background:
+          'radial-gradient(ellipse 80% 50% at 50% 0%, rgba(232,185,81,0.08) 0%, rgba(9,16,32,0.96) 45%, #040812 100%)',
+      }}
+      className="w-full h-[100dvh] flex flex-col text-[#F6F1E7] overflow-hidden"
+    >
       {/* Top Bar */}
-      <header className="shrink-0 h-[62px] px-4 xl:px-6 bg-[#070C17]/95 border-b border-white/10 flex items-center justify-between gap-3">
+      <header className="shrink-0 h-[56px] px-4 xl:px-5 bg-[#060B16]/95 border-b border-white/[0.08] flex items-center justify-between gap-3">
         {/* Left: Brand Logo + Venue Pill */}
         <div className="flex items-center gap-3 min-w-0">
           <button
@@ -807,16 +813,16 @@ export function Workspace2D() {
             <MoMangLogo compact={false} />
           </button>
 
-          <div className="hidden xl:flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] text-white/70 truncate">
-            <MapPin className="w-3.5 h-3.5 text-[#E8A849] shrink-0" />
-            <span className="truncate">Tam Đảo • Đặt vé 2D trực tuyến</span>
+          <div className="hidden xl:flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-[#E8B951]/20 text-[11px] text-[#F9DE91]/85 truncate">
+            <MapPin className="w-3.5 h-3.5 text-[#E8B951] shrink-0" />
+            <span className="truncate">Tam Đảo • Hát Ca Bồng Bềnh Giữa Sương Mờ</span>
           </div>
         </div>
 
         {/* Center: Navigation */}
         <nav
           aria-label="Điều hướng chính"
-          className="flex items-center gap-1 p-1 rounded-full bg-[#0C1424] border border-white/10"
+          className="flex items-center gap-1 p-1 rounded-full bg-[#0B1324]/90 border border-white/10 shadow-inner"
         >
           {DESKTOP_NAV_ITEMS.map((item) => {
             const active = activeNav === item.id;
@@ -825,9 +831,9 @@ export function Workspace2D() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveNav(item.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
                   active
-                    ? 'bg-[#E8A849] text-[#141008] shadow-[0_2px_14px_rgba(232,168,73,0.4)]'
+                    ? 'bg-gradient-to-b from-[#FCE7A8] to-[#E8B951] text-[#141008] shadow-[0_2px_14px_rgba(232,185,81,0.38)]'
                     : 'text-white/75 hover:text-white hover:bg-white/[0.06]'
                 }`}
               >
@@ -835,7 +841,7 @@ export function Workspace2D() {
                 {item.id === 'my-tickets' && orders.length > 0 && (
                   <span
                     className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
-                      active ? 'bg-[#141008]/20 text-[#141008]' : 'bg-[#E8A849] text-[#141008]'
+                      active ? 'bg-[#141008]/20 text-[#141008]' : 'bg-[#E8B951] text-[#141008]'
                     }`}
                   >
                     {orders.length}
@@ -852,7 +858,7 @@ export function Workspace2D() {
             <button
               type="button"
               onClick={() => setBookingModalOpen(true)}
-              className="px-3 py-2 rounded-full bg-[#E8A849]/16 hover:bg-[#E8A849]/25 border border-[#E8A849]/50 text-xs font-bold text-[#F9DE91] flex items-center gap-1.5 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-full bg-[#E8B951]/16 hover:bg-[#E8B951]/25 border border-[#E8B951]/55 text-xs font-bold text-[#F9DE91] flex items-center gap-1.5 transition cursor-pointer"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span>
@@ -864,17 +870,17 @@ export function Workspace2D() {
           <button
             type="button"
             onClick={() => enterSeatView(seatViewTargetId)}
-            className="px-3.5 py-2 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 text-xs font-semibold text-[#F6F1E7] flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/15 text-xs font-semibold text-[#F6F1E7] flex items-center gap-1.5 transition cursor-pointer"
             title={`Ngồi thử góc nhìn 360° tại ghế ${seatViewTargetId}`}
           >
-            <Eye className="w-3.5 h-3.5 text-[#E8A849]" />
+            <Eye className="w-3.5 h-3.5 text-[#E8B951]" />
             <span>Ngồi thử 360°</span>
           </button>
 
           <button
             type="button"
             onClick={() => setExperienceMode('3d')}
-            className="gold-cta px-4 py-2 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer"
+            className="gold-cta px-4 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Trải nghiệm 3D</span>
@@ -886,9 +892,9 @@ export function Workspace2D() {
       <ShowSwitcherBar variant="desktop" />
 
       {/* Main 2-Column Workspace */}
-      <div className="flex-1 min-h-0 flex gap-3 p-3 overflow-hidden">
+      <div className="flex-1 min-h-0 flex gap-2.5 p-2.5 overflow-hidden">
         {/* Left/Center Main Stage */}
-        <main className="flex-1 min-w-0 flex flex-col gap-2.5 min-h-0">
+        <main className="flex-1 min-w-0 flex flex-col gap-2 min-h-0">
           <SeatFilterAndToolsBar
             variant="desktop"
             viewMode={viewMode}
@@ -902,22 +908,22 @@ export function Workspace2D() {
           </div>
         </main>
 
-        {/* Right Inspector & Cart Rail */}
-        <aside className="w-[360px] xl:w-[390px] shrink-0 flex flex-col panel-2d rounded-2xl overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3.5">
+        {/* Right Inspector & Perforated Ticket Wallet Rail */}
+        <aside className="w-[348px] xl:w-[376px] shrink-0 flex flex-col panel-2d rounded-2xl overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
             {/* Active Seat Inspector */}
             <SeatInspectorPanel variant="desktop" />
 
             {/* My Cart Section */}
             <section
               aria-label="Giỏ vé của tôi"
-              className="rounded-2xl p-3.5 bg-[#0A1324]/90 border border-white/10 space-y-2.5"
+              className="rounded-2xl p-3 bg-[#091223]/92 border border-white/10 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <ShoppingBag className="w-4 h-4 text-[#E8A849]" />
-                  <h3 className="text-xs font-bold text-[#F6F1E7]">
-                    Giỏ vé của tôi ({cartSeatIds.length}/8)
+                  <Ticket className="w-4 h-4 text-[#E8B951]" />
+                  <h3 className="text-xs font-extrabold text-[#F6F1E7] tracking-wide">
+                    Vé đang chọn ({cartSeatIds.length}/8)
                   </h3>
                 </div>
 
@@ -940,13 +946,13 @@ export function Workspace2D() {
               </div>
 
               {cartSeatIds.length === 0 ? (
-                <div className="rounded-xl bg-white/[0.03] border border-dashed border-white/12 p-3 text-center space-y-1">
+                <div className="rounded-xl bg-white/[0.025] border border-dashed border-white/12 p-3 text-center space-y-1">
                   <div className="text-[11.5px] font-semibold text-white/80">
-                    Chưa có ghế nào trong giỏ
+                    Chưa có vé nào trong giỏ
                   </div>
-                  <p className="text-[11px] text-white/50 leading-relaxed">
-                    Chạm trực tiếp vào ghế trên sơ đồ bên trái hoặc bấm{' '}
-                    <strong className="text-[#F9DE91]">2/3/4 ghế</strong> liền nhau để giữ chỗ trong
+                  <p className="text-[10.5px] text-white/50 leading-relaxed">
+                    Chạm trực tiếp vào ghế trên sơ đồ 2D hoặc bấm{' '}
+                    <strong className="text-[#F9DE91]">2/3/4 ghế</strong> để giữ chỗ liền nhau trong
                     10 phút.
                   </p>
                 </div>
@@ -960,32 +966,33 @@ export function Workspace2D() {
                       <div
                         key={id}
                         onClick={() => focusSeat(id, false)}
-                        className={`px-2.5 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs cursor-pointer transition ${
+                        className={`relative overflow-hidden pl-3 pr-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-xs cursor-pointer transition ${
                           activeSeatId === id
-                            ? 'bg-[#E8A849]/14 border-[#E8A849]/45'
-                            : 'bg-white/[0.03] border-white/8 hover:bg-white/[0.06]'
+                            ? 'ticket-stub-2d border-[#E8B951]/60'
+                            : 'bg-white/[0.035] border border-white/10 hover:bg-white/[0.07]'
                         }`}
                       >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: TIER_META[seat.tier].color }}
-                          />
-                          <div className="min-w-0">
-                            <div className="font-bold text-[#F6F1E7] truncate">
-                              {seat.id}{' '}
-                              <span className="text-[10.5px] font-normal text-white/60">
-                                • {seat.tier}
-                              </span>
-                            </div>
-                            <div className="text-[10px] text-white/50 truncate">
-                              Khu {seat.zoneLabel}
-                            </div>
+                        <span
+                          className="absolute left-0 inset-y-0 w-1"
+                          style={{ backgroundColor: TIER_META[seat.tier].color }}
+                        />
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-[#F6F1E7] truncate flex items-center gap-1.5">
+                            <span>Ghế {seat.id}</span>
+                            <span
+                              className="px-1.5 py-[1px] rounded text-[9.5px] font-bold text-white"
+                              style={{ backgroundColor: TIER_META[seat.tier].color }}
+                            >
+                              {seat.tier}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-white/55 truncate mt-0.5">
+                            Khu {seat.zoneLabel} • ~{seat.distanceToStage}m
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="font-bold text-[#F9DE91]">
+                        <div className="flex items-center gap-2 shrink-0 pl-2 border-l border-dashed border-white/15">
+                          <span className="font-extrabold text-[#F9DE91]">
                             {price.toLocaleString('vi-VN')}đ
                           </span>
                           <button
@@ -1009,16 +1016,16 @@ export function Workspace2D() {
           </div>
 
           {/* Sticky Checkout Footer */}
-          <div className="shrink-0 p-3.5 border-t border-white/10 bg-[#070D19]/98 space-y-2.5">
+          <div className="shrink-0 p-3 border-t border-[#E8B951]/20 bg-[#060C18]/98 space-y-2">
             <div className="flex items-end justify-between gap-2">
               <div>
-                <div className="text-xs text-white/65">
+                <div className="text-xs font-semibold text-white/75">
                   {cartSeatIds.length > 0
-                    ? `Tạm tính (${cartSeatIds.length} ghế)`
-                    : 'Giá vé tham khảo từ'}
+                    ? `Tạm tính (${cartSeatIds.length} vé)`
+                    : 'Giá vé đêm nhạc từ'}
                 </div>
                 <div className="text-[10px] text-white/45">
-                  Đã bao gồm 01 đồ uống • Giữ chỗ 10 phút
+                  Đã gồm 01 đồ uống • Mã ưu đãi MOMANG10
                 </div>
               </div>
               <div className="text-lg font-extrabold text-[#F9DE91]">
@@ -1032,7 +1039,7 @@ export function Workspace2D() {
             <button
               type="button"
               onClick={() => void handleProceedCheckout()}
-              className="gold-cta w-full py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
+              className="gold-cta w-full py-2.5 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
             >
               <Ticket className="w-4 h-4" />
               <span>

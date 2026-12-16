@@ -43,6 +43,19 @@ describe('Mơ Màng Show Digital Twin — 876-Seat & 45-Group Data Integrity', (
       expect(seat.map2D.y).toBeGreaterThan(30);
       expect(seat.map2D.y).toBeLessThan(455);
     }
+
+    // Guarantee zero overlapping 2D seat glyphs across all 876 seats
+    let minPairwise2DDist = Infinity;
+    for (let i = 0; i < ALL_SEATS.length; i++) {
+      for (let j = i + 1; j < ALL_SEATS.length; j++) {
+        const d = Math.hypot(
+          ALL_SEATS[i].map2D.x - ALL_SEATS[j].map2D.x,
+          ALL_SEATS[i].map2D.y - ALL_SEATS[j].map2D.y
+        );
+        if (d < minPairwise2DDist) minPairwise2DDist = d;
+      }
+    }
+    expect(minPairwise2DDist).toBeGreaterThanOrEqual(6.5);
   });
 
   it('uses distinct chair asset types across venue zones (not one single chair model)', () => {
