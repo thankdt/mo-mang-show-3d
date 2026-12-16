@@ -51,7 +51,7 @@ const ZONE_PRESET_LABELS: Record<string, string> = {
   'zone-a3': 'Lưới võng A3',
   'zone-a4-a5': 'Khu A4–A5',
   'zone-b': 'Khu B',
-  'zone-c': 'Tầng trên C',
+  'zone-c': 'Khu C',
   'zone-d': 'Khán đài D',
   'zone-e': 'Tầng trên E',
 };

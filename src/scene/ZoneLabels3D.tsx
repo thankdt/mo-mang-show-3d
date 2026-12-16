@@ -10,7 +10,7 @@ const ZONE_PINS: Array<{
   { label: 'Lưới A3', presetId: 'zone-a3', pos: [-10.3, 1.55, -9.4] },
   { label: 'A4–A5', presetId: 'zone-a4-a5', pos: [-10.2, 1.5, -5.8] },
   { label: 'Khu B', presetId: 'zone-b', pos: [0.8, 3.0, 7.4] },
-  { label: 'Tầng C', presetId: 'zone-c', pos: [10.1, 5.6, -17.1] },
+  { label: 'Khu C', presetId: 'zone-c', pos: [8.8, 2.35, -9.65] },
   { label: 'Khán đài D', presetId: 'zone-d', pos: [12.7, 6.8, -7.2] },
   { label: 'Tầng E', presetId: 'zone-e', pos: [0.5, 7.0, 8.8] },
 ];

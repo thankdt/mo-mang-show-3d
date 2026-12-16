@@ -230,33 +230,10 @@ async function buildOrangeShellChair() {
   shellMesh.receiveShadow = true;
   group.add(shellMesh);
 
-  // Under-seat mounting plate + 4 splayed tubular steel legs + cross rails
-  const mountPlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.22), metalMat);
-  mountPlate.position.set(0, 0.398, 0.02);
+  // Low-profile dark-steel stadium bench-mount flange (bolts shell flush onto continuous bench plank — ZERO 4 legs!)
+  const mountPlate = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.018, 0.25), metalMat);
+  mountPlate.position.set(0, 0.398, 0.015);
   group.add(mountPlate);
-
-  const legSpecs = [
-    [new THREE.Vector3(-0.14, 0.395, 0.14), new THREE.Vector3(-0.20, 0.0, 0.20)],
-    [new THREE.Vector3(0.14, 0.395, 0.14), new THREE.Vector3(0.20, 0.0, 0.20)],
-    [new THREE.Vector3(-0.14, 0.395, -0.10), new THREE.Vector3(-0.21, 0.0, -0.21)],
-    [new THREE.Vector3(0.14, 0.395, -0.10), new THREE.Vector3(0.21, 0.0, -0.21)],
-  ];
-
-  for (const [top, bot] of legSpecs) {
-    const legCurve = new THREE.LineCurve3(top, bot);
-    const legMesh = new THREE.Mesh(new THREE.TubeGeometry(legCurve, 4, 0.011, 8, false), metalMat);
-    group.add(legMesh);
-  }
-  // X-brace steel stretcher for structural realism
-  const braceA = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(-0.17, 0.18, 0.17), new THREE.Vector3(0.175, 0.18, -0.16)), 2, 0.007, 6, false),
-    metalMat
-  );
-  const braceB = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.LineCurve3(new THREE.Vector3(0.17, 0.18, 0.17), new THREE.Vector3(-0.175, 0.18, -0.16)), 2, 0.007, 6, false),
-    metalMat
-  );
-  group.add(braceA, braceB);
 
   await exportGLB(group, 'chair-orange-shell.glb');
 }

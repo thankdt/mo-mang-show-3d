@@ -238,14 +238,14 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
               E12 – E7
             </text>
 
-            {/* === RIGHT WING: A7-A9, C (TẦNG TRÊN), D1-D2, D3-D10 === */}
+            {/* === RIGHT WING: A7-A9, KHU C (TRONG NHÀ), D1-D2, D3-D10 === */}
             <text x="444" y="208" textAnchor="middle" fill="#FCA5A5" fontSize="8" fontWeight="700">
               A7–A9
             </text>
 
             <rect x="476" y="96" width="46" height="76" rx="5" fill="#0B214B" stroke="#E8B951" strokeWidth="1.2" />
             <text x="499" y="92" textAnchor="middle" fill="#F9DE91" fontSize="8.5" fontWeight="800">
-              TẦNG TRÊN C
+              KHU C
             </text>
 
             <rect x="478" y="208" width="52" height="24" rx="4" fill="#0B214B" stroke="#F97316" strokeWidth="0.9" />

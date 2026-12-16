@@ -8,7 +8,7 @@ import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
-import { mergeStaticGeos } from '@/utils/mergeStaticGeos';
+import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
 import type { SeatModelType, SeatRecord, SeatStatus } from '@/types/venue';
 
 interface ExtractedMeshPart {
@@ -67,7 +67,7 @@ function extractModelParts(scene: THREE.Object3D, primaryNames: string[]): Extra
 }
 
 const REALISTIC_BASE_COLORS: Record<SeatModelType, string> = {
-  'orange-shell': '#EB5E22',
+  'orange-shell': '#E24C20',
   'white-ornate': '#EFE8DC',
   'director-fold': '#262B35',
   'bench-cushion': '#D0D8F0', // tinted cleanly with indigo floral texture map!
@@ -181,8 +181,8 @@ const ZONE_HITBOX_DEFS: Array<{
   {
     id: 'hb-c',
     presetId: 'zone-c',
-    title: 'Khu C (Tầng trên)',
-    subtitle: 'Nhìn ngang toàn cảnh sân khấu',
+    title: 'Khu C (Trong nhà)',
+    subtitle: 'Sau hàng A9 • Gian nhà trần đèn sao ấm áp',
     match: (s) => s.section === 'C',
     badgeLiftY: 1.05,
   },
@@ -882,7 +882,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
     mesh.computeBoundingSphere();
   }, []);
 
-  // Partition all 868 seats cleanly into 5 arrays by seat model type
+  // Partition all 876 seats cleanly into 5 arrays by seat model type
   const seatsByType = useMemo(() => {
     const groups: Record<SeatModelType, SeatRecord[]> = {
       'orange-shell': [],
@@ -896,6 +896,143 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
     }
     return groups;
   }, []);
+
+  // Batched Continuous Stadium Benches ("băng ghế") supporting ALL red-orange molded bucket shells (Photos 4, 5, 6, 8 — 3 draw calls total!)
+  const stadiumBenchGeos = useMemo(() => {
+    const rowBuckets = new Map<string, SeatRecord[]>();
+    for (const s of seatsByType['orange-shell']) {
+      const key = `${s.groupCode}::${s.rowIndex}`;
+      const list = rowBuckets.get(key);
+      if (list) list.push(s);
+      else rowBuckets.set(key, [s]);
+    }
+
+    const plankParts: THREE.BufferGeometry[] = [];
+    const apronParts: THREE.BufferGeometry[] = [];
+    const steelParts: THREE.BufferGeometry[] = [];
+
+    for (const rowSeats of rowBuckets.values()) {
+      if (rowSeats.length === 0) continue;
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      for (const s of rowSeats) {
+        if (s.position.x < minX) minX = s.position.x;
+        if (s.position.x > maxX) maxX = s.position.x;
+        if (s.position.z < minZ) minZ = s.position.z;
+        if (s.position.z > maxZ) maxZ = s.position.z;
+      }
+      const alongX = maxX - minX >= maxZ - minZ;
+      const sorted = [...rowSeats].sort((a, b) =>
+        alongX ? a.position.x - b.position.x : a.position.z - b.position.z
+      );
+
+      // Split into contiguous bench runs whenever there is an aisle gap > 0.95m (e.g. D3–D10 center staircase aisle!)
+      const runs: SeatRecord[][] = [[sorted[0]]];
+      for (let i = 1; i < sorted.length; i++) {
+        const prev = sorted[i - 1];
+        const cur = sorted[i];
+        if (Math.hypot(cur.position.x - prev.position.x, cur.position.z - prev.position.z) > 0.95) {
+          runs.push([cur]);
+        } else {
+          runs[runs.length - 1].push(cur);
+        }
+      }
+
+      for (const run of runs) {
+        const first = run[0];
+        const last = run[run.length - 1];
+        const cx = (first.position.x + last.position.x) * 0.5;
+        const cy = first.position.y;
+        const cz = (first.position.z + last.position.z) * 0.5;
+        const span = Math.hypot(last.position.x - first.position.x, last.position.z - first.position.z);
+        const benchLen = span + 0.54;
+
+        // Average forward normal of the seats in this bench segment (local +Z faces toward stage!)
+        let sumSin = 0;
+        let sumCos = 0;
+        for (const s of run) {
+          sumSin += Math.sin(s.yaw);
+          sumCos += Math.cos(s.yaw);
+        }
+        // Snap bench yaw cleanly orthogonal to the straight deck row axis so the bench aligns flush with the wooden step riser!
+        let benchYaw = Math.atan2(sumSin, sumCos);
+        if (run.length >= 2) {
+          const rdx = last.position.x - first.position.x;
+          const rdz = last.position.z - first.position.z;
+          const rLen = Math.hypot(rdx, rdz) || 1;
+          const ux = rdx / rLen;
+          const uz = rdz / rLen;
+          // Two perpendicular candidates to row direction (ux, uz): (-uz, ux) and (uz, -ux)
+          const n1x = -uz;
+          const n1z = ux;
+          const dot = n1x * sumSin + n1z * sumCos;
+          const fx = dot >= 0 ? n1x : -n1x;
+          const fz = dot >= 0 ? n1z : -n1z;
+          benchYaw = Math.atan2(fx, fz);
+        }
+
+        const sinY = Math.sin(benchYaw);
+        const cosY = Math.cos(benchYaw);
+        const toWorld = (lx: number, ly: number, lz: number): [number, number, number] => [
+          cx + lx * cosY + lz * sinY,
+          cy + ly,
+          cz - lx * sinY + lz * cosY,
+        ];
+
+        // 1. Continuous top dark-walnut/charcoal stadium bench plank (y = 0.362..0.396m, shells bolt flush onto y = 0.396m!)
+        plankParts.push(
+          placeGeo(new THREE.BoxGeometry(benchLen, 0.036, 0.43), toWorld(0, 0.378, 0.01), [0, benchYaw, 0])
+        );
+
+        // 2. Recessed dark boxed bench front riser panel & rear apron skirt (authentic boxed "băng ghế" look in Photos 4, 5, 8!)
+        apronParts.push(
+          placeGeo(new THREE.BoxGeometry(benchLen - 0.06, 0.305, 0.032), toWorld(0, 0.21, 0.145), [0, benchYaw, 0])
+        );
+        apronParts.push(
+          placeGeo(new THREE.BoxGeometry(benchLen - 0.06, 0.18, 0.028), toWorld(0, 0.272, -0.155), [0, benchYaw, 0])
+        );
+
+        // 3. Top & bottom dark-steel bench rails + sturdy square stanchion legs spaced every ~2 seats
+        steelParts.push(
+          placeGeo(new THREE.BoxGeometry(benchLen - 0.02, 0.032, 0.036), toWorld(0, 0.346, 0.175), [0, benchYaw, 0])
+        );
+        steelParts.push(
+          placeGeo(new THREE.BoxGeometry(benchLen - 0.02, 0.028, 0.036), toWorld(0, 0.02, 0.175), [0, benchYaw, 0])
+        );
+        steelParts.push(
+          placeGeo(new THREE.BoxGeometry(benchLen - 0.02, 0.028, 0.036), toWorld(0, 0.02, -0.165), [0, benchYaw, 0])
+        );
+
+        const postCount = Math.max(2, Math.round(benchLen / 1.16) + 1);
+        const usableSpan = Math.max(0.24, benchLen - 0.14);
+        for (let p = 0; p < postCount; p++) {
+          const lx = -usableSpan * 0.5 + (p / (postCount - 1)) * usableSpan;
+          steelParts.push(
+            placeGeo(new THREE.BoxGeometry(0.05, 0.36, 0.05), toWorld(lx, 0.18, 0.175), [0, benchYaw, 0])
+          );
+          steelParts.push(
+            placeGeo(new THREE.BoxGeometry(0.048, 0.36, 0.048), toWorld(lx, 0.18, -0.165), [0, benchYaw, 0])
+          );
+        }
+      }
+    }
+
+    return {
+      plank: mergeStaticGeos(plankParts),
+      apron: mergeStaticGeos(apronParts),
+      steel: mergeStaticGeos(steelParts),
+    };
+  }, [seatsByType]);
+
+  useEffect(() => {
+    return () => {
+      stadiumBenchGeos.plank.dispose();
+      stadiumBenchGeos.apron.dispose();
+      stadiumBenchGeos.steel.dispose();
+    };
+  }, [stadiumBenchGeos]);
 
   const cartSet = useMemo(() => new Set(cartSeatIds), [cartSeatIds]);
 
@@ -1042,6 +1179,25 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
 
   return (
     <group name="SeatingSystem868">
+      {/* Continuous Boxed Timber & Dark-Steel Stadium Benches ("băng ghế") under all red-orange molded bucket shells! */}
+      <group name="ContinuousStadiumBenches">
+        <mesh geometry={stadiumBenchGeos.plank} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+          <meshStandardMaterial
+            map={textures.woodMap}
+            roughnessMap={textures.woodRoughness}
+            color="#362419"
+            roughness={0.56}
+            metalness={0.05}
+          />
+        </mesh>
+        <mesh geometry={stadiumBenchGeos.apron} castShadow receiveShadow raycast={NOOP_RAYCAST}>
+          <meshStandardMaterial color="#1B1D24" roughness={0.78} metalness={0.18} />
+        </mesh>
+        <mesh geometry={stadiumBenchGeos.steel} castShadow raycast={NOOP_RAYCAST}>
+          <meshStandardMaterial color="#141820" roughness={0.44} metalness={0.78} />
+        </mesh>
+      </group>
+
       {(Object.keys(seatsByType) as SeatModelType[]).map((seatType) => (
         <SeatGroupInstanced
           key={seatType}

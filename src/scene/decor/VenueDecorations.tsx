@@ -477,11 +477,11 @@ export const VenueDecorations = memo(function VenueDecorations() {
   // === 3. FESTIVE EVERGREEN CHRISTMAS WREATHS WITH RED BOWS & GOLD BELLS ===
   const wreaths = useMemo(
     () => [
-      // Mounted flush on Mơ Màng Coffee pilasters (front face x = 8.09, facing West -X toward stage & courtyard!)
-      { pos: [8.06, 2.75, -10.35] as [number, number, number], rotY: -Math.PI / 2, s: 1.0 },
-      { pos: [8.06, 2.75, -8.05] as [number, number, number], rotY: -Math.PI / 2, s: 1.0 },
-      { pos: [8.06, 2.75, -5.25] as [number, number, number], rotY: -Math.PI / 2, s: 1.05 },
-      { pos: [8.06, 2.75, -1.85] as [number, number, number], rotY: -Math.PI / 2, s: 1.0 },
+      // Mounted flush on Khu C corner posts & Mơ Màng Coffee pilasters (facing West -X toward stage & courtyard!)
+      { pos: [7.86, 2.78, -13.78] as [number, number, number], rotY: -Math.PI / 2, s: 1.0 },
+      { pos: [7.86, 2.78, -5.85] as [number, number, number], rotY: -Math.PI / 2, s: 1.05 },
+      { pos: [8.06, 2.75, -2.35] as [number, number, number], rotY: -Math.PI / 2, s: 1.0 },
+      { pos: [8.06, 2.75, -0.42] as [number, number, number], rotY: -Math.PI / 2, s: 1.0 },
       // Mounted on Left Bar eave support columns & Zone B front columns (clear of turquoise medallion sign!)
       { pos: [-12.55, 1.9, -1.35] as [number, number, number], rotY: Math.PI, s: 0.88 },
       { pos: [-9.45, 1.9, -1.35] as [number, number, number], rotY: Math.PI, s: 0.88 },
@@ -646,9 +646,9 @@ export const VenueDecorations = memo(function VenueDecorations() {
     }
     for (let i = 0; i < 6; i++) {
       stars.push({
-        pos: [7.88, 3.38 - (i % 2) * 0.16, -12.6 + i * 2.8],
-        wireLen: 0.48 + (i % 2) * 0.16,
-        scale: 0.86 + (i % 2) * 0.14,
+        pos: [7.88, 3.54 - (i % 2) * 0.1, -12.6 + i * 2.8],
+        wireLen: 0.34 + (i % 2) * 0.1,
+        scale: 0.84 + (i % 2) * 0.12,
         phase: i * 1.15,
       });
     }
@@ -1068,8 +1068,8 @@ export const VenueDecorations = memo(function VenueDecorations() {
           </mesh>
         </group>
 
-        {/* Giant Mirror-Chrome Holiday Disco Ornament Sphere beside Selfie Mirror (World Mirror = [8.21, 1.18, -2.92]) */}
-        <group position={[7.76, 0.02, -3.58]}>
+        {/* Giant Mirror-Chrome Holiday Disco Ornament Sphere beside Selfie Mirror (World Mirror = [8.21, 1.18, -1.35]) */}
+        <group position={[7.76, 0.02, -2.02]}>
           <mesh position={[0, 0.31, 0]} castShadow>
             <icosahedronGeometry args={[0.31, 3]} />
             <meshStandardMaterial
@@ -1087,8 +1087,8 @@ export const VenueDecorations = memo(function VenueDecorations() {
         </group>
         {/* Twin Cozy Ground Glass Candle Lanterns flanking South side of Selfie Mirror (clear of bistro tables!) */}
         {[
-          [7.8, 0.24, -2.18, 0.22, 0.48],
-          [7.94, 0.17, -1.94, 0.16, 0.34],
+          [7.8, 0.24, -0.72, 0.22, 0.48],
+          [7.94, 0.17, -0.48, 0.16, 0.34],
         ].map(([lx, ly, lz, w, h], idx) => (
           <group key={`floor-lan-${idx}`} position={[lx, ly, lz]}>
             <mesh castShadow>

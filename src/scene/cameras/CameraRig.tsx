@@ -16,8 +16,12 @@ function estimateFloorElevation(x: number, z: number): number {
   const S = VENUE_CONFIG.stageCenter;
   const distStage = Math.hypot(x - S.x, z - S.z);
   if (distStage < 4.2) return 0.82; // True-scale Ø7.20m stage deck
-  if (x > 7.9 && z > -18.0 && z < 4.0) {
-    // Right Wing D3-D10 bleachers & C terrace
+  if (x > 8.0 && x < 12.7 && z > -13.75 && z < -5.85) {
+    // Ground-floor indoor Khu C stepped room behind A9 (under D3-D10 deck)
+    return 1.02 + Math.max(0, Math.min(0.95, (x - 8.65) * 0.28));
+  }
+  if (x > 7.9 && z > -13.8 && z < 4.0) {
+    // Right Wing D3-D10 upper bleachers
     return 3.98 + Math.max(0, Math.min(4.0, (x - 8.6) * 0.48));
   }
   if (x < -13.4 && z > -2.8 && z < 9.5) {

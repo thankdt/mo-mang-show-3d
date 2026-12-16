@@ -561,26 +561,26 @@ function generateAllSeats(): SeatRecord[] {
   }
 
   // =========================================================================
-  // 6. RIGHT WING UPPER TERRACE C (32) + D1–D2 (8) + D3–D10 (177 — Parabolic Stadium Sightline Curve!)
+  // 6. GROUND-FLOOR INDOOR HOUSE BEHIND ROW A9: KHU C (32 white chairs) + UPPER GRANDSTAND D1–D2 (8) + D3–D10 (177)
   // =========================================================================
-  const cColY = [3.15, 3.55, 3.97, 4.41];
+  const cColY = [1.02, 1.32, 1.63, 1.95];
   for (let cCol = 0; cCol < 4; cCol++) {
-    const staggerZ = (cCol % 2) * 0.25;
+    const staggerZ = (cCol % 2) * 0.28;
     for (let cRow = 0; cRow < 8; cRow++) {
       const seatNum = cCol * 8 + cRow + 1;
       seats.push(
         makeSeat({
           groupCode: 'C',
           seatNumber: seatNum,
-          zoneLabel: 'C (Tầng trên)',
+          zoneLabel: 'C (Trong nhà)',
           section: 'C',
           rowIndex: cCol,
           seatType: 'white-ornate',
           tier: cCol === 0 ? 'VIP' : 'Standard',
-          x: 8.5 + cCol * 1.05,
+          x: 8.65 + cCol * 1.1,
           y: cColY[cCol],
-          z: -14.12 - cRow * 0.53 - staggerZ,
-          shelter: 'open-air',
+          z: -6.75 - cRow * 0.78 - staggerZ,
+          shelter: 'covered',
           aisleProximity: cRow === 0 || cRow === 7 ? 'aisle' : 'middle',
           mapX: 484 + cCol * 10,
           mapY: 162 - (cRow / 7) * 56,

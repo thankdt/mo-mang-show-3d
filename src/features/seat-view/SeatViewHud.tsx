@@ -342,7 +342,7 @@ export function SeatViewHud() {
                   'zone-a4-a5': 'Khu A4–A6',
                   'zone-a7-a9': 'Khu A7–A9',
                   'zone-b': 'Khu B (B1–B12)',
-                  'zone-c': 'Khu C (Tầng trên)',
+                  'zone-c': 'Khu C (Trong nhà)',
                   'zone-d': 'Khu D (Khán đài mái che)',
                   'zone-e': 'Khu E (Tầng 2–3 mái che)',
                 } as Record<string, string>
