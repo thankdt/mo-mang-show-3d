@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowRight,
+  Box,
   Calendar,
   Check,
   ChevronDown,
@@ -59,7 +60,7 @@ const ZONE_PRESET_LABELS: Record<string, string> = {
 };
 
 const MOBILE_NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof Sparkles }> = [
-  { id: 'seats', label: 'Khám phá 3D', icon: Sparkles },
+  { id: 'seats', label: 'Chọn ghế 2D/3D', icon: MapIcon },
   { id: 'schedule', label: 'Lịch diễn', icon: Calendar },
   { id: 'about', label: 'Giới thiệu', icon: Info },
   { id: 'my-tickets', label: 'Vé của tôi', icon: Ticket },
@@ -78,6 +79,8 @@ export function MobileExperience() {
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
   const isMobileDrawerOpen = useVenueStore((s) => s.isMobileDrawerOpen);
   const setMobileDrawerOpen = useVenueStore((s) => s.setMobileDrawerOpen);
+  const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
+  const setMobileViewMode = useVenueStore((s) => s.setMobileViewMode);
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const ordersCount = useVenueStore((s) => s.orders.length);
@@ -149,8 +152,10 @@ export function MobileExperience() {
   }, 0);
 
   const activeZoneLabel = ZONE_PRESET_LABELS[activePresetId] ?? null;
-  const is3DExplore = activeNav === 'seats';
+  const isSeatsScreen = activeNav === 'seats';
   const isMobileEntryOpen = !hasPickedInitialShow && !hasPickedShow;
+  const isMobile2DPrimary = !isMobileEntryOpen && isSeatsScreen && mobileViewMode === '2d';
+  const is3DExplore = isSeatsScreen && mobileViewMode === '3d';
   const showBottomControls = !isMobileEntryOpen && is3DExplore && cameraMode !== 'seat-view' && !isMobileDrawerOpen;
 
   const cycleMood = () => {
@@ -160,9 +165,23 @@ export function MobileExperience() {
   const handleEnterShow = (showId: string, artistName: string) => {
     selectShow(showId);
     setActiveNav('seats');
-    resetCamera();
+    setMobileViewMode('2d');
     setHasPickedInitialShow(true);
-    setToast(`Đang xem đêm nhạc ${artistName} — Chạm ghế hoặc Sơ đồ 2D để chọn chỗ`);
+    setToast(`Đang mở sơ đồ vé 2D ${artistName} — Chạm ghế để chọn hoặc bấm Xem 3D`);
+  };
+
+  const handleSwitchTo3D = () => {
+    setActiveNav('seats');
+    setMobileViewMode('3d');
+    setHasPickedInitialShow(true);
+    resetCamera();
+    setToast('Đang mở không gian 3D Mơ Màng Show — Xoay 360° hoặc bấm Sơ đồ 2D để quay lại');
+  };
+
+  const handleSwitchTo2D = () => {
+    setActiveNav('seats');
+    setMobileViewMode('2d');
+    setHasPickedInitialShow(true);
   };
 
   return (
@@ -189,7 +208,7 @@ export function MobileExperience() {
               <MoMangLogo compact />
               <button
                 type="button"
-                onClick={() => setHasPickedInitialShow(true)}
+                onClick={handleSwitchTo3D}
                 className="px-3 py-1.5 rounded-full bg-white/[0.07] border border-white/15 text-[11px] font-medium text-white/80 active:scale-95 transition flex items-center gap-1"
               >
                 <span>Khám phá 3D</span>
@@ -204,7 +223,7 @@ export function MobileExperience() {
                 Chọn đêm nhạc của bạn
               </h1>
               <p className="text-[12px] text-white/65 mt-1">
-                Chọn 1 trong {DEMO_SHOWS.length} minishow sắp diễn ra để xem không gian 3D &amp; đặt ghế trực tiếp.
+                Chọn 1 trong {DEMO_SHOWS.length} minishow để xem sơ đồ vé 2D trực quan — bấm sang 3D bất cứ lúc nào.
               </p>
             </div>
           </div>
@@ -313,9 +332,83 @@ export function MobileExperience() {
       )}
 
       {/* ====================================================================
-          1. SLEEK FLOATING MOBILE TOP HEADER (Safe-Area Aware, Zero Duplicates)
+          1A. MOBILE 2D-FIRST FULL-SCREEN SEAT & TICKET SELECTION VIEW (Default after picking a show!)
          ==================================================================== */}
-      {(hasPickedInitialShow || hasPickedShow) && (
+      {isMobile2DPrimary && (
+        <div className="fixed inset-0 z-20 flex flex-col bg-[#070B12] text-white overflow-hidden">
+          {/* Compact Sticky Top Bar: Logo + Show Switcher + Prominent 1-Tap "Xem 3D" + Menu */}
+          <header className="shrink-0 px-3 pt-safe pb-2.5 border-b border-white/10 bg-[#0A101C]/95 backdrop-blur-xl flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => setShowSheetOpen(true)}
+                className="shrink-0 active:scale-95 transition"
+                aria-label="Mơ Màng Show — Đổi đêm nhạc"
+              >
+                <MoMangLogo compact />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowSheetOpen(true)}
+                className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[148px] sm:max-w-[240px] active:scale-[0.98] transition"
+                aria-label="Đổi đêm nhạc"
+              >
+                <img
+                  src={assetUrl(show.posterImage)}
+                  alt={show.artist}
+                  className="w-6 h-6 rounded-full object-cover border border-[#E8B951]/55 shrink-0"
+                />
+                <div className="text-left min-w-0 leading-tight">
+                  <div className="text-[11px] font-semibold text-white truncate">{show.artist}</div>
+                  <div className="text-[9.5px] text-[#F9DE91]/90 truncate">{show.dateLabel}</div>
+                </div>
+                <ChevronDown className="w-3 h-3 text-[#F9DE91]/80 shrink-0" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleSwitchTo3D}
+                className="px-2.5 py-1.5 rounded-full bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F3CE74] text-[#141008] text-[11px] font-bold flex items-center gap-1 shadow-[0_4px_14px_rgba(232,185,81,0.35)] active:scale-95 transition whitespace-nowrap"
+                aria-label="Chuyển sang trải nghiệm không gian 3D"
+              >
+                <Box className="w-3.5 h-3.5 shrink-0" />
+                <span>Xem 3D</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMenuSheetOpen(true)}
+                className="relative glass-pill rounded-full w-9 h-9 flex items-center justify-center text-white active:scale-95 transition"
+                aria-label="Menu & Công cụ"
+              >
+                <Menu className="w-4 h-4 text-[#F9DE91]" />
+                {ordersCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E8B951] text-[#141008] text-[9px] font-bold flex items-center justify-center">
+                    {ordersCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </header>
+
+          {/* Full-Height Interactive 2D Seat Map, Filters & Sticky Booking Bar */}
+          <div className="flex-1 min-h-0 overflow-hidden">
+            <RightBookingSidebar
+              isDrawer
+              isMobilePrimary2D
+              onSwitchTo3D={handleSwitchTo3D}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================================
+          1B. SLEEK FLOATING MOBILE TOP HEADER (3D Mode & Secondary Pages)
+         ==================================================================== */}
+      {(hasPickedInitialShow || hasPickedShow) && !isMobile2DPrimary && (
         <header className="pointer-events-none fixed top-0 inset-x-0 z-30 px-3 pt-safe pb-2 flex items-center justify-between gap-2">
         {/* Left: Compact Brand Logo + Tappable Show Switcher Pill */}
         <div className="pointer-events-auto flex items-center gap-2 min-w-0">
@@ -334,7 +427,7 @@ export function MobileExperience() {
           <button
             type="button"
             onClick={() => setShowSheetOpen(true)}
-            className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[146px] sm:max-w-[230px] active:scale-[0.98] transition"
+            className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[132px] sm:max-w-[230px] active:scale-[0.98] transition"
             aria-label="Đổi đêm nhạc"
           >
             <img
@@ -350,8 +443,20 @@ export function MobileExperience() {
           </button>
         </div>
 
-        {/* Right: 1-Tap Lighting Mood Pill + Compact Menu/Tools Button */}
+        {/* Right: 1-Tap Return to 2D Map (when in 3D) + Lighting Mood Pill + Menu Button */}
         <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
+          {is3DExplore && (
+            <button
+              type="button"
+              onClick={handleSwitchTo2D}
+              className="glass-pill border border-[#E8B951]/45 rounded-full px-2.5 py-1.5 flex items-center gap-1 text-[10.5px] font-bold text-[#F9DE91] active:scale-95 transition whitespace-nowrap"
+              aria-label="Quay về sơ đồ vé 2D"
+            >
+              <MapIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>2D</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={cycleMood}
@@ -365,7 +470,7 @@ export function MobileExperience() {
             ) : (
               <Sun className="w-3.5 h-3.5 shrink-0" />
             )}
-            <span>{MOOD_LABEL[lightingMood]}</span>
+            <span className="hidden xs:inline">{MOOD_LABEL[lightingMood]}</span>
           </button>
 
           <button
@@ -560,7 +665,7 @@ export function MobileExperience() {
           <div className="pointer-events-auto spatial-dock rounded-2xl px-2 py-2 flex items-center justify-between gap-1.5">
             <button
               type="button"
-              onClick={() => setMobileDrawerOpen(true)}
+              onClick={handleSwitchTo2D}
               className="flex items-center gap-1.5 px-3 min-h-[40px] rounded-xl bg-white/10 active:bg-white/20 text-xs font-semibold text-white whitespace-nowrap transition"
             >
               <MapIcon className="w-4 h-4 text-[#F9DE91]" />
@@ -595,7 +700,7 @@ export function MobileExperience() {
             <button
               type="button"
               onClick={() => {
-                if (cartSeatIds.length === 0) setMobileDrawerOpen(true);
+                if (cartSeatIds.length === 0) handleSwitchTo2D();
                 else setBookingModalOpen(true);
               }}
               className="gold-cta px-3.5 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-[0.97] transition"
@@ -686,6 +791,8 @@ export function MobileExperience() {
                     type="button"
                     onClick={() => {
                       selectShow(sh.id);
+                      setActiveNav('seats');
+                      setMobileViewMode('2d');
                       setShowSheetOpen(false);
                     }}
                     className={`w-full text-left p-2 rounded-2xl flex items-center gap-3 transition active:scale-[0.99] ${
@@ -756,6 +863,38 @@ export function MobileExperience() {
             </div>
 
             <div className="p-4 space-y-4 overflow-y-auto">
+              {/* Quick 2D vs 3D Mode Switcher */}
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-white/[0.05] border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSwitchTo2D();
+                    setMenuSheetOpen(false);
+                  }}
+                  className={`py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold transition ${
+                    activeNav === 'seats' && mobileViewMode === '2d'
+                      ? 'bg-[#E8B951] text-[#141008]'
+                      : 'text-white/80'
+                  }`}
+                >
+                  <MapIcon className="w-4 h-4" /> Sơ đồ vé 2D
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSwitchTo3D();
+                    setMenuSheetOpen(false);
+                  }}
+                  className={`py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold transition ${
+                    activeNav === 'seats' && mobileViewMode === '3d'
+                      ? 'bg-[#E8B951] text-[#141008]'
+                      : 'text-white/80'
+                  }`}
+                >
+                  <Box className="w-4 h-4" /> Không gian 3D
+                </button>
+              </div>
+
               {/* Main Navigation Grid */}
               <div className="grid grid-cols-2 gap-2">
                 {MOBILE_NAV_ITEMS.map((item) => {
@@ -803,6 +942,7 @@ export function MobileExperience() {
                     type="button"
                     onClick={() => {
                       setActiveNav('seats');
+                      setMobileViewMode('3d');
                       setCameraMode(cameraMode === 'cinematic-tour' ? 'overview' : 'cinematic-tour');
                       setMenuSheetOpen(false);
                     }}
@@ -818,6 +958,7 @@ export function MobileExperience() {
                     type="button"
                     onClick={() => {
                       setActiveNav('seats');
+                      setMobileViewMode('3d');
                       goToExtraView('top-down');
                       setMenuSheetOpen(false);
                     }}
@@ -879,6 +1020,7 @@ export function MobileExperience() {
                 type="button"
                 onClick={() => {
                   setActiveNav('seats');
+                  setMobileViewMode('3d');
                   resetCamera();
                   setMenuSheetOpen(false);
                 }}

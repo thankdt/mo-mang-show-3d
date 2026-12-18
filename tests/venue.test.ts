@@ -3,6 +3,7 @@ import { CAMERA_PRESETS } from '@/config/cameraPresets';
 import { VENUE_CONFIG } from '@/config/venueConfig';
 import { ALL_SEATS, buildInitialShowStatuses, SEAT_GROUPS, SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
+import { useVenueStore } from '@/store/useVenueStore';
 
 describe('Mơ Màng Show Digital Twin — 876-Seat & 45-Group Data Integrity', () => {
   it('contains exactly 876 unique simulated seats with zero duplicate IDs (868 + 8 LV center hammock)', () => {
@@ -89,5 +90,21 @@ describe('Mơ Màng Show Digital Twin — 876-Seat & 45-Group Data Integrity', (
     const stagePine = VENUE_CONFIG.heroPines.find((p) => p.id === 'pine-stage-hero');
     expect(stagePine).toBeDefined();
     expect(stagePine!.x).toBeLessThan(-2.0);
+  });
+
+  it('prioritizes 2D seat map on mobile after show selection and switches smoothly to 3D on demand', () => {
+    const store = useVenueStore.getState();
+    expect(store.mobileViewMode).toBe('2d');
+    store.setMobileViewMode('3d');
+    expect(useVenueStore.getState().mobileViewMode).toBe('3d');
+    store.selectShow(DEMO_SHOWS[1].id);
+    expect(useVenueStore.getState().mobileViewMode).toBe('2d');
+    expect(useVenueStore.getState().sidebarTab).toBe('map');
+    store.enterSeatView('A1-10');
+    expect(useVenueStore.getState().mobileViewMode).toBe('3d');
+    expect(useVenueStore.getState().cameraMode).toBe('seat-view');
+    store.setMobileViewMode('2d');
+    expect(useVenueStore.getState().mobileViewMode).toBe('2d');
+    expect(useVenueStore.getState().cameraMode).toBe('overview');
   });
 });

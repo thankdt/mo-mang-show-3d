@@ -5,10 +5,11 @@ export function LoadingOverlay({ isMobileViewport = false }: { isMobileViewport?
   const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
   const pct = useVenueStore((s) => s.sceneLoadProgress);
   const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
+  const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
 
   if (sceneLoaded) return null;
-  // On mobile, skip full-screen backdrop-blur while the initial show-selection screen is open (saves mobile GPU & avoids black wall!)
-  if (isMobileViewport && !hasPickedShow) return null;
+  // On mobile, only display the 3D loading splash when user explicitly switches into 3D mode (never blocks show picker or 2D seat map!)
+  if (isMobileViewport && (!hasPickedShow || mobileViewMode !== '3d')) return null;
 
   return (
     <div

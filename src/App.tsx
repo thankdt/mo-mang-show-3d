@@ -74,12 +74,13 @@ export function App() {
   const activeNav = useVenueStore((s) => s.activeNav);
   const isCompareOpen = useVenueStore((s) => s.isCompareOpen);
   const isBookingModalOpen = useVenueStore((s) => s.isBookingModalOpen);
+  const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
 
   // Strict viewport gating so Mobile never mounts/downloads hidden Desktop UI images (and vice-versa)!
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   );
-  // On mobile, let the 5 show poster cards paint & claim HTTP priority first (~80ms), then stream 3D right behind!
+  // Desktop mounts 3D immediately (100% 3D-first); Mobile prioritizes instant 2D map after show selection & mounts 3D on-demand when user taps 3D!
   const [shouldMount3D, setShouldMount3D] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
@@ -94,15 +95,10 @@ export function App() {
 
   useEffect(() => {
     if (shouldMount3D) return;
-    let timer: number | null = null;
-    const raf = window.requestAnimationFrame(() => {
-      timer = window.setTimeout(() => setShouldMount3D(true), 80);
-    });
-    return () => {
-      window.cancelAnimationFrame(raf);
-      if (timer !== null) window.clearTimeout(timer);
-    };
-  }, [shouldMount3D]);
+    if (!isMobileViewport || mobileViewMode === '3d') {
+      setShouldMount3D(true);
+    }
+  }, [shouldMount3D, isMobileViewport, mobileViewMode]);
 
   useEffect(() => {
     void syncServerShowState(selectedShowId);

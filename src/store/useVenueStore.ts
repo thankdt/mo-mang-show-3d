@@ -57,6 +57,7 @@ interface VenueState {
   isShowDropdownOpen: boolean;
   hasPickedShow: boolean;
   isMobileDrawerOpen: boolean;
+  mobileViewMode: '2d' | '3d';
   isZenFullscreen: boolean;
   showZoneLabels: boolean;
   showPerformanceStats: boolean;
@@ -110,6 +111,7 @@ interface VenueState {
   toggleMapPanel: () => void;
   setShowDropdownOpen: (open: boolean) => void;
   setMobileDrawerOpen: (open: boolean) => void;
+  setMobileViewMode: (mode: '2d' | '3d') => void;
   setZenFullscreen: (val: boolean) => void;
   toggleZoneLabels: () => void;
   setToast: (msg: string | null) => void;
@@ -176,6 +178,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   isShowDropdownOpen: true,
   hasPickedShow: false,
   isMobileDrawerOpen: false,
+  mobileViewMode: '2d',
   isZenFullscreen: false,
   showZoneLabels: false,
   showPerformanceStats: false,
@@ -251,6 +254,12 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   toggleMapPanel: () => set((s) => ({ isMapPanelOpen: !s.isMapPanelOpen })),
   setShowDropdownOpen: (open) => set({ isShowDropdownOpen: open }),
   setMobileDrawerOpen: (open) => set({ isMobileDrawerOpen: open }),
+  setMobileViewMode: (mode) =>
+    set((s) => ({
+      mobileViewMode: mode,
+      isMobileDrawerOpen: false,
+      cameraMode: mode === '2d' && s.cameraMode !== 'overview' ? 'overview' : s.cameraMode,
+    })),
   setZenFullscreen: (val) => set({ isZenFullscreen: val }),
   toggleZoneLabels: () => set((s) => ({ showZoneLabels: !s.showZoneLabels })),
   setToast: (msg) => set({ toastMessage: msg }),
@@ -342,6 +351,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       selectedShowId: showId,
       hasPickedShow: true,
       isShowDropdownOpen: false,
+      mobileViewMode: '2d',
+      sidebarTab: 'map',
       cartSeatIds: [],
       holdExpiresAt: null,
       appliedVoucher: null,
@@ -424,7 +435,9 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     set((s) => ({
       activeSeatId: seat.id,
       cameraMode: 'seat-view',
+      mobileViewMode: '3d',
       isMapPanelOpen: false,
+      isMobileDrawerOpen: false,
       activePresetId: `seat:${seat.id}`,
       cameraRequest: {
         seq: s.cameraRequest.seq + 1,

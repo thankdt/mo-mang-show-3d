@@ -2,9 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Armchair,
   ArrowLeftRight,
+  ArrowRight,
+  Box,
+  Check,
   Eye,
   List,
   Map as MapIcon,
+  Plus,
   Search,
   Ticket,
   Trash2,
@@ -31,7 +35,15 @@ function formatCountdown(msRemaining: number): string {
  *   (so initial entry is 100% Full-Bleed 3D without any heavy permanent wall!).
  * - On Mobile: Renders cleanly inside the slide-over drawer.
  */
-export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }) {
+export function RightBookingSidebar({
+  isDrawer = false,
+  isMobilePrimary2D = false,
+  onSwitchTo3D,
+}: {
+  isDrawer?: boolean;
+  isMobilePrimary2D?: boolean;
+  onSwitchTo3D?: () => void;
+}) {
   const sidebarTab = useVenueStore((s) => s.sidebarTab);
   const setSidebarTab = useVenueStore((s) => s.setSidebarTab);
   const isMapPanelOpen = useVenueStore((s) => s.isMapPanelOpen);
@@ -219,7 +231,7 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
 
         {/* Interactive 2D SVG Map OR Searchable Seat List */}
         {sidebarTab === 'map' ? (
-          <InteractiveSeatMap2D compact />
+          <InteractiveSeatMap2D compact={!isMobilePrimary2D} />
         ) : (
           <div className="rounded-2xl bg-black/35 border border-white/10 max-h-[290px] overflow-y-auto divide-y divide-white/5">
             {filteredSeats.slice(0, 120).map((seat) => {
@@ -335,44 +347,106 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
           </div>
         </div>
 
+        {/* Optional 3D Experience Invite Card (Mobile 2D-first mode only) */}
+        {isMobilePrimary2D && onSwitchTo3D && (
+          <button
+            type="button"
+            onClick={onSwitchTo3D}
+            className="w-full rounded-2xl px-3.5 py-2.5 bg-gradient-to-r from-[#1A1510] via-[#17120D] to-[#111726] border border-[#E8B951]/40 flex items-center justify-between gap-2.5 text-left active:scale-[0.99] transition"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-xl bg-[#E8B951]/20 border border-[#E8B951]/45 flex items-center justify-center shrink-0">
+                <Box className="w-4 h-4 text-[#F9DE91]" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11.5px] font-bold text-[#F9DE91] truncate">
+                  Trải nghiệm không gian sân khấu 3D
+                </div>
+                <div className="text-[10px] text-white/65 truncate">
+                  Xoay 360°, xem ánh sáng &amp; ngồi thử góc nhìn từng ghế
+                </div>
+              </div>
+            </div>
+            <span className="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#E8B951]/20 border border-[#E8B951]/50 text-[10.5px] font-bold text-[#F9DE91] flex items-center gap-1">
+              <span>Xem 3D</span>
+              <ArrowRight className="w-3 h-3" />
+            </span>
+          </button>
+        )}
+
         {/* Focused Seat Quick Actions (only when a seat is focused!) */}
-        {activeSeat && (
-          <div className="rounded-2xl p-3 bg-white/[0.05] border border-[#E8B951]/30 space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white">{activeSeat.id}</span>
-                <span
-                  className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
-                  style={{ backgroundColor: TIER_META[activeSeat.tier].color }}
-                >
-                  {activeSeat.tier}
+        {activeSeat && (() => {
+          const seatStatus = statuses[activeSeat.id] ?? 'available';
+          const inCart = cartSeatIds.includes(activeSeat.id);
+          const isUnavailable = seatStatus !== 'available' && !inCart;
+          return (
+            <div className="rounded-2xl p-3 bg-white/[0.05] border border-[#E8B951]/35 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-white">Ghế {activeSeat.id}</span>
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
+                    style={{ backgroundColor: TIER_META[activeSeat.tier].color }}
+                  >
+                    {activeSeat.tier}
+                  </span>
+                </div>
+                <span className="text-sm font-bold text-[#F9DE91]">
+                  {show.tierPrices[activeSeat.tier].toLocaleString('vi-VN')}đ
                 </span>
               </div>
-              <span className="text-sm font-bold text-[#F9DE91]">
-                {show.tierPrices[activeSeat.tier].toLocaleString('vi-VN')}đ
-              </span>
+              <div className="flex items-center gap-1.5">
+                {isMobilePrimary2D && (
+                  <button
+                    type="button"
+                    disabled={isUnavailable}
+                    onClick={() => void toggleSeatInCart(activeSeat.id)}
+                    className={`flex-1 flex items-center justify-center gap-1 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer ${
+                      inCart
+                        ? 'bg-emerald-500/22 text-emerald-200 border border-emerald-400/50'
+                        : isUnavailable
+                          ? 'bg-white/5 text-white/35 cursor-not-allowed'
+                          : 'gold-cta'
+                    }`}
+                  >
+                    {inCart ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" /> Đã chọn
+                      </>
+                    ) : seatStatus === 'sold' ? (
+                      'Đã bán'
+                    ) : (
+                      <>
+                        <Plus className="w-3.5 h-3.5" /> Chọn ghế
+                      </>
+                    )}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    enterSeatView(activeSeat.id);
+                    if (isDrawer) setMobileDrawerOpen(false);
+                  }}
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white/10 hover:bg-white/18 border border-[#E8B951]/40 text-[11px] font-semibold text-[#F9DE91] transition cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" /> {isMobilePrimary2D ? 'Ngồi thử 3D' : 'Ngồi thử 360°'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openCompareModal(activeSeat.id)}
+                  className={`${
+                    isMobilePrimary2D ? 'px-2.5' : 'flex-1'
+                  } flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-medium text-white transition cursor-pointer`}
+                  aria-label="So sánh 2 ghế"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5 text-[#E8B951]" />
+                  {!isMobilePrimary2D && <span>So sánh 2 ghế</span>}
+                </button>
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  enterSeatView(activeSeat.id);
-                  if (isDrawer) setMobileDrawerOpen(false);
-                }}
-                className="flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/18 border border-[#E8B951]/40 text-[11px] font-semibold text-[#F9DE91] transition cursor-pointer"
-              >
-                <Eye className="w-3.5 h-3.5" /> Ngồi thử 360°
-              </button>
-              <button
-                type="button"
-                onClick={() => openCompareModal(activeSeat.id)}
-                className="flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-medium text-white transition cursor-pointer"
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5 text-[#E8B951]" /> So sánh 2 ghế
-              </button>
-            </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Active Cart Chips + Hold Countdown */}
         {cartSeatIds.length > 0 && (

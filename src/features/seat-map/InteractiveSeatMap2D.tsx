@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Maximize2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS } from '@/data/seatsData';
+import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 
 interface InteractiveSeatMap2DProps {
@@ -14,7 +15,9 @@ interface InteractiveSeatMap2DProps {
  * Layout matches official floorplan `2778.png` 1-to-1 with all 868 exact seats across 44 groups.
  */
 export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: InteractiveSeatMap2DProps) {
+  const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
+  const show = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
   const hoveredSeatId = useVenueStore((s) => s.hoveredSeatId);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
@@ -123,7 +126,7 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
 
       {/* Interactive Zoom/Pan SVG mirroring official 2778.png floorplan */}
       <div
-        className={`relative w-full select-none overflow-hidden ${compact ? 'h-[245px]' : 'h-[300px]'} ${
+        className={`relative w-full select-none overflow-hidden ${compact ? 'h-[245px]' : 'h-[305px] sm:h-[360px]'} ${
           zoom > 1.02 ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
         }`}
         onWheel={handleWheel}
@@ -363,17 +366,25 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
         )}
       </div>
 
-      {/* Ticket Tier Legend */}
+      {/* Ticket Tier Legend with live per-show prices */}
       <div className="px-2.5 py-2 bg-[#071127]/95 border-t border-white/10 grid grid-cols-4 gap-1 text-[10px]">
-        {(['VVIP', 'VIP', 'Standard', 'Economy'] as const).map((tier) => (
-          <div key={tier} className="flex items-center gap-1.5 min-w-0">
-            <span
-              className="w-3.5 h-2.5 rounded-[3px] shrink-0"
-              style={{ backgroundColor: TIER_META[tier].color }}
-            />
-            <span className="text-[#E2E8F0] truncate font-medium">{TIER_META[tier].shortLabel}</span>
-          </div>
-        ))}
+        {(['VVIP', 'VIP', 'Standard', 'Economy'] as const).map((tier) => {
+          const priceK = Math.round(show.tierPrices[tier] / 1000);
+          return (
+            <div key={tier} className="flex flex-col min-w-0 leading-tight">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className="w-3 h-2.5 rounded-[3px] shrink-0"
+                  style={{ backgroundColor: TIER_META[tier].color }}
+                />
+                <span className="text-[#E2E8F0] truncate font-semibold">{TIER_META[tier].shortLabel}</span>
+              </div>
+              <span className="text-[9.5px] text-[#F9DE91]/85 font-medium pl-[18px] truncate">
+                {priceK >= 1000 ? `${(priceK / 1000).toFixed(priceK % 1000 === 0 ? 0 : 1)}tr` : `${priceK}k`}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

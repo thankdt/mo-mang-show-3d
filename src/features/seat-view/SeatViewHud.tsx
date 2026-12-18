@@ -46,11 +46,13 @@ export function SeatViewHud() {
   const isMapPanelOpen = useVenueStore((s) => s.isMapPanelOpen);
   const isShowDropdownOpen = useVenueStore((s) => s.isShowDropdownOpen);
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
+  const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
 
   const focusSeat = useVenueStore((s) => s.focusSeat);
   const enterSeatView = useVenueStore((s) => s.enterSeatView);
   const exitSeatView = useVenueStore((s) => s.exitSeatView);
   const setCameraMode = useVenueStore((s) => s.setCameraMode);
+  const setMobileViewMode = useVenueStore((s) => s.setMobileViewMode);
   const toggleSeatInCart = useVenueStore((s) => s.toggleSeatInCart);
   const openCompareModal = useVenueStore((s) => s.openCompareModal);
   const setMapPanelOpen = useVenueStore((s) => s.setMapPanelOpen);
@@ -66,7 +68,11 @@ export function SeatViewHud() {
   if (cameraMode === 'cinematic-tour') {
     const stop = CINEMATIC_TOUR_STOPS[tourStopIndex] ?? CINEMATIC_TOUR_STOPS[0];
     return (
-      <div className="pointer-events-auto fixed top-20 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-lg">
+      <div
+        className={`pointer-events-auto fixed top-20 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-lg ${
+          mobileViewMode === '2d' ? 'hidden lg:block' : ''
+        }`}
+      >
         <div className="spatial-glass rounded-full pl-3 pr-2 py-2 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-full bg-[#E8B951]/20 border border-[#E8B951]/50 flex items-center justify-center shrink-0">
@@ -94,7 +100,11 @@ export function SeatViewHud() {
   // 2. Walk / Free-Explore Hint Pill
   if (cameraMode === 'free-explore' || cameraMode === 'first-person') {
     return (
-      <div className="pointer-events-auto fixed top-20 left-1/2 -translate-x-1/2 z-20">
+      <div
+        className={`pointer-events-auto fixed top-20 left-1/2 -translate-x-1/2 z-20 ${
+          mobileViewMode === '2d' ? 'hidden lg:block' : ''
+        }`}
+      >
         <div className="spatial-glass rounded-full px-4 py-2 flex items-center gap-3 text-xs">
           <Footprints className="w-3.5 h-3.5 text-[#F9DE91]" />
           <span className="text-white font-medium">
@@ -124,7 +134,11 @@ export function SeatViewHud() {
     return (
       <>
         {/* Subtle whisper-quiet 360° look hint at top */}
-        <div className="pointer-events-none fixed top-[66px] left-1/2 -translate-x-1/2 z-20 flex max-w-[92vw]">
+        <div
+          className={`pointer-events-none fixed top-[66px] left-1/2 -translate-x-1/2 z-20 max-w-[92vw] ${
+            mobileViewMode === '2d' ? 'hidden lg:flex' : 'flex'
+          }`}
+        >
           <div className="px-3 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-[10.5px] sm:text-[11px] text-white/80 tracking-wide whitespace-nowrap">
             <span className="sm:hidden">Vuốt màn hình để nhìn quanh 360°</span>
             <span className="hidden sm:inline">Kéo chuột hoặc chạm để nhìn quanh 360° • Cuộn để phóng nhẹ</span>
@@ -132,17 +146,31 @@ export function SeatViewHud() {
         </div>
 
         {/* Ultra-slim Bottom Eye-Level Telemetry & Booking Bar (keeps 94% of viewport unobstructed!) */}
-        <div className="pointer-events-auto fixed bottom-0 lg:bottom-5 left-1/2 -translate-x-1/2 z-30 w-full lg:w-[95%] max-w-4xl px-2.5 lg:px-0 pb-safe lg:pb-0">
+        <div
+          className={`pointer-events-auto fixed bottom-0 lg:bottom-5 left-1/2 -translate-x-1/2 z-30 w-full lg:w-[95%] max-w-4xl px-2.5 lg:px-0 pb-safe lg:pb-0 ${
+            mobileViewMode === '2d' ? 'hidden lg:block' : ''
+          }`}
+        >
           <div className="spatial-dock rounded-2xl px-3 sm:px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            {/* Left: Back + Seat Identity */}
-            <div className="flex items-center gap-2.5 min-w-0">
+            {/* Left: Back + Mobile 2D Return + Seat Identity */}
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
                 onClick={exitSeatView}
                 className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition cursor-pointer shrink-0 active:scale-95"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-[#F9DE91]" />
-                <span>Thoát</span>
+                <span className="lg:hidden">3D</span>
+                <span className="hidden lg:inline">Thoát</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileViewMode('2d')}
+                className="lg:hidden flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#E8B951]/20 border border-[#E8B951]/45 text-xs font-semibold text-[#F9DE91] transition cursor-pointer shrink-0 active:scale-95"
+                aria-label="Quay về sơ đồ vé 2D"
+              >
+                <MapIcon className="w-3.5 h-3.5" />
+                <span>2D</span>
               </button>
 
               <div className="min-w-0 flex-1">
