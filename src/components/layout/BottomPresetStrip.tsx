@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowLeftRight,
   Compass,
   Cpu,
@@ -20,8 +19,9 @@ import { assetUrl } from '@/utils/assetUrl';
 import type { GraphicsQuality } from '@/types/venue';
 
 /**
- * Floating Light-First 3D Bottom Dock (Desktop 3D):
- * Houses all 9 camera presets + focused spatial action tools in a restrained `.surface-hud` pill dock.
+ * V4.0 UNIFIED FLOATING SPATIAL BOTTOM DOCK (VisionOS / Luxury Configurator Style):
+ * Replaces both the 15-button cluttered LeftToolbar AND the bulky old bottom strip!
+ * Keeps 100% of left & right viewport open while offering instant 1-click access to all 9 viewpoints + spatial tools.
  */
 export function BottomPresetStrip() {
   const activeNav = useVenueStore((s) => s.activeNav);
@@ -42,7 +42,6 @@ export function BottomPresetStrip() {
   const openCompareModal = useVenueStore((s) => s.openCompareModal);
   const nudgeZoom = useVenueStore((s) => s.nudgeZoom);
   const resetCamera = useVenueStore((s) => s.resetCamera);
-  const setExperienceMode = useVenueStore((s) => s.setExperienceMode);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -71,9 +70,9 @@ export function BottomPresetStrip() {
 
   return (
     <div className="pointer-events-none hidden lg:flex fixed bottom-4 inset-x-4 z-20 justify-center">
-      <div className="pointer-events-auto surface-hud rounded-2xl px-2.5 py-1.5 flex items-center gap-2 max-w-[96vw]">
-        {/* 1. 9-Viewpoint Thumbnail Strip */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-0.5">
+      <div className="pointer-events-auto spatial-dock rounded-2xl px-2 py-1.5 flex items-center gap-2 max-w-[96vw]">
+        {/* 1. Sleek Ultra-Low-Profile 9-Viewpoint Thumbnail Strip */}
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 px-0.5">
           {CAMERA_PRESETS.map((preset) => {
             const active = cameraMode === 'overview' && activePresetId === preset.id;
             return (
@@ -84,8 +83,8 @@ export function BottomPresetStrip() {
                 title={`${preset.label} — ${preset.description}`}
                 className={`group relative shrink-0 w-[68px] h-[42px] rounded-xl overflow-hidden transition-all duration-200 cursor-pointer ${
                   active
-                    ? 'ring-2 ring-[#0F172A] shadow-md scale-[1.03] z-10'
-                    : 'ring-1 ring-slate-300 opacity-90 hover:opacity-100 hover:ring-slate-500'
+                    ? 'ring-2 ring-[#F9DE91] shadow-[0_0_18px_rgba(232,185,81,0.45)] scale-[1.04] z-10'
+                    : 'ring-1 ring-white/15 opacity-80 hover:opacity-100 hover:ring-[#E8B951]/60'
                 }`}
               >
                 <img
@@ -95,10 +94,10 @@ export function BottomPresetStrip() {
                   decoding="async"
                   className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
                 <span
-                  className={`absolute inset-x-0 bottom-0.5 px-1 text-center text-[10px] tracking-tight truncate ${
-                    active ? 'text-amber-200 font-bold' : 'text-white font-semibold'
+                  className={`absolute inset-x-0 bottom-0.5 px-1 text-center text-[9.5px] font-semibold tracking-tight truncate ${
+                    active ? 'text-[#F9DE91]' : 'text-white/90'
                   }`}
                 >
                   {preset.shortLabel}
@@ -108,29 +107,19 @@ export function BottomPresetStrip() {
           })}
         </div>
 
-        {/* Hairline Divider */}
-        <div className="w-px h-7 bg-slate-200 shrink-0" />
+        {/* Hairline Spatial Divider */}
+        <div className="w-px h-7 bg-white/15 shrink-0" />
 
-        {/* 2. Focused Spatial Action Tools */}
+        {/* 2. Focused High-Value Spatial Action Tools (Zero clutter!) */}
         <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => setExperienceMode('2d')}
-            title="Quay lại chế độ chọn vé Sơ đồ 2D"
-            className="btn-secondary px-2.5 h-[40px] rounded-xl flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-slate-700" />
-            <span>Về Sơ đồ 2D</span>
-          </button>
-
           <button
             type="button"
             onClick={() => goToExtraView('top-down')}
             title="Nhìn từ trên cao (khớp sơ đồ 2D)"
             className={`px-2.5 h-[40px] rounded-xl flex items-center gap-1.5 text-[11px] font-medium transition cursor-pointer ${
               isTopDown
-                ? 'bg-slate-900 text-white border border-slate-900 font-semibold shadow-sm'
-                : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-transparent'
+                ? 'bg-[#E8B951]/25 text-[#F9DE91] border border-[#E8B951]/55'
+                : 'text-white/80 hover:text-white hover:bg-white/10 border border-transparent'
             }`}
           >
             <Compass className="w-4 h-4" />
@@ -145,8 +134,8 @@ export function BottomPresetStrip() {
             title="Cinematic Tour tự động 360°"
             className={`px-2.5 h-[40px] rounded-xl flex items-center gap-1.5 text-[11px] font-medium transition cursor-pointer ${
               cameraMode === 'cinematic-tour'
-                ? 'bg-slate-900 text-white border border-slate-900 font-semibold shadow-sm'
-                : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-transparent'
+                ? 'bg-[#E8B951]/25 text-[#F9DE91] border border-[#E8B951]/55'
+                : 'text-white/80 hover:text-white hover:bg-white/10 border border-transparent'
             }`}
           >
             <Sparkles className="w-4 h-4" />
@@ -159,8 +148,8 @@ export function BottomPresetStrip() {
             title="Đi dạo góc nhìn người thật / Bay tự do (WASD)"
             className={`px-2.5 h-[40px] rounded-xl flex items-center gap-1.5 text-[11px] font-medium transition cursor-pointer ${
               isWalk
-                ? 'bg-slate-900 text-white border border-slate-900 font-semibold shadow-sm'
-                : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-transparent'
+                ? 'bg-[#E8B951]/25 text-[#F9DE91] border border-[#E8B951]/55'
+                : 'text-white/80 hover:text-white hover:bg-white/10 border border-transparent'
             }`}
           >
             <Footprints className="w-4 h-4" />
@@ -179,10 +168,10 @@ export function BottomPresetStrip() {
                 ? 'Hiện lớp màu phân hạng vé (VVIP / VIP / Standard / Economy)'
                 : 'Quay lại màu ghế thực tế'
             }
-            className={`px-2.5 h-[40px] rounded-xl flex items-center gap-1.5 text-[11px] font-semibold transition cursor-pointer border ${
+            className={`px-2.5 h-[40px] rounded-xl flex items-center gap-1.5 text-[11px] font-medium transition cursor-pointer ${
               renderViewMode === 'ticket'
-                ? 'bg-pink-50 text-pink-800 border-pink-400'
-                : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100 border-transparent font-medium'
+                ? 'bg-[#EC008C]/25 text-pink-200 border border-[#EC008C]/55'
+                : 'text-white/80 hover:text-white hover:bg-white/10 border border-transparent'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -193,12 +182,12 @@ export function BottomPresetStrip() {
             type="button"
             onClick={() => openCompareModal()}
             title="So sánh trực tiếp góc nhìn giữa 2 ghế"
-            className="w-[38px] h-[40px] rounded-xl flex items-center justify-center text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+            className="w-[38px] h-[40px] rounded-xl flex items-center justify-center text-white/80 hover:text-[#F9DE91] hover:bg-white/10 transition cursor-pointer"
           >
             <ArrowLeftRight className="w-4 h-4" />
           </button>
 
-          {/* Settings & Secondary Controls Popover */}
+          {/* Settings & Secondary Controls Popover (keeps main canvas museum-clean!) */}
           <div ref={settingsRef} className="relative">
             <button
               type="button"
@@ -206,18 +195,18 @@ export function BottomPresetStrip() {
               title="Tùy chọn hiển thị & đồ họa"
               className={`w-[38px] h-[40px] rounded-xl flex items-center justify-center transition cursor-pointer ${
                 settingsOpen
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-white/15 text-[#F9DE91]'
+                  : 'text-white/75 hover:text-white hover:bg-white/10'
               }`}
             >
               <SlidersHorizontal className="w-4 h-4" />
             </button>
 
             {settingsOpen && (
-              <div className="absolute right-0 bottom-full mb-3 w-[244px] bg-white border border-slate-200 shadow-xl rounded-2xl p-3 space-y-2.5 text-xs text-slate-900 z-50">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-slate-700 flex items-center gap-1.5">
-                    <Cpu className="w-3.5 h-3.5 text-amber-700" /> Đồ họa 3D
+              <div className="absolute right-0 bottom-full mb-3 w-[236px] spatial-glass rounded-2xl p-3 space-y-2.5 text-xs z-50">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] text-white/70 flex items-center gap-1.5">
+                    <Cpu className="w-3.5 h-3.5 text-[#E8B951]" /> Đồ họa 3D
                   </span>
                   <div className="flex items-center gap-1">
                     {(['ULTRA', 'HIGH', 'MOBILE'] as GraphicsQuality[]).map((q) => (
@@ -225,10 +214,10 @@ export function BottomPresetStrip() {
                         key={q}
                         type="button"
                         onClick={() => setGraphicsQuality(q)}
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-semibold transition cursor-pointer ${
+                        className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition ${
                           graphicsQuality === q
-                            ? 'bg-slate-900 text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                            ? 'bg-[#E8B951] text-[#141008]'
+                            : 'bg-white/[0.06] text-white/70 hover:text-white'
                         }`}
                       >
                         {q === 'MOBILE' ? 'NHẸ' : q}
@@ -237,40 +226,34 @@ export function BottomPresetStrip() {
                   </div>
                 </div>
 
-                <div className="h-px bg-slate-200" />
+                <div className="h-px bg-white/10" />
 
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     onClick={() => nudgeZoom(-1)}
-                    className="py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-medium flex items-center justify-center gap-1 text-[11px] cursor-pointer"
+                    className="py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 text-white/85 flex items-center justify-center gap-1 text-[11px]"
                   >
-                    <ZoomIn className="w-3.5 h-3.5 text-amber-700" /> Phóng to
+                    <ZoomIn className="w-3.5 h-3.5 text-[#F9DE91]" /> Phóng to
                   </button>
                   <button
                     type="button"
                     onClick={() => nudgeZoom(1)}
-                    className="py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-medium flex items-center justify-center gap-1 text-[11px] cursor-pointer"
+                    className="py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/12 text-white/85 flex items-center justify-center gap-1 text-[11px]"
                   >
-                    <ZoomOut className="w-3.5 h-3.5 text-amber-700" /> Thu nhỏ
+                    <ZoomOut className="w-3.5 h-3.5 text-[#F9DE91]" /> Thu nhỏ
                   </button>
                 </div>
 
                 <button
                   type="button"
                   onClick={toggleZoneLabels}
-                  className="w-full py-1.5 px-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center justify-between text-[11px] text-slate-800 font-medium cursor-pointer"
+                  className="w-full py-1.5 px-2.5 rounded-lg bg-white/[0.05] hover:bg-white/10 flex items-center justify-between text-[11px] text-white/85"
                 >
                   <span className="flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5 text-amber-700" /> Nhãn khu trên 3D
+                    <Tag className="w-3.5 h-3.5 text-[#E8B951]" /> Nhãn khu trên 3D
                   </span>
-                  <span
-                    className={
-                      showZoneLabels
-                        ? 'text-emerald-700 font-semibold'
-                        : 'text-slate-500 font-medium'
-                    }
-                  >
+                  <span className={showZoneLabels ? 'text-[#F9DE91] font-semibold' : 'text-white/40'}>
                     {showZoneLabels ? 'Bật' : 'Tắt'}
                   </span>
                 </button>
@@ -281,9 +264,9 @@ export function BottomPresetStrip() {
                     setSettingsOpen(false);
                     setZenFullscreen(true);
                   }}
-                  className="w-full py-1.5 px-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center gap-1.5 text-[11px] text-slate-800 font-medium cursor-pointer"
+                  className="w-full py-1.5 px-2.5 rounded-lg bg-white/[0.05] hover:bg-white/10 flex items-center gap-1.5 text-[11px] text-white/85"
                 >
-                  <Maximize2 className="w-3.5 h-3.5 text-amber-700" /> Ẩn toàn bộ giao diện (Zen)
+                  <Maximize2 className="w-3.5 h-3.5 text-[#E8B951]" /> Ẩn toàn bộ giao diện (Zen)
                 </button>
 
                 <button
@@ -292,9 +275,9 @@ export function BottomPresetStrip() {
                     setSettingsOpen(false);
                     resetCamera();
                   }}
-                  className="w-full py-1.5 px-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center gap-1.5 text-[11px] text-slate-800 font-medium cursor-pointer"
+                  className="w-full py-1.5 px-2.5 rounded-lg bg-white/[0.05] hover:bg-white/10 flex items-center gap-1.5 text-[11px] text-white/85"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-amber-700" /> Đặt lại góc mặc định
+                  <RotateCcw className="w-3.5 h-3.5 text-[#E8B951]" /> Đặt lại góc mặc định
                 </button>
               </div>
             )}

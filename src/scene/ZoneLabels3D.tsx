@@ -43,9 +43,9 @@ export function ZoneLabels3D() {
               e.stopPropagation();
               goToPreset(pin.presetId);
             }}
-            className="group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 hover:bg-slate-900 text-slate-900 hover:text-white border border-slate-300 hover:border-slate-900 text-[10.5px] font-semibold tracking-wider uppercase shadow-md backdrop-blur-md transition-all duration-200 whitespace-nowrap select-none cursor-pointer"
+            className="group flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#070C16]/70 hover:bg-[#E8B951] text-[#F5F5F5] hover:text-[#141008] border border-white/20 hover:border-[#F9DE91] text-[10px] font-medium tracking-wider uppercase shadow-lg backdrop-blur-xl transition-all duration-200 whitespace-nowrap select-none cursor-pointer"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#B45309] group-hover:bg-amber-300" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#E8B951] group-hover:bg-[#141008]" />
             <span>{pin.label}</span>
           </button>
         </Html>

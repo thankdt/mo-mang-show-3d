@@ -1,7 +1,5 @@
 export type TicketTier = 'VVIP' | 'VIP' | 'Standard' | 'Economy';
 
-export type SeatTier = TicketTier;
-
 export type SeatModelType =
   | 'orange-shell'
   | 'white-ornate'
@@ -9,11 +7,7 @@ export type SeatModelType =
   | 'bench-cushion'
   | 'hammock-beanbag';
 
-export type SeatType = SeatModelType;
-
 export type SeatStatus = 'available' | 'selected' | 'reserved' | 'sold' | 'unavailable';
-
-export type ShelterType = 'covered' | 'semi-covered' | 'open-air';
 
 export type LightingMood = 'night' | 'sunset' | 'day';
 
@@ -29,55 +23,6 @@ export type CameraMode =
 export type GraphicsQuality = 'ULTRA' | 'HIGH' | 'MOBILE';
 
 export type NavSection = 'home' | 'schedule' | 'seats' | 'my-tickets' | 'about';
-
-export type NavTab = NavSection;
-
-export type ExperienceMode = '2d' | '3d';
-
-export type UiTheme2D = 'dark' | 'light';
-
-export type SeatStatusFilter = 'ALL' | 'available' | 'reserved' | 'sold';
-
-export type SeatShelterFilter = 'ALL' | 'covered' | 'semi-covered' | 'open-air';
-
-export interface SeatFilterState {
-  filterZone: string;
-  filterTier: TicketTier | 'ALL';
-  filterStatus: SeatStatusFilter;
-  filterShelter: SeatShelterFilter;
-  filterMaxPrice: number | null;
-  onlyAvailable: boolean;
-  searchQuery: string;
-}
-
-export interface Map2DFocusRequest {
-  seq: number;
-  seatId: string | null;
-  zoneLabel?: string | null;
-}
-
-export type ScreenId =
-  | 'home'
-  | 'event-detail'
-  | 'seat-selection'
-  | 'checkout'
-  | 'confirmation'
-  | 'my-tickets';
-
-export type CheckoutStep = 'info' | 'payment';
-
-export interface CheckoutCustomer {
-  name: string;
-  phone: string;
-  email: string;
-  paymentMethod: 'qr-demo' | 'ewallet-demo';
-}
-
-export interface Map2DViewportState {
-  zoom: number;
-  pan: { x: number; y: number };
-  activeQuickPreset: string;
-}
 
 export interface Vec3 {
   x: number;

@@ -134,7 +134,7 @@ function generateAllSeats(): SeatRecord[] {
   for (let i = 0; i < 18; i++) {
     const t = i / 17;
     const x = -4.2 + i * 0.58; // exact 0.58m pitch -> 9.86m wide!
-    const mapX = 292 + t * 244;
+    const mapX = 286 + t * 206;
     const prox = i === 0 || i === 17 ? 'aisle' : i <= 2 || i >= 15 ? 'near-aisle' : 'middle';
     seats.push(
       makeSeat({
@@ -151,7 +151,7 @@ function generateAllSeats(): SeatRecord[] {
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
-        mapY: 245,
+        mapY: 244,
       })
     );
     seats.push(
@@ -189,8 +189,8 @@ function generateAllSeats(): SeatRecord[] {
         z: 2.25,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 11 ? 'aisle' : 'middle',
-        mapX: 292 + t * 158,
-        mapY: 267,
+        mapX: 286 + t * 136,
+        mapY: 268,
       })
     );
   }
@@ -224,8 +224,8 @@ function generateAllSeats(): SeatRecord[] {
         z: 4.12 + (i % 2 === 0 ? -0.14 : 0.14),
         shelter: 'open-air',
         aisleProximity: i === 0 || i === centerHammockPalette.length - 1 ? 'aisle' : 'middle',
-        mapX: 304 + t * 182,
-        mapY: 283,
+        mapX: 300 + t * 142,
+        mapY: 284,
         realisticAccentHex: centerHammockPalette[i],
       })
     );
@@ -250,8 +250,8 @@ function generateAllSeats(): SeatRecord[] {
         z: -9.4,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 9 ? 'aisle' : 'middle',
-        mapX: 120 + t * 128,
-        mapY: 152,
+        mapX: 112 + t * 106,
+        mapY: 162,
         realisticAccentHex: BEANBAG_COLORS[beanIdx++ % BEANBAG_COLORS.length],
       })
     );
@@ -259,7 +259,7 @@ function generateAllSeats(): SeatRecord[] {
   for (let i = 0; i < 20; i++) {
     const t = i / 19;
     const x = -15.8 + i * 0.58; // exact 0.58m pitch (zero overlapping white chairs!)
-    const mapX = 126 + t * 131;
+    const mapX = 108 + t * 144;
     const prox = i === 0 || i === 19 ? 'aisle' : i <= 2 || i >= 17 ? 'near-aisle' : 'middle';
     seats.push(
       makeSeat({
@@ -276,7 +276,7 @@ function generateAllSeats(): SeatRecord[] {
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
-        mapY: 179,
+        mapY: 189,
       })
     );
     seats.push(
@@ -294,7 +294,7 @@ function generateAllSeats(): SeatRecord[] {
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
-        mapY: 191,
+        mapY: 200,
       })
     );
   }
@@ -314,8 +314,8 @@ function generateAllSeats(): SeatRecord[] {
         z: -4.26, // 1.12m behind A4 row 2!
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 11 ? 'aisle' : 'middle',
-        mapX: 168 + t * 89,
-        mapY: 204,
+        mapX: 156 + t * 96,
+        mapY: 211,
       })
     );
   }
@@ -336,8 +336,8 @@ function generateAllSeats(): SeatRecord[] {
         z: -4.05 - i * 0.6,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 8 ? 'aisle' : 'middle',
-        mapX: 98,
-        mapY: 224 - t * 74,
+        mapX: 92,
+        mapY: 224 - t * 76,
       })
     );
   }
@@ -357,8 +357,8 @@ function generateAllSeats(): SeatRecord[] {
         z: -4.32 - i * 0.6,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 7 ? 'aisle' : 'middle',
-        mapX: 88,
-        mapY: 222 - t * 66,
+        mapX: 82,
+        mapY: 224 - t * 66,
       })
     );
   }
@@ -367,9 +367,9 @@ function generateAllSeats(): SeatRecord[] {
   // 3. RIGHT GROUND DECK BESIDE STAGE: A7 (9), A8 (10), A9 (12) — 0.62m lateral × 1.05m row pitch!
   // =========================================================================
   const rightA = [
-    { code: 'A7', count: 9, x: 5.2, y: 0.22, zOff: 0.0, mapX: 424, mapSpanY: 68 },
-    { code: 'A8', count: 10, x: 6.25, y: 0.48, zOff: -0.26, mapX: 437, mapSpanY: 76 },
-    { code: 'A9', count: 12, x: 7.3, y: 0.74, zOff: 0.0, mapX: 450, mapSpanY: 88 },
+    { code: 'A7', count: 9, x: 5.2, y: 0.22, zOff: 0.0, mapX: 432 },
+    { code: 'A8', count: 10, x: 6.25, y: 0.48, zOff: -0.26, mapX: 444 },
+    { code: 'A9', count: 12, x: 7.3, y: 0.74, zOff: 0.0, mapX: 456 },
   ];
   for (const spec of rightA) {
     for (let i = 0; i < spec.count; i++) {
@@ -388,8 +388,8 @@ function generateAllSeats(): SeatRecord[] {
           z: -6.0 + spec.zOff - i * 0.61,
           shelter: 'semi-covered',
           aisleProximity: i === 0 || i === spec.count - 1 ? 'aisle' : 'middle',
-          mapX: spec.mapX + t * 10,
-          mapY: 192 - t * spec.mapSpanY,
+          mapX: spec.mapX + t * 14,
+          mapY: 196 - t * (spec.count * 7.5),
         })
       );
     }
@@ -399,9 +399,9 @@ function generateAllSeats(): SeatRecord[] {
   // 4. CENTER COVERED GALLERY: B1–B3 (23 each @ 1.12m pitch) + 1.55m Aisle + B4 (41 bench seats)
   // =========================================================================
   const bRows = [
-    { code: 'B1', z: 5.95, y: 1.3, stagger: 0.0, mapY: 297, centerTier: 'VIP' as TicketTier },
-    { code: 'B2', z: 7.07, y: 1.58, stagger: 0.26, mapY: 306.5, centerTier: 'Standard' as TicketTier },
-    { code: 'B3', z: 8.19, y: 1.88, stagger: 0.0, mapY: 316, centerTier: 'Standard' as TicketTier },
+    { code: 'B1', z: 5.95, y: 1.3, stagger: 0.0, mapY: 294, centerTier: 'VIP' as TicketTier },
+    { code: 'B2', z: 7.07, y: 1.58, stagger: 0.26, mapY: 304, centerTier: 'Standard' as TicketTier },
+    { code: 'B3', z: 8.19, y: 1.88, stagger: 0.0, mapY: 314, centerTier: 'Standard' as TicketTier },
   ];
   for (const br of bRows) {
     // Left sub-block 1..4 (shifted East of Left Bar wall so 100% clear sightline to stage!)
@@ -421,7 +421,7 @@ function generateAllSeats(): SeatRecord[] {
           z: br.z,
           shelter: 'covered',
           aisleProximity: i === 0 || i === 3 ? 'aisle' : 'middle',
-          mapX: 214 + t * 42,
+          mapX: 215 + t * 34,
           mapY: br.mapY,
         })
       );
@@ -443,7 +443,7 @@ function generateAllSeats(): SeatRecord[] {
           z: br.z,
           shelter: 'covered',
           aisleProximity: i === 0 || i === 18 ? 'aisle' : 'middle',
-          mapX: 292 + t * 232,
+          mapX: 280 + t * 238,
           mapY: br.mapY,
         })
       );
@@ -466,8 +466,8 @@ function generateAllSeats(): SeatRecord[] {
         z: 10.55 + Math.sin(t * Math.PI * 2) * 0.14,
         shelter: 'covered',
         aisleProximity: i === 0 || i === 19 ? 'aisle' : 'middle',
-        mapX: 292 + t * 240,
-        mapY: 343,
+        mapX: 286 + t * 234,
+        mapY: 344,
       })
     );
   }
@@ -487,8 +487,8 @@ function generateAllSeats(): SeatRecord[] {
         z: 11.7 + Math.sin(t * Math.PI * 2) * 0.14,
         shelter: 'covered',
         aisleProximity: i === 0 || i === 20 ? 'aisle' : 'middle',
-        mapX: 292 + t * 252,
-        mapY: 354,
+        mapX: 286 + t * 244,
+        mapY: 356,
       })
     );
   }
@@ -513,19 +513,19 @@ function generateAllSeats(): SeatRecord[] {
           z: 0.75 + idx * 1.1,
           shelter: 'covered',
           aisleProximity: i === 0 || i === 9 ? 'aisle' : 'middle',
-          mapX: 190 + t * 68,
-          mapY: 271 + idx * 11,
+          mapX: 180 + t * 72,
+          mapY: 274 + idx * 10,
         })
       );
     }
   }
   const bLeftCols: Array<{ code: string; count: number; x: number; y: number; stagger: number; mapX: number }> = [
-    { code: 'B7', count: 15, x: -14.0, y: 3.18, stagger: 0.0, mapX: 68 },
-    { code: 'B8', count: 15, x: -15.1, y: 3.44, stagger: 0.28, mapX: 58 },
-    { code: 'B9', count: 15, x: -16.2, y: 3.71, stagger: 0.0, mapX: 48 },
-    { code: 'B10', count: 13, x: -17.3, y: 3.99, stagger: 0.28, mapX: 38 },
-    { code: 'B11', count: 13, x: -18.4, y: 4.28, stagger: 0.0, mapX: 28 },
-    { code: 'B12', count: 13, x: -19.5, y: 4.58, stagger: 0.28, mapX: 18 },
+    { code: 'B7', count: 15, x: -14.0, y: 3.18, stagger: 0.0, mapX: 60 },
+    { code: 'B8', count: 15, x: -15.1, y: 3.44, stagger: 0.28, mapX: 50 },
+    { code: 'B9', count: 15, x: -16.2, y: 3.71, stagger: 0.0, mapX: 40 },
+    { code: 'B10', count: 13, x: -17.3, y: 3.99, stagger: 0.28, mapX: 30 },
+    { code: 'B11', count: 13, x: -18.4, y: 4.28, stagger: 0.0, mapX: 20 },
+    { code: 'B12', count: 13, x: -19.5, y: 4.58, stagger: 0.28, mapX: 10 },
   ];
   for (const col of bLeftCols) {
     for (let i = 0; i < col.count; i++) {
@@ -553,8 +553,8 @@ function generateAllSeats(): SeatRecord[] {
           z: 6.22 - i * 0.61 - col.stagger, // true 0.61m lateral spacing + checkerboard stagger!
           shelter: 'covered',
           aisleProximity: i === 0 || i === col.count - 1 ? 'aisle' : 'middle',
-          mapX: col.mapX,
-          mapY: 268 - t * 118,
+          mapX: col.mapX + 4,
+          mapY: 266 - t * 116,
         })
       );
     }
@@ -582,8 +582,8 @@ function generateAllSeats(): SeatRecord[] {
           z: -6.75 - cRow * 0.78 - staggerZ,
           shelter: 'covered',
           aisleProximity: cRow === 0 || cRow === 7 ? 'aisle' : 'middle',
-          mapX: 482 + cCol * 10.6,
-          mapY: 147 - (cRow / 7) * 52,
+          mapX: 484 + cCol * 10,
+          mapY: 162 - (cRow / 7) * 56,
         })
       );
     }
@@ -606,8 +606,8 @@ function generateAllSeats(): SeatRecord[] {
           z: 1.18 + r * 1.1,
           shelter: 'open-air',
           aisleProximity: i === 0 || i === 3 ? 'aisle' : 'middle',
-          mapX: 482 + i * 10.6,
-          mapY: 186 + r * 12,
+          mapX: 486 + i * 11,
+          mapY: 215 + r * 10,
         })
       );
     }
@@ -620,14 +620,14 @@ function generateAllSeats(): SeatRecord[] {
     const x = 8.65 + rowIdx * 1.16;
     const y = dRowY[rowIdx];
     const staggerZ = (rowIdx % 2) * 0.27;
-    const mapX = 538 + rowIdx * 11;
+    const mapX = 538 + rowIdx * 10;
 
     for (let i = 0; i < count; i++) {
       const seatNum = i + 1;
       const aisleGap = seatNum >= 13 ? 1.05 : 0;
       const z = -13.48 + i * 0.57 + aisleGap + staggerZ;
-      const mapAisle = seatNum >= 13 ? 15.4 : 0;
-      const mapY = 44 + i * 6.6 + mapAisle;
+      const mapAisle = seatNum >= 13 ? 12 : 0;
+      const mapY = 58 + i * 6.5 + mapAisle;
 
       let tier: TicketTier = 'VIP';
       if (code === 'D10') {
@@ -671,14 +671,14 @@ function generateAllSeats(): SeatRecord[] {
     const z = 5.95 + rowIdx * 1.15;
     const y = eCenterY[rowIdx];
     const staggerX = (rowIdx % 2) * 0.26;
-    const mapY = 376 + rowIdx * 11.5;
+    const mapY = 380 + rowIdx * 11;
     const seatType: SeatModelType = rowIdx === 0 ? 'orange-shell' : 'white-ornate';
 
     for (let i = 0; i < 32; i++) {
       const seatNum = i + 1;
       const t = i / 31;
       const x = -8.78 + i * 0.575 + staggerX; // 0.575m pitch + checkerboard stagger!
-      const mapX = 196 + t * 350;
+      const mapX = 198 + t * 336;
 
       let tier: TicketTier = 'VIP';
       if (rowIdx === 0) {
@@ -719,12 +719,12 @@ function generateAllSeats(): SeatRecord[] {
   // 8. FLOOR 3 LEFT HIGH GRANDSTAND ABOVE B7–B12: E7–E12 (Parabolic Stadium Curve + Checkerboard Stagger!)
   // =========================================================================
   const eLeftCols: Array<{ code: string; count: number; x: number; y: number; stagger: number; mapX: number }> = [
-    { code: 'E7', count: 15, x: -14.2, y: 6.08, stagger: 0.0, mapX: 140 },
-    { code: 'E8', count: 15, x: -15.32, y: 6.6, stagger: 0.28, mapX: 130 },
-    { code: 'E9', count: 15, x: -16.44, y: 7.15, stagger: 0.0, mapX: 120 },
-    { code: 'E10', count: 14, x: -17.56, y: 7.73, stagger: 0.28, mapX: 110 },
-    { code: 'E11', count: 14, x: -18.68, y: 8.34, stagger: 0.0, mapX: 100 },
-    { code: 'E12', count: 14, x: -19.8, y: 8.98, stagger: 0.28, mapX: 90 },
+    { code: 'E7', count: 15, x: -14.2, y: 6.08, stagger: 0.0, mapX: 146 },
+    { code: 'E8', count: 15, x: -15.32, y: 6.6, stagger: 0.28, mapX: 136 },
+    { code: 'E9', count: 15, x: -16.44, y: 7.15, stagger: 0.0, mapX: 126 },
+    { code: 'E10', count: 14, x: -17.56, y: 7.73, stagger: 0.28, mapX: 116 },
+    { code: 'E11', count: 14, x: -18.68, y: 8.34, stagger: 0.0, mapX: 106 },
+    { code: 'E12', count: 14, x: -19.8, y: 8.98, stagger: 0.28, mapX: 96 },
   ];
   for (const col of eLeftCols) {
     for (let i = 0; i < col.count; i++) {
@@ -747,7 +747,7 @@ function generateAllSeats(): SeatRecord[] {
           shelter: 'covered',
           aisleProximity: i === 0 || i === col.count - 1 ? 'aisle' : 'middle',
           mapX: col.mapX,
-          mapY: 434 - t * 124,
+          mapY: 422 - t * 124,
         })
       );
     }

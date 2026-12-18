@@ -1,23 +1,17 @@
-import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
-import { Minimize2 } from 'lucide-react';
+import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
+import { AlertTriangle, Minimize2 } from 'lucide-react';
 import { BottomPresetStrip } from '@/components/layout/BottomPresetStrip';
 import { MobileExperience } from '@/components/layout/MobileExperience';
 import { RightBookingSidebar } from '@/components/layout/RightBookingSidebar';
 import { TopNavBar } from '@/components/layout/TopNavBar';
 import { LoadingOverlay } from '@/components/ui/LoadingOverlay';
-import { DEMO_SHOWS } from '@/data/showsData';
-import { Workspace2D } from '@/features/booking-2d/Workspace2D';
-import { CheckoutPage } from '@/features/checkout/CheckoutPage';
-import { ConfirmationPage } from '@/features/checkout/ConfirmationPage';
-import { EventDetailPage } from '@/features/event-detail/EventDetailPage';
-import { HomePage } from '@/features/home/HomePage';
-import { MyTicketsPage } from '@/features/my-tickets/MyTicketsPage';
+import { ALL_SEATS } from '@/data/seatsData';
+import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { SeatViewHud } from '@/features/seat-view/SeatViewHud';
-import { ROUTES, useAppRouter } from '@/router/useAppRouter';
 import { connectSeatSyncSocket } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 
-// Lazy-load the 1.4MB Three.js/R3F 3D engine ONLY once the user enters 3D or 360° Seat View!
+// Lazy-load the 1.4MB Three.js/R3F 3D engine so Mobile & Desktop UI + Show Posters paint instantaneously (< 0.2s)!
 const MoMangCanvas = lazy(() =>
   import('@/scene/MoMangCanvas').then((m) => ({ default: m.MoMangCanvas }))
 );
@@ -46,26 +40,29 @@ class WebGLErrorBoundary extends Component<
   }
   render() {
     if (this.state.hasError) {
-      return null;
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-center p-6 bg-[#070B10]">
+          <div className="max-w-xl w-full space-y-4 text-center">
+            <AlertTriangle className="w-10 h-10 text-[#E8B951] mx-auto" />
+            <h2 className="text-base font-bold text-[#F9DE91]">
+              Thiết bị không hỗ trợ WebGL 2 — Đã chuyển sang Sơ đồ 2D tương tác
+            </h2>
+            <InteractiveSeatMap2D />
+          </div>
+        </div>
+      );
     }
     return this.props.children;
   }
 }
 
 /**
- * 2D-FIRST TICKETING + ON-DEMAND SPATIAL 3D / 360° ARCHITECTURE:
- * - Default mode (`experienceMode === '2d'`): `Workspace2D` is immediately active on Desktop & Mobile with zero 3D overhead.
- * - On-demand 3D (`hasActivated3D === true`): Lazy-mounts `MoMangCanvas` and keeps it preserved (paused with `frameloop="never"` when returning to 2D).
+ * V4.0 FULL-BLEED SPATIAL CINEMA ARCHITECTURE:
+ * The 3D Digital Twin Stage occupies 100vw × 100vh edge-to-edge as the undisputed hero!
+ * Every UI control floats as whisper-thin liquid glass overlays with zero permanent sidebar wall.
  */
 export function App() {
-  const { route, replaceRoute } = useAppRouter();
-
-  const experienceMode = useVenueStore((s) => s.experienceMode);
-  const uiTheme2D = useVenueStore((s) => s.uiTheme2D);
-  const hasActivated3D = useVenueStore((s) => s.hasActivated3D);
-  const setExperienceMode = useVenueStore((s) => s.setExperienceMode);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
-  const selectShow = useVenueStore((s) => s.selectShow);
   const webglFailed = useVenueStore((s) => s.webglFailed);
   const setWebglFailed = useVenueStore((s) => s.setWebglFailed);
   const syncServerShowState = useVenueStore((s) => s.syncServerShowState);
@@ -78,9 +75,13 @@ export function App() {
   const isCompareOpen = useVenueStore((s) => s.isCompareOpen);
   const isBookingModalOpen = useVenueStore((s) => s.isBookingModalOpen);
 
-  // Strict viewport gating so Mobile never mounts/downloads hidden Desktop 3D overlays (and vice-versa)!
+  // Strict viewport gating so Mobile never mounts/downloads hidden Desktop UI images (and vice-versa)!
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
+  // On mobile, let the 5 show poster cards paint & claim HTTP priority first (~80ms), then stream 3D right behind!
+  const [shouldMount3D, setShouldMount3D] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
 
   useEffect(() => {
@@ -91,64 +92,17 @@ export function App() {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  const is3DMode = experienceMode === '3d';
-  const isLight2D = !is3DMode && uiTheme2D === 'light';
-  const isViewportLocked = is3DMode || route.screen === 'seat-selection';
-  const was3DRef = useRef(is3DMode);
-
   useEffect(() => {
-    document.documentElement.dataset.theme2d = isLight2D ? 'light' : 'dark';
-  }, [isLight2D]);
-
-  const resolvedShow =
-    route.screen === 'event-detail' || route.screen === 'seat-selection'
-      ? DEMO_SHOWS.find((s) => s.slug === route.showSlug)
-      : undefined;
-
-  // Synchronize URL showSlug <-> store selectedShowId (skip while in 3D; sync URL on 3D exit; never ping-pong ShowSwitcherBar)
-  useEffect(() => {
-    const was3D = was3DRef.current;
-    was3DRef.current = is3DMode;
-
-    if (is3DMode) return;
-    if (route.screen !== 'event-detail' && route.screen !== 'seat-selection') return;
-    if (!resolvedShow) {
-      replaceRoute(ROUTES.home());
-      return;
-    }
-
-    const currentShowId = useVenueStore.getState().selectedShowId;
-    if (was3D && currentShowId !== resolvedShow.id) {
-      const activeShow = DEMO_SHOWS.find((s) => s.id === currentShowId);
-      if (activeShow) {
-        replaceRoute(
-          route.screen === 'event-detail'
-            ? ROUTES.eventDetail(activeShow.slug)
-            : ROUTES.seatSelection(activeShow.slug)
-        );
-        return;
-      }
-    }
-
-    if (resolvedShow.id !== currentShowId) {
-      selectShow(resolvedShow.id);
-    }
-  }, [is3DMode, route.screen, resolvedShow, selectShow, replaceRoute]);
-
-  // Reset scroll position to top when navigating between scrollable 2D screens
-  useEffect(() => {
-    if (!is3DMode && route.screen !== 'seat-selection') {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }
-  }, [route.screen, route.showSlug, route.checkoutStep, route.orderCode, is3DMode]);
-
-  // Automatic graceful fallback to full 2D workspace if WebGL fails or context is lost
-  useEffect(() => {
-    if (webglFailed && experienceMode === '3d') {
-      setExperienceMode('2d');
-      setToast('Thiết bị tạm ngưng WebGL 3D — đã chuyển về Sơ đồ 2D để bạn tiếp tục chọn & đặt vé.');
-    }
-  }, [webglFailed, experienceMode, setExperienceMode, setToast]);
+    if (shouldMount3D) return;
+    let timer: number | null = null;
+    const raf = window.requestAnimationFrame(() => {
+      timer = window.setTimeout(() => setShouldMount3D(true), 80);
+    });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [shouldMount3D]);
 
   useEffect(() => {
     void syncServerShowState(selectedShowId);
@@ -174,130 +128,86 @@ export function App() {
     };
   }, []);
 
-  const render2DScreen = () => {
-    switch (route.screen) {
-      case 'home':
-        return <HomePage />;
-      case 'event-detail':
-        return resolvedShow ? <EventDetailPage show={resolvedShow} /> : null;
-      case 'seat-selection':
-        return resolvedShow ? <Workspace2D /> : null;
-      case 'checkout':
-        return <CheckoutPage step={route.checkoutStep ?? 'info'} />;
-      case 'confirmation':
-        return <ConfirmationPage orderCode={route.orderCode ?? ''} />;
-      case 'my-tickets':
-        return <MyTicketsPage />;
-      default:
-        return <HomePage />;
-    }
-  };
-
   return (
-    <div
-      className={
-        isViewportLocked
-          ? `relative w-screen h-[100dvh] bg-[#27272A] text-white overflow-hidden select-none ${
-              isLight2D ? 'tb-theme-light' : ''
-            }`
-          : `relative min-h-[100dvh] w-full bg-[#27272A] text-white overflow-x-hidden ${
-              isLight2D ? 'tb-theme-light' : ''
-            }`
-      }
-    >
-      {/* 1. ON-DEMAND FULL-BLEED 3D WORLD (Lazy-mounted on first 3D/360° entry; paused with frameloop="never" when in 2D) */}
-      {hasActivated3D && !webglFailed && (
-        <main
-          aria-hidden={!is3DMode}
-          className={`fixed inset-0 w-screen h-[100dvh] z-0 touch-none ${
-            is3DMode ? '' : 'invisible pointer-events-none'
-          }`}
-        >
-          <WebGLErrorBoundary onFail={() => setWebglFailed(true)}>
-            <Suspense fallback={null}>
-              <MoMangCanvas paused={!is3DMode} />
-            </Suspense>
-          </WebGLErrorBoundary>
-        </main>
-      )}
-
-      {/* 2. MULTI-SCREEN 2D TICKETING PLATFORM (Desktop & Mobile) */}
-      {!is3DMode && (
-        <div
-          className={
-            route.screen === 'seat-selection'
-              ? 'relative z-10 w-full h-[100dvh]'
-              : 'relative z-10 w-full min-h-[100dvh]'
-          }
-        >
-          {render2DScreen()}
-        </div>
-      )}
-
-      {/* 3. 3D MODE OVERLAYS & LOADING SPLASH (Strictly active only in 3D mode) */}
-      {is3DMode && (
-        <>
-          <LoadingOverlay isMobileViewport={isMobileViewport} />
-
-          {/* Desktop 3D Overlays (strictly unmounted on < 1024px) */}
-          {!isMobileViewport && <TopNavBar />}
-          <SeatViewHud />
-          {!isMobileViewport && <BottomPresetStrip />}
-          {!isMobileViewport && <RightBookingSidebar />}
-
-          {/* Dedicated Mobile 3D Experience (< 1024px, strictly unmounted on Desktop) */}
-          {isMobileViewport && <MobileExperience />}
-
-          {/* Zen Fullscreen Restore Pill */}
-          {isZenFullscreen && (
-            <button
-              type="button"
-              onClick={() => setZenFullscreen(false)}
-              className="pointer-events-auto fixed top-4 right-4 z-40 surface-hud px-4 py-2 rounded-full text-xs font-semibold text-[#0F172A] hover:bg-white transition flex items-center gap-1.5 cursor-pointer"
-            >
-              <Minimize2 className="w-3.5 h-3.5 text-[#B45309]" /> Hiện lại giao diện
-            </button>
-          )}
-        </>
-      )}
-
-      {/* Subtle Transient Toast Notification (Bottom-center on 2D Seat Map to avoid covering quick-filters; Top-center elsewhere) */}
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={
-            !is3DMode && route.screen === 'seat-selection'
-              ? 'pointer-events-none fixed bottom-24 lg:bottom-16 left-1/2 -translate-x-1/2 z-[140] flex justify-center px-3 w-full max-w-md'
-              : 'pointer-events-none fixed top-[70px] inset-x-0 z-[140] flex justify-center px-3'
-          }
-        >
-          <div className="px-4 py-2.5 rounded-[10px] bg-[#38383D] border border-[#48484E] shadow-lg text-[13px] font-medium text-white max-w-md text-left flex items-center gap-2.5 tb-popover-anim">
-            <span className="w-2 h-2 rounded-full bg-[#2DC275] shrink-0" aria-hidden="true" />
-            <span className="leading-snug">{toastMessage}</span>
+    <div className="relative w-screen h-[100dvh] bg-[#050912] text-[#F5F5F5] overflow-hidden select-none">
+      {/* 1. 100% FULL-BLEED EDGE-TO-EDGE 3D WORLD */}
+      <main className="fixed inset-0 w-screen h-[100dvh] z-0 touch-none">
+        {webglFailed ? (
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 pt-20">
+            <div className="max-w-xl w-full space-y-3">
+              <div className="text-center text-xs text-amber-300">
+                Chế độ dự phòng 2D (WebGL tạm ngưng) — Toàn bộ {ALL_SEATS.length} ghế vẫn chọn và đặt bình thường.
+              </div>
+              <InteractiveSeatMap2D />
+            </div>
           </div>
+        ) : (
+          <WebGLErrorBoundary onFail={() => setWebglFailed(true)}>
+            {shouldMount3D ? (
+              <Suspense fallback={null}>
+                <MoMangCanvas />
+              </Suspense>
+            ) : null}
+          </WebGLErrorBoundary>
+        )}
+
+        {/* Delicate Top & Bottom Cinema Vignettes for effortless glass legibility */}
+        {!isZenFullscreen && (
+          <>
+            <div className="pointer-events-none fixed top-0 inset-x-0 h-28 spatial-vignette-top z-10" />
+            <div className="pointer-events-none fixed bottom-0 inset-x-0 h-24 spatial-vignette-bottom z-10" />
+          </>
+        )}
+      </main>
+
+      {/* Progressive Asset Loading Splash (Desktop only, or Mobile after user enters 3D before warmup completes) */}
+      <LoadingOverlay isMobileViewport={isMobileViewport} />
+
+      {/* 2. DESKTOP FLOATING NAVIGATION, DOCK & 2D PANEL (strictly unmounted on < 1024px!) */}
+      {!isMobileViewport && <TopNavBar />}
+
+      {/* 3. EDITORIAL HERO WATERMARK / SEAT INSPECTOR / IMMERSIVE 360° SEAT-VIEW HUD */}
+      <SeatViewHud />
+
+      {!isMobileViewport && <BottomPresetStrip />}
+      {!isMobileViewport && <RightBookingSidebar />}
+
+      {/* Zen Fullscreen Restore Pill */}
+      {isZenFullscreen && (
+        <button
+          type="button"
+          onClick={() => setZenFullscreen(false)}
+          className="pointer-events-auto fixed top-4 right-4 z-40 spatial-glass px-4 py-2 rounded-full text-xs font-semibold text-[#F9DE91] flex items-center gap-1.5 cursor-pointer"
+        >
+          <Minimize2 className="w-3.5 h-3.5" /> Hiện lại giao diện
+        </button>
+      )}
+
+      {/* Subtle Transient Toast Notification */}
+      {toastMessage && (
+        <div className="pointer-events-none fixed top-[74px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full spatial-glass border border-[#E8B951]/55 text-xs font-medium text-[#F9DE91]">
+          {toastMessage}
         </div>
       )}
 
-      {/* 4. LAZY-LOADED MODALS & 3D SECONDARY VIEWS */}
-      {is3DMode && activeNav !== 'seats' && (
+      {/* 6. DEDICATED MOBILE SPATIAL EXPERIENCE (< 1024px, strictly unmounted on Desktop!) */}
+      {isMobileViewport && <MobileExperience />}
+
+      {/* 7. LAZY-LOADED MODALS & EDITORIAL OVERLAYS (zero initial bundle parse cost until opened!) */}
+      {activeNav !== 'seats' && (
         <Suspense fallback={null}>
           <SecondaryViews />
         </Suspense>
       )}
       {isCompareOpen && (
-        <div className={uiTheme2D === 'light' ? 'tb-theme-light' : undefined}>
-          <Suspense fallback={null}>
-            <SeatComparisonModal />
-          </Suspense>
-        </div>
+        <Suspense fallback={null}>
+          <SeatComparisonModal />
+        </Suspense>
       )}
       {isBookingModalOpen && (
-        <div className={uiTheme2D === 'light' ? 'tb-theme-light' : undefined}>
-          <Suspense fallback={null}>
-            <BookingModal />
-          </Suspense>
-        </div>
+        <Suspense fallback={null}>
+          <BookingModal />
+        </Suspense>
       )}
     </div>
   );

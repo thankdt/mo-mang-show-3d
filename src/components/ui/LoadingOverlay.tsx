@@ -2,28 +2,29 @@ import { MoMangLogo } from '@/components/ui/MoMangLogo';
 import { useVenueStore } from '@/store/useVenueStore';
 
 export function LoadingOverlay({ isMobileViewport = false }: { isMobileViewport?: boolean }) {
-  const experienceMode = useVenueStore((s) => s.experienceMode);
-  const hasActivated3D = useVenueStore((s) => s.hasActivated3D);
   const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
   const pct = useVenueStore((s) => s.sceneLoadProgress);
+  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
 
-  if (!hasActivated3D || experienceMode !== '3d' || sceneLoaded) return null;
+  if (sceneLoaded) return null;
+  // On mobile, skip full-screen backdrop-blur while the initial show-selection screen is open (saves mobile GPU & avoids black wall!)
+  if (isMobileViewport && !hasPickedShow) return null;
 
   return (
     <div
       className={`pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center transition-opacity duration-300 ${
-        isMobileViewport ? 'bg-[#F7F7F4]/95' : 'bg-[#F7F7F4]/95 backdrop-blur-md'
+        isMobileViewport ? 'bg-[#070B10]/90' : 'bg-[#070B10]/85 backdrop-blur-md'
       }`}
     >
-      <MoMangLogo tone="dark" />
-      <div className="mt-5 w-56 h-1.5 rounded-full bg-[#E5E8E5] overflow-hidden">
+      <MoMangLogo />
+      <div className="mt-4 w-56 h-1.5 rounded-full bg-white/10 overflow-hidden">
         <div
-          className="h-full bg-[#153D33] transition-all duration-300"
+          className="h-full bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F9DE91] transition-all duration-300"
           style={{ width: `${Math.max(12, pct)}%` }}
         />
       </div>
-      <div className="mt-3 text-[13px] font-medium text-[#5B6661] tabular-nums">
-        Đang mở không gian 3D Mơ Màng Show... {pct}%
+      <div className="mt-2 text-[11px] tracking-wide text-[#F9DE91]">
+        Đang khởi tạo không gian 3D Mơ Màng Show... {pct}%
       </div>
     </div>
   );

@@ -53,7 +53,7 @@ export function MoMangDigitalTwinWorld({ includeZoneLabels = true }: { includeZo
 /**
  * Main Fullscreen 3D WebGL 2 Viewport Canvas
  */
-export function MoMangCanvas({ paused = false }: { paused?: boolean }) {
+export function MoMangCanvas() {
   const graphicsQuality = useVenueStore((s) => s.graphicsQuality);
   const setWebglFailed = useVenueStore((s) => s.setWebglFailed);
   const setSceneLoaded = useVenueStore((s) => s.setSceneLoaded);
@@ -64,12 +64,15 @@ export function MoMangCanvas({ paused = false }: { paused?: boolean }) {
       ? [1, 2.0]
       : graphicsQuality === 'ULTRA'
         ? [1, 1.75]
-        : [1, 1.5];
+        : graphicsQuality === 'HIGH'
+          ? [1, 1.5]
+          : graphicsQuality === 'MEDIUM'
+            ? [1, 1.25]
+            : [1, 1.0];
 
   return (
     <div className="relative w-full h-full">
       <Canvas
-        frameloop={paused ? 'never' : 'always'}
         shadows
         dpr={dpr}
         camera={{ fov: 56, near: 0.25, far: 260, position: [-19.91, 6.96, -12.95] }}

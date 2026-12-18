@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
@@ -10,16 +10,13 @@ import {
   Eye,
   Ruler,
   ShieldCheck,
+  ShoppingBag,
   X,
 } from 'lucide-react';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
+import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
-import {
-  formatVnd,
-  SHELTER_DETAIL_2D,
-  TIER_DESIGN_2D,
-} from '@/features/booking-2d/designTokens2D';
 import { AmphitheaterTiers } from '@/scene/architecture/AmphitheaterTiers';
 import { StructuralAndFacilities } from '@/scene/architecture/StructuralAndFacilities';
 import { SeatingSystem } from '@/scene/seating/SeatingSystem';
@@ -29,29 +26,11 @@ import { PineForestAndFoliage } from '@/scene/vegetation/PineForestAndFoliage';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { SeatRecord } from '@/types/venue';
 
-class ComparisonCanvasBoundary extends Component<
-  { children: ReactNode },
-  { hasError: boolean }
-> {
-  state = { hasError: false };
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  componentDidCatch(_err: Error, _info: ErrorInfo) {
-    // Graceful fallback when WebGL is unavailable
-  }
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="w-full h-full flex items-center justify-center px-4 text-center text-xs text-[#B8B8C0] bg-[#18181B]">
-          Thiết bị hiện không hỗ trợ hiển thị WebGL 3D song song — bạn vẫn có thể đối chiếu thông số chi tiết ở bên dưới.
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
-
+/**
+ * Single-WebGL-Context Split-Viewport Dual Camera Renderer!
+ * Uses gl.setScissor to render Seat A (left half) and Seat B (right half) cleanly
+ * in 1 shared GPU context without duplicating WebGL contexts.
+ */
 function SplitSeatCameras({
   seatA,
   seatB,
@@ -90,10 +69,12 @@ function SplitSeatCameras({
     gl.autoClear = false;
     gl.clear();
 
+    // Left Viewport: Seat A
     gl.setViewport(0, 0, halfW, h);
     gl.setScissor(0, 0, halfW, h);
     gl.render(scene, camA.current);
 
+    // Right Viewport: Seat B
     gl.setViewport(halfW, 0, w - halfW, h);
     gl.setScissor(halfW, 0, w - halfW, h);
     gl.render(scene, camB.current);
@@ -200,6 +181,12 @@ function LightComparisonScene() {
   );
 }
 
+const SHELTER_LABELS: Record<SeatRecord['shelter'], string> = {
+  covered: 'Dưới mái che',
+  'semi-covered': 'Mái bạt / Bán ngoài trời',
+  'open-air': 'Ngoài trời thoáng đãng',
+};
+
 export function SeatComparisonModal() {
   const isOpen = useVenueStore((s) => s.isCompareOpen);
   const close = useVenueStore((s) => s.closeCompareModal);
@@ -211,26 +198,27 @@ export function SeatComparisonModal() {
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const toggleSeatInCart = useVenueStore((s) => s.toggleSeatInCart);
   const enterSeatView = useVenueStore((s) => s.enterSeatView);
+  const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
 
   const [yawA, setYawA] = useState(0);
   const [yawB, setYawB] = useState(0);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, close]);
 
   const seatA = SEATS_BY_ID[seatAId] ?? ALL_SEATS[0];
   const seatB = SEATS_BY_ID[seatBId] ?? ALL_SEATS[450];
   const show = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
 
+  // Curated representative seat options across all 44 groups for effortless picking
   const seatOptions = useMemo(() => ALL_SEATS, []);
 
   if (!isOpen) return null;
+
+  const handleBuyImmediately = async (seat: SeatRecord) => {
+    if (!cartSeatIds.includes(seat.id)) {
+      await toggleSeatInCart(seat.id);
+    }
+    close();
+    setBookingModalOpen(true);
+  };
 
   const renderInfoCard = (
     seat: SeatRecord,
@@ -242,15 +230,15 @@ export function SeatComparisonModal() {
     const price = show.tierPrices[seat.tier];
     const status = statuses[seat.id] ?? 'available';
     const inCart = cartSeatIds.includes(seat.id);
-    const td = TIER_DESIGN_2D[seat.tier];
+    const tierMeta = TIER_META[seat.tier];
 
     return (
-      <div className="flex flex-col gap-3.5 p-4 sm:p-5 bg-[#38383D]">
-        <div className="flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex flex-col gap-2.5 p-3.5 bg-[#0C131D]/90 border-t border-white/10">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
             <label
               htmlFor={`compare-seat-${sideLabel}`}
-              className="text-xs font-semibold text-[#B8B8C0] shrink-0"
+              className="text-[11px] uppercase tracking-wider text-[#A1A8B3]"
             >
               {sideLabel}
             </label>
@@ -259,32 +247,29 @@ export function SeatComparisonModal() {
               name={`compareSeat_${sideLabel}`}
               value={seat.id}
               onChange={(e) => onChangeId(e.target.value)}
-              className="min-w-0 flex-1 sm:flex-none h-10 tb-input rounded-[8px] px-3 text-[13px] font-semibold text-white cursor-pointer"
+              className="bg-[#121D2B] text-[#F9DE91] border border-[#E8B951]/35 rounded-md px-2 py-1 text-xs font-semibold outline-none focus:border-[#E8B951]"
             >
               {seatOptions.map((s) => (
-                <option key={s.id} value={s.id} className="bg-[#27272A] text-white">
+                <option key={s.id} value={s.id} className="bg-[#0B1118] text-white">
                   {s.id} • {s.zoneLabel} ({s.tier})
                 </option>
               ))}
             </select>
           </div>
-          <span
-            className="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-bold shrink-0"
-            style={{
-              backgroundColor: td.fill,
-              color: td.textOnFill,
-            }}
-          >
-            {td.shortLabel}
-          </span>
+          <div className="text-right">
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold text-white"
+              style={{ backgroundColor: tierMeta.color }}
+            >
+              {seat.tier}
+            </span>
+          </div>
         </div>
 
-        {/* Look left/right slider */}
-        <div className="flex items-center gap-2.5 text-xs text-[#B8B8C0]">
-          <Compass className="w-4 h-4 text-[#2DC275] shrink-0" />
-          <label htmlFor={`compare-yaw-${sideLabel}`} className="font-medium shrink-0">
-            Góc nhìn ngang:
-          </label>
+        {/* Look left/right mini slider */}
+        <div className="flex items-center gap-2 text-[11px] text-[#A1A8B3]">
+          <Compass className="w-3.5 h-3.5 text-[#E8B951] shrink-0" />
+          <label htmlFor={`compare-yaw-${sideLabel}`}>Xoay đầu:</label>
           <input
             id={`compare-yaw-${sideLabel}`}
             name={`compareYaw_${sideLabel}`}
@@ -294,101 +279,90 @@ export function SeatComparisonModal() {
             step={0.02}
             value={yawVal}
             onChange={(e) => onYaw(parseFloat(e.target.value))}
-            className="flex-1 accent-[#2DC275] h-1.5 cursor-pointer"
+            className="flex-1 accent-[#E8B951] h-1"
           />
           <button
             type="button"
             onClick={() => onYaw(0)}
-            className="text-xs font-semibold text-[#2DC275] hover:underline shrink-0 cursor-pointer"
+            className="text-[10px] text-[#F9DE91] hover:underline"
           >
-            Trực diện
+            Giữa
           </button>
         </div>
 
-        {/* Metrics */}
-        <div className="grid grid-cols-2 gap-2.5 text-[13px]">
-          <div className="rounded-[8px] bg-[#27272A] border border-[#48484E] p-3">
-            <div className="text-[11.5px] text-[#B8B8C0] flex items-center gap-1">
-              <Ruler className="w-3.5 h-3.5 text-[#2DC275] shrink-0" />
-              <span className="truncate">Khoảng cách sân khấu</span>
+        {/* Simulated spatial comparison metrics */}
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <div className="rounded-lg bg-white/[0.04] border border-white/10 p-2">
+            <div className="text-[10px] text-[#A1A8B3] flex items-center gap-1">
+              <Ruler className="w-3 h-3 text-[#E8B951]" /> Khoảng cách mô phỏng
             </div>
-            <div className="font-semibold text-white mt-0.5 tabular-nums">
-              ~{seat.distanceToStage}m
-            </div>
+            <div className="font-semibold text-white mt-0.5">~{seat.distanceToStage} m</div>
           </div>
-          <div className="rounded-[8px] bg-[#27272A] border border-[#48484E] p-3">
-            <div className="text-[11.5px] text-[#B8B8C0]">Cao độ &amp; Góc nhìn</div>
-            <div className="font-semibold text-white mt-0.5 tabular-nums">
+          <div className="rounded-lg bg-white/[0.04] border border-white/10 p-2">
+            <div className="text-[10px] text-[#A1A8B3]">Cao độ / Góc lệch</div>
+            <div className="font-semibold text-white mt-0.5">
               +{seat.elevation.toFixed(1)}m • {seat.viewAngleOffsetDeg}°
             </div>
           </div>
-          <div className="rounded-[8px] bg-[#27272A] border border-[#48484E] p-3">
-            <div className="text-[11.5px] text-[#B8B8C0]">Không gian</div>
-            <div className="font-medium text-white mt-0.5 truncate">
-              {SHELTER_DETAIL_2D[seat.shelter]}
-            </div>
+          <div className="rounded-lg bg-white/[0.04] border border-white/10 p-2">
+            <div className="text-[10px] text-[#A1A8B3]">Không gian</div>
+            <div className="font-medium text-[#E5E7EB] mt-0.5 truncate">{SHELTER_LABELS[seat.shelter]}</div>
           </div>
-          <div className="rounded-[8px] bg-[#27272A] border border-[#48484E] p-3">
-            <div className="text-[11.5px] text-[#B8B8C0]">Giá vé</div>
-            <div className="font-bold text-[#2DC275] mt-0.5 tabular-nums">
-              {formatVnd(price)}
-            </div>
+          <div className="rounded-lg bg-white/[0.04] border border-white/10 p-2">
+            <div className="text-[10px] text-[#A1A8B3]">Giá vé (mẫu)</div>
+            <div className="font-bold text-[#F9DE91] mt-0.5">{price.toLocaleString('vi-VN')}đ</div>
           </div>
         </div>
 
-        {/* Sightline Note */}
+        {/* Modeled obstruction disclaimer */}
         <div
-          className={`flex items-start gap-2 rounded-[8px] px-3 py-2.5 text-xs leading-relaxed border ${
+          className={`flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-[11px] border ${
             seat.obstructionNote
-              ? 'bg-[#FFB547]/15 border-[#FFB547]/40 text-[#FFB547]'
-              : 'bg-[#2DC275]/15 border-[#2DC275]/35 text-[#2DC275]'
+              ? 'bg-amber-500/10 border-amber-400/35 text-amber-200'
+              : 'bg-emerald-500/10 border-emerald-400/25 text-emerald-200'
           }`}
         >
           {seat.obstructionNote ? (
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
           ) : (
-            <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-400" />
           )}
           <span>
             {seat.obstructionNote ??
-              'Tầm nhìn thoáng hướng trực diện sân khấu trong mô hình không gian 3D.'}
+              'Không phát hiện vật cản chính trong mô hình 3D (thông số mô phỏng tham khảo).'}
           </span>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-2.5 pt-0.5">
+        {/* Quick actions */}
+        <div className="flex items-center gap-2 pt-1">
           <button
             type="button"
             onClick={() => {
               close();
               enterSeatView(seat.id);
             }}
-            className="tb-btn-secondary flex-1 h-11 flex items-center justify-center gap-1.5 px-3 rounded-[8px] text-[13px] font-semibold cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-white border border-white/15 transition"
           >
-            <Eye className="w-4 h-4 text-[#2DC275]" />
-            <span>Ngồi thử 360°</span>
+            <Eye className="w-3.5 h-3.5 text-[#F9DE91]" /> Ngồi thử 360°
           </button>
           <button
             type="button"
             disabled={status !== 'available' && !inCart}
-            onClick={() => void toggleSeatInCart(seat.id)}
-            className={`flex-1 h-11 flex items-center justify-center gap-1.5 px-3 rounded-[8px] text-[13px] font-bold transition ${
-              inCart
-                ? 'bg-[#2DC275]/15 text-[#2DC275] border border-[#2DC275] cursor-pointer'
-                : status !== 'available'
-                  ? 'bg-[#27272A] text-[#92929D] border border-[#48484E] cursor-not-allowed'
-                  : 'tb-btn-primary text-[#18181B] cursor-pointer'
+            onClick={() => void handleBuyImmediately(seat)}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition ${
+              status !== 'available' && !inCart
+                ? 'bg-white/5 text-white/35 cursor-not-allowed border border-white/10'
+                : 'gold-cta'
             }`}
           >
             {inCart ? (
               <>
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Đã chọn ghế này</span>
+                <CheckCircle2 className="w-3.5 h-3.5" /> Thanh toán ngay
               </>
-            ) : status === 'available' ? (
-              <span>Chọn ghế {seat.id}</span>
             ) : (
-              <span>Không khả dụng</span>
+              <>
+                <ShoppingBag className="w-3.5 h-3.5" /> Chọn mua ghế này
+              </>
             )}
           </button>
         </div>
@@ -397,88 +371,62 @@ export function SeatComparisonModal() {
   };
 
   return (
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2.5 sm:p-4 md:p-6"
-    >
-      <div className="bg-[#38383D] border border-[#48484E] text-white w-full max-w-6xl rounded-[10px] overflow-hidden flex flex-col max-h-[92dvh] tb-popover-anim">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-3 md:p-6">
+      <div className="glass-panel w-full max-w-6xl rounded-2xl overflow-hidden shadow-2xl border border-[#E8B951]/35 flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#48484E] bg-[#18181B] shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-[8px] bg-[#2DC275]/15 border border-[#2DC275]/35 text-[#2DC275] flex items-center justify-center shrink-0">
-              <ArrowLeftRight className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-[18px] sm:text-[20px] font-bold text-white truncate">
-                So sánh góc nhìn từ hai vị trí
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-[#0A1018]/90">
+          <div className="flex items-center gap-2.5">
+            <ArrowLeftRight className="w-5 h-5 text-[#E8B951]" />
+            <div>
+              <h2 className="text-sm md:text-base font-bold text-[#F9DE91]">
+                So sánh góc nhìn trực tiếp từ hai ghế (Mô phỏng 3D)
               </h2>
-              <p className="text-[12.5px] text-[#B8B8C0] truncate">
-                Mô phỏng song song tầm mắt thực tế hướng về sân khấu Mơ Màng Show
+              <p className="text-[11px] text-[#A1A8B3]">
+                Quan sát song song tầm nhìn sân khấu ở cao độ tầm mắt — mọi khoảng cách và vật cản là dữ liệu mô phỏng
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setCompareSeats(seatB.id, seatA.id);
-                setYawA(yawB);
-                setYawB(yawA);
-              }}
-              className="hidden sm:inline-flex items-center gap-1.5 h-10 px-3 rounded-[8px] tb-btn-secondary text-xs font-semibold cursor-pointer"
-              title="Đổi vị trí 2 ghế"
-            >
-              <ArrowLeftRight className="w-3.5 h-3.5 text-[#2DC275]" />
-              <span>Đổi bên</span>
-            </button>
-            <button
-              type="button"
-              onClick={close}
-              className="w-10 h-10 rounded-[8px] bg-[#424247] hover:bg-[#45454A] border border-[#48484E] text-[#B8B8C0] hover:text-white flex items-center justify-center shrink-0 transition cursor-pointer"
-              aria-label="Đóng so sánh ghế"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={close}
+            className="p-2 rounded-lg bg-white/5 hover:bg-white/15 text-[#A1A8B3] hover:text-white transition"
+            aria-label="Đóng so sánh ghế"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         {/* Live Split-Viewport 3D Render Canvas */}
-        <div className="tb-keep-dark relative h-[200px] sm:h-[270px] md:h-[320px] w-full bg-[#18181B] shrink-0 border-b border-[#48484E]">
-          <ComparisonCanvasBoundary>
-            <Canvas
-              dpr={[1, 2]}
-              gl={{
-                antialias: true,
-                toneMapping: THREE.ACESFilmicToneMapping,
-                toneMappingExposure: 1.08,
-              }}
-            >
-              <Suspense fallback={null}>
-                <LightComparisonScene />
-                <SplitSeatCameras
-                  seatA={seatA}
-                  seatB={seatB}
-                  yawOffsetA={yawA}
-                  yawOffsetB={yawB}
-                />
-              </Suspense>
-            </Canvas>
-          </ComparisonCanvasBoundary>
-          <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/50" />
-          <div className="pointer-events-none absolute top-3 left-3 max-w-[44%] truncate px-3 py-1 rounded-[6px] bg-[#18181B]/90 border border-[#48484E] text-xs font-semibold text-white">
-            Vị trí 1: {seatA.id} • Khu {seatA.zoneLabel}
+        <div className="relative h-[260px] md:h-[360px] w-full bg-[#060A12] shrink-0">
+          <Canvas
+            dpr={[1, 2]}
+            gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
+          >
+            <Suspense fallback={null}>
+              <LightComparisonScene />
+              <SplitSeatCameras
+                seatA={seatA}
+                seatB={seatB}
+                yawOffsetA={yawA}
+                yawOffsetB={yawB}
+              />
+            </Suspense>
+          </Canvas>
+          {/* Center Split Divider */}
+          <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-gradient-to-b from-[#E8B951]/10 via-[#E8B951]/80 to-[#E8B951]/10" />
+          {/* Overlay Badges */}
+          <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/75 border border-[#E8B951]/40 text-xs font-bold text-[#F9DE91]">
+            Ghế 1: {seatA.id} • {seatA.zoneLabel}
           </div>
-          <div className="pointer-events-none absolute top-3 right-3 max-w-[44%] truncate px-3 py-1 rounded-[6px] bg-[#18181B]/90 border border-[#48484E] text-xs font-semibold text-white">
-            Vị trí 2: {seatB.id} • Khu {seatB.zoneLabel}
+          <div className="pointer-events-none absolute top-3 right-3 px-2.5 py-1 rounded-md bg-black/75 border border-[#E8B951]/40 text-xs font-bold text-[#F9DE91]">
+            Ghế 2: {seatB.id} • {seatB.zoneLabel}
           </div>
         </div>
 
         {/* Side-by-side Specs & Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#4B4B50] overflow-y-auto flex-1 min-h-0">
-          {renderInfoCard(seatA, 'Vị trí 1', yawA, setYawA, (id) => setCompareSeats(id, seatB.id))}
-          {renderInfoCard(seatB, 'Vị trí 2', yawB, setYawB, (id) => setCompareSeats(seatA.id, id))}
+        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/10 overflow-y-auto">
+          {renderInfoCard(seatA, 'Ghế 1', yawA, setYawA, (id) => setCompareSeats(id, seatB.id))}
+          {renderInfoCard(seatB, 'Ghế 2', yawB, setYawB, (id) => setCompareSeats(seatA.id, id))}
         </div>
       </div>
     </div>
