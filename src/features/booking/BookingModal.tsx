@@ -4,35 +4,116 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Copy,
+  CreditCard,
   Download,
-  ShieldAlert,
+  ExternalLink,
+  Mail,
+  MessageSquare,
+  Sparkles,
   Tag,
   Ticket,
   Trash2,
+  UserCheck,
   X,
+  Zap,
 } from 'lucide-react';
 import { TIER_META, VOUCHERS } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
-import { DEMO_SHOWS } from '@/data/showsData';
+import { createPayOSOrderApi, fetchOrderStatusApi, simulatePayOSPaidApi } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
-import type { BookingOrder } from '@/types/venue';
+import type { BookingOrder, IssuedTicket, PayOSPaymentInfo } from '@/types/venue';
 
 function formatTimer(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** Standalone Per-Seat Individual QR E-Ticket Card (Requirement 07 — 1 unique QR per seat!) */
+function SingleSeatQrCard({ ticket, showTitle, showDate }: { ticket: IssuedTicket; showTitle: string; showDate: string }) {
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    void QRCode.toDataURL(ticket.qrPayload, {
+      width: 240,
+      margin: 2,
+      color: { dark: '#0B121D', light: '#FFFDF7' },
+    }).then(setQrUrl);
+  }, [ticket.qrPayload]);
+
+  return (
+    <div className="rounded-2xl bg-gradient-to-b from-[#131D2B] to-[#0B121D] border border-[#E8B951]/45 p-4 text-center space-y-2.5 shadow-lg">
+      <div className="flex items-center justify-between gap-2 text-[10px]">
+        <span className="uppercase tracking-widest text-[#E8B951] font-bold">VÉ RIÊNG • GHẾ {ticket.seatId}</span>
+        <span
+          className="px-2 py-0.5 rounded-full text-white font-bold"
+          style={{ backgroundColor: TIER_META[ticket.tier].color }}
+        >
+          {ticket.tier}
+        </span>
+      </div>
+
+      <div>
+        <div className="text-sm font-bold text-white leading-tight">{showTitle}</div>
+        <div className="text-[11px] text-[#A1A8B3] mt-0.5">{showDate}</div>
+        <div className="text-xs font-semibold text-[#F9DE91] mt-1">
+          Khu {ticket.zoneLabel} • Ghế {ticket.seatId}
+        </div>
+      </div>
+
+      {qrUrl && (
+        <div className="inline-block p-2 rounded-xl bg-[#FFFDF7] shadow-md">
+          <img src={qrUrl} alt={`QR ${ticket.ticketCode}`} className="w-36 h-36" />
+        </div>
+      )}
+
+      <div className="font-mono text-[11px] font-bold text-[#F9DE91] bg-black/40 py-1 px-2 rounded-lg">
+        {ticket.ticketCode}
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        {qrUrl && (
+          <a
+            href={qrUrl}
+            download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
+            className="flex-1 py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white flex items-center justify-center gap-1"
+          >
+            <Download className="w-3 h-3 text-[#F9DE91]" /> Tải ảnh QR
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(ticket.qrPayload);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          }}
+          className="py-1.5 px-2.5 rounded-lg bg-white/8 hover:bg-white/18 text-[11px] text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+          title="Copy chuỗi QR để dán test trên trang Soát vé / App Huy"
+        >
+          <Copy className="w-3 h-3" /> {copied ? 'Đã copy' : 'Copy QR'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function BookingModal() {
   const isOpen = useVenueStore((s) => s.isBookingModalOpen);
   const setOpen = useVenueStore((s) => s.setBookingModalOpen);
+  const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const holdExpiresAt = useVenueStore((s) => s.holdExpiresAt);
   const appliedVoucher = useVenueStore((s) => s.appliedVoucher);
+  const activeRefCode = useVenueStore((s) => s.activeRefCode);
+  const activeRefSeller = useVenueStore((s) => s.activeRefSeller);
 
   const removeSeatFromCart = useVenueStore((s) => s.removeSeatFromCart);
   const applyVoucherCode = useVenueStore((s) => s.applyVoucherCode);
   const completeDemoCheckout = useVenueStore((s) => s.completeDemoCheckout);
+  const recordPaidOrder = useVenueStore((s) => s.recordPaidOrder);
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
 
   const [name, setName] = useState('Nguyễn Minh Anh');
@@ -41,15 +122,20 @@ export function BookingModal() {
   const [voucherInput, setVoucherInput] = useState('');
   const [voucherMsg, setVoucherMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [simulatingPay, setSimulatingPay] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  const [pendingOrder, setPendingOrder] = useState<BookingOrder | null>(null);
+  const [paymentInfo, setPaymentInfo] = useState<PayOSPaymentInfo | null>(null);
   const [completedOrder, setCompletedOrder] = useState<BookingOrder | null>(null);
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
     if (!isOpen) {
+      setPendingOrder(null);
+      setPaymentInfo(null);
       setCompletedOrder(null);
-      setQrDataUrl(null);
       setErrorMsg(null);
       return;
     }
@@ -57,16 +143,29 @@ export function BookingModal() {
     return () => clearInterval(timer);
   }, [isOpen]);
 
+  // Auto-poll PayOS payment confirmation every 2.5s while VietQR checkout is open!
   useEffect(() => {
-    if (!completedOrder) return;
-    void QRCode.toDataURL(completedOrder.qrPayload, {
-      width: 240,
-      margin: 2,
-      color: { dark: '#0B121D', light: '#FFFDF7' },
-    }).then(setQrDataUrl);
-  }, [completedOrder]);
+    if (!pendingOrder || completedOrder) return;
+    let cancelled = false;
+    const poll = setInterval(async () => {
+      const res = await fetchOrderStatusApi(pendingOrder.orderCode);
+      if (cancelled || !res.ok || !res.order) return;
+      if (res.order.paymentStatus === 'paid') {
+        recordPaidOrder(res.order);
+        setCompletedOrder(res.order);
+        setPendingOrder(null);
+      } else if (res.order.paymentStatus === 'expired' || res.order.paymentStatus === 'cancelled') {
+        setErrorMsg('Đơn thanh toán đã hết hạn giữ ghế hoặc bị hủy.');
+        setPendingOrder(null);
+      }
+    }, 2500);
+    return () => {
+      cancelled = true;
+      clearInterval(poll);
+    };
+  }, [pendingOrder, completedOrder, recordPaidOrder]);
 
-  const show = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
+  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0];
 
   const { subtotal, discount, total } = useMemo(() => {
     const sub = cartSeatIds.reduce((sum, id) => {
@@ -83,42 +182,90 @@ export function BookingModal() {
 
   if (!isOpen) return null;
 
+  const copyField = (val: string, key: string) => {
+    void navigator.clipboard?.writeText(val);
+    setCopiedField(key);
+    setTimeout(() => setCopiedField(null), 1800);
+  };
+
   const handleApplyVoucher = () => {
     const res = applyVoucherCode(voucherInput);
     setVoucherMsg({ ok: res.ok, text: res.message });
   };
 
-  const handleConfirm = async (e: React.FormEvent) => {
+  const handleCreatePayOSOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     if (!name.trim() || !phone.trim() || !email.trim()) {
-      setErrorMsg('Vui lòng nhập đầy đủ họ tên, số điện thoại và email nhận vé.');
+      setErrorMsg('Vui lòng nhập đầy đủ họ tên, số điện thoại (Zalo OA) và email (Gmail) nhận vé.');
       return;
     }
     setSubmitting(true);
-    const res = await completeDemoCheckout({
-      name: name.trim(),
-      phone: phone.trim(),
-      email: email.trim(),
+    const res = await createPayOSOrderApi({
+      showId: show.id,
+      seatIds: cartSeatIds,
+      customerName: name.trim(),
+      customerPhone: phone.trim(),
+      customerEmail: email.trim(),
+      voucherCode: appliedVoucher,
+      refCode: activeRefCode,
     });
     setSubmitting(false);
-    if (!res.ok || !res.order) {
-      setErrorMsg(res.error || 'Có lỗi xảy ra khi xác nhận đơn đặt vé mẫu.');
+
+    if (res.offlineFallback) {
+      // Static GitHub Pages fallback -> instant per-seat demo e-tickets
+      const demo = await completeDemoCheckout({
+        name: name.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+      });
+      if (demo.ok && demo.order) {
+        setCompletedOrder(demo.order);
+      } else {
+        setErrorMsg(demo.error || 'Không thể tạo vé demo.');
+      }
       return;
     }
-    setCompletedOrder(res.order);
+
+    if (!res.ok || !res.order || !res.payment) {
+      setErrorMsg(res.error || 'Không thể khởi tạo giao dịch PayOS.');
+      return;
+    }
+    setPendingOrder(res.order);
+    setPaymentInfo(res.payment);
   };
+
+  const handleSimulatePayOSPaid = async () => {
+    if (!pendingOrder) return;
+    setSimulatingPay(true);
+    setErrorMsg(null);
+    const res = await simulatePayOSPaidApi(pendingOrder.orderCode);
+    setSimulatingPay(false);
+    if (!res.ok || !res.order) {
+      setErrorMsg(res.error || 'Không thể mô phỏng webhook PayOS.');
+      return;
+    }
+    recordPaidOrder(res.order);
+    setCompletedOrder(res.order);
+    setPendingOrder(null);
+  };
+
+  const issuedTickets: IssuedTicket[] = completedOrder?.tickets ?? [];
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-0 sm:p-6">
-      <div className="glass-panel w-full max-w-2xl rounded-t-[28px] sm:rounded-2xl overflow-hidden border border-[#E8B951]/40 shadow-2xl max-h-[90dvh] flex flex-col pb-safe sm:pb-0">
+      <div className="glass-panel w-full max-w-2xl rounded-t-[28px] sm:rounded-2xl overflow-hidden border border-[#E8B951]/40 shadow-2xl max-h-[92dvh] flex flex-col pb-safe sm:pb-0">
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 bg-[#0A1018] border-b border-white/10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <Ticket className="w-5 h-5 text-[#E8B951] shrink-0" />
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-[#F9DE91] truncate">
-                {completedOrder ? 'Vé điện tử QR Code (Demo)' : 'Xác nhận giữ chỗ & Đặt vé'}
+                {completedOrder
+                  ? `Phát hành thành công ${issuedTickets.length || completedOrder.seatIds.length} Vé QR riêng biệt`
+                  : pendingOrder
+                    ? `Thanh toán tự động PayOS — Đơn ${pendingOrder.orderCode}`
+                    : 'Xác nhận giữ chỗ & Thanh toán PayOS'}
               </h2>
               <p className="text-[10.5px] sm:text-[11px] text-[#A1A8B3] truncate">
                 {show.title} • {show.dateLabel} ({show.timeLabel})
@@ -128,7 +275,7 @@ export function BookingModal() {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="p-2 rounded-full bg-white/8 hover:bg-white/15 text-[#A1A8B3] hover:text-white shrink-0"
+            className="p-2 rounded-full bg-white/8 hover:bg-white/15 text-[#A1A8B3] hover:text-white shrink-0 cursor-pointer"
             aria-label="Đóng cửa sổ đặt vé"
           >
             <X className="w-4 h-4" />
@@ -137,109 +284,217 @@ export function BookingModal() {
 
         {/* Body */}
         <div className="p-4 sm:p-5 overflow-y-auto flex-1">
+          {/* ==============================================================
+              STEP 3: PAID -> INDIVIDUAL PER-SEAT QR E-TICKETS + GMAIL/ZALO OA STATUS
+             ============================================================== */}
           {completedOrder ? (
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-semibold">
-                <CheckCircle2 className="w-4 h-4" /> Đặt vé mẫu thành công — Vé đã lưu vào "Vé của tôi"
+            <div className="space-y-4">
+              <div className="rounded-2xl p-3.5 bg-emerald-500/12 border border-emerald-400/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-emerald-300 font-semibold">
+                  <CheckCircle2 className="w-5 h-5 shrink-0" />
+                  <span>
+                    Thanh toán thành công đơn <strong className="font-mono text-white">{completedOrder.orderCode}</strong> ({completedOrder.total.toLocaleString('vi-VN')}đ)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-[10.5px]">
+                  <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 inline-flex items-center gap-1">
+                    <Mail className="w-3 h-3" /> Gmail: Đã gửi
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 inline-flex items-center gap-1">
+                    <MessageSquare className="w-3 h-3" /> Zalo OA: Đã gửi
+                  </span>
+                </div>
               </div>
 
-              <div className="w-full max-w-md rounded-2xl bg-gradient-to-b from-[#131D2B] to-[#0B121D] border border-[#E8B951]/45 p-5 shadow-gold">
-                <div className="text-[11px] uppercase tracking-widest text-[#E8B951] font-semibold">
-                  Mơ Màng Show — Tam Đảo (DEMO E-TICKET)
-                </div>
-                <div className="text-lg font-bold text-white mt-1">{completedOrder.showTitle}</div>
-                <div className="text-xs text-[#A1A8B3]">
-                  {completedOrder.showDateLabel} • {completedOrder.showTimeLabel}
-                </div>
+              <div className="text-xs text-white/75 text-center">
+                Mỗi ghế được cấp <strong className="text-[#F9DE91]">01 mã QR độc lập có chữ ký chống giả</strong> — xuất trình trực tiếp cho nhân viên quét QR tại cổng (App Huy / Quầy Web).
+              </div>
 
-                {qrDataUrl && (
-                  <div className="my-4 inline-block p-2.5 rounded-xl bg-[#FFFDF7] shadow-lg">
-                    <img
-                      src={qrDataUrl}
-                      alt={`QR vé ${completedOrder.orderCode}`}
-                      className="w-44 h-44"
-                    />
-                  </div>
-                )}
-
-                <div className="text-sm font-mono font-bold text-[#F9DE91] tracking-wider">
-                  {completedOrder.orderCode}
-                </div>
-
-                <div className="mt-3 pt-3 border-t border-white/10 text-left text-xs space-y-1.5 text-[#D1D5DB]">
-                  <div className="flex justify-between">
-                    <span className="text-[#A1A8B3]">Khách hàng:</span>
-                    <span className="font-semibold text-white">{completedOrder.customerName}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#A1A8B3]">Số điện thoại:</span>
-                    <span>{completedOrder.customerPhone}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#A1A8B3]">Ghế đã đặt:</span>
-                    <span className="font-bold text-[#F9DE91]">{completedOrder.seatIds.join(', ')}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-[#A1A8B3]">Tổng tiền mẫu:</span>
-                    <span className="font-bold text-white">
-                      {completedOrder.total.toLocaleString('vi-VN')}đ
-                    </span>
-                  </div>
-                </div>
+              <div className={`grid gap-3 ${issuedTickets.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 max-w-sm mx-auto'}`}>
+                {issuedTickets.map((t) => (
+                  <SingleSeatQrCard
+                    key={t.ticketCode}
+                    ticket={t}
+                    showTitle={completedOrder.showTitle}
+                    showDate={`${completedOrder.showDateLabel} • ${completedOrder.showTimeLabel}`}
+                  />
+                ))}
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-                {qrDataUrl && (
-                  <a
-                    href={qrDataUrl}
-                    download={`Ve-MoMangShow-${completedOrder.orderCode}.png`}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white border border-white/15 transition"
-                  >
-                    <Download className="w-4 h-4 text-[#F9DE91]" /> Tải ảnh QR
-                  </a>
-                )}
                 <button
                   type="button"
                   onClick={() => {
                     setOpen(false);
                     setActiveNav('my-tickets');
                   }}
-                  className="gold-cta px-5 py-2 rounded-xl text-xs font-bold"
+                  className="gold-cta px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
                 >
-                  Xem trong Vé của tôi
+                  Xem trong &quot;Vé của tôi&quot;
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Tiếp tục khám phá sân khấu
                 </button>
               </div>
             </div>
+          ) : pendingOrder && paymentInfo ? (
+            /* ==============================================================
+               STEP 2: PAYOS AUTOMATIC VIETQR PAYMENT SCREEN
+               ============================================================== */
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-amber-500/12 border border-amber-400/35 text-xs">
+                <span className="text-amber-200 flex items-center gap-1.5">
+                  <CreditCard className="w-4 h-4 text-[#E8B951]" />
+                  Quét mã VietQR bằng ứng dụng Ngân hàng — tự động xuất vé sau 3–10 giây
+                </span>
+                <span className="font-mono font-bold text-[#F9DE91] flex items-center gap-1 shrink-0">
+                  <Clock className="w-3.5 h-3.5" /> {formatTimer(paymentInfo.expiresAt - now)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                {/* VietQR Image */}
+                <div className="rounded-2xl p-4 bg-white text-center shadow-xl flex flex-col items-center">
+                  <img
+                    src={paymentInfo.qrImageUrl}
+                    alt={`VietQR PayOS ${pendingOrder.orderCode}`}
+                    className="w-56 h-auto max-w-full rounded-lg"
+                  />
+                  <div className="mt-2 text-[11px] font-bold text-[#0B121D]">
+                    PayOS VietQR • {paymentInfo.mode === 'live' ? 'LIVE' : 'DEMO SANDBOX'}
+                  </div>
+                </div>
+
+                {/* Bank Transfer Info + Copy */}
+                <div className="space-y-2.5 text-xs">
+                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
+                    <div className="flex justify-between gap-2">
+                      <span className="text-white/55">Ngân hàng:</span>
+                      <span className="font-bold text-white">{paymentInfo.bankInfo.bankName}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-white/55">Chủ tài khoản:</span>
+                      <span className="font-semibold text-white text-right">{paymentInfo.bankInfo.accountName}</span>
+                    </div>
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-white/55">Số tài khoản:</span>
+                      <button
+                        type="button"
+                        onClick={() => copyField(paymentInfo.bankInfo.accountNumber, 'acc')}
+                        className="font-mono font-bold text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+                      >
+                        {paymentInfo.bankInfo.accountNumber}
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-white/55">Số tiền chính xác:</span>
+                      <button
+                        type="button"
+                        onClick={() => copyField(String(paymentInfo.bankInfo.amount), 'amt')}
+                        className="font-mono font-bold text-emerald-300 flex items-center gap-1 cursor-pointer"
+                      >
+                        {paymentInfo.bankInfo.amount.toLocaleString('vi-VN')}đ
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <div className="flex justify-between items-center gap-2 pt-1 border-t border-white/10">
+                      <span className="text-white/55">Nội dung CK:</span>
+                      <button
+                        type="button"
+                        onClick={() => copyField(paymentInfo.bankInfo.transferContent, 'desc')}
+                        className="font-mono font-bold text-[#F9DE91] bg-[#E8B951]/15 px-2 py-0.5 rounded flex items-center gap-1 cursor-pointer"
+                      >
+                        {paymentInfo.bankInfo.transferContent}
+                        <Copy className="w-3 h-3" />
+                      </button>
+                    </div>
+                    {copiedField && (
+                      <div className="text-[10.5px] text-emerald-300 text-right">Đã sao chép vào clipboard!</div>
+                    )}
+                  </div>
+
+                  {paymentInfo.checkoutUrl && (
+                    <a
+                      href={paymentInfo.checkoutUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white flex items-center justify-center gap-1.5"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-[#F9DE91]" /> Mở trang thanh toán PayOS
+                    </a>
+                  )}
+
+                  {paymentInfo.allowSimulation && (
+                    <button
+                      type="button"
+                      disabled={simulatingPay}
+                      onClick={() => void handleSimulatePayOSPaid()}
+                      className="gold-cta w-full py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Zap className="w-4 h-4" />
+                      {simulatingPay
+                        ? 'Đang xử lý Webhook PayOS...'
+                        : 'Mô phỏng PayOS báo đã thanh toán (Test tự động)'}
+                    </button>
+                  )}
+
+                  <div className="text-[10.5px] text-white/50 text-center">
+                    Hệ thống đang tự động kiểm tra giao dịch PayOS mỗi 2.5 giây...
+                  </div>
+                </div>
+              </div>
+
+              {errorMsg && (
+                <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-xs text-red-200 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" /> {errorMsg}
+                </div>
+              )}
+            </div>
           ) : (
-            <form onSubmit={handleConfirm} className="space-y-4">
-              {/* Hold countdown banner */}
+            /* ==============================================================
+               STEP 1: CUSTOMER INFO, SEAT LIST, VOUCHER & PAYOS TRIGGER
+               ============================================================== */
+            <form onSubmit={handleCreatePayOSOrder} className="space-y-4">
               {holdExpiresAt && (
-                <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-amber-500/12 border border-amber-400/35 text-xs">
-                  <span className="text-amber-200 flex items-center gap-1.5 font-medium">
-                    <Clock className="w-4 h-4 text-amber-400" /> Đang giữ chỗ chống trùng ghế cho bạn
+                <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#E8B951]/10 border border-[#E8B951]/35 text-xs">
+                  <span className="text-[#F9DE91] font-medium flex items-center gap-1.5">
+                    <Clock className="w-4 h-4" /> Thời gian giữ ghế còn lại
                   </span>
-                  <span className="font-mono font-bold text-[#F9DE91] text-sm">
+                  <span className="font-mono font-bold text-amber-300 text-sm">
                     {formatTimer(holdExpiresAt - now)}
                   </span>
                 </div>
               )}
 
-              {/* Selected seats list */}
-              <div className="rounded-xl bg-[#0D1520] border border-white/10 p-3.5 space-y-2">
+              {activeRefCode && (
+                <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/12 border border-emerald-400/35 text-xs text-emerald-200">
+                  <UserCheck className="w-4 h-4 shrink-0 text-emerald-400" />
+                  <span>
+                    Mã hỗ trợ đại lý / CTV: <strong className="font-mono text-white">{activeRefCode}</strong>
+                    {activeRefSeller ? ` (${activeRefSeller.fullName})` : ''}
+                  </span>
+                </div>
+              )}
+
+              {/* Selected Seats */}
+              <div className="rounded-xl p-3 bg-white/[0.03] border border-white/10 space-y-2">
                 <div className="text-xs font-semibold text-[#F9DE91]">
-                  Ghế đã chọn ({cartSeatIds.length})
+                  Ghế đã chọn ({cartSeatIds.length}) — mỗi ghế sẽ có 01 mã QR riêng
                 </div>
                 {cartSeatIds.length === 0 ? (
-                  <div className="text-xs text-[#A1A8B3] py-2">
-                    Chưa có ghế nào trong giỏ. Hãy đóng cửa sổ này và chọn ghế trên mô hình 3D hoặc sơ đồ 2D.
-                  </div>
+                  <div className="text-xs text-[#A1A8B3]">Chưa có ghế nào trong giỏ vé.</div>
                 ) : (
-                  <div className="divide-y divide-white/8">
+                  <div className="divide-y divide-white/5">
                     {cartSeatIds.map((id) => {
                       const seat = SEATS_BY_ID[id];
                       if (!seat) return null;
                       return (
-                        <div key={id} className="py-2 flex items-center justify-between text-xs">
+                        <div key={id} className="py-1.5 flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2">
                             <span
                               className="w-2.5 h-2.5 rounded-full"
@@ -257,8 +512,7 @@ export function BookingModal() {
                             <button
                               type="button"
                               onClick={() => void removeSeatFromCart(id)}
-                              className="text-[#A1A8B3] hover:text-red-400"
-                              aria-label={`Xóa ghế ${id}`}
+                              className="text-red-400 hover:text-red-300 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -270,89 +524,69 @@ export function BookingModal() {
                 )}
               </div>
 
-              {/* Voucher Input */}
+              {/* Voucher */}
               <div className="space-y-1.5">
-                <label
-                  htmlFor="booking-voucher"
-                  className="text-xs text-[#A1A8B3] flex items-center gap-1"
-                >
-                  <Tag className="w-3.5 h-3.5 text-[#E8B951]" /> Mã ưu đãi mẫu (MOMANG10, TAMDAO50K, VVIP2026)
+                <label className="text-xs font-medium text-[#A1A8B3] flex items-center gap-1.5">
+                  <Tag className="w-3.5 h-3.5 text-[#E8B951]" /> Mã ưu đãi (thử: MOMANG10, TAMDAO50K, VVIP2026)
                 </label>
                 <div className="flex gap-2">
                   <input
-                    id="booking-voucher"
-                    name="voucherCode"
-                    type="text"
                     value={voucherInput}
                     onChange={(e) => setVoucherInput(e.target.value)}
                     placeholder="Nhập mã voucher..."
-                    className="flex-1 rounded-xl bg-[#0E1622] border border-white/15 px-3 py-2 text-xs text-white uppercase outline-none focus:border-[#E8B951]"
+                    className="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleApplyVoucher}
-                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-[#F9DE91]"
+                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#F9DE91] cursor-pointer"
                   >
                     Áp dụng
                   </button>
                 </div>
                 {voucherMsg && (
-                  <p className={`text-[11px] ${voucherMsg.ok ? 'text-emerald-300' : 'text-amber-300'}`}>
+                  <div className={`text-[11px] ${voucherMsg.ok ? 'text-emerald-300' : 'text-red-300'}`}>
                     {voucherMsg.text}
-                  </p>
+                  </div>
                 )}
               </div>
 
-              {/* Customer Info */}
+              {/* Customer Details for Zalo OA & Gmail Auto Delivery */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="sm:col-span-2">
-                  <label htmlFor="booking-name" className="block text-xs text-[#A1A8B3] mb-1">
-                    Họ và tên khách hàng
-                  </label>
+                <div>
+                  <label className="text-[11px] text-[#A1A8B3] block mb-1">Họ và tên *</label>
                   <input
-                    id="booking-name"
-                    name="customerName"
-                    type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full rounded-xl bg-[#0E1622] border border-white/15 px-3 py-2 text-xs text-white outline-none focus:border-[#E8B951]"
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
                   />
                 </div>
                 <div>
-                  <label htmlFor="booking-phone" className="block text-xs text-[#A1A8B3] mb-1">
-                    Số điện thoại
-                  </label>
+                  <label className="text-[11px] text-[#A1A8B3] block mb-1">Số điện thoại (nhận vé Zalo OA) *</label>
                   <input
-                    id="booking-phone"
-                    name="customerPhone"
-                    type="tel"
                     required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-xl bg-[#0E1622] border border-white/15 px-3 py-2 text-xs text-white outline-none focus:border-[#E8B951]"
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
                   />
                 </div>
-                <div>
-                  <label htmlFor="booking-email" className="block text-xs text-[#A1A8B3] mb-1">
-                    Email nhận vé QR
-                  </label>
+                <div className="sm:col-span-2">
+                  <label className="text-[11px] text-[#A1A8B3] block mb-1">Email (nhận vé QR qua Gmail) *</label>
                   <input
-                    id="booking-email"
-                    name="customerEmail"
-                    type="email"
                     required
+                    type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl bg-[#0E1622] border border-white/15 px-3 py-2 text-xs text-white outline-none focus:border-[#E8B951]"
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
                   />
                 </div>
               </div>
 
-              {/* Price Summary */}
-              <div className="rounded-xl bg-[#0C131E] border border-white/10 p-3.5 text-xs space-y-1.5">
+              {/* Pricing Summary */}
+              <div className="rounded-xl p-3 bg-black/35 border border-white/10 space-y-1 text-xs">
                 <div className="flex justify-between text-[#A1A8B3]">
-                  <span>Tạm tính ({cartSeatIds.length} ghế):</span>
+                  <span>Tạm tính ({cartSeatIds.length} vé):</span>
                   <span>{subtotal.toLocaleString('vi-VN')}đ</span>
                 </div>
                 {discount > 0 && (
@@ -361,22 +595,14 @@ export function BookingModal() {
                     <span>-{discount.toLocaleString('vi-VN')}đ</span>
                   </div>
                 )}
-                <div className="pt-2 border-t border-white/10 flex justify-between items-center text-sm font-bold">
-                  <span className="text-white">Tổng thanh toán (mẫu):</span>
-                  <span className="text-lg text-[#F9DE91]">{total.toLocaleString('vi-VN')}đ</span>
+                <div className="flex justify-between text-sm font-bold text-[#F9DE91] pt-1 border-t border-white/10">
+                  <span>Tổng thanh toán PayOS:</span>
+                  <span>{total.toLocaleString('vi-VN')}đ</span>
                 </div>
               </div>
 
-              {/* Honest Demo Payment Notice per Section 20 & 21 */}
-              <div className="flex items-start gap-2.5 rounded-xl p-3 bg-sky-500/10 border border-sky-400/30 text-[11px] text-sky-100">
-                <ShieldAlert className="w-4 h-4 text-sky-300 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Chế độ Demo Checkout:</strong> Giá vé và đơn hàng chỉ mang tính minh họa kỹ thuật. Hệ thống không thu tiền thật, không kết nối cổng thanh toán thương mại chưa xác thực và không lưu trữ thông tin thẻ thanh toán.
-                </span>
-              </div>
-
               {errorMsg && (
-                <div className="flex items-center gap-2 rounded-xl p-2.5 bg-red-500/15 border border-red-400/40 text-xs text-red-200">
+                <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-xs text-red-200 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" /> {errorMsg}
                 </div>
               )}
@@ -384,10 +610,10 @@ export function BookingModal() {
               <button
                 type="submit"
                 disabled={submitting || cartSeatIds.length === 0}
-                className="gold-cta w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed"
+                className="gold-cta w-full py-3 rounded-xl font-bold text-sm disabled:opacity-45 cursor-pointer flex items-center justify-center gap-2"
               >
-                <Ticket className="w-4 h-4" />
-                {submitting ? 'Đang tạo vé QR...' : 'Xác nhận đặt vé mẫu & Nhận mã QR'}
+                <Sparkles className="w-4 h-4" />
+                {submitting ? 'Đang khởi tạo mã VietQR PayOS...' : 'Tạo mã VietQR thanh toán PayOS'}
               </button>
             </form>
           )}

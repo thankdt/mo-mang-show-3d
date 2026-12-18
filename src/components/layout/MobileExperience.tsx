@@ -18,6 +18,7 @@ import {
   Moon,
   Plus,
   RotateCcw,
+  ShieldCheck,
   Sparkles,
   Sun,
   Sunrise,
@@ -84,6 +85,7 @@ export function MobileExperience() {
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const ordersCount = useVenueStore((s) => s.orders.length);
+  const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const selectShow = useVenueStore((s) => s.selectShow);
   const seatStatusesByShow = useVenueStore((s) => s.seatStatusesByShow);
@@ -121,7 +123,7 @@ export function MobileExperience() {
   // Precompute available seat counts per show once per status update (avoids 4,380 iterations on every render)
   const availableByShow = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const sh of DEMO_SHOWS) {
+    for (const sh of shows) {
       const st = seatStatusesByShow[sh.id] ?? {};
       let avail = 0;
       for (let i = 0; i < ALL_SEATS.length; i++) {
@@ -130,7 +132,7 @@ export function MobileExperience() {
       map[sh.id] = avail;
     }
     return map;
-  }, [seatStatusesByShow]);
+  }, [seatStatusesByShow, shows]);
 
   // Smoothly center the active zone thumbnail pill when user switches zones
   useEffect(() => {
@@ -142,9 +144,9 @@ export function MobileExperience() {
     }
   }, [activePresetId]);
 
-  if (isZenFullscreen) return null;
+  if (isZenFullscreen || activeNav === 'admin') return null;
 
-  const show = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
+  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
   const activeSeat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
   const total = cartSeatIds.reduce((sum, id) => {
     const s = SEATS_BY_ID[id];
@@ -223,14 +225,14 @@ export function MobileExperience() {
                 Chọn đêm nhạc của bạn
               </h1>
               <p className="text-[12px] text-white/65 mt-1">
-                Chọn 1 trong {DEMO_SHOWS.length} minishow để xem sơ đồ vé 2D trực quan — bấm sang 3D bất cứ lúc nào.
+                Chọn 1 trong {shows.length} minishow để xem sơ đồ vé 2D trực quan — bấm sang 3D bất cứ lúc nào.
               </p>
             </div>
           </div>
 
           {/* Scrollable Editorial Poster Show Cards */}
           <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3.5 space-y-3.5 pb-safe">
-            {DEMO_SHOWS.map((sh, idx) => {
+            {shows.map((sh, idx) => {
               const availableCount = availableByShow[sh.id] ?? ALL_SEATS.length;
               const isFeatured = idx === 0;
               return (
@@ -783,7 +785,7 @@ export function MobileExperience() {
               </button>
             </div>
             <div className="p-3 space-y-2 overflow-y-auto">
-              {DEMO_SHOWS.map((sh) => {
+              {shows.map((sh) => {
                 const selected = sh.id === selectedShowId;
                 return (
                   <button
@@ -1015,6 +1017,17 @@ export function MobileExperience() {
                   ))}
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveNav('admin');
+                  setMenuSheetOpen(false);
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#E8B951]/15 border border-[#E8B951]/45 text-xs font-bold text-[#F9DE91] flex items-center justify-center gap-1.5"
+              >
+                <ShieldCheck className="w-4 h-4" /> Cổng Quản trị / Đại lý / Soát vé QR
+              </button>
 
               <button
                 type="button"

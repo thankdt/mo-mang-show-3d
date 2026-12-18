@@ -5,7 +5,9 @@ import { ALL_SEATS, buildInitialShowStatuses, SEATS_BY_ID } from '@/data/seatsDa
 import { DEMO_SHOWS } from '@/data/showsData';
 import {
   confirmDemoOrderApi,
+  fetchLiveShows,
   fetchShowSeatStates,
+  lookupReferralSeller,
   releaseSeatHold,
   requestSeatHold,
 } from '@/services/bookingApi';
@@ -13,10 +15,12 @@ import type {
   BookingOrder,
   CameraMode,
   GraphicsQuality,
+  IssuedTicket,
   LightingMood,
   NavSection,
   RenderViewMode,
   SeatStatus,
+  ShowEvent,
   TicketTier,
 } from '@/types/venue';
 
@@ -79,7 +83,10 @@ interface VenueState {
   tourStopIndex: number;
 
   // Show & Seat Data
+  shows: ShowEvent[];
   selectedShowId: string;
+  activeRefCode: string | null;
+  activeRefSeller: { fullName: string; role: string; refCode: string } | null;
   seatStatusesByShow: Record<string, Record<string, SeatStatus>>;
   activeSeatId: string | null;
   hoveredSeatId: string | null;
@@ -131,6 +138,9 @@ interface VenueState {
   setTourStopIndex: (idx: number) => void;
 
   selectShow: (showId: string) => void;
+  refreshShowsFromServer: () => Promise<void>;
+  captureReferralFromUrl: () => Promise<void>;
+  recordPaidOrder: (order: BookingOrder) => void;
   syncServerShowState: (showId: string) => Promise<void>;
   applyRemoteStatusUpdate: (showId: string, statuses: Record<string, SeatStatus>) => void;
 
@@ -203,7 +213,10 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   zoomStepRequest: { seq: 0, delta: 0 },
   tourStopIndex: 0,
 
+  shows: DEMO_SHOWS,
   selectedShowId: DEMO_SHOWS[0].id,
+  activeRefCode: null,
+  activeRefSeller: null,
   seatStatusesByShow: initialStatuses,
   activeSeatId: null,
   hoveredSeatId: null,
@@ -358,6 +371,67 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       appliedVoucher: null,
     });
     void get().syncServerShowState(showId);
+  },
+
+  refreshShowsFromServer: async () => {
+    const liveShows = await fetchLiveShows();
+    if (!liveShows || liveShows.length === 0) return;
+    set((s) => {
+      const nextStatuses = { ...s.seatStatusesByShow };
+      for (const sh of liveShows) {
+        if (!nextStatuses[sh.id]) {
+          nextStatuses[sh.id] = buildInitialShowStatuses(sh.soldSeedOffset ?? 17);
+        }
+      }
+      return {
+        shows: liveShows,
+        seatStatusesByShow: nextStatuses,
+        selectedShowId: liveShows.some((x) => x.id === s.selectedShowId)
+          ? s.selectedShowId
+          : liveShows[0].id,
+      };
+    });
+  },
+
+  captureReferralFromUrl: async () => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get('ref')?.trim().toUpperCase() || null;
+    const key = 'momang_ref_code';
+    const refCode = fromUrl || sessionStorage.getItem(key) || null;
+    if (!refCode) return;
+    if (fromUrl) sessionStorage.setItem(key, fromUrl);
+    set({ activeRefCode: refCode });
+    const seller = await lookupReferralSeller(refCode);
+    if (seller) {
+      set({ activeRefSeller: seller });
+    }
+  },
+
+  recordPaidOrder: (order) => {
+    const state = get();
+    const dedup = state.orders.filter((o) => o.orderCode !== order.orderCode);
+    const nextOrders = [order, ...dedup];
+    try {
+      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(nextOrders));
+    } catch {
+      // ignore storage quota
+    }
+    const updatedShowStatuses = { ...(state.seatStatusesByShow[order.showId] ?? {}) };
+    for (const id of order.seatIds) {
+      updatedShowStatuses[id] = 'sold';
+    }
+    set({
+      orders: nextOrders,
+      cartSeatIds: [],
+      holdExpiresAt: null,
+      appliedVoucher: null,
+      seatStatusesByShow: {
+        ...state.seatStatusesByShow,
+        [order.showId]: updatedShowStatuses,
+      },
+      toastMessage: `Đã phát hành ${order.tickets?.length || order.seatIds.length} vé QR! Mã đơn: ${order.orderCode}`,
+    });
   },
 
   syncServerShowState: async (showId) => {
@@ -620,7 +694,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
   completeDemoCheckout: async (customer) => {
     const state = get();
-    const show = DEMO_SHOWS.find((x) => x.id === state.selectedShowId) ?? DEMO_SHOWS[0];
+    const show = state.shows.find((x) => x.id === state.selectedShowId) ?? state.shows[0] ?? DEMO_SHOWS[0];
     if (state.cartSeatIds.length === 0) {
       return { ok: false, error: 'Giỏ vé đang trống.' };
     }
@@ -644,6 +718,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       customerPhone: customer.phone,
       customerEmail: customer.email,
       voucherCode: state.appliedVoucher,
+      refCode: state.activeRefCode,
     });
 
     if (!apiRes.ok && !apiRes.offlineFallback) {
@@ -652,7 +727,33 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
     const orderCode =
       apiRes.order?.orderCode ??
-      `MM-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+      `MM${String(new Date().getFullYear()).slice(-2)}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+
+    const nowIso = new Date().toISOString();
+    const fallbackTickets: IssuedTicket[] = state.cartSeatIds.map((seatId) => {
+      const seat = SEATS_BY_ID[seatId];
+      const ticketCode = `TKT-${orderCode}-${seatId.replace('-', '')}`;
+      return {
+        ticketCode,
+        orderCode,
+        showId: show.id,
+        seatId,
+        zoneLabel: seat?.zoneLabel ?? seatId.split('-')[0],
+        tier: seat?.tier ?? 'Standard',
+        price: seat ? show.tierPrices[seat.tier] : 350000,
+        customerName: customer.name,
+        customerPhone: customer.phone,
+        customerEmail: customer.email,
+        qrPayload: JSON.stringify({ v: 1, t: ticketCode, o: orderCode, s: show.id, st: seatId, sig: 'offline-demo' }),
+        qrSignature: 'offline-demo',
+        status: 'valid',
+        checkedInAt: null,
+        checkedInByName: null,
+        checkedInDevice: null,
+        gateName: null,
+        createdAt: nowIso,
+      };
+    });
 
     const order: BookingOrder = apiRes.order ?? {
       orderCode,
@@ -668,41 +769,15 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       subtotal,
       discount,
       total,
-      createdAt: new Date().toISOString(),
+      paymentStatus: 'paid',
+      refCode: state.activeRefCode,
+      createdAt: nowIso,
       isDemoOrder: true,
-      qrPayload: JSON.stringify({
-        code: orderCode,
-        show: show.id,
-        seats: state.cartSeatIds,
-        venue: 'MO-MANG-SHOW-TAM-DAO',
-        demo: true,
-      }),
+      qrPayload: fallbackTickets[0]?.qrPayload || JSON.stringify({ code: orderCode, show: show.id, seats: state.cartSeatIds }),
+      tickets: fallbackTickets,
     };
 
-    const nextOrders = [order, ...state.orders];
-    try {
-      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(nextOrders));
-    } catch {
-      // ignore storage quota errors
-    }
-
-    const updatedShowStatuses = { ...(state.seatStatusesByShow[show.id] ?? {}) };
-    for (const id of state.cartSeatIds) {
-      updatedShowStatuses[id] = 'sold';
-    }
-
-    set({
-      orders: nextOrders,
-      cartSeatIds: [],
-      holdExpiresAt: null,
-      appliedVoucher: null,
-      seatStatusesByShow: {
-        ...state.seatStatusesByShow,
-        [show.id]: updatedShowStatuses,
-      },
-      toastMessage: `Đặt vé mẫu thành công! Mã đơn: ${order.orderCode}`,
-    });
-
+    get().recordPaidOrder(order);
     return { ok: true, order };
   },
 }));

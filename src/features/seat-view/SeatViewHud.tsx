@@ -39,6 +39,7 @@ export function SeatViewHud() {
   const cameraMode = useVenueStore((s) => s.cameraMode);
   const activePresetId = useVenueStore((s) => s.activePresetId);
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
+  const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
@@ -62,7 +63,7 @@ export function SeatViewHud() {
   if (isZenFullscreen || activeNav !== 'seats') return null;
 
   const seat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
-  const show = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
+  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
 
   // 1. Cinematic Tour Caption Pill
   if (cameraMode === 'cinematic-tour') {

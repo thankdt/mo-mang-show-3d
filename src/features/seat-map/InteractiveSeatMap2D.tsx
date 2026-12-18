@@ -15,9 +15,10 @@ interface InteractiveSeatMap2DProps {
  * Layout matches official floorplan `2778.png` 1-to-1 with all 868 exact seats across 44 groups.
  */
 export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: InteractiveSeatMap2DProps) {
+  const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
-  const show = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
+  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
   const hoveredSeatId = useVenueStore((s) => s.hoveredSeatId);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);

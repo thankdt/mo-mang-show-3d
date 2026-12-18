@@ -48,6 +48,7 @@ export function RightBookingSidebar({
   const setSidebarTab = useVenueStore((s) => s.setSidebarTab);
   const isMapPanelOpen = useVenueStore((s) => s.isMapPanelOpen);
   const setMapPanelOpen = useVenueStore((s) => s.setMapPanelOpen);
+  const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
@@ -83,7 +84,7 @@ export function RightBookingSidebar({
     return () => clearInterval(t);
   }, [holdExpiresAt, expireHoldIfNeeded]);
 
-  const show = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
+  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
   const activeSeat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
 
   const filteredSeats = useMemo(() => {

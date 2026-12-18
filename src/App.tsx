@@ -26,6 +26,9 @@ const BookingModal = lazy(() =>
 const SeatComparisonModal = lazy(() =>
   import('@/features/comparison/SeatComparisonModal').then((m) => ({ default: m.SeatComparisonModal }))
 );
+const AdminPortal = lazy(() =>
+  import('@/features/admin/AdminPortal').then((m) => ({ default: m.AdminPortal }))
+);
 
 class WebGLErrorBoundary extends Component<
   { children: ReactNode; onFail: () => void },
@@ -72,6 +75,9 @@ export function App() {
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
   const setZenFullscreen = useVenueStore((s) => s.setZenFullscreen);
   const activeNav = useVenueStore((s) => s.activeNav);
+  const setActiveNav = useVenueStore((s) => s.setActiveNav);
+  const refreshShowsFromServer = useVenueStore((s) => s.refreshShowsFromServer);
+  const captureReferralFromUrl = useVenueStore((s) => s.captureReferralFromUrl);
   const isCompareOpen = useVenueStore((s) => s.isCompareOpen);
   const isBookingModalOpen = useVenueStore((s) => s.isBookingModalOpen);
   const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
@@ -101,14 +107,27 @@ export function App() {
   }, [shouldMount3D, isMobileViewport, mobileViewMode]);
 
   useEffect(() => {
+    void refreshShowsFromServer();
+    void captureReferralFromUrl();
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.pathname === '/admin' || window.location.hash === '#admin')
+    ) {
+      setActiveNav('admin');
+    }
+  }, [refreshShowsFromServer, captureReferralFromUrl, setActiveNav]);
+
+  useEffect(() => {
     void syncServerShowState(selectedShowId);
     const disconnect = connectSeatSyncSocket((msg) => {
       if (msg.type === 'seat_update' && msg.showId && msg.statuses) {
         applyRemoteStatusUpdate(msg.showId, msg.statuses);
+      } else if (msg.type === 'shows_update') {
+        void refreshShowsFromServer();
       }
     });
     return disconnect;
-  }, [selectedShowId, syncServerShowState, applyRemoteStatusUpdate]);
+  }, [selectedShowId, syncServerShowState, applyRemoteStatusUpdate, refreshShowsFromServer]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -189,8 +208,13 @@ export function App() {
       {/* 6. DEDICATED MOBILE SPATIAL EXPERIENCE (< 1024px, strictly unmounted on Desktop!) */}
       {isMobileViewport && <MobileExperience />}
 
-      {/* 7. LAZY-LOADED MODALS & EDITORIAL OVERLAYS (zero initial bundle parse cost until opened!) */}
-      {activeNav !== 'seats' && (
+      {/* 7. LAZY-LOADED MODALS, ADMIN PORTAL & EDITORIAL OVERLAYS (zero initial bundle parse cost!) */}
+      {activeNav === 'admin' && (
+        <Suspense fallback={null}>
+          <AdminPortal />
+        </Suspense>
+      )}
+      {activeNav !== 'seats' && activeNav !== 'admin' && (
         <Suspense fallback={null}>
           <SecondaryViews />
         </Suspense>

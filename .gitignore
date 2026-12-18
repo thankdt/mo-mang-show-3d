@@ -4,3 +4,5 @@ dist/
 *.log
 references/
 scratch/
+.env
+server/data/

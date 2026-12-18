@@ -5,6 +5,7 @@ import {
   Calendar,
   Clock,
   Compass,
+  Download,
   Info,
   MapPin,
   Phone,
@@ -14,42 +15,97 @@ import {
 } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEAT_GROUPS } from '@/data/seatsData';
-import { DEMO_SHOWS, OFFICIAL_BRAND_INFO } from '@/data/showsData';
+import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
-import type { BookingOrder } from '@/types/venue';
+import type { BookingOrder, IssuedTicket } from '@/types/venue';
+
+function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  useEffect(() => {
+    void QRCode.toDataURL(ticket.qrPayload, { width: 160, margin: 1 }).then(setQrUrl);
+  }, [ticket.qrPayload]);
+
+  return (
+    <div className="rounded-xl p-2.5 bg-black/35 border border-white/10 flex items-center gap-3">
+      {qrUrl && (
+        <div className="p-1.5 rounded-lg bg-white shrink-0">
+          <img src={qrUrl} alt={ticket.ticketCode} className="w-20 h-20" />
+        </div>
+      )}
+      <div className="min-w-0 flex-1 text-xs space-y-0.5">
+        <div className="flex items-center gap-1.5">
+          <span className="font-bold text-white">Ghế {ticket.seatId}</span>
+          <span
+            className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold text-white"
+            style={{ backgroundColor: TIER_META[ticket.tier].color }}
+          >
+            {ticket.tier}
+          </span>
+        </div>
+        <div className="text-[10.5px] text-white/60">Khu {ticket.zoneLabel}</div>
+        <div className="font-mono text-[10px] text-[#F9DE91] truncate">{ticket.ticketCode}</div>
+        {qrUrl && (
+          <a
+            href={qrUrl}
+            download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
+            className="inline-flex items-center gap-1 text-[10.5px] text-sky-300 hover:underline pt-0.5"
+          >
+            <Download className="w-3 h-3" /> Tải QR ghế {ticket.seatId}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function TicketOrderCard({ order }: { order: BookingOrder }) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const tickets = order.tickets && order.tickets.length > 0 ? order.tickets : null;
+
   useEffect(() => {
+    if (tickets) return;
     void QRCode.toDataURL(order.qrPayload, { width: 140, margin: 1 }).then(setQrUrl);
-  }, [order.qrPayload]);
+  }, [order.qrPayload, tickets]);
 
   return (
-    <div className="rounded-2xl p-4 bg-[#0D1521] border border-[#E8B951]/35 flex flex-col sm:flex-row items-center gap-4">
-      {qrUrl && (
-        <div className="p-2 rounded-xl bg-white shrink-0">
-          <img src={qrUrl} alt={order.orderCode} className="w-28 h-28" />
-        </div>
-      )}
-      <div className="flex-1 text-left space-y-1 text-xs w-full">
-        <div className="flex items-center justify-between gap-2">
+    <div className="rounded-2xl p-4 bg-[#0D1521] border border-[#E8B951]/35 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div>
           <span className="font-mono font-bold text-[#F9DE91] text-sm">{order.orderCode}</span>
-          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">
-            Vé Demo Hợp Lệ
-          </span>
+          <div className="text-sm font-bold text-white mt-0.5">{order.showTitle}</div>
+          <div className="text-[#A1A8B3]">
+            {order.showDateLabel} • {order.showTimeLabel}
+          </div>
         </div>
-        <div className="text-sm font-bold text-white">{order.showTitle}</div>
-        <div className="text-[#A1A8B3]">
-          {order.showDateLabel} • {order.showTimeLabel}
-        </div>
-        <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-[#E5E7EB]">
-          <span>
-            Ghế: <strong className="text-[#F9DE91]">{order.seatIds.join(', ')}</strong>
+        <div className="text-right">
+          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">
+            {order.isDemoOrder ? 'Vé Demo Hợp Lệ' : 'Đã thanh toán PayOS'}
           </span>
-          <span className="font-bold text-white">{order.total.toLocaleString('vi-VN')}đ</span>
+          <div className="font-bold text-[#F9DE91] text-sm mt-1">
+            {order.total.toLocaleString('vi-VN')}đ
+          </div>
         </div>
       </div>
+
+      {tickets ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {tickets.map((t) => (
+            <MiniTicketQr key={t.ticketCode} ticket={t} />
+          ))}
+        </div>
+      ) : (
+        <div className="flex items-center gap-3">
+          {qrUrl && (
+            <div className="p-2 rounded-xl bg-white shrink-0">
+              <img src={qrUrl} alt={order.orderCode} className="w-24 h-24" />
+            </div>
+          )}
+          <div className="text-xs text-[#E5E7EB]">
+            Ghế: <strong className="text-[#F9DE91]">{order.seatIds.join(', ')}</strong>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -61,12 +117,13 @@ function TicketOrderCard({ order }: { order: BookingOrder }) {
 export function SecondaryViews() {
   const activeNav = useVenueStore((s) => s.activeNav);
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
+  const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const selectShow = useVenueStore((s) => s.selectShow);
   const orders = useVenueStore((s) => s.orders);
   const setCameraMode = useVenueStore((s) => s.setCameraMode);
 
-  if (activeNav === 'seats') return null;
+  if (activeNav === 'seats' || activeNav === 'admin') return null;
 
   return (
     <div
@@ -85,7 +142,7 @@ export function SecondaryViews() {
               {activeNav === 'about' && <Info className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
               <span className="truncate">
                 {activeNav === 'home' && 'Mơ Màng Coffee & Show — Digital Twin 3D'}
-                {activeNav === 'schedule' && `Lịch diễn (${DEMO_SHOWS.length} đêm nhạc)`}
+                {activeNav === 'schedule' && `Lịch diễn (${shows.length} đêm nhạc)`}
                 {activeNav === 'my-tickets' && `Vé của tôi (${orders.length})`}
                 {activeNav === 'about' && 'Về Mơ Màng Show — Tam Đảo'}
               </span>
@@ -107,8 +164,8 @@ export function SecondaryViews() {
                 {/* Featured Upcoming Show Banner */}
                 <div className="relative rounded-2xl overflow-hidden border border-[#E8B951]/35 bg-[#0A111C]">
                   <img
-                    src={assetUrl(DEMO_SHOWS[0].posterImage)}
-                    alt={DEMO_SHOWS[0].title}
+                    src={assetUrl(shows[0]?.posterImage || 'images/official/show-thanh-va.webp')}
+                    alt={shows[0]?.title || 'Mơ Màng Show'}
                     className="w-full h-44 sm:h-60 object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#070B10] via-[#070B10]/45 to-transparent flex flex-col justify-end p-5">
@@ -136,7 +193,7 @@ export function SecondaryViews() {
                     </button>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                    {DEMO_SHOWS.map((sh) => (
+                    {shows.map((sh) => (
                       <button
                         key={sh.id}
                         type="button"
@@ -219,7 +276,7 @@ export function SecondaryViews() {
                   </span>
                 </div>
                 <div className="space-y-3">
-                  {DEMO_SHOWS.map((sh) => {
+                  {shows.map((sh) => {
                     const isSelected = sh.id === selectedShowId;
                     return (
                       <div

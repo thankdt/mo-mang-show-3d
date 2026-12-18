@@ -1,9 +1,9 @@
-import type { BookingOrder, SeatStatus } from '@/types/venue';
+import type { BookingOrder, PayOSPaymentInfo, SeatStatus, ShowEvent } from '@/types/venue';
 
 const API_BASE = '/api';
 
 /** Detect static-only demo hosts (GitHub Pages / Netlify / Vercel static) so we avoid 404/WS noise */
-function isStaticDemoHost(): boolean {
+export function isStaticDemoHost(): boolean {
   if (typeof window === 'undefined') return true;
   const h = window.location.hostname;
   return (
@@ -40,6 +40,32 @@ export function getClientId(): string {
   return id;
 }
 
+export async function fetchLiveShows(): Promise<ShowEvent[] | null> {
+  if (isStaticDemoHost()) return null;
+  try {
+    const res = await fetch(`${API_BASE}/shows`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.ok && Array.isArray(data.shows) ? (data.shows as ShowEvent[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function lookupReferralSeller(
+  refCode: string
+): Promise<{ fullName: string; role: string; refCode: string } | null> {
+  if (isStaticDemoHost() || !refCode) return null;
+  try {
+    const res = await fetch(`${API_BASE}/ref/${encodeURIComponent(refCode)}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.ok && data.seller ? data.seller : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchShowSeatStates(showId: string): Promise<ServerShowState | null> {
   if (isStaticDemoHost()) return null;
   try {
@@ -51,10 +77,7 @@ export async function fetchShowSeatStates(showId: string): Promise<ServerShowSta
   }
 }
 
-export async function requestSeatHold(
-  showId: string,
-  seatIds: string[]
-): Promise<HoldResponse> {
+export async function requestSeatHold(showId: string, seatIds: string[]): Promise<HoldResponse> {
   if (isStaticDemoHost()) {
     return {
       ok: true,
@@ -72,7 +95,6 @@ export async function requestSeatHold(
     const data = (await res.json()) as HoldResponse;
     return data;
   } catch {
-    // Graceful static/offline fallback when backend server is not running
     return {
       ok: true,
       heldSeats: seatIds,
@@ -95,6 +117,62 @@ export async function releaseSeatHold(showId: string, seatIds: string[]): Promis
   }
 }
 
+/** Create real order + PayOS automatic VietQR payment link (Requirement 06) */
+export async function createPayOSOrderApi(payload: {
+  showId: string;
+  seatIds: string[];
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  voucherCode: string | null;
+  refCode?: string | null;
+}): Promise<{
+  ok: boolean;
+  order?: BookingOrder;
+  payment?: PayOSPaymentInfo;
+  error?: string;
+  offlineFallback?: boolean;
+}> {
+  if (isStaticDemoHost()) {
+    return { ok: false, offlineFallback: true };
+  }
+  try {
+    const res = await fetch(`${API_BASE}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, clientId: getClientId() }),
+    });
+    return await res.json();
+  } catch {
+    return { ok: false, offlineFallback: true };
+  }
+}
+
+export async function fetchOrderStatusApi(
+  orderCode: string
+): Promise<{ ok: boolean; order?: BookingOrder; error?: string }> {
+  if (isStaticDemoHost()) return { ok: false };
+  try {
+    const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(orderCode)}`);
+    return await res.json();
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** Sandbox simulator mimicking an instant PayOS webhook callback on demo environments */
+export async function simulatePayOSPaidApi(
+  orderCode: string
+): Promise<{ ok: boolean; order?: BookingOrder; error?: string }> {
+  if (isStaticDemoHost()) return { ok: false, error: 'Cần máy chủ backend đang chạy.' };
+  const res = await fetch(`${API_BASE}/payments/payos/simulate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ orderCode }),
+  });
+  return res.json();
+}
+
 export async function confirmDemoOrderApi(payload: {
   showId: string;
   seatIds: string[];
@@ -102,6 +180,7 @@ export async function confirmDemoOrderApi(payload: {
   customerPhone: string;
   customerEmail: string;
   voucherCode: string | null;
+  refCode?: string | null;
 }): Promise<{ ok: boolean; order?: BookingOrder; error?: string; offlineFallback?: boolean }> {
   if (isStaticDemoHost()) {
     return { ok: false, offlineFallback: true };
@@ -112,18 +191,22 @@ export async function confirmDemoOrderApi(payload: {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...payload, clientId: getClientId() }),
     });
-    const data = await res.json();
-    return data;
+    return await res.json();
   } catch {
     return { ok: false, offlineFallback: true };
   }
 }
 
 /**
- * Subscribe to live seat-status broadcasts over WebSocket (anti-double-booking sync across clients).
+ * Subscribe to live broadcasts over WebSocket (seat_update, order_update, checkin_update, shows_update).
  */
 export function connectSeatSyncSocket(
-  onUpdate: (msg: { type: string; showId: string; statuses?: Record<string, SeatStatus> }) => void
+  onUpdate: (msg: {
+    type: string;
+    showId?: string;
+    statuses?: Record<string, SeatStatus>;
+    [key: string]: unknown;
+  }) => void
 ): () => void {
   if (isStaticDemoHost()) {
     return () => {};
@@ -161,7 +244,6 @@ export function connectSeatSyncSocket(
     }
   };
 
-  // Defer connection slightly so React StrictMode unmount does not abort an in-flight handshake
   initTimer = setTimeout(connect, 180);
   return () => {
     closed = true;

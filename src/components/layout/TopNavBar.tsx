@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Map as MapIcon,
   Moon,
+  ShieldCheck,
   Sun,
   Sunrise,
   Ticket,
@@ -37,6 +38,7 @@ const MOOD_ITEMS: Array<{ id: LightingMood; label: string; icon: typeof Moon }> 
 export function TopNavBar() {
   const activeNav = useVenueStore((s) => s.activeNav);
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
+  const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const selectShow = useVenueStore((s) => s.selectShow);
   const lightingMood = useVenueStore((s) => s.lightingMood);
@@ -66,9 +68,9 @@ export function TopNavBar() {
     return () => document.removeEventListener('mousedown', onOutside);
   }, [hasPickedShow, setShowDropdownOpen]);
 
-  if (isZenFullscreen) return null;
+  if (isZenFullscreen || activeNav === 'admin') return null;
 
-  const activeShow = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
+  const activeShow = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
   const cartTotal = cartSeatIds.reduce((sum, id) => {
     const s = SEATS_BY_ID[id];
     return sum + (s ? activeShow.tierPrices[s.tier] : 0);
@@ -134,7 +136,7 @@ export function TopNavBar() {
                   Xem lịch →
                 </button>
               </div>
-              {DEMO_SHOWS.map((sh) => {
+              {shows.map((sh) => {
                 const selected = sh.id === selectedShowId;
                 return (
                   <button
@@ -254,6 +256,17 @@ export function TopNavBar() {
               <span>Sơ đồ 2D</span>
             </>
           )}
+        </button>
+
+        {/* Admin / Agency / Check-in Portal Button */}
+        <button
+          type="button"
+          onClick={() => setActiveNav('admin')}
+          title="Mở Cổng Quản trị, Đại lý, Doanh thu & Soát vé QR"
+          className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-full glass-pill text-xs font-semibold text-white/85 hover:text-[#F9DE91] hover:border-[#E8B951]/60 transition-all cursor-pointer"
+        >
+          <ShieldCheck className="w-3.5 h-3.5 text-[#E8B951]" />
+          <span className="hidden xl:inline">Quản trị</span>
         </button>
 
         {/* Gleaming Golden Cart Pill (Only appears when user has picked >= 1 seat!) */}

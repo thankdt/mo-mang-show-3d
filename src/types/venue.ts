@@ -22,7 +22,85 @@ export type CameraMode =
 
 export type GraphicsQuality = 'ULTRA' | 'HIGH' | 'MOBILE';
 
-export type NavSection = 'home' | 'schedule' | 'seats' | 'my-tickets' | 'about';
+export type NavSection = 'home' | 'schedule' | 'seats' | 'my-tickets' | 'about' | 'admin';
+
+export type UserRole = 'admin' | 'agency' | 'sales' | 'ctv' | 'checkin';
+
+export interface AdminUser {
+  id: number;
+  username: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  role: UserRole;
+  parentId: number | null;
+  agencyId: number | null;
+  refCode: string;
+  commissionRate: number;
+  active: boolean;
+  createdAt: string;
+  parentName?: string | null;
+  paidOrders?: number;
+  ticketsSold?: number;
+  revenue?: number;
+  commission?: number;
+}
+
+export interface IssuedTicket {
+  ticketCode: string;
+  orderCode: string;
+  showId: string;
+  seatId: string;
+  zoneLabel: string;
+  tier: TicketTier;
+  price: number;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  qrPayload: string;
+  qrSignature: string;
+  status: 'valid' | 'checked_in' | 'cancelled';
+  checkedInAt: string | null;
+  checkedInByName: string | null;
+  checkedInDevice: string | null;
+  gateName: string | null;
+  createdAt: string;
+}
+
+export interface NotificationLogRecord {
+  id: number;
+  order_code?: string;
+  orderCode?: string;
+  channel: 'gmail' | 'zalo_oa';
+  recipient: string;
+  status: 'sent' | 'simulated' | 'failed';
+  provider_response?: string;
+  providerResponse?: string;
+  error_message?: string;
+  errorMessage?: string;
+  payload_preview?: string;
+  payloadPreview?: string;
+  created_at?: string;
+  createdAt?: string;
+}
+
+export interface PayOSPaymentInfo {
+  provider: 'payos';
+  mode: 'live' | 'sandbox';
+  allowSimulation: boolean;
+  checkoutUrl: string;
+  qrCode: string;
+  qrImageUrl: string;
+  expiresAt: number;
+  bankInfo: {
+    bin: string;
+    bankName: string;
+    accountNumber: string;
+    accountName: string;
+    transferContent: string;
+    amount: number;
+  };
+}
 
 export interface Vec3 {
   x: number;
@@ -114,6 +192,7 @@ export interface CameraPreset {
 
 export interface BookingOrder {
   orderCode: string;
+  payosOrderCode?: number;
   showId: string;
   showTitle: string;
   showDateLabel: string;
@@ -126,7 +205,16 @@ export interface BookingOrder {
   subtotal: number;
   discount: number;
   total: number;
+  paymentStatus?: 'pending' | 'paid' | 'cancelled' | 'expired';
+  paymentMethod?: string;
+  paidAt?: string | null;
+  refCode?: string | null;
+  commissionAmount?: number;
+  seller?: { id: number; username: string; fullName: string; role: UserRole; refCode: string } | null;
+  agency?: { id: number; username: string; fullName: string; role: UserRole; refCode: string } | null;
   createdAt: string;
   isDemoOrder: boolean;
   qrPayload: string;
+  tickets?: IssuedTicket[];
+  notifications?: NotificationLogRecord[];
 }
