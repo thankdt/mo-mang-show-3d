@@ -275,6 +275,12 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       string,
       { id: string; position: [number, number, number]; target: [number, number, number]; fov: number }
     > = {
+      'zone-lv': {
+        id: 'zone-lv',
+        position: [0.6, 4.4, -3.2],
+        target: [0.7, 1.1, 4.12],
+        fov: 52,
+      },
       'zone-a7-a9': {
         id: 'zone-a7-a9',
         position: [-1.2, 3.35, -7.2],

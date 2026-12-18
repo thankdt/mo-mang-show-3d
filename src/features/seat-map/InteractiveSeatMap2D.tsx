@@ -207,10 +207,12 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
             <text x="206" y="307" fill="#93C5FD" fontSize="6.8" fontWeight="700">B2</text>
             <text x="206" y="317" fill="#93C5FD" fontSize="6.8" fontWeight="700">B3</text>
 
-            {/* === CENTER: A1-A2, LƯỚI VÕNG, B1-B3 MAIN, B4, E0-E5 === */}
-            <rect x="272" y="236" width="234" height="40" rx="5" fill="#0C224D" stroke="#EC008C" strokeWidth="1" />
-            <text x="276" y="251" fill="#F9A8D4" fontSize="7.5" fontWeight="700">A1</text>
-            <text x="276" y="271" fill="#F9A8D4" fontSize="7.5" fontWeight="700">A2</text>
+            {/* === CENTER: SEPARATE KHU A1 (2 FRONT ROWS), SEPARATE KHU A2 (ROW 3), LƯỚI VÕNG, B1-B3 MAIN, B4, E0-E5 === */}
+            <rect x="272" y="235" width="234" height="24" rx="4.5" fill="#0C224D" stroke="#EC008C" strokeWidth="1.1" />
+            <text x="276" y="250" fill="#F9A8D4" fontSize="7.5" fontWeight="800">A1</text>
+
+            <rect x="272" y="261.5" width="160" height="13.5" rx="4" fill="#13214A" stroke="#F472B6" strokeWidth="1" />
+            <text x="276" y="271" fill="#FBCFE8" fontSize="7.2" fontWeight="800">A2</text>
 
             <rect x="272" y="277" width="234" height="13" rx="3.5" fill="#1C190B" stroke="#EAB308" strokeWidth="1" />
             <text x="276" y="286" fill="#FDE047" fontSize="6.8" fontWeight="800">

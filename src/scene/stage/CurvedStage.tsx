@@ -1542,9 +1542,9 @@ function StageBandInstruments({
       {/* Batched Coiled Stage Audio Cables running across deck & down the 40cm drum (1 draw call instead of 7!) */}
       <mesh geometry={stageCableGeos} material={cableMat} />
 
-      {/* Compact Floor Moving-Head Stage Fixtures */}
+      {/* Compact Floor Moving-Head Stage Fixtures (clear of left stage pine at x=-2.65!) */}
       {[
-        [-1.95, 0.0, 1.55, 0.3],
+        [-1.55, 0.0, 1.72, 0.28],
         [1.95, 0.0, 1.55, -0.3],
       ].map(([fx, fy, fz, ry], idx) => (
         <group key={idx} position={[fx, fy, fz]} rotation={[0, ry, 0]}>
@@ -2691,8 +2691,8 @@ export const CurvedStage = memo(function CurvedStage() {
         )}
       </group>
 
-      {/* Iconic Rustic Weathered Pine "Hát Ca Bồng Bềnh" Plaque mounted on the Center Stage Pine Trunk (Daytime & Sunset Photos!) */}
-      <group name="HatCaBongBenhPlaque" position={[0.08, STAGE_DECK_Y + 1.46, 1.89]} rotation={[0, -0.08, -0.03]}>
+      {/* Iconic Rustic Weathered Pine "Hát Ca Bồng Bềnh" Plaque mounted on the Left Stage Pine Trunk */}
+      <group name="HatCaBongBenhPlaque" position={[-2.65, STAGE_DECK_Y + 1.46, 1.59]} rotation={[0, 0.16, -0.03]}>
         <mesh castShadow>
           <boxGeometry args={[0.74, 0.25, 0.028]} />
           <meshStandardMaterial color="#4D3520" roughness={0.86} />

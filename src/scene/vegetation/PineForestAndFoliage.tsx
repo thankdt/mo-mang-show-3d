@@ -618,13 +618,13 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
           );
         }
       }
-      // Additional inner-canopy starry warm-white twig cluster suspended directly above the Ø9.3m glass grid (y = 5.2m..10.5m)
+      // Additional inner-canopy starry warm-white twig cluster suspended above the skylight around the relocated stage pine
       const innerStarCount = Math.floor(135 / stepMul);
       for (let i = 0; i < innerStarCount; i++) {
         const ang = rnd() * Math.PI * 2;
         const rad = 0.45 + Math.sqrt(rnd()) * (canopyR - 0.15);
         const py = canopyY + 0.17 + rnd() * 5.25;
-        const px = 0.06 + Math.cos(ang) * rad;
+        const px = centerPine.spec.x * 0.5 + Math.cos(ang) * rad;
         const pz = stageZ + 0.25 + Math.sin(ang) * rad;
         const isBrightStar = i % 2 === 0;
         pushBulb(
@@ -773,8 +773,9 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
       }
     }
 
-    // 5. Delicate Overhead Festoon String Lights anchored cleanly ABOVE the 5.55m round skylight canopy!
-    const centerApex = new THREE.Vector3(0.08, 9.1, -12.75);
+    // 5. Delicate Overhead Festoon String Lights anchored cleanly to the relocated Stage Pine & Left Cliff Pine!
+    const stagePineSpec = VENUE_CONFIG.heroPines[0];
+    const centerApex = new THREE.Vector3(stagePineSpec.x, 9.1, stagePineSpec.z);
     const leftApex = new THREE.Vector3(-6.95, 10.1, -16.85);
     const strands: Array<[THREE.Vector3, THREE.Vector3, number]> = [
       [centerApex, new THREE.Vector3(17.8, 11.3, -14.4), 0.72],
@@ -797,8 +798,8 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
       [new THREE.Vector3(7.9, 9.2, -5.2), new THREE.Vector3(-13.2, 9.2, 3.2), 1.15],
       [new THREE.Vector3(7.9, 9.2, 0.2), new THREE.Vector3(-9.1, 9.15, 5.34), 0.95],
       [new THREE.Vector3(-13.2, 8.4, -0.8), new THREE.Vector3(9.4, 8.55, 5.34), 1.05],
-      [new THREE.Vector3(0.08, 7.9, -12.75), new THREE.Vector3(7.9, 8.4, -3.2), 0.85],
-      [new THREE.Vector3(0.08, 7.9, -12.75), new THREE.Vector3(-12.6, 8.0, -0.5), 0.85],
+      [new THREE.Vector3(stagePineSpec.x, 7.9, stagePineSpec.z), new THREE.Vector3(7.9, 8.4, -3.2), 0.85],
+      [new THREE.Vector3(stagePineSpec.x, 7.9, stagePineSpec.z), new THREE.Vector3(-12.6, 8.0, -0.5), 0.85],
     ];
 
     for (const [p0, p1, sag] of strands) {

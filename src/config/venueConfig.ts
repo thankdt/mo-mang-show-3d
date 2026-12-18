@@ -26,10 +26,10 @@ export const VENUE_CONFIG = {
   heroPines: [
     {
       id: 'pine-stage-hero',
-      name: 'Cây thông cổ thụ trung tâm sân khấu',
-      x: 0.08,
+      name: 'Cây thông cổ thụ cánh trái sân khấu',
+      x: -2.65,
       y: 1.12,
-      z: -12.75,
+      z: -13.05,
       trunkRadius: 0.21,
       height: 11.2,
       fairyWrapHeight: 2.45,

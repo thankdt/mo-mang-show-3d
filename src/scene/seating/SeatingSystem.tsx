@@ -107,18 +107,26 @@ const ZONE_HITBOX_DEFS: Array<{
   badgeLiftY?: number;
 }> = [
   {
-    id: 'hb-a1-a2',
-    presetId: 'zone-a1-a2',
-    title: 'Khu A1–A2 & Lưới Võng',
-    subtitle: 'VVIP chính diện sân khấu',
-    match: (s) => s.groupCode === 'A1' || s.groupCode === 'A2',
+    id: 'hb-a1',
+    presetId: 'zone-a1',
+    title: 'Khu A1',
+    subtitle: '2 dãy đầu VVIP chính diện sân khấu (36 ghế)',
+    match: (s) => s.groupCode === 'A1',
+    badgeLiftY: 1.05,
+  },
+  {
+    id: 'hb-a2',
+    presetId: 'zone-a2',
+    title: 'Khu A2',
+    subtitle: 'Dãy VVIP thứ 3 riêng biệt trước Lưới Võng (12 ghế)',
+    match: (s) => s.groupCode === 'A2',
     badgeLiftY: 1.05,
   },
   {
     id: 'hb-lv',
-    presetId: 'zone-a1-a2',
+    presetId: 'zone-lv',
     title: 'Khu Lưới Võng',
-    subtitle: 'VVIP gối lười sát sân khấu',
+    subtitle: '8 gối lười VVIP trung tâm sát sân khấu',
     match: (s) => s.groupCode === 'LV',
     badgeLiftY: 1.0,
   },
@@ -221,9 +229,9 @@ const ZONE_HITBOX_DEFS: Array<{
 ];
 
 function getSeatZonePresetId(seat: SeatRecord): string {
-  if (seat.groupCode === 'A1' || seat.groupCode === 'A2' || seat.groupCode === 'LV') {
-    return 'zone-a1-a2';
-  }
+  if (seat.groupCode === 'A1') return 'zone-a1';
+  if (seat.groupCode === 'A2') return 'zone-a2';
+  if (seat.groupCode === 'LV') return 'zone-lv';
   if (seat.groupCode === 'A3') return 'zone-a3';
   if (seat.groupCode === 'A4' || seat.groupCode === 'A5' || seat.groupCode === 'A6') {
     return 'zone-a4-a5';
@@ -286,8 +294,12 @@ function isSeatInActiveZone(
   filterZone: string
 ): boolean {
   switch (activeZoneId) {
-    case 'zone-a1-a2':
-      return seat.groupCode === 'A1' || seat.groupCode === 'A2' || seat.groupCode === 'LV';
+    case 'zone-a1':
+      return seat.groupCode === 'A1';
+    case 'zone-a2':
+      return seat.groupCode === 'A2';
+    case 'zone-lv':
+      return seat.groupCode === 'LV';
     case 'zone-a3':
       return seat.groupCode === 'A3';
     case 'zone-a4-a5':

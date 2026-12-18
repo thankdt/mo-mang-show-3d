@@ -54,20 +54,40 @@ describe('Mơ Màng Show Digital Twin — 876-Seat & 45-Group Data Integrity', (
     expect(types.has('bench-cushion')).toBe(true);
   });
 
-  it('has showcase reference seats A1-10 & LV-04 available initially across all official upcoming shows', () => {
+  it('separates Khu A1 (exactly 2 front rows / 36 seats) from Khu A2 (separate 3rd row / 12 seats)', () => {
+    const a1Seats = ALL_SEATS.filter((s) => s.groupCode === 'A1');
+    const a2Seats = ALL_SEATS.filter((s) => s.groupCode === 'A2');
+    expect(a1Seats.length).toBe(36);
+    expect(a2Seats.length).toBe(12);
+    expect(new Set(a1Seats.map((s) => s.zoneLabel))).toEqual(new Set(['A1']));
+    expect(new Set(a2Seats.map((s) => s.zoneLabel))).toEqual(new Set(['A2']));
+    expect(new Set(a1Seats.map((s) => s.rowIndex))).toEqual(new Set([0, 1]));
+    const maxA1Z = Math.max(...a1Seats.map((s) => s.position.z));
+    const minA2Z = Math.min(...a2Seats.map((s) => s.position.z));
+    expect(minA2Z - maxA1Z).toBeGreaterThan(1.1);
+  });
+
+  it('has showcase reference seats A1-10, A2-06 & LV-04 available initially across all official upcoming shows', () => {
     expect(SEATS_BY_ID['A1-10']).toBeDefined();
+    expect(SEATS_BY_ID['A2-06']).toBeDefined();
     expect(SEATS_BY_ID['LV-04']).toBeDefined();
     expect(DEMO_SHOWS.length).toBeGreaterThanOrEqual(5);
     for (const show of DEMO_SHOWS) {
       expect(show.posterImage).toBeTruthy();
       const statuses = buildInitialShowStatuses(show.soldSeedOffset);
       expect(statuses['A1-10']).toBe('available');
+      expect(statuses['A2-06']).toBe('available');
       expect(statuses['LV-04']).toBe('available');
     }
   });
 
-  it('exposes all 9 bottom camera presets and valid stage configuration', () => {
-    expect(CAMERA_PRESETS.length).toBe(9);
+  it('exposes all 10 bottom camera presets and places hero stage pine clearly on stage left', () => {
+    expect(CAMERA_PRESETS.length).toBe(10);
+    expect(CAMERA_PRESETS.some((p) => p.id === 'zone-a1')).toBe(true);
+    expect(CAMERA_PRESETS.some((p) => p.id === 'zone-a2')).toBe(true);
     expect(VENUE_CONFIG.heroPines.length).toBeGreaterThanOrEqual(4);
+    const stagePine = VENUE_CONFIG.heroPines.find((p) => p.id === 'pine-stage-hero');
+    expect(stagePine).toBeDefined();
+    expect(stagePine!.x).toBeLessThan(-2.0);
   });
 });

@@ -53,13 +53,13 @@
       "E11",
       "E12"
     ],
-    "generatedAt": "2026-12-16T04:09:31.909Z"
+    "generatedAt": "2026-12-18T15:25:22.436Z"
   },
   "seats": [
     {
       "id": "A1-01",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 1,
       "rowIndex": 0,
@@ -89,13 +89,13 @@
       "obstructionNote": null,
       "map2D": {
         "x": 286,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-36",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 36,
       "rowIndex": 1,
@@ -104,14 +104,14 @@
       "position": {
         "x": -4.04,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
-      "yaw": 2.888,
+      "yaw": 2.887,
       "elevation": 0.48,
       "eyePosition": {
         "x": -4.02,
         "y": 1.6,
-        "z": 1.123
+        "z": 1.073
       },
       "lookTarget": {
         "x": 0,
@@ -122,16 +122,16 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 286,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-02",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 2,
       "rowIndex": 0,
@@ -158,16 +158,16 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 298.1,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-35",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 35,
       "rowIndex": 1,
@@ -176,34 +176,34 @@
       "position": {
         "x": -3.46,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
       "yaw": 2.923,
       "elevation": 0.48,
       "eyePosition": {
         "x": -3.443,
         "y": 1.6,
-        "z": 1.122
+        "z": 1.072
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 16,
+      "distanceToStage": 15.9,
       "viewAngleOffsetDeg": 13,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 298.1,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-03",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 3,
       "rowIndex": 0,
@@ -230,16 +230,16 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 310.2,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-34",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 34,
       "rowIndex": 1,
@@ -248,34 +248,34 @@
       "position": {
         "x": -2.88,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
-      "yaw": 2.959,
+      "yaw": 2.958,
       "elevation": 0.48,
       "eyePosition": {
         "x": -2.865,
         "y": 1.6,
-        "z": 1.121
+        "z": 1.071
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 15.9,
+      "distanceToStage": 15.8,
       "viewAngleOffsetDeg": 10,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 310.2,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-04",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 4,
       "rowIndex": 0,
@@ -302,16 +302,16 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 322.4,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-33",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 33,
       "rowIndex": 1,
@@ -320,34 +320,34 @@
       "position": {
         "x": -2.3,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
       "yaw": 2.995,
       "elevation": 0.48,
       "eyePosition": {
         "x": -2.288,
         "y": 1.6,
-        "z": 1.121
+        "z": 1.071
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 15.8,
+      "distanceToStage": 15.7,
       "viewAngleOffsetDeg": 8,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 322.4,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-05",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 5,
       "rowIndex": 0,
@@ -374,16 +374,16 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 334.5,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-32",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 32,
       "rowIndex": 1,
@@ -392,34 +392,34 @@
       "position": {
         "x": -1.72,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
-      "yaw": 3.032,
+      "yaw": 3.031,
       "elevation": 0.48,
       "eyePosition": {
         "x": -1.711,
         "y": 1.6,
-        "z": 1.12
+        "z": 1.07
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 15.7,
+      "distanceToStage": 15.6,
       "viewAngleOffsetDeg": 6,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 334.5,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-06",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 6,
       "rowIndex": 0,
@@ -446,16 +446,16 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 346.6,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-31",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 31,
       "rowIndex": 1,
@@ -464,14 +464,14 @@
       "position": {
         "x": -1.14,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
-      "yaw": 3.069,
+      "yaw": 3.068,
       "elevation": 0.48,
       "eyePosition": {
         "x": -1.134,
         "y": 1.6,
-        "z": 1.12
+        "z": 1.07
       },
       "lookTarget": {
         "x": 0,
@@ -482,16 +482,16 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 346.6,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-07",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 7,
       "rowIndex": 0,
@@ -518,16 +518,16 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 358.7,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-30",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 30,
       "rowIndex": 1,
@@ -536,14 +536,14 @@
       "position": {
         "x": -0.56,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
       "yaw": 3.106,
       "elevation": 0.48,
       "eyePosition": {
         "x": -0.557,
         "y": 1.6,
-        "z": 1.12
+        "z": 1.07
       },
       "lookTarget": {
         "x": 0,
@@ -554,16 +554,16 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 358.7,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-08",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 8,
       "rowIndex": 0,
@@ -590,16 +590,16 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 370.8,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-29",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 29,
       "rowIndex": 1,
@@ -608,14 +608,14 @@
       "position": {
         "x": 0.02,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
       "yaw": -3.14,
       "elevation": 0.48,
       "eyePosition": {
         "x": 0.02,
         "y": 1.6,
-        "z": 1.12
+        "z": 1.07
       },
       "lookTarget": {
         "x": 0,
@@ -626,16 +626,16 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 370.8,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-09",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 9,
       "rowIndex": 0,
@@ -662,16 +662,16 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 382.9,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-28",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 28,
       "rowIndex": 1,
@@ -680,14 +680,14 @@
       "position": {
         "x": 0.6,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
       "yaw": -3.103,
       "elevation": 0.48,
       "eyePosition": {
         "x": 0.597,
         "y": 1.6,
-        "z": 1.12
+        "z": 1.07
       },
       "lookTarget": {
         "x": 0,
@@ -698,16 +698,16 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 382.9,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-10",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 10,
       "rowIndex": 0,
@@ -734,16 +734,16 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 395.1,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-27",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 27,
       "rowIndex": 1,
@@ -752,14 +752,14 @@
       "position": {
         "x": 1.18,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
       "yaw": -3.066,
       "elevation": 0.48,
       "eyePosition": {
         "x": 1.174,
         "y": 1.6,
-        "z": 1.12
+        "z": 1.07
       },
       "lookTarget": {
         "x": 0,
@@ -770,16 +770,16 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 395.1,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-11",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 11,
       "rowIndex": 0,
@@ -806,16 +806,16 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 407.2,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-26",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 26,
       "rowIndex": 1,
@@ -824,34 +824,34 @@
       "position": {
         "x": 1.76,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
       "yaw": -3.029,
       "elevation": 0.48,
       "eyePosition": {
         "x": 1.751,
         "y": 1.6,
-        "z": 1.121
+        "z": 1.071
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 15.7,
+      "distanceToStage": 15.6,
       "viewAngleOffsetDeg": 6,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 407.2,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-12",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 12,
       "rowIndex": 0,
@@ -878,16 +878,16 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 419.3,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-25",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 25,
       "rowIndex": 1,
@@ -896,34 +896,34 @@
       "position": {
         "x": 2.34,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
-      "yaw": -2.993,
+      "yaw": -2.992,
       "elevation": 0.48,
       "eyePosition": {
         "x": 2.328,
         "y": 1.6,
-        "z": 1.121
+        "z": 1.071
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 15.8,
+      "distanceToStage": 15.7,
       "viewAngleOffsetDeg": 9,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 419.3,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-13",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 13,
       "rowIndex": 0,
@@ -950,16 +950,16 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 431.4,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-24",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 24,
       "rowIndex": 1,
@@ -968,34 +968,34 @@
       "position": {
         "x": 2.92,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
-      "yaw": -2.957,
+      "yaw": -2.956,
       "elevation": 0.48,
       "eyePosition": {
         "x": 2.905,
         "y": 1.6,
-        "z": 1.121
+        "z": 1.071
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 15.9,
+      "distanceToStage": 15.8,
       "viewAngleOffsetDeg": 11,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 431.4,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-14",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 14,
       "rowIndex": 0,
@@ -1022,16 +1022,16 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 443.5,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-23",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 23,
       "rowIndex": 1,
@@ -1040,34 +1040,34 @@
       "position": {
         "x": 3.5,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
-      "yaw": -2.921,
+      "yaw": -2.92,
       "elevation": 0.48,
       "eyePosition": {
         "x": 3.482,
         "y": 1.6,
-        "z": 1.122
+        "z": 1.072
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 16,
+      "distanceToStage": 15.9,
       "viewAngleOffsetDeg": 13,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 443.5,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-15",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 15,
       "rowIndex": 0,
@@ -1094,16 +1094,16 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 455.6,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-22",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 22,
       "rowIndex": 1,
@@ -1112,14 +1112,14 @@
       "position": {
         "x": 4.08,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
-      "yaw": -2.886,
+      "yaw": -2.885,
       "elevation": 0.48,
       "eyePosition": {
         "x": 4.06,
         "y": 1.6,
-        "z": 1.123
+        "z": 1.073
       },
       "lookTarget": {
         "x": 0,
@@ -1130,16 +1130,16 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 455.6,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-16",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 16,
       "rowIndex": 0,
@@ -1166,16 +1166,16 @@
       "viewAngleOffsetDeg": 17,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 467.8,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-21",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 21,
       "rowIndex": 1,
@@ -1184,34 +1184,34 @@
       "position": {
         "x": 4.66,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
-      "yaw": -2.851,
+      "yaw": -2.85,
       "elevation": 0.48,
       "eyePosition": {
         "x": 4.637,
         "y": 1.6,
-        "z": 1.123
+        "z": 1.073
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 16.3,
+      "distanceToStage": 16.2,
       "viewAngleOffsetDeg": 17,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 467.8,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-17",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 17,
       "rowIndex": 0,
@@ -1238,16 +1238,16 @@
       "viewAngleOffsetDeg": 19,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 479.9,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-20",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 20,
       "rowIndex": 1,
@@ -1256,34 +1256,34 @@
       "position": {
         "x": 5.24,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
-      "yaw": -2.818,
+      "yaw": -2.817,
       "elevation": 0.48,
       "eyePosition": {
-        "x": 5.215,
+        "x": 5.214,
         "y": 1.6,
-        "z": 1.124
+        "z": 1.074
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 16.5,
+      "distanceToStage": 16.4,
       "viewAngleOffsetDeg": 19,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 479.9,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A1-18",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 18,
       "rowIndex": 0,
@@ -1313,13 +1313,13 @@
       "obstructionNote": null,
       "map2D": {
         "x": 492,
-        "y": 244
+        "y": 242
       }
     },
     {
       "id": "A1-19",
       "groupCode": "A1",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A1",
       "section": "A",
       "seatNumber": 19,
       "rowIndex": 1,
@@ -1328,34 +1328,34 @@
       "position": {
         "x": 5.82,
         "y": 0.48,
-        "z": 1.2
+        "z": 1.15
       },
-      "yaw": -2.785,
+      "yaw": -2.783,
       "elevation": 0.48,
       "eyePosition": {
         "x": 5.792,
         "y": 1.6,
-        "z": 1.125
+        "z": 1.075
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 16.7,
-      "viewAngleOffsetDeg": 20,
+      "distanceToStage": 16.6,
+      "viewAngleOffsetDeg": 21,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 492,
-        "y": 256
+        "y": 253
       }
     },
     {
       "id": "A2-01",
       "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A2",
       "section": "A",
       "seatNumber": 1,
       "rowIndex": 0,
@@ -1363,35 +1363,35 @@
       "tier": "VVIP",
       "position": {
         "x": -4.2,
-        "y": 0.74,
-        "z": 2.25
+        "y": 0.78,
+        "z": 2.41
       },
-      "yaw": 2.894,
-      "elevation": 0.74,
+      "yaw": 2.897,
+      "elevation": 0.78,
       "eyePosition": {
-        "x": -4.18,
-        "y": 1.86,
-        "z": 2.172
+        "x": -4.181,
+        "y": 1.9,
+        "z": 2.332
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 17.2,
+      "distanceToStage": 17.3,
       "viewAngleOffsetDeg": 14,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 286,
-        "y": 268
+        "y": 268.5
       }
     },
     {
       "id": "A2-02",
       "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A2",
       "section": "A",
       "seatNumber": 2,
       "rowIndex": 0,
@@ -1399,35 +1399,35 @@
       "tier": "VVIP",
       "position": {
         "x": -3.62,
-        "y": 0.74,
-        "z": 2.25
+        "y": 0.78,
+        "z": 2.41
       },
-      "yaw": 2.928,
-      "elevation": 0.74,
+      "yaw": 2.929,
+      "elevation": 0.78,
       "eyePosition": {
         "x": -3.603,
-        "y": 1.86,
-        "z": 2.172
+        "y": 1.9,
+        "z": 2.332
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 17,
+      "distanceToStage": 17.2,
       "viewAngleOffsetDeg": 12,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 298.4,
-        "y": 268
+        "y": 268.5
       }
     },
     {
       "id": "A2-03",
       "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A2",
       "section": "A",
       "seatNumber": 3,
       "rowIndex": 0,
@@ -1435,35 +1435,35 @@
       "tier": "VVIP",
       "position": {
         "x": -3.04,
-        "y": 0.74,
-        "z": 2.25
+        "y": 0.78,
+        "z": 2.41
       },
-      "yaw": 2.961,
-      "elevation": 0.74,
+      "yaw": 2.963,
+      "elevation": 0.78,
       "eyePosition": {
         "x": -3.026,
-        "y": 1.86,
-        "z": 2.171
+        "y": 1.9,
+        "z": 2.331
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 16.9,
+      "distanceToStage": 17.1,
       "viewAngleOffsetDeg": 10,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 310.7,
-        "y": 268
+        "y": 268.5
       }
     },
     {
       "id": "A2-04",
       "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A2",
       "section": "A",
       "seatNumber": 4,
       "rowIndex": 0,
@@ -1471,35 +1471,35 @@
       "tier": "VVIP",
       "position": {
         "x": -2.46,
-        "y": 0.74,
-        "z": 2.25
+        "y": 0.78,
+        "z": 2.41
       },
-      "yaw": 2.995,
-      "elevation": 0.74,
+      "yaw": 2.996,
+      "elevation": 0.78,
       "eyePosition": {
         "x": -2.448,
-        "y": 1.86,
-        "z": 2.171
+        "y": 1.9,
+        "z": 2.331
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 16.8,
+      "distanceToStage": 17,
       "viewAngleOffsetDeg": 8,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 323.1,
-        "y": 268
+        "y": 268.5
       }
     },
     {
       "id": "A2-05",
       "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A2",
       "section": "A",
       "seatNumber": 5,
       "rowIndex": 0,
@@ -1507,35 +1507,35 @@
       "tier": "VVIP",
       "position": {
         "x": -1.88,
-        "y": 0.74,
-        "z": 2.25
+        "y": 0.78,
+        "z": 2.41
       },
-      "yaw": 3.029,
-      "elevation": 0.74,
+      "yaw": 3.03,
+      "elevation": 0.78,
       "eyePosition": {
         "x": -1.871,
-        "y": 1.86,
-        "z": 2.171
+        "y": 1.9,
+        "z": 2.33
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 16.8,
+      "distanceToStage": 16.9,
       "viewAngleOffsetDeg": 6,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 335.5,
-        "y": 268
+        "y": 268.5
       }
     },
     {
       "id": "A2-06",
       "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A2",
       "section": "A",
       "seatNumber": 6,
       "rowIndex": 0,
@@ -1543,35 +1543,35 @@
       "tier": "VVIP",
       "position": {
         "x": -1.3,
-        "y": 0.74,
-        "z": 2.25
+        "y": 0.78,
+        "z": 2.41
       },
       "yaw": 3.064,
-      "elevation": 0.74,
+      "elevation": 0.78,
       "eyePosition": {
         "x": -1.294,
-        "y": 1.86,
-        "z": 2.17
+        "y": 1.9,
+        "z": 2.33
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 16.7,
+      "distanceToStage": 16.9,
       "viewAngleOffsetDeg": 4,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 347.8,
-        "y": 268
+        "y": 268.5
       }
     },
     {
       "id": "A2-07",
       "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
+      "zoneLabel": "A2",
       "section": "A",
       "seatNumber": 7,
       "rowIndex": 0,
@@ -1579,195 +1579,15 @@
       "tier": "VVIP",
       "position": {
         "x": -0.72,
-        "y": 0.74,
-        "z": 2.25
+        "y": 0.78,
+        "z": 2.41
       },
-      "yaw": 3.098,
-      "elevation": 0.74,
+      "yaw": 3.099,
+      "elevation": 0.78,
       "eyePosition": {
         "x": -0.717,
-        "y": 1.86,
-        "z": 2.17
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.7,
-      "viewAngleOffsetDeg": 2,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
-      "map2D": {
-        "x": 360.2,
-        "y": 268
-      }
-    },
-    {
-      "id": "A2-08",
-      "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
-      "section": "A",
-      "seatNumber": 8,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": -0.14,
-        "y": 0.74,
-        "z": 2.25
-      },
-      "yaw": 3.133,
-      "elevation": 0.74,
-      "eyePosition": {
-        "x": -0.139,
-        "y": 1.86,
-        "z": 2.17
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.7,
-      "viewAngleOffsetDeg": 0,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
-      "map2D": {
-        "x": 372.5,
-        "y": 268
-      }
-    },
-    {
-      "id": "A2-09",
-      "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
-      "section": "A",
-      "seatNumber": 9,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": 0.44,
-        "y": 0.74,
-        "z": 2.25
-      },
-      "yaw": -3.115,
-      "elevation": 0.74,
-      "eyePosition": {
-        "x": 0.438,
-        "y": 1.86,
-        "z": 2.17
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.7,
-      "viewAngleOffsetDeg": 2,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
-      "map2D": {
-        "x": 384.9,
-        "y": 268
-      }
-    },
-    {
-      "id": "A2-10",
-      "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
-      "section": "A",
-      "seatNumber": 10,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": 1.02,
-        "y": 0.74,
-        "z": 2.25
-      },
-      "yaw": -3.08,
-      "elevation": 0.74,
-      "eyePosition": {
-        "x": 1.015,
-        "y": 1.86,
-        "z": 2.17
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.7,
-      "viewAngleOffsetDeg": 4,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
-      "map2D": {
-        "x": 397.3,
-        "y": 268
-      }
-    },
-    {
-      "id": "A2-11",
-      "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
-      "section": "A",
-      "seatNumber": 11,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": 1.6,
-        "y": 0.74,
-        "z": 2.25
-      },
-      "yaw": -3.046,
-      "elevation": 0.74,
-      "eyePosition": {
-        "x": 1.592,
-        "y": 1.86,
-        "z": 2.17
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.7,
-      "viewAngleOffsetDeg": 5,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
-      "map2D": {
-        "x": 409.6,
-        "y": 268
-      }
-    },
-    {
-      "id": "A2-12",
-      "groupCode": "A2",
-      "zoneLabel": "A1 - A2",
-      "section": "A",
-      "seatNumber": 12,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": 2.18,
-        "y": 0.74,
-        "z": 2.25
-      },
-      "yaw": -3.011,
-      "elevation": 0.74,
-      "eyePosition": {
-        "x": 2.17,
-        "y": 1.86,
-        "z": 2.171
+        "y": 1.9,
+        "z": 2.33
       },
       "lookTarget": {
         "x": 0,
@@ -1775,13 +1595,193 @@
         "z": -14.4
       },
       "distanceToStage": 16.8,
+      "viewAngleOffsetDeg": 2,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 360.2,
+        "y": 268.5
+      }
+    },
+    {
+      "id": "A2-08",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 8,
+      "rowIndex": 0,
+      "seatType": "orange-shell",
+      "tier": "VVIP",
+      "position": {
+        "x": -0.14,
+        "y": 0.78,
+        "z": 2.41
+      },
+      "yaw": 3.133,
+      "elevation": 0.78,
+      "eyePosition": {
+        "x": -0.139,
+        "y": 1.9,
+        "z": 2.33
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 16.8,
+      "viewAngleOffsetDeg": 0,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 372.5,
+        "y": 268.5
+      }
+    },
+    {
+      "id": "A2-09",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 9,
+      "rowIndex": 0,
+      "seatType": "orange-shell",
+      "tier": "VVIP",
+      "position": {
+        "x": 0.44,
+        "y": 0.78,
+        "z": 2.41
+      },
+      "yaw": -3.115,
+      "elevation": 0.78,
+      "eyePosition": {
+        "x": 0.438,
+        "y": 1.9,
+        "z": 2.33
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 16.8,
+      "viewAngleOffsetDeg": 1,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 384.9,
+        "y": 268.5
+      }
+    },
+    {
+      "id": "A2-10",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 10,
+      "rowIndex": 0,
+      "seatType": "orange-shell",
+      "tier": "VVIP",
+      "position": {
+        "x": 1.02,
+        "y": 0.78,
+        "z": 2.41
+      },
+      "yaw": -3.081,
+      "elevation": 0.78,
+      "eyePosition": {
+        "x": 1.015,
+        "y": 1.9,
+        "z": 2.33
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 16.8,
+      "viewAngleOffsetDeg": 3,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 397.3,
+        "y": 268.5
+      }
+    },
+    {
+      "id": "A2-11",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 11,
+      "rowIndex": 0,
+      "seatType": "orange-shell",
+      "tier": "VVIP",
+      "position": {
+        "x": 1.6,
+        "y": 0.78,
+        "z": 2.41
+      },
+      "yaw": -3.047,
+      "elevation": 0.78,
+      "eyePosition": {
+        "x": 1.592,
+        "y": 1.9,
+        "z": 2.33
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 16.9,
+      "viewAngleOffsetDeg": 5,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 409.6,
+        "y": 268.5
+      }
+    },
+    {
+      "id": "A2-12",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 12,
+      "rowIndex": 0,
+      "seatType": "orange-shell",
+      "tier": "VVIP",
+      "position": {
+        "x": 2.18,
+        "y": 0.78,
+        "z": 2.41
+      },
+      "yaw": -3.013,
+      "elevation": 0.78,
+      "eyePosition": {
+        "x": 2.17,
+        "y": 1.9,
+        "z": 2.331
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 17,
       "viewAngleOffsetDeg": 7,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 422,
-        "y": 268
+        "y": 268.5
       }
     },
     {
@@ -1814,7 +1814,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 300,
         "y": 284
@@ -1851,7 +1851,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 320.3,
         "y": 284
@@ -1888,7 +1888,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 340.6,
         "y": 284
@@ -1925,7 +1925,7 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 360.9,
         "y": 284
@@ -1962,7 +1962,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 381.1,
         "y": 284
@@ -1999,7 +1999,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 401.4,
         "y": 284
@@ -2036,7 +2036,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 421.7,
         "y": 284
@@ -2073,7 +2073,7 @@
       "viewAngleOffsetDeg": 16,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 442,
         "y": 284
@@ -2110,7 +2110,7 @@
       "viewAngleOffsetDeg": 71,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 112,
         "y": 162
@@ -2147,7 +2147,7 @@
       "viewAngleOffsetDeg": 70,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 123.8,
         "y": 162
@@ -2184,7 +2184,7 @@
       "viewAngleOffsetDeg": 69,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 135.6,
         "y": 162
@@ -2221,7 +2221,7 @@
       "viewAngleOffsetDeg": 67,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 147.3,
         "y": 162
@@ -2258,7 +2258,7 @@
       "viewAngleOffsetDeg": 65,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 159.1,
         "y": 162
@@ -2295,7 +2295,7 @@
       "viewAngleOffsetDeg": 63,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 170.9,
         "y": 162
@@ -2332,7 +2332,7 @@
       "viewAngleOffsetDeg": 60,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 182.7,
         "y": 162
@@ -2369,7 +2369,7 @@
       "viewAngleOffsetDeg": 57,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 194.4,
         "y": 162
@@ -2406,7 +2406,7 @@
       "viewAngleOffsetDeg": 54,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 206.2,
         "y": 162
@@ -2480,7 +2480,7 @@
       "viewAngleOffsetDeg": 63,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 108,
         "y": 189
@@ -2516,7 +2516,7 @@
       "viewAngleOffsetDeg": 60,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 108,
         "y": 200
@@ -2552,7 +2552,7 @@
       "viewAngleOffsetDeg": 63,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 115.6,
         "y": 189
@@ -2588,7 +2588,7 @@
       "viewAngleOffsetDeg": 59,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 115.6,
         "y": 200
@@ -2624,7 +2624,7 @@
       "viewAngleOffsetDeg": 62,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 123.2,
         "y": 189
@@ -2660,7 +2660,7 @@
       "viewAngleOffsetDeg": 58,
       "shelter": "open-air",
       "aisleProximity": "near-aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 123.2,
         "y": 200
@@ -2696,7 +2696,7 @@
       "viewAngleOffsetDeg": 61,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 130.7,
         "y": 189
@@ -2732,7 +2732,7 @@
       "viewAngleOffsetDeg": 57,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 130.7,
         "y": 200
@@ -2768,7 +2768,7 @@
       "viewAngleOffsetDeg": 60,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 138.3,
         "y": 189
@@ -2804,7 +2804,7 @@
       "viewAngleOffsetDeg": 56,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 138.3,
         "y": 200
@@ -2840,7 +2840,7 @@
       "viewAngleOffsetDeg": 59,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 145.9,
         "y": 189
@@ -2876,7 +2876,7 @@
       "viewAngleOffsetDeg": 55,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 145.9,
         "y": 200
@@ -2912,7 +2912,7 @@
       "viewAngleOffsetDeg": 57,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 153.5,
         "y": 189
@@ -2948,7 +2948,7 @@
       "viewAngleOffsetDeg": 53,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 153.5,
         "y": 200
@@ -2984,7 +2984,7 @@
       "viewAngleOffsetDeg": 56,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 161.1,
         "y": 189
@@ -3056,7 +3056,7 @@
       "viewAngleOffsetDeg": 55,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 168.6,
         "y": 189
@@ -3128,7 +3128,7 @@
       "viewAngleOffsetDeg": 53,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 176.2,
         "y": 189
@@ -4352,7 +4352,7 @@
       "viewAngleOffsetDeg": 59,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 92,
         "y": 224
@@ -4388,7 +4388,7 @@
       "viewAngleOffsetDeg": 61,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 92,
         "y": 214.5
@@ -4424,7 +4424,7 @@
       "viewAngleOffsetDeg": 62,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 92,
         "y": 205
@@ -4460,7 +4460,7 @@
       "viewAngleOffsetDeg": 64,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 92,
         "y": 195.5
@@ -4496,7 +4496,7 @@
       "viewAngleOffsetDeg": 65,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 92,
         "y": 186
@@ -4532,7 +4532,7 @@
       "viewAngleOffsetDeg": 67,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 92,
         "y": 176.5
@@ -4568,7 +4568,7 @@
       "viewAngleOffsetDeg": 69,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 92,
         "y": 167
@@ -4604,7 +4604,7 @@
       "viewAngleOffsetDeg": 70,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 92,
         "y": 157.5
@@ -4640,7 +4640,7 @@
       "viewAngleOffsetDeg": 72,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 92,
         "y": 148
@@ -4676,7 +4676,7 @@
       "viewAngleOffsetDeg": 61,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 82,
         "y": 224
@@ -4712,7 +4712,7 @@
       "viewAngleOffsetDeg": 63,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 82,
         "y": 214.6
@@ -4748,7 +4748,7 @@
       "viewAngleOffsetDeg": 64,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 82,
         "y": 205.1
@@ -4784,7 +4784,7 @@
       "viewAngleOffsetDeg": 66,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 82,
         "y": 195.7
@@ -4820,7 +4820,7 @@
       "viewAngleOffsetDeg": 67,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 82,
         "y": 186.3
@@ -4856,7 +4856,7 @@
       "viewAngleOffsetDeg": 69,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 82,
         "y": 176.9
@@ -4892,7 +4892,7 @@
       "viewAngleOffsetDeg": 71,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 82,
         "y": 167.4
@@ -4928,7 +4928,7 @@
       "viewAngleOffsetDeg": 72,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 82,
         "y": 158
@@ -6152,7 +6152,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 237.7,
         "y": 294
@@ -6188,7 +6188,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 249,
         "y": 294
@@ -6224,7 +6224,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 280,
         "y": 294
@@ -6260,7 +6260,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 293.2,
         "y": 294
@@ -6296,7 +6296,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 306.4,
         "y": 294
@@ -6332,7 +6332,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 319.7,
         "y": 294
@@ -6368,7 +6368,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 332.9,
         "y": 294
@@ -6404,7 +6404,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 346.1,
         "y": 294
@@ -6440,7 +6440,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 359.3,
         "y": 294
@@ -6476,7 +6476,7 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 372.6,
         "y": 294
@@ -6512,7 +6512,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 385.8,
         "y": 294
@@ -6548,7 +6548,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 399,
         "y": 294
@@ -6584,7 +6584,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 412.2,
         "y": 294
@@ -6620,7 +6620,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 425.4,
         "y": 294
@@ -6656,7 +6656,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 438.7,
         "y": 294
@@ -6692,7 +6692,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 451.9,
         "y": 294
@@ -6728,7 +6728,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 465.1,
         "y": 294
@@ -6764,7 +6764,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 478.3,
         "y": 294
@@ -6800,7 +6800,7 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 491.6,
         "y": 294
@@ -6836,7 +6836,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 504.8,
         "y": 294
@@ -6872,7 +6872,7 @@
       "viewAngleOffsetDeg": 17,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 518,
         "y": 294
@@ -6944,7 +6944,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 226.3,
         "y": 304
@@ -6980,7 +6980,7 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 237.7,
         "y": 304
@@ -7016,7 +7016,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 249,
         "y": 304
@@ -7052,7 +7052,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 280,
         "y": 304
@@ -7088,7 +7088,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 293.2,
         "y": 304
@@ -7124,7 +7124,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 306.4,
         "y": 304
@@ -7160,7 +7160,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 319.7,
         "y": 304
@@ -7196,7 +7196,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 332.9,
         "y": 304
@@ -7232,7 +7232,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 346.1,
         "y": 304
@@ -7268,7 +7268,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 359.3,
         "y": 304
@@ -7304,7 +7304,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 372.6,
         "y": 304
@@ -7340,7 +7340,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 385.8,
         "y": 304
@@ -7376,7 +7376,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 399,
         "y": 304
@@ -7412,7 +7412,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 412.2,
         "y": 304
@@ -7448,7 +7448,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 425.4,
         "y": 304
@@ -7484,7 +7484,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 438.7,
         "y": 304
@@ -7520,7 +7520,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 451.9,
         "y": 304
@@ -7556,7 +7556,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 465.1,
         "y": 304
@@ -7592,7 +7592,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 478.3,
         "y": 304
@@ -7628,7 +7628,7 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 491.6,
         "y": 304
@@ -7664,7 +7664,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 504.8,
         "y": 304
@@ -7700,7 +7700,7 @@
       "viewAngleOffsetDeg": 17,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 518,
         "y": 304
@@ -7772,7 +7772,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 226.3,
         "y": 314
@@ -7808,7 +7808,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 237.7,
         "y": 314
@@ -7844,7 +7844,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 249,
         "y": 314
@@ -7880,7 +7880,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 280,
         "y": 314
@@ -7916,7 +7916,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 293.2,
         "y": 314
@@ -7952,7 +7952,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 306.4,
         "y": 314
@@ -7988,7 +7988,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 319.7,
         "y": 314
@@ -8024,7 +8024,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 332.9,
         "y": 314
@@ -8060,7 +8060,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 346.1,
         "y": 314
@@ -8096,7 +8096,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 359.3,
         "y": 314
@@ -8132,7 +8132,7 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 372.6,
         "y": 314
@@ -8168,7 +8168,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 385.8,
         "y": 314
@@ -8204,7 +8204,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 399,
         "y": 314
@@ -8240,7 +8240,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 412.2,
         "y": 314
@@ -8276,7 +8276,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 425.4,
         "y": 314
@@ -8312,7 +8312,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 438.7,
         "y": 314
@@ -8348,7 +8348,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 451.9,
         "y": 314
@@ -8384,7 +8384,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 465.1,
         "y": 314
@@ -8420,7 +8420,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 478.3,
         "y": 314
@@ -8456,7 +8456,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 491.6,
         "y": 314
@@ -8492,7 +8492,7 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 504.8,
         "y": 314
@@ -8528,7 +8528,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 518,
         "y": 314
@@ -8564,7 +8564,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 286,
         "y": 344
@@ -8600,7 +8600,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 298.3,
         "y": 344
@@ -8636,7 +8636,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 310.6,
         "y": 344
@@ -8672,7 +8672,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 322.9,
         "y": 344
@@ -8708,7 +8708,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 335.3,
         "y": 344
@@ -8744,7 +8744,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 347.6,
         "y": 344
@@ -8780,7 +8780,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 359.9,
         "y": 344
@@ -8816,7 +8816,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 372.2,
         "y": 344
@@ -8852,7 +8852,7 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 384.5,
         "y": 344
@@ -8888,7 +8888,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 396.8,
         "y": 344
@@ -8924,7 +8924,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 409.2,
         "y": 344
@@ -8960,7 +8960,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 421.5,
         "y": 344
@@ -8996,7 +8996,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 433.8,
         "y": 344
@@ -9032,7 +9032,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 446.1,
         "y": 344
@@ -9068,7 +9068,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 458.4,
         "y": 344
@@ -9104,7 +9104,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 470.7,
         "y": 344
@@ -9140,7 +9140,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 483.1,
         "y": 344
@@ -9176,7 +9176,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 495.4,
         "y": 344
@@ -9212,7 +9212,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 507.7,
         "y": 344
@@ -9248,7 +9248,7 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 520,
         "y": 344
@@ -9284,7 +9284,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 286,
         "y": 356
@@ -9320,7 +9320,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 298.2,
         "y": 356
@@ -9356,7 +9356,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 310.4,
         "y": 356
@@ -9392,7 +9392,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 322.6,
         "y": 356
@@ -9428,7 +9428,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 334.8,
         "y": 356
@@ -9464,7 +9464,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 347,
         "y": 356
@@ -9500,7 +9500,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 359.2,
         "y": 356
@@ -9536,7 +9536,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 371.4,
         "y": 356
@@ -9572,7 +9572,7 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 383.6,
         "y": 356
@@ -9608,7 +9608,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 395.8,
         "y": 356
@@ -9644,7 +9644,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 408,
         "y": 356
@@ -9680,7 +9680,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 420.2,
         "y": 356
@@ -9716,7 +9716,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 432.4,
         "y": 356
@@ -9752,7 +9752,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 444.6,
         "y": 356
@@ -9788,7 +9788,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 456.8,
         "y": 356
@@ -9824,7 +9824,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 469,
         "y": 356
@@ -9860,7 +9860,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 481.2,
         "y": 356
@@ -9896,7 +9896,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 493.4,
         "y": 356
@@ -9932,7 +9932,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 505.6,
         "y": 356
@@ -9968,7 +9968,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 517.8,
         "y": 356
@@ -10004,7 +10004,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 530,
         "y": 356
@@ -12344,7 +12344,7 @@
       "viewAngleOffsetDeg": 53,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 44,
         "y": 150
@@ -13280,7 +13280,7 @@
       "viewAngleOffsetDeg": 54,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 24,
         "y": 150
@@ -13676,7 +13676,7 @@
       "viewAngleOffsetDeg": 54,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 14,
         "y": 169.3
@@ -13712,7 +13712,7 @@
       "viewAngleOffsetDeg": 55,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 14,
         "y": 159.7
@@ -13748,7 +13748,7 @@
       "viewAngleOffsetDeg": 56,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cột kết cấu thép (ước lượng mô phỏng)",
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
         "x": 14,
         "y": 150
@@ -21812,7 +21812,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 263,
         "y": 380
@@ -21848,7 +21848,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 273.9,
         "y": 380
@@ -21884,7 +21884,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 284.7,
         "y": 380
@@ -21920,7 +21920,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 295.5,
         "y": 380
@@ -21956,7 +21956,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 306.4,
         "y": 380
@@ -21992,7 +21992,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 317.2,
         "y": 380
@@ -22028,7 +22028,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 328.1,
         "y": 380
@@ -22064,7 +22064,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 338.9,
         "y": 380
@@ -22100,7 +22100,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 349.7,
         "y": 380
@@ -22136,7 +22136,7 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 360.6,
         "y": 380
@@ -22172,7 +22172,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 371.4,
         "y": 380
@@ -22208,7 +22208,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 382.3,
         "y": 380
@@ -22244,7 +22244,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 393.1,
         "y": 380
@@ -22280,7 +22280,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 403.9,
         "y": 380
@@ -22316,7 +22316,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 414.8,
         "y": 380
@@ -22352,7 +22352,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 425.6,
         "y": 380
@@ -22388,7 +22388,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 436.5,
         "y": 380
@@ -22424,7 +22424,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 447.3,
         "y": 380
@@ -22460,7 +22460,7 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 458.1,
         "y": 380
@@ -22496,7 +22496,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 469,
         "y": 380
@@ -22532,7 +22532,7 @@
       "viewAngleOffsetDeg": 17,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 479.8,
         "y": 380
@@ -22568,7 +22568,7 @@
       "viewAngleOffsetDeg": 18,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 490.6,
         "y": 380
@@ -22604,7 +22604,7 @@
       "viewAngleOffsetDeg": 20,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 501.5,
         "y": 380
@@ -22928,7 +22928,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 252.2,
         "y": 391
@@ -22964,7 +22964,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 263,
         "y": 391
@@ -23000,7 +23000,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 273.9,
         "y": 391
@@ -23036,7 +23036,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 284.7,
         "y": 391
@@ -23072,7 +23072,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 295.5,
         "y": 391
@@ -23108,7 +23108,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 306.4,
         "y": 391
@@ -23144,7 +23144,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 317.2,
         "y": 391
@@ -23180,7 +23180,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 328.1,
         "y": 391
@@ -23216,7 +23216,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 338.9,
         "y": 391
@@ -23252,7 +23252,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 349.7,
         "y": 391
@@ -23288,7 +23288,7 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 360.6,
         "y": 391
@@ -23324,7 +23324,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 371.4,
         "y": 391
@@ -23360,7 +23360,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 382.3,
         "y": 391
@@ -23396,7 +23396,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 393.1,
         "y": 391
@@ -23432,7 +23432,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 403.9,
         "y": 391
@@ -23468,7 +23468,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 414.8,
         "y": 391
@@ -23504,7 +23504,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 425.6,
         "y": 391
@@ -23540,7 +23540,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 436.5,
         "y": 391
@@ -23576,7 +23576,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 447.3,
         "y": 391
@@ -23612,7 +23612,7 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 458.1,
         "y": 391
@@ -23648,7 +23648,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 469,
         "y": 391
@@ -23684,7 +23684,7 @@
       "viewAngleOffsetDeg": 17,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 479.8,
         "y": 391
@@ -23720,7 +23720,7 @@
       "viewAngleOffsetDeg": 18,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 490.6,
         "y": 391
@@ -23756,7 +23756,7 @@
       "viewAngleOffsetDeg": 19,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 501.5,
         "y": 391
@@ -24080,7 +24080,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 252.2,
         "y": 402
@@ -24116,7 +24116,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 263,
         "y": 402
@@ -24152,7 +24152,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 273.9,
         "y": 402
@@ -24188,7 +24188,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 284.7,
         "y": 402
@@ -24224,7 +24224,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 295.5,
         "y": 402
@@ -24260,7 +24260,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 306.4,
         "y": 402
@@ -24296,7 +24296,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 317.2,
         "y": 402
@@ -24332,7 +24332,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 328.1,
         "y": 402
@@ -24368,7 +24368,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 338.9,
         "y": 402
@@ -24404,7 +24404,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 349.7,
         "y": 402
@@ -24440,7 +24440,7 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 360.6,
         "y": 402
@@ -24476,7 +24476,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 371.4,
         "y": 402
@@ -24512,7 +24512,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 382.3,
         "y": 402
@@ -24548,7 +24548,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 393.1,
         "y": 402
@@ -24584,7 +24584,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 403.9,
         "y": 402
@@ -24620,7 +24620,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 414.8,
         "y": 402
@@ -24656,7 +24656,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 425.6,
         "y": 402
@@ -24692,7 +24692,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 436.5,
         "y": 402
@@ -24728,7 +24728,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 447.3,
         "y": 402
@@ -24764,7 +24764,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 458.1,
         "y": 402
@@ -24800,7 +24800,7 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 469,
         "y": 402
@@ -24836,7 +24836,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 479.8,
         "y": 402
@@ -24872,7 +24872,7 @@
       "viewAngleOffsetDeg": 17,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 490.6,
         "y": 402
@@ -24908,7 +24908,7 @@
       "viewAngleOffsetDeg": 18,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 501.5,
         "y": 402
@@ -24944,7 +24944,7 @@
       "viewAngleOffsetDeg": 19,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 512.3,
         "y": 402
@@ -24980,7 +24980,7 @@
       "viewAngleOffsetDeg": 21,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 523.2,
         "y": 402
@@ -25196,7 +25196,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 241.4,
         "y": 413
@@ -25232,7 +25232,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 252.2,
         "y": 413
@@ -25268,7 +25268,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 263,
         "y": 413
@@ -25304,7 +25304,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 273.9,
         "y": 413
@@ -25340,7 +25340,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 284.7,
         "y": 413
@@ -25376,7 +25376,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 295.5,
         "y": 413
@@ -25412,7 +25412,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 306.4,
         "y": 413
@@ -25448,7 +25448,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 317.2,
         "y": 413
@@ -25484,7 +25484,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 328.1,
         "y": 413
@@ -25520,7 +25520,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 338.9,
         "y": 413
@@ -25556,7 +25556,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 349.7,
         "y": 413
@@ -25592,7 +25592,7 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 360.6,
         "y": 413
@@ -25628,7 +25628,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 371.4,
         "y": 413
@@ -25664,7 +25664,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 382.3,
         "y": 413
@@ -25700,7 +25700,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 393.1,
         "y": 413
@@ -25736,7 +25736,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 403.9,
         "y": 413
@@ -25772,7 +25772,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 414.8,
         "y": 413
@@ -25808,7 +25808,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 425.6,
         "y": 413
@@ -25844,7 +25844,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 436.5,
         "y": 413
@@ -25880,7 +25880,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 447.3,
         "y": 413
@@ -25916,7 +25916,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 458.1,
         "y": 413
@@ -25952,7 +25952,7 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 469,
         "y": 413
@@ -25988,7 +25988,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 479.8,
         "y": 413
@@ -26024,7 +26024,7 @@
       "viewAngleOffsetDeg": 16,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 490.6,
         "y": 413
@@ -26060,7 +26060,7 @@
       "viewAngleOffsetDeg": 18,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 501.5,
         "y": 413
@@ -26096,7 +26096,7 @@
       "viewAngleOffsetDeg": 19,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 512.3,
         "y": 413
@@ -26132,7 +26132,7 @@
       "viewAngleOffsetDeg": 20,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 523.2,
         "y": 413
@@ -26348,7 +26348,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 241.4,
         "y": 424
@@ -26384,7 +26384,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 252.2,
         "y": 424
@@ -26420,7 +26420,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 263,
         "y": 424
@@ -26456,7 +26456,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 273.9,
         "y": 424
@@ -26492,7 +26492,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 284.7,
         "y": 424
@@ -26528,7 +26528,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 295.5,
         "y": 424
@@ -26564,7 +26564,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 306.4,
         "y": 424
@@ -26600,7 +26600,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 317.2,
         "y": 424
@@ -26636,7 +26636,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 328.1,
         "y": 424
@@ -26672,7 +26672,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 338.9,
         "y": 424
@@ -26708,7 +26708,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 349.7,
         "y": 424
@@ -26744,7 +26744,7 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 360.6,
         "y": 424
@@ -26780,7 +26780,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 371.4,
         "y": 424
@@ -26816,7 +26816,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 382.3,
         "y": 424
@@ -26852,7 +26852,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 393.1,
         "y": 424
@@ -26888,7 +26888,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 403.9,
         "y": 424
@@ -26924,7 +26924,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 414.8,
         "y": 424
@@ -26960,7 +26960,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 425.6,
         "y": 424
@@ -26996,7 +26996,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 436.5,
         "y": 424
@@ -27032,7 +27032,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 447.3,
         "y": 424
@@ -27068,7 +27068,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 458.1,
         "y": 424
@@ -27104,7 +27104,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 469,
         "y": 424
@@ -27140,7 +27140,7 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 479.8,
         "y": 424
@@ -27176,7 +27176,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 490.6,
         "y": 424
@@ -27212,7 +27212,7 @@
       "viewAngleOffsetDeg": 16,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 501.5,
         "y": 424
@@ -27248,7 +27248,7 @@
       "viewAngleOffsetDeg": 18,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 512.3,
         "y": 424
@@ -27284,7 +27284,7 @@
       "viewAngleOffsetDeg": 19,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 523.2,
         "y": 424
@@ -27320,7 +27320,7 @@
       "viewAngleOffsetDeg": 20,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 534,
         "y": 424
@@ -27464,7 +27464,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 230.5,
         "y": 435
@@ -27500,7 +27500,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 241.4,
         "y": 435
@@ -27536,7 +27536,7 @@
       "viewAngleOffsetDeg": 12,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 252.2,
         "y": 435
@@ -27572,7 +27572,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 263,
         "y": 435
@@ -27608,7 +27608,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 273.9,
         "y": 435
@@ -27644,7 +27644,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 284.7,
         "y": 435
@@ -27680,7 +27680,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 295.5,
         "y": 435
@@ -27716,7 +27716,7 @@
       "viewAngleOffsetDeg": 6,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 306.4,
         "y": 435
@@ -27752,7 +27752,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 317.2,
         "y": 435
@@ -27788,7 +27788,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 328.1,
         "y": 435
@@ -27824,7 +27824,7 @@
       "viewAngleOffsetDeg": 2,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 338.9,
         "y": 435
@@ -27860,7 +27860,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 349.7,
         "y": 435
@@ -27896,7 +27896,7 @@
       "viewAngleOffsetDeg": 0,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 360.6,
         "y": 435
@@ -27932,7 +27932,7 @@
       "viewAngleOffsetDeg": 1,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 371.4,
         "y": 435
@@ -27968,7 +27968,7 @@
       "viewAngleOffsetDeg": 3,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 382.3,
         "y": 435
@@ -28004,7 +28004,7 @@
       "viewAngleOffsetDeg": 4,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 393.1,
         "y": 435
@@ -28040,7 +28040,7 @@
       "viewAngleOffsetDeg": 5,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 403.9,
         "y": 435
@@ -28076,7 +28076,7 @@
       "viewAngleOffsetDeg": 7,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 414.8,
         "y": 435
@@ -28112,7 +28112,7 @@
       "viewAngleOffsetDeg": 8,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 425.6,
         "y": 435
@@ -28148,7 +28148,7 @@
       "viewAngleOffsetDeg": 9,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 436.5,
         "y": 435
@@ -28184,7 +28184,7 @@
       "viewAngleOffsetDeg": 10,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 447.3,
         "y": 435
@@ -28220,7 +28220,7 @@
       "viewAngleOffsetDeg": 11,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 458.1,
         "y": 435
@@ -28256,7 +28256,7 @@
       "viewAngleOffsetDeg": 13,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 469,
         "y": 435
@@ -28292,7 +28292,7 @@
       "viewAngleOffsetDeg": 14,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 479.8,
         "y": 435
@@ -28328,7 +28328,7 @@
       "viewAngleOffsetDeg": 15,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 490.6,
         "y": 435
@@ -28364,7 +28364,7 @@
       "viewAngleOffsetDeg": 16,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 501.5,
         "y": 435
@@ -28400,7 +28400,7 @@
       "viewAngleOffsetDeg": 17,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 512.3,
         "y": 435
@@ -28436,7 +28436,7 @@
       "viewAngleOffsetDeg": 18,
       "shelter": "covered",
       "aisleProximity": "middle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 523.2,
         "y": 435
@@ -28472,7 +28472,7 @@
       "viewAngleOffsetDeg": 20,
       "shelter": "covered",
       "aisleProximity": "aisle",
-      "obstructionNote": "Gần trục cây thông cổ thụ trung tâm sân khấu (ước lượng mô phỏng)",
+      "obstructionNote": null,
       "map2D": {
         "x": 534,
         "y": 435

@@ -129,7 +129,8 @@ function generateAllSeats(): SeatRecord[] {
   let beanIdx = 0;
 
   // =========================================================================
-  // 1. CENTER FRONT: A1 (36: 1..18 front, 36..19 back) & A2 (12) — 0.58m lateral × 1.05m row pitch!
+  // 1. CENTER FRONT: KHU A1 (ONLY 2 front rows: 1..18 front, 36..19 back = 36 seats)
+  //    & SEPARATE KHU A2 (3rd row behind divider curb: 1..12 = 12 seats)!
   // =========================================================================
   for (let i = 0; i < 18; i++) {
     const t = i / 17;
@@ -140,7 +141,7 @@ function generateAllSeats(): SeatRecord[] {
       makeSeat({
         groupCode: 'A1',
         seatNumber: i + 1,
-        zoneLabel: 'A1 - A2',
+        zoneLabel: 'A1',
         section: 'A',
         rowIndex: 0,
         seatType: 'orange-shell',
@@ -151,25 +152,25 @@ function generateAllSeats(): SeatRecord[] {
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
-        mapY: 244,
+        mapY: 242,
       })
     );
     seats.push(
       makeSeat({
         groupCode: 'A1',
         seatNumber: 36 - i,
-        zoneLabel: 'A1 - A2',
+        zoneLabel: 'A1',
         section: 'A',
         rowIndex: 1,
         seatType: 'orange-shell',
         tier: 'VVIP',
         x: x + 0.16,
         y: 0.48,
-        z: 1.2,
+        z: 1.15,
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
-        mapY: 256,
+        mapY: 253,
       })
     );
   }
@@ -179,18 +180,18 @@ function generateAllSeats(): SeatRecord[] {
       makeSeat({
         groupCode: 'A2',
         seatNumber: i + 1,
-        zoneLabel: 'A1 - A2',
+        zoneLabel: 'A2',
         section: 'A',
         rowIndex: 0,
         seatType: 'orange-shell',
         tier: 'VVIP',
         x: -4.2 + i * 0.58,
-        y: 0.74,
-        z: 2.25,
+        y: 0.78,
+        z: 2.41,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 11 ? 'aisle' : 'middle',
         mapX: 286 + t * 136,
-        mapY: 268,
+        mapY: 268.5,
       })
     );
   }
@@ -792,7 +793,7 @@ export function buildInitialShowStatuses(seedOffset: number): Record<string, Sea
       map[seat.id] = 'available';
     }
   }
-  for (const id of ['A1-10', 'A1-11', 'A3-05', 'LV-04', 'LV-05', 'B4-10', 'D5-10', 'E0-15', 'C-04']) {
+  for (const id of ['A1-10', 'A1-11', 'A2-06', 'A3-05', 'LV-04', 'LV-05', 'B4-10', 'D5-10', 'E0-15', 'C-04']) {
     if (map[id]) map[id] = 'available';
   }
   return map;
