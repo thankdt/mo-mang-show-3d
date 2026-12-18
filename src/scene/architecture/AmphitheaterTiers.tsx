@@ -10,6 +10,7 @@ import {
   getPottedFernTexture,
 } from '@/scene/materials/foliageShader';
 import { MoMangCoffeeWallSign3D } from '@/scene/components/CrispSign3D';
+import { RoofAndSteelSystem } from '@/scene/architecture/RoofAndSteelSystem';
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
@@ -24,9 +25,11 @@ function GlassBalconyRail({
   start,
   end,
   y,
-  height = 0.7,
+  height = 0.62,
   ledIntensity = 2.0,
   isDay = false,
+  showWarningBadges = true,
+  withGreenery = false,
 }: {
   start: [number, number];
   end: [number, number];
@@ -34,6 +37,8 @@ function GlassBalconyRail({
   height?: number;
   ledIntensity?: number;
   isDay?: boolean;
+  showWarningBadges?: boolean;
+  withGreenery?: boolean;
 }) {
   const dx = end[0] - start[0];
   const dz = end[1] - start[1];
@@ -42,30 +47,99 @@ function GlassBalconyRail({
   const midZ = (start[1] + end[1]) * 0.5;
   const rotY = -Math.atan2(dz, dx);
 
+  const { postSteelGeo, badgesGeo } = useMemo(() => {
+    const steelParts: THREE.BufferGeometry[] = [];
+    const badgeParts: THREE.BufferGeometry[] = [];
+
+    // Continuous dark steel base glazing channel + timber-edged parapet sill kerb (Photos 28, 30, 37, 44, 47!)
+    steelParts.push(placeGeo(new THREE.BoxGeometry(len, 0.055, 0.075), [0, 0.025, 0]));
+    // Slim top stainless/dark cap rail
+    steelParts.push(placeGeo(new THREE.BoxGeometry(len, 0.028, 0.044), [0, height, 0]));
+
+    const postCount = Math.max(2, Math.round(len / 1.85) + 1);
+    for (let i = 0; i < postCount; i++) {
+      const px = -len * 0.5 + (i / (postCount - 1)) * len;
+      steelParts.push(placeGeo(new THREE.BoxGeometry(0.036, height, 0.042), [px, height * 0.5, 0]));
+      // Glass clamp brackets
+      steelParts.push(placeGeo(new THREE.BoxGeometry(0.068, 0.046, 0.058), [px, 0.14, 0]));
+      steelParts.push(placeGeo(new THREE.BoxGeometry(0.068, 0.046, 0.058), [px, height - 0.1, 0]));
+    }
+
+    if (showWarningBadges && len >= 3.2) {
+      const badgeCount = Math.min(5, Math.max(2, Math.floor(len / 3.8)));
+      for (let i = 0; i < badgeCount; i++) {
+        const bx = -len * 0.38 + (i / Math.max(1, badgeCount - 1)) * (len * 0.76);
+        badgeParts.push(placeGeo(new THREE.BoxGeometry(0.24, 0.12, 0.008), [bx, height * 0.48, 0.015]));
+      }
+    }
+
+    return {
+      postSteelGeo: mergeStaticGeos(steelParts),
+      badgesGeo: badgeParts.length > 0 ? mergeStaticGeos(badgeParts) : null,
+    };
+  }, [len, height, showWarningBadges]);
+
+  useEffect(() => {
+    return () => {
+      postSteelGeo.dispose();
+      badgesGeo?.dispose();
+    };
+  }, [postSteelGeo, badgesGeo]);
+
   return (
     <group position={[midX, y, midZ]} rotation={[0, rotY, 0]}>
+      {/* Authentic wide timber-and-steel front safety sill ledge (Photos 28, 30, 37, 47!) */}
+      <mesh position={[0, -0.025, 0.02]}>
+        <boxGeometry args={[len + 0.04, 0.05, 0.24]} />
+        <meshStandardMaterial color="#4C3623" roughness={0.68} />
+      </mesh>
+      {/* Clear Tempered Architectural Safety Glass Panels */}
       <mesh position={[0, height * 0.5, 0]}>
-        <boxGeometry args={[len, height, 0.022]} />
+        <boxGeometry args={[len, height, 0.018]} />
         <meshStandardMaterial
-          color="#C2DEFF"
+          color="#C8E4FF"
           transparent
-          opacity={0.15}
-          roughness={0.16}
-          metalness={0.12}
+          opacity={0.18}
+          roughness={0.12}
+          metalness={0.14}
           depthWrite={false}
         />
       </mesh>
-      <mesh position={[0, height, 0]}>
-        <boxGeometry args={[len, 0.038, 0.058]} />
-        <meshStandardMaterial color="#181C23" roughness={0.42} metalness={0.78} />
+      {/* Batched Dark Steel Glazing Shoe, Posts, Clamps & Top Rail */}
+      <mesh geometry={postSteelGeo} castShadow>
+        <meshStandardMaterial color="#181C23" roughness={0.4} metalness={0.8} />
       </mesh>
+      {/* Signature Red Safety Plaques ("KHÔNG TỲ TAY LÊN KÍNH" — Photos 28, 30, 37, 47!) */}
+      {badgesGeo && (
+        <mesh geometry={badgesGeo}>
+          <meshStandardMaterial color="#C81E28" roughness={0.45} />
+        </mesh>
+      )}
+      {/* Optional Front Greenery Planter Trough along Floor 2 E0 Balcony Edge (tour_video_01, 05 & gallery-07!) */}
+      {withGreenery && (
+        <group position={[0, 0.04, 0.16]}>
+          <mesh>
+            <boxGeometry args={[len - 0.1, 0.16, 0.22]} />
+            <meshStandardMaterial color="#1C221A" roughness={0.88} />
+          </mesh>
+          <mesh position={[0, 0.12, 0.02]}>
+            <boxGeometry args={[len - 0.14, 0.14, 0.28]} />
+            <meshStandardMaterial
+              color={isDay ? '#3D6E33' : '#2C5225'}
+              emissive={isDay ? '#000000' : '#243C18'}
+              emissiveIntensity={isDay ? 0 : 0.28}
+              roughness={0.92}
+            />
+          </mesh>
+        </group>
+      )}
       {/* Crisp Slim Warm-White Fascia LED Tube */}
-      <mesh position={[0, 0.014, 0.04]}>
-        <boxGeometry args={[len, 0.022, 0.022]} />
+      <mesh position={[0, -0.028, 0.145]}>
+        <boxGeometry args={[len, 0.024, 0.024]} />
         <meshStandardMaterial
           color="#FFF2CC"
           emissive="#FFB946"
-          emissiveIntensity={ledIntensity * 0.88}
+          emissiveIntensity={ledIntensity * 0.92}
           toneMapped={isDay}
         />
       </mesh>
@@ -811,253 +885,7 @@ function GrandstandSteppedSkirt({
   );
 }
 
-/**
- * Iconic Warm Terracotta / Rust-Orange Pleated Retractable Canvas Awning Canopy with FULL
- * grounded dark-steel perimeter support posts, raked rafters & sightline-safe diagonal corner braces
- * (Zero floating awnings! Used over both Zone D3–D10 and Left Upper E7–E12 — Photos 2, 4, 5, 6, 7, 9!).
- */
-function PleatedCanvasAwning({
-  position,
-  rotationY = 0,
-  width,
-  length,
-  slopeRise,
-  pleatCount = 18,
-  isDay,
-  supportFrame,
-}: {
-  position: [number, number, number];
-  rotationY?: number;
-  width: number;
-  length: number;
-  slopeRise: number;
-  pleatCount?: number;
-  isDay: boolean;
-  supportFrame?: {
-    frontX: number;
-    rearX: number;
-    frontDeckLocalY: number;
-    rearDeckLocalY: number;
-    frontPostZ: number[];
-    rearPostZ: number[];
-    midPosts?: Array<{ localX: number; localZ: number; deckLocalY: number }>;
-    cantileverBrace?: {
-      localZ: number;
-      fromX: number;
-      fromY: number;
-      toX: number;
-      toY: number;
-    };
-    bulbCount?: number;
-  };
-}) {
-  const geo = useMemo(() => {
-    const segX = 24;
-    const segZ = pleatCount * 6;
-    const g = new THREE.PlaneGeometry(width, length, segX, segZ);
-    g.rotateX(-Math.PI / 2);
-    const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      const u = (x + width * 0.5) / width; // 0 = front (toward stage), 1 = rear (up hillside)
-      const v = (z + length * 0.5) / length;
-      const scallop = Math.abs(Math.sin(v * Math.PI * pleatCount)) * -0.11;
-      const sagX = Math.sin(u * Math.PI) * -0.04;
-      pos.setY(i, u * slopeRise + scallop + sagX);
-    }
-    g.computeVertexNormals();
-    return g;
-  }, [width, length, slopeRise, pleatCount]);
-
-  const { steelFrameGeo, ledStripsGeo, bulbsGeo } = useMemo(() => {
-    const roofYAt = (lx: number) => ((lx + width * 0.5) / width) * slopeRise + 0.04;
-    const slopeAngle = Math.atan2(slopeRise, width);
-    const rafterSpan = Math.hypot(width, slopeRise);
-
-    const steelParts: THREE.BufferGeometry[] = [];
-    const ledParts: THREE.BufferGeometry[] = [];
-    const bulbParts: THREE.BufferGeometry[] = [];
-
-    const pushStrut = (
-      ax: number,
-      ay: number,
-      az: number,
-      bx: number,
-      by: number,
-      bz: number,
-      thickness = 0.065
-    ) => {
-      const len = Math.hypot(bx - ax, by - ay, bz - az);
-      const rotZ = Math.atan2(by - ay, bx - ax);
-      steelParts.push(
-        placeGeo(
-          new THREE.BoxGeometry(len, thickness, thickness),
-          [(ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5],
-          [0, 0, rotZ]
-        )
-      );
-    };
-
-    const rafterZs = [-length * 0.488, -length * 0.165, length * 0.165, length * 0.488];
-    rafterZs.forEach((rz, idx) => {
-      const th = idx === 0 || idx === 3 ? 0.075 : 0.048;
-      steelParts.push(
-        placeGeo(
-          new THREE.BoxGeometry(rafterSpan, th, th),
-          [0, slopeRise * 0.5 + 0.045, rz],
-          [0, 0, slopeAngle]
-        )
-      );
-      ledParts.push(
-        placeGeo(
-          new THREE.BoxGeometry(rafterSpan * 0.94, 0.02, 0.022),
-          [0, slopeRise * 0.5 - 0.01, rz],
-          [0, 0, slopeAngle]
-        )
-      );
-    });
-
-    if (supportFrame) {
-      steelParts.push(
-        placeGeo(new THREE.BoxGeometry(0.09, 0.11, length * 0.99), [
-          supportFrame.frontX,
-          roofYAt(supportFrame.frontX) - 0.02,
-          0,
-        ])
-      );
-      steelParts.push(
-        placeGeo(new THREE.BoxGeometry(0.09, 0.11, length * 0.99), [
-          supportFrame.rearX,
-          roofYAt(supportFrame.rearX) - 0.02,
-          0,
-        ])
-      );
-
-      for (const pz of supportFrame.frontPostZ) {
-        const topY = roofYAt(supportFrame.frontX) - 0.02;
-        const botY = supportFrame.frontDeckLocalY;
-        const h = topY - botY;
-        steelParts.push(
-          placeGeo(new THREE.BoxGeometry(0.1, h, 0.1), [supportFrame.frontX, botY + h * 0.5, pz])
-        );
-        steelParts.push(
-          placeGeo(new THREE.BoxGeometry(0.2, 0.08, 0.2), [supportFrame.frontX, botY + 0.04, pz])
-        );
-        pushStrut(
-          supportFrame.frontX,
-          topY - 0.95,
-          pz,
-          supportFrame.frontX + 1.05,
-          roofYAt(supportFrame.frontX + 1.05),
-          pz,
-          0.055
-        );
-      }
-
-      supportFrame.rearPostZ.forEach((pz, idx) => {
-        const topY = roofYAt(supportFrame.rearX) - 0.02;
-        const botY = supportFrame.rearDeckLocalY;
-        const h = topY - botY;
-        steelParts.push(
-          placeGeo(new THREE.BoxGeometry(0.11, h, 0.11), [supportFrame.rearX, botY + h * 0.5, pz])
-        );
-        steelParts.push(
-          placeGeo(new THREE.BoxGeometry(0.22, 0.08, 0.22), [supportFrame.rearX, botY + 0.04, pz])
-        );
-        if (idx === 0 || idx === supportFrame.rearPostZ.length - 1) {
-          pushStrut(
-            supportFrame.rearX,
-            topY - 0.85,
-            pz,
-            supportFrame.rearX - 0.95,
-            roofYAt(supportFrame.rearX - 0.95),
-            pz,
-            0.055
-          );
-        }
-      });
-
-      supportFrame.midPosts?.forEach((mp) => {
-        const topY = roofYAt(mp.localX) - 0.02;
-        const h = topY - mp.deckLocalY;
-        steelParts.push(
-          placeGeo(new THREE.BoxGeometry(0.1, h, 0.1), [mp.localX, mp.deckLocalY + h * 0.5, mp.localZ])
-        );
-        steelParts.push(
-          placeGeo(new THREE.BoxGeometry(0.2, 0.08, 0.2), [mp.localX, mp.deckLocalY + 0.04, mp.localZ])
-        );
-      });
-
-      if (supportFrame.cantileverBrace) {
-        const cb = supportFrame.cantileverBrace;
-        pushStrut(cb.fromX, cb.fromY, cb.localZ, cb.toX, cb.toY, cb.localZ, 0.068);
-      }
-
-      const bCount = supportFrame.bulbCount ?? 9;
-      const by = roofYAt(supportFrame.frontX) - 0.14;
-      for (let bIdx = 0; bIdx < bCount; bIdx++) {
-        const bz = -length * 0.44 + (bIdx / Math.max(1, bCount - 1)) * length * 0.88;
-        bulbParts.push(placeGeo(new THREE.SphereGeometry(0.042, 8, 8), [supportFrame.frontX, by, bz]));
-      }
-    }
-
-    return {
-      steelFrameGeo: mergeStaticGeos(steelParts),
-      ledStripsGeo: mergeStaticGeos(ledParts),
-      bulbsGeo: bulbParts.length > 0 ? mergeStaticGeos(bulbParts) : null,
-    };
-  }, [width, length, slopeRise, supportFrame]);
-
-  useEffect(() => {
-    return () => {
-      geo.dispose();
-      steelFrameGeo.dispose();
-      ledStripsGeo.dispose();
-      bulbsGeo?.dispose();
-    };
-  }, [geo, steelFrameGeo, ledStripsGeo, bulbsGeo]);
-
-  return (
-    <group position={position} rotation={[0, rotationY, 0]} name="PleatedOrangeAwning">
-      {/* Warm Backlit Terracotta-Amber Canvas Membrane catching soft cozy under-canopy warmth */}
-      <mesh geometry={geo} castShadow receiveShadow>
-        <meshStandardMaterial
-          color={isDay ? '#C86D3B' : '#B46230'}
-          emissive={isDay ? '#000000' : '#6A320E'}
-          emissiveIntensity={isDay ? 0 : 0.3}
-          roughness={0.9}
-          metalness={0.0}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      {/* Batched Dark-Steel Rafters, Headers, Support Columns & Knee Braces (1 draw call instead of ~34!) */}
-      <mesh geometry={steelFrameGeo} castShadow>
-        <meshStandardMaterial color="#151921" roughness={0.45} metalness={0.8} />
-      </mesh>
-      {!isDay && (
-        <mesh geometry={ledStripsGeo}>
-          <meshStandardMaterial
-            color="#FFF4D6"
-            emissive="#FFC45E"
-            emissiveIntensity={1.05}
-            toneMapped
-          />
-        </mesh>
-      )}
-      {!isDay && bulbsGeo && (
-        <mesh geometry={bulbsGeo}>
-          <meshStandardMaterial
-            color="#FFF6DC"
-            emissive="#FFB948"
-            emissiveIntensity={2.05}
-            toneMapped={false}
-          />
-        </mesh>
-      )}
-    </group>
-  );
-}
+// Legacy monolithic PleatedCanvasAwning replaced by field-verified multi-bay <RoofAndSteelSystem />!
 
 /**
  * V4.1 TRUE-SCALE 1:1 AMPHITHEATER TIERS & DECKS
@@ -1682,19 +1510,19 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           <meshStandardMaterial {...woodProps} color="#6D4B30" />
         </mesh>
       ))}
-      {/* Corrugated Matte Dark Metal Ceiling Soffit & Structural Steel Beams under Floor 2 (Photos 10 & 11 — Zero Harsh Glare!) */}
-      <group position={[0.3, 4.68, 8.85]}>
+      {/* Corrugated Matte Dark Metal Ceiling Soffit under Floor 2 covering ONLY B1–B3 (z = 5.30..9.58 -> leaves B4 warm wood ceiling exposed!) */}
+      <group position={[0.3, 4.7, 7.44]}>
         <mesh>
-          <boxGeometry args={[19.6, 0.06, 7.1]} />
+          <boxGeometry args={[19.6, 0.055, 4.28]} />
           <meshStandardMaterial color="#14171D" roughness={0.82} metalness={0.28} />
         </mesh>
         {/* Front White-Faced Concert Rigging Beam holding 4 Pro Moving-Head Spotlights aimed at Stage (Photo 10!) */}
-        <mesh position={[0, -0.08, -3.55]}>
+        <mesh position={[0, -0.09, -2.14]}>
           <boxGeometry args={[18.8, 0.14, 0.16]} />
           <meshStandardMaterial color="#C8CFD8" roughness={0.55} metalness={0.22} />
         </mesh>
         {[-3.4, -1.65, 1.65, 3.4].map((mx, mIdx) => (
-          <group key={mIdx} position={[mx, -0.26, -3.58]} rotation={[0.32, 0, 0]}>
+          <group key={mIdx} position={[mx, -0.27, -2.17]} rotation={[0.32, 0, 0]}>
             <mesh>
               <boxGeometry args={[0.24, 0.18, 0.2]} />
               <meshStandardMaterial color="#11141B" roughness={0.48} metalness={0.62} />
@@ -1716,27 +1544,21 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         ))}
       </group>
 
-      {/* Walkway behind B3 */}
+      {/* Walkway behind B3 leading into sculpted B4 Wooden Lounge Alcove (B4 benches, wood ceiling & bamboo cage lamps live in RoofAndSteelSystem!) */}
       <mesh position={[0.4, 0.94, 9.52]} receiveShadow>
         <boxGeometry args={[17.6, 1.88, 1.6]} />
         <meshStandardMaterial {...concreteProps} color="#3E434C" />
       </mesh>
-      {/* B4 Stepped Wooden Lounge Bench (Solidly Grounded Plinths — Zero Hollow Under-Gap!) */}
-      <mesh position={[0.85, 1.13, 10.55]} castShadow receiveShadow>
-        <boxGeometry args={[13.2, 2.26, 1.14]} />
-        <meshStandardMaterial {...woodProps} color="#7B5535" />
-      </mesh>
-      <mesh position={[0.85, 1.32, 11.7]} castShadow receiveShadow>
-        <boxGeometry args={[13.2, 2.64, 1.16]} />
-        <meshStandardMaterial {...woodProps} color="#855D3B" />
-      </mesh>
-      <mesh position={[0.85, 2.25, 9.98]}>
-        <boxGeometry args={[13.2, 0.02, 0.02]} />
-        <meshStandardMaterial color="#FFE5B2" emissive="#FFAE3E" emissiveIntensity={cfg.ledStripIntensity * 0.9} toneMapped={isDay} />
-      </mesh>
-      <mesh position={[0.85, 3.6, 12.58]}>
-        <planeGeometry args={[15.0, 2.6]} />
-        <meshStandardMaterial map={textures.tropicalMuralMap} roughness={0.86} />
+      {/* Warm Cream-Plaster Tropical Botanical Palm Mural Wall behind B4 Curved Benches (facing -Z toward stage — tour_video_01 & 06!) */}
+      <mesh position={[0.78, 3.58, 12.53]} rotation={[0, Math.PI, 0]} receiveShadow>
+        <planeGeometry args={[13.2, 2.04]} />
+        <meshStandardMaterial
+          map={textures.tropicalMuralMap}
+          emissiveMap={textures.tropicalMuralMap}
+          emissive={isDay ? '#000000' : '#EED9B8'}
+          emissiveIntensity={isDay ? 0 : 0.36}
+          roughness={0.84}
+        />
       </mesh>
 
       {/* Authentic Dual FOH Sound & DMX Lighting Console Desk beside B2 right wing (Photo 11!) */}
@@ -1886,34 +1708,12 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         start={[-9.4, 5.36]}
         end={[10.0, 5.36]}
         y={4.95}
-        height={0.44}
+        height={0.58}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
+        withGreenery
       />
-      {/* ICONIC PLEATED TERRACOTTA AWNING OVER CENTER UPPER GRANDSTAND E0–E5 — STRUCTURALLY GROUNDED TO DECK & REAR PARAPET (Zero Floating!) */}
-      <PleatedCanvasAwning
-        position={[0.3, 9.2, 9.0]}
-        rotationY={-Math.PI / 2}
-        width={7.8}
-        length={19.8}
-        slopeRise={2.6}
-        pleatCount={22}
-        isDay={isDay}
-        supportFrame={{
-          frontX: -3.62,
-          rearX: 3.68,
-          frontDeckLocalY: -4.25,
-          rearDeckLocalY: -1.8,
-          // Front columns strictly on outer East/West flank walls so all 19.4m of E0–E5 sightlines stay 100% open!
-          frontPostZ: [-9.72, 9.72],
-          rearPostZ: [-9.72, -4.86, 0, 4.86, 9.72],
-          midPosts: [
-            { localX: 0.0, localZ: -9.72, deckLocalY: -3.05 },
-            { localX: 0.0, localZ: 9.72, deckLocalY: -3.05 },
-          ],
-          bulbCount: 15,
-        }}
-      />
+      {/* Replaced giant monolithic E0–E5 terracotta slab with accurate Curved White LED Canopy + Upper Black Steel Truss & Segmented Orange Bays in <RoofAndSteelSystem />! */}
 
       {/* ====================================================================
           3. RIGHT WING (+X): Stepped A7-A9 -> Indoor Khu C House (behind A9!) + "Mơ Màng Coffee" South Bay -> Grounded D3-D10 + Awning!
@@ -2507,36 +2307,40 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           </group>
         );
       })}
+      {/* Zone D3–D10 Center Aisle Stepped Illuminated Timber Staircase (z = -6.12 between seats 12 & 13 — Photos 22, 40 & survey_video_08!) */}
+      <group name="ZoneDCenterAisleStairs">
+        {[3.96, 4.49, 5.04, 5.62, 6.22, 6.85, 7.5, 8.18].map((y, rIdx, arr) => {
+          const x = 8.65 + rIdx * 1.16;
+          const prevY = rIdx === 0 ? 3.82 : arr[rIdx - 1];
+          const midY = (prevY + y) * 0.5;
+          return (
+            <group key={`d-aisle-step-${rIdx}`}>
+              <mesh position={[x - 0.28, midY - 0.04, -6.12]} receiveShadow>
+                <boxGeometry args={[0.58, 0.08, 1.02]} />
+                <meshStandardMaterial {...woodProps} color="#583E28" />
+              </mesh>
+              <mesh position={[x - 0.575, midY - 0.01, -6.12]}>
+                <boxGeometry args={[0.018, 0.018, 0.94]} />
+                <meshStandardMaterial
+                  color="#FFE8B6"
+                  emissive="#FFB242"
+                  emissiveIntensity={cfg.ledStripIntensity * 0.95}
+                  toneMapped={isDay}
+                />
+              </mesh>
+            </group>
+          );
+        })}
+      </group>
       <GlassBalconyRail
         start={[7.98, -13.8]}
         end={[7.98, 2.8]}
         y={3.96}
-        height={0.4}
+        height={0.56}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
-      {/* ICONIC PLEATED TERRACOTTA AWNING OVER GRANDSTAND D3–D10 — STRUCTURALLY GROUNDED TO DECK (Zero Hovering!) */}
-      <PleatedCanvasAwning
-        position={[13.0, 9.45, -6.55]}
-        width={10.4}
-        length={14.5}
-        slopeRise={3.55}
-        pleatCount={18}
-        isDay={isDay}
-        supportFrame={{
-          frontX: -5.0,
-          rearX: 4.44,
-          frontDeckLocalY: -5.49,
-          rearDeckLocalY: -1.27,
-          frontPostZ: [-7.18, 7.18],
-          rearPostZ: [-7.18, -2.4, 2.4, 7.18],
-          midPosts: [
-            { localX: -0.35, localZ: -7.18, deckLocalY: -3.35 },
-            { localX: -0.35, localZ: 7.18, deckLocalY: -3.35 },
-          ],
-          bulbCount: 11,
-        }}
-      />
+      {/* Replaced giant monolithic D3–D10 terracotta slab with split Dual-Bay Orange Retractable Awnings + Black Steel Warren Trusses in <RoofAndSteelSystem />! */}
 
       {/* ====================================================================
           4. LEFT CLIFF WING (-X): Grounded A3 Rope Net + Stepped A4-A5 + A6 + Enclosed B5-B12 & E7-E12 + Second Terracotta Awning!
@@ -2920,39 +2724,13 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         start={[-13.62, -0.05]}
         end={[-13.62, 9.75]}
         y={6.08}
-        height={0.44}
+        height={0.56}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
 
-      {/* SECOND ICONIC WARM TERRACOTTA PLEATED CANVAS AWNING OVER LEFT UPPER WING E7–E12 (Photos 2, 5, 6, 8!) */}
-      <PleatedCanvasAwning
-        position={[-17.05, 9.95, 4.85]}
-        rotationY={Math.PI}
-        width={7.4}
-        length={10.2}
-        slopeRise={2.75}
-        pleatCount={13}
-        isDay={isDay}
-        supportFrame={{
-          frontX: -3.43,
-          rearX: 3.37,
-          frontDeckLocalY: -3.87,
-          rearDeckLocalY: -0.97,
-          // South corner grounded cleanly to E7 deck; North front cantilevered overhead above eye line so ALL E7–E12 sightlines stay 100% open!
-          frontPostZ: [-4.95],
-          rearPostZ: [-4.95, -1.65, 1.65, 4.95],
-          midPosts: [{ localX: 0.0, localZ: -4.95, deckLocalY: -2.42 }],
-          cantileverBrace: {
-            localZ: 4.95,
-            fromX: 3.37,
-            fromY: -0.15,
-            toX: -0.15,
-            toY: 0.92,
-          },
-          bulbCount: 8,
-        }}
-      />
+      {/* FIELD-VERIFIED BLACK STEEL TRUSSES, SEGMENTED ORANGE AWNINGS, CURVED WHITE LED CANOPY, INTER-FLOOR CEILINGS & B4 WOOD LOUNGE */}
+      <RoofAndSteelSystem />
 
       {/* ICONIC INSTANCED WHITE FLUFFY SNOW-CLOUD VALANCE & 3D EVERGREEN GARLAND TRIM ACROSS ALL BEAMS (Photos 1–11!) */}
       <SnowValanceGarlandTrim graphicsQuality={graphicsQuality} isDay={isDay} />

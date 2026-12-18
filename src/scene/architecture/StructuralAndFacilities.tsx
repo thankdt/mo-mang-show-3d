@@ -264,27 +264,28 @@ function IlluminatedStaircase({
   const stepDepth = horizLen / steps;
   const stepRise = dy / steps;
 
-  const { woodGeo, steelGeo, ledGeo } = useMemo(() => {
+  const { woodGeo, steelGeo, ledGeo, glassGeo } = useMemo(() => {
     const woodParts: THREE.BufferGeometry[] = [];
     const steelParts: THREE.BufferGeometry[] = [];
     const ledParts: THREE.BufferGeometry[] = [];
+    const glassParts: THREE.BufferGeometry[] = [];
 
-    // 1. Twin inclined side stringers
+    // 1. Twin inclined dark-steel side stringers
     for (const sx of [-width * 0.49, width * 0.49]) {
       steelParts.push(
         placeGeo(
-          new THREE.BoxGeometry(0.08, 0.24, slopeLen + 0.18),
+          new THREE.BoxGeometry(0.085, 0.24, slopeLen + 0.18),
           [sx, dy * 0.5 - 0.14, horizLen * 0.5],
           [slopePitch, 0, 0]
         )
       );
     }
 
-    // 2. Solid timber under-soffit + all wooden treads & warm LED strips
+    // 2. Solid timber under-soffit + treads & warm LED nosing strips
     woodParts.push(
       placeGeo(
-        new THREE.BoxGeometry(width - 0.04, 0.16, slopeLen + 0.08),
-        [0, dy * 0.5 - 0.14, horizLen * 0.5],
+        new THREE.BoxGeometry(width - 0.04, 0.14, slopeLen + 0.08),
+        [0, dy * 0.5 - 0.15, horizLen * 0.5],
         [slopePitch, 0, 0]
       )
     );
@@ -294,45 +295,52 @@ function IlluminatedStaircase({
       const z = (i + 0.5) * stepDepth;
       woodParts.push(
         placeGeo(
-          new THREE.BoxGeometry(width, Math.max(0.08, stepRise + 0.02), stepDepth + 0.05),
+          new THREE.BoxGeometry(width, Math.max(0.08, stepRise + 0.015), stepDepth + 0.05),
           [0, y, z]
         )
       );
       ledParts.push(
         placeGeo(
-          new THREE.BoxGeometry(width * 0.92, 0.026, 0.026),
+          new THREE.BoxGeometry(width * 0.92, 0.024, 0.024),
           [0, y + stepRise * 0.44, z - stepDepth * 0.48]
         )
       );
     }
 
-    // 3. Mid-span & top vertical steel support columns
-    if (dy > 1.4) {
-      for (const frac of [0.45, 0.88]) {
+    // 3. Mid-span & top vertical steel support columns grounded cleanly down to terrain/slab
+    if (dy > 1.2) {
+      for (const frac of [0.45, 0.92]) {
         const topY = frac * dy - 0.16;
         const colH = topY + start[1] + 0.35;
         if (colH >= 0.35) {
           for (const sx of [-width * 0.46, width * 0.46]) {
             steelParts.push(
-              placeGeo(new THREE.BoxGeometry(0.1, colH, 0.1), [sx, topY - colH * 0.5, frac * horizLen])
+              placeGeo(new THREE.BoxGeometry(0.11, colH, 0.11), [sx, topY - colH * 0.5, frac * horizLen])
             );
           }
         }
       }
     }
 
-    // 4. Twin steel handrails + baluster posts
+    // 4. Twin steel handrails + baluster posts + tempered safety glass side balustrades (survey_video_06 & 11!)
     for (const rx of [-width / 2 - 0.04, width / 2 + 0.04]) {
       steelParts.push(
         placeGeo(
-          new THREE.BoxGeometry(0.04, 0.04, slopeLen + 0.2),
-          [rx, dy / 2 + 0.85, horizLen / 2],
+          new THREE.BoxGeometry(0.042, 0.042, slopeLen + 0.2),
+          [rx, dy / 2 + 0.88, horizLen / 2],
           [slopePitch, 0, 0]
         )
       );
-      for (const frac of [0.08, 0.5, 0.92]) {
+      glassParts.push(
+        placeGeo(
+          new THREE.BoxGeometry(0.016, 0.72, slopeLen),
+          [rx, dy / 2 + 0.48, horizLen / 2],
+          [slopePitch, 0, 0]
+        )
+      );
+      for (const frac of [0.06, 0.36, 0.66, 0.94]) {
         steelParts.push(
-          placeGeo(new THREE.BoxGeometry(0.032, 0.86, 0.032), [rx, frac * dy + 0.43, frac * horizLen])
+          placeGeo(new THREE.BoxGeometry(0.036, 0.88, 0.036), [rx, frac * dy + 0.44, frac * horizLen])
         );
       }
     }
@@ -341,6 +349,7 @@ function IlluminatedStaircase({
       woodGeo: mergeStaticGeos(woodParts),
       steelGeo: mergeStaticGeos(steelParts),
       ledGeo: mergeStaticGeos(ledParts),
+      glassGeo: mergeStaticGeos(glassParts),
     };
   }, [width, steps, dy, horizLen, slopeLen, slopePitch, stepDepth, stepRise, start]);
 
@@ -349,16 +358,27 @@ function IlluminatedStaircase({
       woodGeo.dispose();
       steelGeo.dispose();
       ledGeo.dispose();
+      glassGeo.dispose();
     };
-  }, [woodGeo, steelGeo, ledGeo]);
+  }, [woodGeo, steelGeo, ledGeo, glassGeo]);
 
   return (
     <group position={start} rotation={[0, yaw, 0]}>
       <mesh geometry={steelGeo} castShadow>
-        <meshStandardMaterial color="#181C24" roughness={0.45} metalness={0.78} />
+        <meshStandardMaterial color="#181C24" roughness={0.44} metalness={0.8} />
       </mesh>
       <mesh geometry={woodGeo} castShadow receiveShadow>
-        <meshStandardMaterial color="#78583B" roughness={0.7} />
+        <meshStandardMaterial color="#6D5138" roughness={0.68} />
+      </mesh>
+      <mesh geometry={glassGeo}>
+        <meshStandardMaterial
+          color="#C2DEFF"
+          transparent
+          opacity={0.18}
+          roughness={0.14}
+          metalness={0.12}
+          depthWrite={false}
+        />
       </mesh>
       <mesh geometry={ledGeo}>
         <meshStandardMaterial
@@ -443,21 +463,9 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
         )
       );
     }
-    parts.push(placeGeo(new THREE.BoxGeometry(12.8, 0.065, 0.065), [0.3, 2.42, 12.2], [0, 0, 0.36]));
-    parts.push(placeGeo(new THREE.BoxGeometry(12.8, 0.065, 0.065), [0.3, 2.42, 12.2], [0, 0, -0.36]));
-    const poles: Array<[number, number, number]> = [
-      [17.8, 8.18, -14.4],
-      [17.8, 8.18, -7.2],
-      [17.8, 8.18, 0.0],
-      [-9.2, 7.4, 12.6],
-      [0.4, 7.4, 12.6],
-      [10.0, 7.4, 12.6],
-      [-20.6, 8.98, 0.0],
-      [-20.6, 8.98, 9.6],
-    ];
-    for (const [px, py, pz] of poles) {
-      parts.push(placeGeo(new THREE.CylinderGeometry(0.045, 0.055, 2.9, 6), [px, py + 1.45, pz]));
-    }
+    // Exterior rear retaining wall X-bracing placed cleanly OUTSIDE behind z = 12.68 wall (never intersecting B4 seats!)
+    parts.push(placeGeo(new THREE.BoxGeometry(12.8, 0.065, 0.065), [0.3, 2.42, 12.84], [0, 0, 0.36]));
+    parts.push(placeGeo(new THREE.BoxGeometry(12.8, 0.065, 0.065), [0.3, 2.42, 12.84], [0, 0, -0.36]));
     return mergeStaticGeos(parts);
   }, []);
 
@@ -726,47 +734,82 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
         </instancedMesh>
       )}
 
-      {/* Illuminated Staircases connecting true-scale floors */}
+      {/* Illuminated Staircases calibrated to exact deck elevations + grounded landings (Zero floating starts or wall clipping!) */}
+      {/* 1. West-Center Promenade (0.02m) -> B1 Gallery (1.30m) */}
       <IlluminatedStaircase
-        start={[-7.35, 0.05, 0.6]}
-        end={[-7.35, 1.3, 5.4]}
+        start={[-7.35, 0.02, 0.6]}
+        end={[-7.35, 1.3, 5.38]}
         width={1.25}
         steps={9}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
+      {/* 2. East Exterior 2-Flight Stair Tower (outside E0–E5 flank at x = 10.68!): Promenade (0.02m) -> Zone D Landing (3.92m) -> E0–E5 (4.95m) */}
       <IlluminatedStaircase
-        start={[8.8, 0.05, 3.3]}
-        end={[8.8, 4.55, 6.4]}
-        width={1.35}
-        steps={16}
+        start={[10.68, 0.02, 2.7]}
+        end={[10.68, 3.92, 7.15]}
+        width={1.38}
+        steps={17}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
+      {/* Grounded Mid-Landing Platform at y = 3.92m bridging East Stair cleanly to Zone D deck & Flight 2 */}
+      <group name="EastStairMidLanding">
+        <mesh position={[10.68, 3.84, 7.85]} castShadow receiveShadow>
+          <boxGeometry args={[1.62, 0.16, 1.55]} />
+          <meshStandardMaterial color="#58422E" roughness={0.72} />
+        </mesh>
+        {/* Connecting Bridge Walkway from East Mid-Landing forward to Zone D / D1 deck (y = 3.92) */}
+        <mesh position={[11.4, 3.84, 5.1]} castShadow receiveShadow>
+          <boxGeometry args={[1.2, 0.16, 4.4]} />
+          <meshStandardMaterial color="#58422E" roughness={0.72} />
+        </mesh>
+        {[
+          [9.94, 7.18],
+          [11.42, 7.18],
+          [9.94, 8.55],
+          [11.42, 8.55],
+        ].map(([cx, cz], idx) => (
+          <mesh key={`east-land-col-${idx}`} position={[cx, 1.88, cz]} material={steelMat} castShadow>
+            <boxGeometry args={[0.12, 3.96, 0.12]} />
+          </mesh>
+        ))}
+      </group>
       <IlluminatedStaircase
-        start={[10.5, 1.4, 5.6]}
-        end={[10.5, 4.95, 10.6]}
+        start={[10.68, 3.92, 8.55]}
+        end={[10.68, 4.95, 10.85]}
         width={1.35}
-        steps={15}
+        steps={7}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
+      {/* Top Landing at y = 4.95 connecting East Stair cleanly onto Floor 2 E0–E5 */}
+      <mesh position={[10.35, 4.86, 11.45]} castShadow receiveShadow>
+        <boxGeometry args={[1.95, 0.18, 1.4]} />
+        <meshStandardMaterial color="#58422E" roughness={0.72} />
+      </mesh>
+      {/* 3. West Promenade (0.02m) -> Floor 2 Left Gallery B7–B12 (3.18m) */}
       <IlluminatedStaircase
-        start={[-13.3, 0.05, -0.6]}
-        end={[-13.3, 3.18, 3.4]}
+        start={[-12.88, 0.02, -0.8]}
+        end={[-12.88, 3.18, 3.4]}
+        width={1.22}
+        steps={14}
+        ledIntensity={cfg.ledStripIntensity}
+        isDay={isDay}
+      />
+      {/* 4. West Floor 2 B7–B12 (3.18m) -> Floor 3 E7–E12 (6.08m) + Grounded Upper Landing */}
+      <IlluminatedStaircase
+        start={[-15.2, 3.18, 6.75]}
+        end={[-15.2, 6.08, 10.25]}
         width={1.25}
         steps={13}
         ledIntensity={cfg.ledStripIntensity}
         isDay={isDay}
       />
-      <IlluminatedStaircase
-        start={[-16.4, 3.18, 6.8]}
-        end={[-16.4, 6.08, 10.4]}
-        width={1.25}
-        steps={13}
-        ledIntensity={cfg.ledStripIntensity}
-        isDay={isDay}
-      />
+      <mesh position={[-15.2, 5.99, 10.75]} castShadow receiveShadow>
+        <boxGeometry args={[1.55, 0.18, 1.15]} />
+        <meshStandardMaterial color="#58422E" roughness={0.72} />
+      </mesh>
 
       {/* Ground-Left Café Bar ("Mơ Màng Coffee & Acoustic" + Sloped Timber Overhanging Roof + Iconic Turquoise Medallion Sign — Photos 5, 6, 7, 8!) */}
       <group name="CafeBarPavilion" position={[-9.6, 0.0, 1.3]}>

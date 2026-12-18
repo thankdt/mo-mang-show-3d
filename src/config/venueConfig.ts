@@ -16,7 +16,7 @@ export const VENUE_CONFIG = {
   /** Center of the cantilevered ROUND Ø8.70m circular wooden stage (deck y=1.12m -> A7 safe, aligned side-on with Zone C!) */
   stageCenter: { x: 0.0, y: 0.82, z: -14.4 },
   stageRadius: 4.35,
-  stageCanopyHeight: 5.55,
+  stageCanopyHeight: 5.02,
   stageCanopyRadius: 4.95,
   /** Stage faces straight South (+Z) toward center audience A1/A2/B/E */
   stageForwardYaw: Math.PI / 2,

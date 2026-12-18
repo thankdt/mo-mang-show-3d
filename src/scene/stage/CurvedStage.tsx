@@ -2221,6 +2221,24 @@ export const CurvedStage = memo(function CurvedStage() {
       canopySteelParts.push(placeGeo(new THREE.BoxGeometry(0.055, 0.085, halfChord * 2), [o, canopyY - 0.042, 0]));
     }
 
+    // 12 authentic radial steel suspension guy-cables fanning upward from circular skylight rim to upper suspension hub (Photos 22, 30, 40 & survey_video_08/09!)
+    const hub = new THREE.Vector3(-1.15, canopyY + 2.35, 0.35);
+    const cableParts: THREE.BufferGeometry[] = [
+      placeGeo(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 12), [hub.x, hub.y, hub.z]),
+    ];
+    const cableCount = 12;
+    for (let i = 0; i < cableCount; i++) {
+      const ang = (i / cableCount) * Math.PI * 2;
+      const rimPt = new THREE.Vector3(Math.cos(ang) * (canopyR - 0.04), canopyY + 0.02, Math.sin(ang) * (canopyR - 0.04));
+      const dir = new THREE.Vector3().subVectors(hub, rimPt);
+      const len = dir.length();
+      const mid = new THREE.Vector3().addVectors(rimPt, hub).multiplyScalar(0.5);
+      const cg = new THREE.CylinderGeometry(0.0085, 0.0085, len, 5);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      cg.applyMatrix4(new THREE.Matrix4().compose(mid, q, new THREE.Vector3(1, 1, 1)));
+      cableParts.push(cg);
+    }
+
     return {
       stairRisers: mergeStaticGeos(risers),
       stairCaps: mergeStaticGeos(caps),
@@ -2230,6 +2248,7 @@ export const CurvedStage = memo(function CurvedStage() {
       potMerged,
       soilGeo,
       canopySteel: mergeStaticGeos(canopySteelParts),
+      canopyCables: mergeStaticGeos(cableParts),
     };
   }, [foreApron, waveSteps, roundPerimeterRail, canopyR, canopyY]);
 
@@ -2243,6 +2262,7 @@ export const CurvedStage = memo(function CurvedStage() {
       batchedStageGeos.potMerged.dispose();
       batchedStageGeos.soilGeo.dispose();
       batchedStageGeos.canopySteel.dispose();
+      batchedStageGeos.canopyCables.dispose();
     };
   }, [batchedStageGeos]);
 
@@ -2769,6 +2789,44 @@ export const CurvedStage = memo(function CurvedStage() {
         />
       </mesh>
 
+      {/* Slatted-Wood Under-Stage Technical Room & Dark-Framed Glass Door on Left Cliff Shoulder (Photos 08, 11, 13 & survey_video_13!) */}
+      <group name="UnderStageTechnicalCabin" position={[-2.95, -1.58, 2.65]} rotation={[0, -0.18, 0]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[2.55, 2.65, 2.4]} />
+          <meshStandardMaterial
+            map={textures.stageSlatsMap}
+            normalMap={textures.stageSlatsNormal}
+            roughnessMap={textures.stageSlatsRoughness}
+            color={isDay ? '#8A6342' : '#6A4A2E'}
+            roughness={0.82}
+          />
+        </mesh>
+        {/* Dark steel frame & recessed glass sliding door facing left cliff walkway */}
+        <mesh position={[-1.29, -0.12, 0.2]}>
+          <boxGeometry args={[0.06, 2.15, 1.38]} />
+          <meshStandardMaterial color="#181C24" roughness={0.44} metalness={0.78} />
+        </mesh>
+        <mesh position={[-1.31, -0.12, 0.2]} rotation={[0, -Math.PI / 2, 0]}>
+          <planeGeometry args={[1.24, 1.98]} />
+          <meshStandardMaterial
+            color={isDay ? '#9AB2C4' : '#3C4654'}
+            emissive={isDay ? '#000000' : '#4E3D28'}
+            emissiveIntensity={isDay ? 0 : 0.25}
+            roughness={0.18}
+            metalness={0.35}
+          />
+        </mesh>
+        {/* Slim black steel cliffside safety guardrail above left fore-apron flower bed (Photo 13 & survey_video_01!) */}
+        <mesh position={[0.1, 1.72, 1.22]} material={steelMat}>
+          <boxGeometry args={[2.9, 0.04, 0.04]} />
+        </mesh>
+        {[-1.3, 0, 1.3].map((px, pIdx) => (
+          <mesh key={`apron-rail-p-${pIdx}`} position={[px + 0.1, 1.48, 1.22]} material={steelMat}>
+            <boxGeometry args={[0.036, 0.48, 0.036]} />
+          </mesh>
+        ))}
+      </group>
+
       {/* Subtle Warm 3000K Champagne Stair-Edge Bounce Grazing the Dark Stepping-Stone Promenade (yLocal = -0.82 -> 0.00m world!) */}
       {!isDay && (
         <mesh position={[0.08, -0.805, 7.55]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -2884,25 +2942,29 @@ export const CurvedStage = memo(function CurvedStage() {
         <mesh position={[0.64, 0.02, 0.12]} geometry={subFernGeo} material={stagePineFernMat} />
       </group>
 
-      {/* === Ø9.30m LOWERED GLOSSY CLEAR-GLASS CANOPY (~4.0m ABOVE DECK) + CRISP 0.055×0.085m GRID + 16 CLOUDS + LINE ARRAYS === */}
+      {/* === OPEN-AIR STAGE SKYLINE + ULTRA-CLEAR CIRCULAR GLASS RAIN SKYLIGHT WITH RADIAL SUSPENSION CABLES === */}
       <group name="CircularGlassCanopy">
-        {/* Glossy Reflective Architectural Tempered Skylight Glass Disk */}
+        {/* Ultra-Clear Tempered Rain Skylight Glass Disk (keeps open-air Tam Đảo sky & pine crown 100% visible!) */}
         <mesh position={[0, canopyY, 0]}>
-          <cylinderGeometry args={[canopyR, canopyR, 0.024, 72]} />
+          <cylinderGeometry args={[canopyR, canopyR, 0.02, 72]} />
           <meshPhysicalMaterial
-            color={isDay ? '#E0F0FF' : '#96BCEB'}
-            roughness={0.18}
-            metalness={0.1}
-            reflectivity={0.62}
+            color={isDay ? '#E4F2FF' : '#9DC2EE'}
+            roughness={0.14}
+            metalness={0.08}
+            reflectivity={0.58}
             clearcoat={0.55}
-            clearcoatRoughness={0.28}
+            clearcoatRoughness={0.24}
             transparent
-            opacity={0.16}
+            opacity={0.11}
             depthWrite={false}
           />
         </mesh>
-        {/* Batched Outer Black Steel Perimeter Ring + 6×6 Orthogonal Skylight Grid Mullions (1 draw call instead of 13!) */}
+        {/* Batched Outer Black Steel Perimeter Ring + 6×6 Orthogonal Skylight Grid Mullions */}
         <mesh geometry={batchedStageGeos.canopySteel} material={steelMat} />
+        {/* 12 Radial Steel Suspension Tension Cables fanning upward from circular ring to suspension hub (Photos 22, 30, 40!) */}
+        <mesh geometry={batchedStageGeos.canopyCables}>
+          <meshStandardMaterial color="#465060" roughness={0.35} metalness={0.86} />
+        </mesh>
         {/* Gleaming Continuous Warm-White Perimeter LED Tube */}
         <mesh position={[0, canopyY - 0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[canopyR + 0.036, 0.025, 8, 64]} />

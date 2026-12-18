@@ -421,23 +421,23 @@ export const VenueDecorations = memo(function VenueDecorations() {
     return new THREE.TubeGeometry(curve, 24, 0.042, 10, false);
   }, []);
 
-  // === 2. INSTANCED WOVEN BAMBOO / WARM GLASS PENDANT LANTERNS UNDER AWNINGS & WALKWAYS ===
+  // === 2. INSTANCED WOVEN BAMBOO / WARM GLASS PENDANT LANTERNS ANCHORED DIRECTLY TO BLACK STEEL FRONT TRUSSES ===
   const hangingLanterns = useMemo(() => {
     const list: Array<{ pos: [number, number, number]; wireLen: number; scale: number }> = [];
-    // Along Zone D front pleated awning eave (raised above D10 sightline!)
+    // Anchored directly beneath Zone D front black steel Warren truss (x = 8.02, bottom chord y = 7.54)
     for (let i = 0; i < 8; i++) {
       const z = -12.8 + (i / 7) * 12.6;
-      list.push({ pos: [8.15, 8.45, z], wireLen: 0.85, scale: 0.95 + (i % 2) * 0.12 });
+      list.push({ pos: [8.02, 7.22, z], wireLen: 0.32, scale: 0.92 + (i % 2) * 0.1 });
     }
-    // Along Left Wing E7–E12 pleated awning eave (raised above E12 sightline!)
+    // Anchored directly beneath Left Wing E7–E12 front black steel Warren truss (x = -13.52, bottom chord y = 9.11)
     for (let i = 0; i < 6; i++) {
       const z = 0.4 + (i / 5) * 8.6;
-      list.push({ pos: [-13.65, 9.1, z], wireLen: 0.8, scale: 0.92 + (i % 2) * 0.1 });
+      list.push({ pos: [-13.52, 8.76, z], wireLen: 0.35, scale: 0.9 + (i % 2) * 0.1 });
     }
-    // Along Center Upper Grandstand E0–E5 pleated awning front eave (raised above E5 sightline!)
+    // Anchored directly beneath Center Upper Grandstand E0–E5 soaring front black steel Warren truss (z = 6.32, bottom chord y = 10.36, clear of curved white LED canopy below!)
     for (let i = 0; i < 8; i++) {
       const x = -8.4 + (i / 7) * 17.4;
-      list.push({ pos: [x, 8.35, 5.42], wireLen: 0.8, scale: 0.94 + (i % 2) * 0.1 });
+      list.push({ pos: [x, 9.88, 6.32], wireLen: 0.48, scale: 0.9 + (i % 2) * 0.1 });
     }
     // Cozy warm lanterns tucked along Zone E0 front balcony eave (alternating with star ornaments)
     for (let i = 0; i < 7; i++) {
