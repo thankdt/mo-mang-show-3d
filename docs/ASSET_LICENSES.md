@@ -30,7 +30,7 @@ Tất cả 14 bản đồ Albedo / Normal / Roughness / Alpha (`stage-wood-*`, `
 
 | Thành phần | Giấy phép |
 |---|---|
-| Google Fonts (`Be Vietnam Pro`, `Cormorant Garamond`, `Dancing Script`) | SIL Open Font License 1.1 (OFL) |
+| Google Fonts (`Be Vietnam Pro`, `Cormorant Garamond`, `Playfair Display`, `Dancing Script` + bản cục bộ `/public/fonts/*.ttf` dùng cho Troika GPU SDF 3D) | SIL Open Font License 1.1 (OFL) |
 | `three`, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`, `postprocessing` | MIT License |
 | `react`, `react-dom`, `zustand`, `tailwindcss`, `vite`, `vitest`, `express`, `ws`, `qrcode` | MIT License |
 | `lucide-react` | ISC License |

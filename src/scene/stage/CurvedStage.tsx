@@ -9,7 +9,12 @@ import {
   createBotanicalSprayGeometry,
   createCurvedFrondBladeGeometry,
 } from '@/scene/materials/foliageShader';
-import { useStageSignTexture, useVenueTextures } from '@/scene/textures/useVenueTextures';
+import {
+  HatCaPlaqueText3D,
+  StageMoMangMarqueeSign,
+  TamDaoCliffSign3D,
+} from '@/scene/components/CrispSign3D';
+import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
@@ -1618,9 +1623,6 @@ export const CurvedStage = memo(function CurvedStage() {
   const isDay = lightingMood === 'day';
   const isNight = lightingMood === 'night';
 
-  const signTexture = useStageSignTexture(['Mơ Màng', 'Show'], 1536, 630, 'gold-marquee');
-  const tamDaoSignTex = useStageSignTexture(['TAM ĐẢO', 'Music Festival', 'in the mist'], 768, 320, 'mist-white');
-
   const warmGlowMap = useMemo(
     () => createWarmGlowTexture('rgba(255, 245, 210, 0.92)', 'rgba(255, 180, 68, 0.36)'),
     []
@@ -1635,35 +1637,30 @@ export const CurvedStage = memo(function CurvedStage() {
   const sheetMusicTex = useMemo(() => createSheetMusicTexture(), []);
   const hatCaPlaqueTex = useMemo(() => {
     const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 176;
+    c.width = 1024;
+    c.height = 512;
     const ctx = c.getContext('2d')!;
-    const bg = ctx.createLinearGradient(0, 0, 512, 176);
+    const bg = ctx.createLinearGradient(0, 0, 1024, 512);
     bg.addColorStop(0, '#5E4229');
     bg.addColorStop(0.5, '#4F3620');
     bg.addColorStop(1, '#5A3E26');
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 512, 176);
-    // Subtle wood plank grain streaks
+    ctx.fillRect(0, 0, 1024, 512);
+    // Subtle wood plank grain streaks (typography rendered separately via GPU SDF HatCaPlaqueText3D!)
     ctx.strokeStyle = 'rgba(28, 17, 9, 0.28)';
-    ctx.lineWidth = 2;
-    for (let y = 14; y < 170; y += 16) {
+    ctx.lineWidth = 4;
+    for (let y = 28; y < 490; y += 32) {
       ctx.beginPath();
       ctx.moveTo(0, y);
-      ctx.quadraticCurveTo(256, y + ((y % 32) - 16) * 0.25, 512, y);
+      ctx.quadraticCurveTo(512, y + ((y % 64) - 32) * 0.25, 1024, y);
       ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(246, 224, 176, 0.55)';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(12, 12, 488, 152);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#FFF3D4';
-    ctx.font = 'italic 700 54px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('Hát Ca Bồng Bềnh', 256, 88);
+    ctx.strokeStyle = 'rgba(246, 224, 176, 0.62)';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(24, 24, 976, 464);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = 8;
     return tex;
   }, []);
 
@@ -2703,10 +2700,11 @@ export const CurvedStage = memo(function CurvedStage() {
             map={hatCaPlaqueTex}
             emissiveMap={hatCaPlaqueTex}
             emissive={isDay ? '#000000' : '#FFD488'}
-            emissiveIntensity={isDay ? 0 : 0.28}
+            emissiveIntensity={isDay ? 0 : 0.22}
             roughness={0.82}
           />
         </mesh>
+        <HatCaPlaqueText3D isDay={isDay} />
         {/* Dark mounting hemp twine straps wrapping slightly back toward the pine trunk */}
         {[-0.24, 0.24].map((tx, idx) => (
           <mesh key={idx} position={[tx, 0.145, -0.025]} rotation={[0.45, 0, 0]}>
@@ -3033,35 +3031,8 @@ export const CurvedStage = memo(function CurvedStage() {
             </mesh>
           )}
 
-          {/* Crisp Golden "Mơ Màng Show" Serif Channel-Letter Marquee Sign (yLocal = 1.95..3.25 text band!) */}
-          <mesh position={[0, 2.6, 0.08]}>
-            <planeGeometry args={[4.55, 1.82]} />
-            <meshStandardMaterial
-              map={signTexture}
-              emissiveMap={signTexture}
-              color={isDay ? '#9E621A' : '#2E1A05'}
-              emissive="#FFBE3C"
-              emissiveIntensity={isDay ? 0.92 : 1.54}
-              transparent
-              alphaTest={0.04}
-              side={THREE.FrontSide}
-              toneMapped
-            />
-          </mesh>
-          <mesh position={[0, 2.6, -0.02]} rotation={[0, Math.PI, 0]}>
-            <planeGeometry args={[4.55, 1.82]} />
-            <meshStandardMaterial
-              map={signTexture}
-              emissiveMap={signTexture}
-              color={isDay ? '#885416' : '#2E1A05'}
-              emissive="#FFBE3C"
-              emissiveIntensity={isDay ? 0.68 : 1.24}
-              transparent
-              alphaTest={0.04}
-              side={THREE.FrontSide}
-              toneMapped
-            />
-          </mesh>
+          {/* Razor-Sharp GPU SDF Golden "Mơ Màng Show" 3D Channel-Letter Marquee Sign (yLocal = 1.95..3.25 text band!) */}
+          <StageMoMangMarqueeSign isDay={isDay} />
 
           {/* 8 Bright Concert Moving-Head / PAR Fixtures at yLocal = 3.72 (Cobalt-Blue, Magenta-Pink & Cool White!) */}
           {rearMovingHeads.map((lh, idx) => (
@@ -3199,36 +3170,9 @@ export const CurvedStage = memo(function CurvedStage() {
         ))}
       </group>
 
-      {/* === LEFT CLIFF 3-LINE "TAM ĐẢO / Music Festival / in the mist" SIGN === */}
+      {/* === LEFT CLIFF 3-LINE "TAM ĐẢO / Music Festival / in the mist" RAZOR-SHARP SDF SIGN === */}
       <group position={[-5.18, 1.82, -0.32]} rotation={[0, 0.46, 0]}>
-        <mesh position={[0, 0, 0.02]}>
-          <planeGeometry args={[2.55, 1.08]} />
-          <meshStandardMaterial
-            map={tamDaoSignTex}
-            emissiveMap={tamDaoSignTex}
-            color={isDay ? '#2B3A4D' : '#202836'}
-            emissive={isDay ? '#FFF8E8' : '#EEF5FF'}
-            emissiveIntensity={isDay ? 0.82 : 1.62}
-            transparent
-            alphaTest={0.05}
-            side={THREE.FrontSide}
-            toneMapped
-          />
-        </mesh>
-        <mesh position={[0, 0, -0.02]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[2.55, 1.08]} />
-          <meshStandardMaterial
-            map={tamDaoSignTex}
-            emissiveMap={tamDaoSignTex}
-            color="#202836"
-            emissive="#EEF5FF"
-            emissiveIntensity={isDay ? 0.35 : 1.25}
-            transparent
-            alphaTest={0.05}
-            side={THREE.FrontSide}
-            toneMapped
-          />
-        </mesh>
+        <TamDaoCliffSign3D isDay={isDay} />
       </group>
 
       {/* === GPU-INSTANCED LEFT & RIGHT FORE-APRON HYDRANGEA PARAPET BORDERS (3 draw calls instead of 86!) === */}

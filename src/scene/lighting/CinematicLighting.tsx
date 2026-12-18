@@ -2,8 +2,8 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Sparkles } from '@react-three/drei';
-import { EffectComposer, Bloom, FXAA, Vignette } from '@react-three/postprocessing';
-import { ShaderPass } from 'postprocessing';
+import { EffectComposer, Bloom, SMAA, Vignette } from '@react-three/postprocessing';
+import { EdgeDetectionMode, ShaderPass, SMAAPreset } from 'postprocessing';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
 import { useVenueStore } from '@/store/useVenueStore';
@@ -473,7 +473,14 @@ export const CinematicLighting = memo(function CinematicLighting() {
   });
 
   const cfg = LIGHTING_CONFIGS[lightingMood];
-  const shadowMapSize = graphicsQuality === 'MOBILE' ? 512 : 1024;
+  const shadowMapSize = graphicsQuality === 'MOBILE' ? 512 : 2048;
+
+  // Enable genuine 4x WebGL2 Hardware MSAA on Windows/Linux/Desktop GPUs; keep 0 on Apple Metal/iOS to prevent TBDR HalfFloat blackout!
+  const isApplePlatform = useMemo(() => {
+    if (typeof navigator === 'undefined') return false;
+    return /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
+  }, []);
+  const composerMsaa = isApplePlatform || graphicsQuality === 'MOBILE' ? 0 : 4;
 
   // Fullscreen GPU NaN/Infinity sanitizer running STRICTLY BEFORE MipmapBlur Bloom:
   // Eliminates Apple Silicon Metal / WebGL2 single-pixel NaN -> 512px+ black-tile Bloom blackouts ("chớp đen 1 nửa") forever!
@@ -612,7 +619,8 @@ export const CinematicLighting = memo(function CinematicLighting() {
         shadow-camera-near={2}
         shadow-camera-far={85}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.035}
+        shadow-normalBias={0.032}
+        shadow-radius={3.5}
       />
 
       {/* === REAL CONCERT DUAL-TONE LIGHTING RIG (SILKY EVEN DIFFUSE POOLS — ZERO BLOWN-OUT GLARE!) === */}
@@ -717,21 +725,24 @@ export const CinematicLighting = memo(function CinematicLighting() {
         )}
       </>
 
-      {/* Flicker-Free & Blackout-Free Pipeline (multisampling=0 prevents Apple Silicon Metal TBDR HalfFloat tile blackout + zero-pass FXAA!) */}
-      <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
+      {/* Cinema-Smooth Anti-Aliasing Pipeline: 4x Hardware MSAA (Desktop WebGL2) + Optical Bloom + Final-Stage SMAA ULTRA (Zero FXAA blur!) */}
+      <EffectComposer multisampling={composerMsaa} frameBufferType={THREE.HalfFloatType}>
         <primitive object={sanitizePass} />
-        <FXAA />
         <Bloom
           mipmapBlur
-          resolutionScale={0.5}
+          resolutionScale={0.75}
           luminanceThreshold={cfg.bloomThreshold}
-          luminanceSmoothing={0.44}
-          intensity={cfg.bloomIntensity}
-          radius={0.72}
+          luminanceSmoothing={0.36}
+          intensity={cfg.bloomIntensity * 0.82}
+          radius={0.54}
         />
         <Vignette
           offset={0.3}
-          darkness={lightingMood === 'day' ? 0.12 : graphicsQuality === 'MOBILE' ? 0.14 : 0.26}
+          darkness={lightingMood === 'day' ? 0.12 : graphicsQuality === 'MOBILE' ? 0.14 : 0.24}
+        />
+        <SMAA
+          preset={graphicsQuality === 'MOBILE' ? SMAAPreset.HIGH : SMAAPreset.ULTRA}
+          edgeDetectionMode={EdgeDetectionMode.COLOR}
         />
       </EffectComposer>
     </group>

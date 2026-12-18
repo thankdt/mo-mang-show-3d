@@ -37,8 +37,8 @@ function configureRepeat(tex: THREE.Texture, rx: number, ry: number, isColor = t
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(rx, ry);
-  // 4x anisotropy on albedo + 2x on normal/roughness cuts GPU texture-cache bandwidth by ~65% with identical crispness!
-  tex.anisotropy = isColor ? 4 : 2;
+  // 8x anisotropy on color maps + 4x on normal/roughness eliminates oblique plank shimmer & distant blur!
+  tex.anisotropy = isColor ? 8 : 4;
   if (isColor) {
     tex.colorSpace = THREE.SRGBColorSpace;
   } else {
@@ -96,7 +96,7 @@ export function useVenueTextures(): VenueTextureSet {
     configureRepeat(loaded.barkRoughness, 2, 5, false);
 
     loaded.pineFoliageMap.colorSpace = THREE.SRGBColorSpace;
-    loaded.pineFoliageMap.anisotropy = 4;
+    loaded.pineFoliageMap.anisotropy = 8;
     loaded.pineFoliageMap.needsUpdate = true;
 
     configureRepeat(loaded.b4CushionMap, 1, 1, true);
@@ -111,7 +111,7 @@ export function useVenueTextures(): VenueTextureSet {
     configureRepeat(loaded.tropicalMuralMap, 3, 1, true);
     configureRepeat(loaded.hangingIvyMap, 1, 1, true);
     loaded.hydrangeaMap.colorSpace = THREE.SRGBColorSpace;
-    loaded.hydrangeaMap.anisotropy = 4;
+    loaded.hydrangeaMap.anisotropy = 8;
     loaded.hydrangeaMap.needsUpdate = true;
 
     configureRepeat(loaded.slattedWoodMap, 3, 1, true);
@@ -122,7 +122,7 @@ export function useVenueTextures(): VenueTextureSet {
     loaded.contactShadowMap.needsUpdate = true;
 
     loaded.cafeInteriorMap.colorSpace = THREE.SRGBColorSpace;
-    loaded.cafeInteriorMap.anisotropy = 4;
+    loaded.cafeInteriorMap.anisotropy = 8;
     loaded.cafeInteriorMap.needsUpdate = true;
 
     return loaded;
@@ -268,7 +268,7 @@ export function useStageSignTexture(
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.magFilter = THREE.LinearFilter;
-    tex.anisotropy = 8;
+    tex.anisotropy = 16;
     tex.needsUpdate = true;
     return tex;
   }, [textLines.join('|'), width, height, style]);

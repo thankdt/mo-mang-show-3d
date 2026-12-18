@@ -9,7 +9,12 @@ import {
   createPottedFernClusterGeometry,
   getPottedFernTexture,
 } from '@/scene/materials/foliageShader';
-import { useStageSignTexture, useVenueTextures } from '@/scene/textures/useVenueTextures';
+import {
+  BarAcousticSign3D,
+  CircularMedallionText3D,
+  TicketBoothSign3D,
+} from '@/scene/components/CrispSign3D';
+import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
 
@@ -20,14 +25,14 @@ import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
  */
 function createCircularMedallionTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
+  c.width = 1024;
+  c.height = 1024;
   const ctx = c.getContext('2d')!;
-  ctx.clearRect(0, 0, 512, 512);
+  ctx.clearRect(0, 0, 1024, 1024);
 
-  const cx = 256;
-  const cy = 256;
-  const rad = 244;
+  const cx = 512;
+  const cy = 512;
+  const rad = 488;
 
   // Clip to clean circular lightbox face
   ctx.save();
@@ -36,66 +41,47 @@ function createCircularMedallionTexture(): THREE.CanvasTexture {
   ctx.clip();
 
   // Luminous turquoise-cyan-aquamarine gradient (matches Photo 7 backlit acrylic disc!)
-  const bg = ctx.createRadialGradient(cx, cy - 26, 22, cx, cy, rad);
+  const bg = ctx.createRadialGradient(cx, cy - 52, 44, cx, cy, rad);
   bg.addColorStop(0.0, '#7CF5E2');
   bg.addColorStop(0.38, '#2CD3D8');
   bg.addColorStop(0.76, '#159EC4');
   bg.addColorStop(1.0, '#0C658C');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 1024, 1024);
 
   // Delicate inner decorative acoustic ring
   ctx.beginPath();
-  ctx.arc(cx, cy, rad - 18, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(232, 255, 252, 0.58)';
-  ctx.lineWidth = 4;
+  ctx.arc(cx, cy, rad - 36, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(232, 255, 252, 0.65)';
+  ctx.lineWidth = 8;
   ctx.stroke();
 
   // Decorative mini crescent / musical swirl above title
   ctx.beginPath();
-  ctx.arc(cx, 118, 22, 0.25 * Math.PI, 1.65 * Math.PI);
+  ctx.arc(cx, 236, 44, 0.25 * Math.PI, 1.65 * Math.PI);
   ctx.strokeStyle = 'rgba(18, 44, 58, 0.85)';
-  ctx.lineWidth = 5;
+  ctx.lineWidth = 10;
   ctx.stroke();
 
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  // Primary calligraphic script: "Mơ Màng"
-  ctx.font = 'italic 700 94px "Cormorant Garamond", Georgia, serif';
-  ctx.lineWidth = 8;
-  ctx.strokeStyle = 'rgba(235, 255, 252, 0.72)';
-  ctx.strokeText('Mơ Màng', cx, 228);
-  ctx.fillStyle = '#0F2A38';
-  ctx.fillText('Mơ Màng', cx, 228);
-
-  // Subtle decorative divider wave
+  // Subtle decorative divider wave (typography rendered separately via CircularMedallionText3D SDF!)
   ctx.beginPath();
-  ctx.moveTo(cx - 115, 286);
-  ctx.quadraticCurveTo(cx, 272, cx + 115, 286);
-  ctx.strokeStyle = 'rgba(15, 42, 56, 0.78)';
-  ctx.lineWidth = 3.5;
+  ctx.moveTo(cx - 230, 572);
+  ctx.quadraticCurveTo(cx, 544, cx + 230, 572);
+  ctx.strokeStyle = 'rgba(15, 42, 56, 0.8)';
+  ctx.lineWidth = 7;
   ctx.stroke();
-
-  // Secondary subtitle: "Coffee & Acoustic"
-  ctx.font = '700 44px "Cormorant Garamond", Georgia, serif';
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = 'rgba(235, 255, 252, 0.72)';
-  ctx.strokeText('Coffee & Acoustic', cx, 336);
-  ctx.fillStyle = '#0B2330';
-  ctx.fillText('Coffee & Acoustic', cx, 336);
 
   // Subtle top glass reflection sheen
-  const sheen = ctx.createLinearGradient(0, 20, 0, 175);
+  const sheen = ctx.createLinearGradient(0, 40, 0, 350);
   sheen.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
   sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = sheen;
-  ctx.fillRect(0, 0, 512, 185);
+  ctx.fillRect(0, 0, 1024, 370);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 16;
   return tex;
 }
 
@@ -191,6 +177,7 @@ function CircularCafeMedallionSign({
           toneMapped
         />
       </mesh>
+      <CircularMedallionText3D />
       {/* Subtle Turquoise Ambient Halo Glow at Night (Dual-Sided!) */}
       {!isDay && (
         <>
@@ -394,9 +381,6 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
   const lightingMood = useVenueStore((s) => s.lightingMood);
   const cfg = LIGHTING_CONFIGS[lightingMood];
   const isDay = lightingMood === 'day';
-
-  const cafeSignTex = useStageSignTexture(['Mơ Màng Coffee & Acoustic'], 640, 160);
-  const ticketSignTex = useStageSignTexture(['QUẦY VÉ • CHECK-IN'], 512, 128);
 
   const steelMat = useMemo(
     () => new THREE.MeshStandardMaterial({ color: '#1B2029', roughness: 0.44, metalness: 0.78 }),
@@ -1044,18 +1028,7 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
             </mesh>
           ))}
         </group>
-        <mesh position={[0, 2.12, -1.32]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[3.5, 0.72]} />
-          <meshStandardMaterial
-            map={cafeSignTex}
-            emissiveMap={cafeSignTex}
-            emissive="#FFC664"
-            emissiveIntensity={isDay ? 0.35 : 1.38}
-            transparent
-            alphaTest={0.05}
-            toneMapped
-          />
-        </mesh>
+        <BarAcousticSign3D isDay={isDay} />
       </group>
 
       {/* Check-in Ticket Desk at East Promenade Entrance (Tucked East so B1–B4 & B4-21 have 100% clear stage sightline!) */}
@@ -1109,32 +1082,7 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
           <boxGeometry args={[1.92, 0.56, 0.045]} />
           <meshStandardMaterial color="#241911" roughness={0.68} metalness={0.12} />
         </mesh>
-        <mesh position={[0, 2.15, 0.026]}>
-          <planeGeometry args={[1.85, 0.52]} />
-          <meshStandardMaterial
-            map={ticketSignTex}
-            emissiveMap={ticketSignTex}
-            emissive="#FFC664"
-            emissiveIntensity={isDay ? 0.3 : 1.32}
-            transparent
-            alphaTest={0.05}
-            side={THREE.FrontSide}
-            toneMapped
-          />
-        </mesh>
-        <mesh position={[0, 2.15, -0.026]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[1.85, 0.52]} />
-          <meshStandardMaterial
-            map={ticketSignTex}
-            emissiveMap={ticketSignTex}
-            emissive="#FFC664"
-            emissiveIntensity={isDay ? 0.3 : 1.32}
-            transparent
-            alphaTest={0.05}
-            side={THREE.FrontSide}
-            toneMapped
-          />
-        </mesh>
+        <TicketBoothSign3D isDay={isDay} />
       </group>
 
       {/* Batched GPU-Instanced Architectural & Bar Planters + Perimeter Botanicals (6 draw calls instead of 191!) */}

@@ -8,6 +8,7 @@ import {
   createBotanicalSprayGeometry,
   getPottedFernTexture,
 } from '@/scene/materials/foliageShader';
+import { ChalkboardText3D } from '@/scene/components/CrispSign3D';
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
@@ -26,65 +27,37 @@ function createRng(seedInit: number) {
  */
 function createChalkboardEaselTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 700;
+  c.width = 1024;
+  c.height = 1024;
   const ctx = c.getContext('2d')!;
 
   // Matte slate chalkboard background with subtle chalk dust
-  const bg = ctx.createLinearGradient(0, 0, 512, 700);
+  const bg = ctx.createLinearGradient(0, 0, 1024, 1024);
   bg.addColorStop(0, '#1B2026');
   bg.addColorStop(0.5, '#151A20');
   bg.addColorStop(1, '#1E242B');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 512, 700);
+  ctx.fillRect(0, 0, 1024, 1024);
 
-  // Delicate double chalk border
-  ctx.strokeStyle = 'rgba(248, 224, 166, 0.65)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(24, 24, 464, 652);
-  ctx.strokeStyle = 'rgba(255, 244, 214, 0.28)';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(36, 36, 440, 628);
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  ctx.fillStyle = '#F7D98C';
-  ctx.font = '600 26px "Be Vietnam Pro", sans-serif';
-  ctx.fillText('TAM ĐẢO • LIVE IN THE MIST', 256, 108);
-
-  ctx.fillStyle = '#FFF7E0';
-  ctx.font = 'italic 700 76px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('Mơ Màng', 256, 208);
-  ctx.fillStyle = '#F5C45E';
-  ctx.font = '700 66px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('Show', 256, 286);
-
-  // Decorative divider wave
-  ctx.strokeStyle = 'rgba(248, 212, 132, 0.78)';
+  // Delicate double chalk border (typography rendered separately via Crisp GPU SDF ChalkboardText3D!)
+  ctx.strokeStyle = 'rgba(248, 224, 166, 0.68)';
+  ctx.lineWidth = 7;
+  ctx.strokeRect(42, 36, 940, 952);
+  ctx.strokeStyle = 'rgba(255, 244, 214, 0.30)';
   ctx.lineWidth = 3;
+  ctx.strokeRect(64, 54, 896, 916);
+
+  // Decorative divider wave at center
+  ctx.strokeStyle = 'rgba(248, 212, 132, 0.78)';
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(106, 348);
-  ctx.quadraticCurveTo(256, 326, 406, 348);
+  ctx.moveTo(212, 512);
+  ctx.quadraticCurveTo(512, 482, 812, 512);
   ctx.stroke();
-
-  ctx.fillStyle = '#EAE4D5';
-  ctx.font = '600 32px "Be Vietnam Pro", sans-serif';
-  ctx.fillText('Acoustic Night', 256, 412);
-  ctx.fillStyle = '#F4CA74';
-  ctx.font = '500 28px "Be Vietnam Pro", sans-serif';
-  ctx.fillText('20:00 – 22:30', 256, 468);
-
-  ctx.fillStyle = '#CBD5E1';
-  ctx.font = '400 22px "Be Vietnam Pro", sans-serif';
-  ctx.fillText('Coffee • Cocktail • Live Music', 256, 548);
-  ctx.fillStyle = '#F7D98C';
-  ctx.font = 'italic 600 24px "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('“Hát Ca Bồng Bềnh giữa mây ngàn”', 256, 610);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 16;
   return tex;
 }
 
@@ -1207,10 +1180,13 @@ export const VenueDecorations = memo(function VenueDecorations() {
                 map={chalkboardTex}
                 emissiveMap={chalkboardTex}
                 emissive={isDay ? '#000000' : '#FFE09E'}
-                emissiveIntensity={isDay ? 0 : 0.24}
+                emissiveIntensity={isDay ? 0 : 0.22}
                 roughness={0.86}
               />
             </mesh>
+            <group position={[0, 0.04, 0.024]}>
+              <ChalkboardText3D width={0.56} height={0.82} />
+            </group>
           </group>
           {/* Rear support frame */}
           <mesh position={[0, 0.56, -0.14]} rotation={[0.19, 0, 0]} castShadow>

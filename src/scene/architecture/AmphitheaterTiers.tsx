@@ -9,7 +9,8 @@ import {
   createCurvedFrondBladeGeometry,
   getPottedFernTexture,
 } from '@/scene/materials/foliageShader';
-import { useStageSignTexture, useVenueTextures } from '@/scene/textures/useVenueTextures';
+import { MoMangCoffeeWallSign3D } from '@/scene/components/CrispSign3D';
+import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
@@ -1071,12 +1072,6 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
   const isDay = lightingMood === 'day';
 
   const { scene: tableScene } = useGLTF(assetUrl('models/drink-table.glb'));
-  const coffeeWallTex = useStageSignTexture(
-    ['Mơ Màng Coffee', 'Hoàng hôn chưa tàn mà nắng đã hết', 'Em chưa sẵn sàng mà anh đã đi...'],
-    960,
-    360,
-    'coffee-script'
-  );
 
   const tableGeo = useMemo(() => {
     const geos: THREE.BufferGeometry[] = [];
@@ -2159,19 +2154,8 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
             roughness={0.78}
           />
         </mesh>
-        {/* Crisp Glowing "Mơ Màng Coffee" Calligraphy + Poetic Lyric Subtitle */}
-        <mesh position={[2.75, 2.48, 0.08]}>
-          <planeGeometry args={[3.15, 1.18]} />
-          <meshStandardMaterial
-            map={coffeeWallTex}
-            emissiveMap={coffeeWallTex}
-            emissive="#FFBE52"
-            emissiveIntensity={isDay ? 0.72 : 1.38}
-            transparent
-            alphaTest={0.05}
-            toneMapped
-          />
-        </mesh>
+        {/* Razor-Sharp GPU SDF Glowing "Mơ Màng Coffee" Calligraphy + Poetic Lyric Subtitle */}
+        <MoMangCoffeeWallSign3D isDay={isDay} />
         {/* Rustic Counter-Sill Fern Planter Box beneath Calligraphy Sign */}
         <group position={[2.75, 1.24, 0.2]}>
           <mesh castShadow>
