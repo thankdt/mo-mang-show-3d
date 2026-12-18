@@ -12,10 +12,12 @@ import {
 import type {
   BookingOrder,
   CameraMode,
+  CheckoutCustomer,
   ExperienceMode,
   GraphicsQuality,
   LightingMood,
   Map2DFocusRequest,
+  Map2DViewportState,
   NavSection,
   RenderViewMode,
   SeatShelterFilter,
@@ -25,6 +27,96 @@ import type {
 } from '@/types/venue';
 
 const ORDERS_STORAGE_KEY = 'momang_demo_orders_v2';
+const ACTIVE_HOLD_STORAGE_KEY = 'momang_active_hold_v1';
+
+interface PersistedActiveHold {
+  showId: string;
+  cartSeatIds: string[];
+  holdExpiresAt: number;
+  appliedVoucher: string | null;
+}
+
+function loadActiveHold(): PersistedActiveHold | null {
+  if (typeof sessionStorage === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(ACTIVE_HOLD_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedActiveHold>;
+    if (
+      typeof parsed?.showId !== 'string' ||
+      !DEMO_SHOWS.some((s) => s.id === parsed.showId) ||
+      !Array.isArray(parsed.cartSeatIds) ||
+      typeof parsed.holdExpiresAt !== 'number' ||
+      parsed.holdExpiresAt <= Date.now()
+    ) {
+      sessionStorage.removeItem(ACTIVE_HOLD_STORAGE_KEY);
+      return null;
+    }
+    const validSeatIds = parsed.cartSeatIds.filter(
+      (id): id is string => typeof id === 'string' && Boolean(SEATS_BY_ID[id])
+    );
+    if (validSeatIds.length === 0) {
+      sessionStorage.removeItem(ACTIVE_HOLD_STORAGE_KEY);
+      return null;
+    }
+    const validVoucher =
+      typeof parsed.appliedVoucher === 'string' && VOUCHERS[parsed.appliedVoucher]
+        ? parsed.appliedVoucher
+        : null;
+    return {
+      showId: parsed.showId,
+      cartSeatIds: validSeatIds,
+      holdExpiresAt: parsed.holdExpiresAt,
+      appliedVoucher: validVoucher,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function persistActiveHold(
+  showId: string,
+  cartSeatIds: string[],
+  holdExpiresAt: number | null,
+  appliedVoucher: string | null
+): void {
+  if (typeof sessionStorage === 'undefined') return;
+  try {
+    if (cartSeatIds.length > 0 && holdExpiresAt && holdExpiresAt > Date.now()) {
+      const payload: PersistedActiveHold = {
+        showId,
+        cartSeatIds,
+        holdExpiresAt,
+        appliedVoucher,
+      };
+      sessionStorage.setItem(ACTIVE_HOLD_STORAGE_KEY, JSON.stringify(payload));
+    } else {
+      sessionStorage.removeItem(ACTIVE_HOLD_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function clearPersistedActiveHold(): void {
+  if (typeof sessionStorage === 'undefined') return;
+  try {
+    sessionStorage.removeItem(ACTIVE_HOLD_STORAGE_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+let cartMutationQueue: Promise<void> = Promise.resolve();
+
+function enqueueCartMutation<T>(task: () => Promise<T>): Promise<T> {
+  const run = cartMutationQueue.then(task, task);
+  cartMutationQueue = run.then(
+    () => undefined,
+    () => undefined
+  );
+  return run;
+}
 
 function loadSavedOrders(): BookingOrder[] {
   try {
@@ -84,6 +176,7 @@ interface VenueState {
   zoomStepRequest: { seq: number; delta: number };
   tourStopIndex: number;
   map2DFocusRequest: Map2DFocusRequest;
+  map2DViewport: Map2DViewportState;
 
   // Show & Seat Data
   selectedShowId: string;
@@ -112,6 +205,8 @@ interface VenueState {
   // Booking & Orders
   isBookingModalOpen: boolean;
   appliedVoucher: string | null;
+  checkoutCustomer: CheckoutCustomer | null;
+  lastCompletedOrder: BookingOrder | null;
   orders: BookingOrder[];
 
   // Actions
@@ -140,6 +235,7 @@ interface VenueState {
   nudgeZoom: (delta: number) => void;
   setTourStopIndex: (idx: number) => void;
   focusMap2D: (seatId: string | null, zoneLabel?: string | null) => void;
+  setMap2DViewport: (partial: Partial<Map2DViewportState>) => void;
 
   selectShow: (showId: string) => void;
   syncServerShowState: (showId: string) => Promise<void>;
@@ -171,6 +267,7 @@ interface VenueState {
   setCompareSeats: (seatA: string, seatB: string) => void;
 
   setBookingModalOpen: (open: boolean) => void;
+  setCheckoutCustomer: (customer: CheckoutCustomer | null) => void;
   applyVoucherCode: (code: string | null) => { ok: boolean; message: string };
   completeDemoCheckout: (customer: {
     name: string;
@@ -184,9 +281,63 @@ for (const show of DEMO_SHOWS) {
   initialStatuses[show.id] = buildInitialShowStatuses(show.soldSeedOffset);
 }
 
-const defaultPreset = CAMERA_PRESETS[0];
+function mergeServerSeatStatuses(
+  showId: string,
+  currentShowMap: Record<string, SeatStatus> | undefined,
+  serverStatuses: Record<string, SeatStatus>
+): Record<string, SeatStatus> {
+  const next: Record<string, SeatStatus> = { ...(initialStatuses[showId] ?? {}) };
+  if (currentShowMap) {
+    for (const [id, st] of Object.entries(currentShowMap)) {
+      if (st === 'sold') {
+        next[id] = 'sold';
+      }
+    }
+  }
+  Object.assign(next, serverStatuses);
+  return next;
+}
 
-export const useVenueStore = create<VenueState>((set, get) => ({
+function releaseLocalReservedStatuses(
+  currentShowMap: Record<string, SeatStatus> | undefined,
+  showId: string,
+  seatIds: readonly string[]
+): Record<string, SeatStatus> {
+  const next: Record<string, SeatStatus> = { ...(currentShowMap ?? {}) };
+  const baseMap = initialStatuses[showId] ?? {};
+  for (const id of seatIds) {
+    if (next[id] === 'reserved') {
+      next[id] = baseMap[id] ?? 'available';
+    }
+  }
+  return next;
+}
+
+const defaultPreset = CAMERA_PRESETS[0];
+const initialActiveHold = loadActiveHold();
+
+export const useVenueStore = create<VenueState>((set, get) => {
+  const executeRemoveSeatFromCart = async (seatId: string): Promise<void> => {
+    const state = get();
+    const showId = state.selectedShowId;
+    await releaseSeatHold(showId, [seatId]);
+    const latest = get();
+    if (latest.selectedShowId !== showId) return;
+    const nextCart = latest.cartSeatIds.filter((id) => id !== seatId);
+    const nextHoldExpiresAt = nextCart.length > 0 ? latest.holdExpiresAt : null;
+    set((s) => ({
+      cartSeatIds: nextCart,
+      holdExpiresAt: nextHoldExpiresAt,
+      seatStatusesByShow: {
+        ...s.seatStatusesByShow,
+        [showId]: releaseLocalReservedStatuses(s.seatStatusesByShow[showId], showId, [seatId]),
+      },
+      toastMessage: `Đã bỏ ghế ${seatId} khỏi giỏ vé.`,
+    }));
+    persistActiveHold(showId, nextCart, nextHoldExpiresAt, latest.appliedVoucher);
+  };
+
+  return {
   activeNav: 'seats',
   experienceMode: '2d',
   hasActivated3D: false,
@@ -220,14 +371,15 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   zoomStepRequest: { seq: 0, delta: 0 },
   tourStopIndex: 0,
   map2DFocusRequest: { seq: 0, seatId: null, zoneLabel: null },
+  map2DViewport: { zoom: 1, pan: { x: 0, y: 0 }, activeQuickPreset: 'all' },
 
-  selectedShowId: DEMO_SHOWS[0].id,
+  selectedShowId: initialActiveHold ? initialActiveHold.showId : DEMO_SHOWS[0].id,
   seatStatusesByShow: initialStatuses,
   activeSeatId: null,
   hoveredSeatId: null,
   hoveredZoneId: null,
-  cartSeatIds: [],
-  holdExpiresAt: null,
+  cartSeatIds: initialActiveHold ? initialActiveHold.cartSeatIds : [],
+  holdExpiresAt: initialActiveHold ? initialActiveHold.holdExpiresAt : null,
   backendConnected: false,
 
   filterZone: 'ALL',
@@ -243,7 +395,9 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   compareSeatB: 'D5-10',
 
   isBookingModalOpen: false,
-  appliedVoucher: null,
+  appliedVoucher: initialActiveHold ? initialActiveHold.appliedVoucher : null,
+  checkoutCustomer: null,
+  lastCompletedOrder: null,
   orders: loadSavedOrders(),
 
   setActiveNav: (nav) =>
@@ -410,12 +564,21 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       },
     })),
 
+  setMap2DViewport: (partial) =>
+    set((s) => ({
+      map2DViewport: {
+        ...s.map2DViewport,
+        ...partial,
+      },
+    })),
+
   selectShow: (showId) => {
     const prevShow = get().selectedShowId;
     const prevCart = get().cartSeatIds;
     if (prevCart.length > 0) {
       void releaseSeatHold(prevShow, prevCart);
     }
+    clearPersistedActiveHold();
     set({
       selectedShowId: showId,
       hasPickedShow: true,
@@ -432,16 +595,48 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   syncServerShowState: async (showId) => {
     const serverState = await fetchShowSeatStates(showId);
     if (!serverState) return;
-    set((s) => ({
-      backendConnected: true,
-      seatStatusesByShow: {
-        ...s.seatStatusesByShow,
-        [showId]: {
-          ...s.seatStatusesByShow[showId],
-          ...serverState.statuses,
+    set((s) => {
+      const nextShowStatuses = mergeServerSeatStatuses(
+        showId,
+        s.seatStatusesByShow[showId],
+        serverState.statuses
+      );
+      let nextCart = s.cartSeatIds;
+      let nextHoldExpiresAt = s.holdExpiresAt;
+      let nextVoucher = s.appliedVoucher;
+      let pruned = false;
+
+      if (s.selectedShowId === showId && s.cartSeatIds.length > 0) {
+        const filtered = s.cartSeatIds.filter((id) => nextShowStatuses[id] !== 'sold');
+        if (filtered.length !== s.cartSeatIds.length) {
+          pruned = true;
+          nextCart = filtered;
+          if (filtered.length === 0) {
+            nextHoldExpiresAt = null;
+            nextVoucher = null;
+          }
+        }
+      }
+
+      if (pruned) {
+        persistActiveHold(showId, nextCart, nextHoldExpiresAt, nextVoucher);
+      }
+
+      return {
+        backendConnected: true,
+        seatStatusesByShow: {
+          ...s.seatStatusesByShow,
+          [showId]: nextShowStatuses,
         },
-      },
-    }));
+        ...(pruned
+          ? {
+              cartSeatIds: nextCart,
+              holdExpiresAt: nextHoldExpiresAt,
+              appliedVoucher: nextVoucher,
+            }
+          : {}),
+      };
+    });
   },
 
   applyRemoteStatusUpdate: (showId, statuses) => {
@@ -449,10 +644,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       backendConnected: true,
       seatStatusesByShow: {
         ...s.seatStatusesByShow,
-        [showId]: {
-          ...s.seatStatusesByShow[showId],
-          ...statuses,
-        },
+        [showId]: mergeServerSeatStatuses(showId, s.seatStatusesByShow[showId], statuses),
       },
     }));
   },
@@ -552,186 +744,275 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   setHoveredSeat: (seatId) => set({ hoveredSeatId: seatId }),
   setHoveredZoneId: (zoneId) => set({ hoveredZoneId: zoneId }),
 
-  toggleSeatInCart: async (seatId) => {
-    const state = get();
-    const seat = SEATS_BY_ID[seatId];
-    if (!seat) return;
+  toggleSeatInCart: (seatId) =>
+    enqueueCartMutation(async () => {
+      const state = get();
+      const seat = SEATS_BY_ID[seatId];
+      if (!seat) return;
 
-    const showId = state.selectedShowId;
-    const statusMap = state.seatStatusesByShow[showId] ?? {};
-    const isInCart = state.cartSeatIds.includes(seatId);
+      const showId = state.selectedShowId;
+      const statusMap = state.seatStatusesByShow[showId] ?? {};
+      const isInCart = state.cartSeatIds.includes(seatId);
 
-    if (isInCart) {
-      await get().removeSeatFromCart(seatId);
-      return;
-    }
-
-    const currentStatus = statusMap[seatId] ?? 'available';
-    if (currentStatus !== 'available') {
-      set({
-        toastMessage: `Ghế ${seatId} hiện không khả dụng (${
-          currentStatus === 'sold'
-            ? 'Đã bán'
-            : currentStatus === 'reserved'
-              ? 'Đang được giữ chỗ'
-              : 'Tạm khóa'
-        }).`,
-      });
-      return;
-    }
-
-    if (state.cartSeatIds.length >= VENUE_CONFIG.maxSeatsPerOrder) {
-      set({
-        toastMessage: `Mỗi đơn hàng chọn tối đa ${VENUE_CONFIG.maxSeatsPerOrder} ghế.`,
-      });
-      return;
-    }
-
-    const nextCart = [...state.cartSeatIds, seatId];
-    const holdRes = await requestSeatHold(showId, nextCart);
-    const latest = get();
-    if (latest.selectedShowId !== showId) {
-      if (holdRes.ok) {
-        void releaseSeatHold(showId, [seatId]);
+      if (isInCart) {
+        await executeRemoveSeatFromCart(seatId);
+        return;
       }
-      return;
-    }
-    if (!holdRes.ok) {
-      set({
-        toastMessage:
-          holdRes.error ||
-          `Ghế ${holdRes.conflictSeats?.join(', ') || seatId} vừa được khách khác giữ chỗ.`,
-      });
-      return;
-    }
 
-    if (!latest.cartSeatIds.includes(seatId) && latest.cartSeatIds.length >= VENUE_CONFIG.maxSeatsPerOrder) {
-      void releaseSeatHold(showId, [seatId]);
-      set({
-        toastMessage: `Mỗi đơn hàng chọn tối đa ${VENUE_CONFIG.maxSeatsPerOrder} ghế.`,
-      });
-      return;
-    }
+      const currentStatus = statusMap[seatId] ?? 'available';
+      if (currentStatus !== 'available') {
+        set({
+          toastMessage: `Ghế ${seatId} hiện không khả dụng (${
+            currentStatus === 'sold'
+              ? 'Đã bán'
+              : currentStatus === 'reserved'
+                ? 'Đang được giữ chỗ'
+                : 'Tạm khóa'
+          }).`,
+        });
+        return;
+      }
 
-    const updatedCart = latest.cartSeatIds.includes(seatId)
-      ? latest.cartSeatIds
-      : [...latest.cartSeatIds, seatId];
+      if (state.cartSeatIds.length >= VENUE_CONFIG.maxSeatsPerOrder) {
+        set({
+          toastMessage: `Mỗi đơn hàng chọn tối đa ${VENUE_CONFIG.maxSeatsPerOrder} ghế.`,
+        });
+        return;
+      }
 
-    set({
-      activeSeatId: seatId,
-      cartSeatIds: updatedCart,
-      holdExpiresAt: holdRes.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
-      toastMessage: `Đã thêm ghế ${seatId} (${seat.tier}) vào giỏ vé.`,
-    });
-  },
-
-  removeSeatFromCart: async (seatId) => {
-    const state = get();
-    const showId = state.selectedShowId;
-    await releaseSeatHold(showId, [seatId]);
-    const latest = get();
-    if (latest.selectedShowId !== showId) return;
-    const nextCart = latest.cartSeatIds.filter((id) => id !== seatId);
-    set({
-      cartSeatIds: nextCart,
-      holdExpiresAt: nextCart.length > 0 ? latest.holdExpiresAt : null,
-      toastMessage: `Đã bỏ ghế ${seatId} khỏi giỏ vé.`,
-    });
-  },
-
-  clearCart: async () => {
-    const state = get();
-    if (state.cartSeatIds.length > 0) {
-      await releaseSeatHold(state.selectedShowId, state.cartSeatIds);
-    }
-    set({ cartSeatIds: [], holdExpiresAt: null, appliedVoucher: null });
-  },
-
-  findAdjacentSeats: async (count) => {
-    const safeCount = Math.max(
-      1,
-      Math.min(VENUE_CONFIG.maxSeatsPerOrder, Number.isFinite(count) ? Math.floor(count) : 1)
-    );
-    const state = get();
-    const showId = state.selectedShowId;
-    const statusMap = state.seatStatusesByShow[showId] ?? {};
-    const targetTier = state.filterTier;
-    const targetZone = state.filterZone;
-    const targetShelter = state.filterShelter;
-    const targetMaxPrice = state.filterMaxPrice;
-    const activeShow = DEMO_SHOWS.find((x) => x.id === showId) ?? DEMO_SHOWS[0];
-
-    // Group seats by groupCode in seatNumber order
-    const byGroup = new Map<string, typeof ALL_SEATS>();
-    for (const s of ALL_SEATS) {
-      if (targetTier !== 'ALL' && s.tier !== targetTier) continue;
-      if (targetZone !== 'ALL' && s.zoneLabel !== targetZone) continue;
-      if (targetShelter !== 'ALL' && s.shelter !== targetShelter) continue;
-      if (targetMaxPrice !== null && activeShow.tierPrices[s.tier] > targetMaxPrice) continue;
-      const arr = byGroup.get(s.groupCode) ?? [];
-      arr.push(s);
-      byGroup.set(s.groupCode, arr);
-    }
-
-    for (const [, seats] of byGroup) {
-      seats.sort((a, b) => a.seatNumber - b.seatNumber);
-      for (let i = 0; i <= seats.length - safeCount; i++) {
-        const slice = seats.slice(i, i + safeCount);
-        const consecutive = slice.every(
-          (s, idx) =>
-            (idx === 0 || s.seatNumber === slice[idx - 1].seatNumber + 1) &&
-            (statusMap[s.id] ?? 'available') === 'available'
-        );
-        if (consecutive) {
-          const ids = slice.map((s) => s.id);
-          const res = await requestSeatHold(showId, ids);
-          if (!res.ok) {
-            set({
+      const nextCart = [...state.cartSeatIds, seatId];
+      const holdRes = await requestSeatHold(showId, nextCart);
+      const latest = get();
+      if (latest.selectedShowId !== showId) {
+        if (holdRes.ok) {
+          void releaseSeatHold(showId, [seatId]);
+        }
+        return;
+      }
+      if (!holdRes.ok) {
+        const conflictSeats = holdRes.conflictSeats ?? [];
+        if (conflictSeats.length > 0) {
+          set((s) => {
+            const currentMap = s.seatStatusesByShow[showId] ?? {};
+            const nextMap = { ...currentMap };
+            for (const cid of conflictSeats) {
+              if (nextMap[cid] !== 'sold') {
+                nextMap[cid] = 'reserved';
+              }
+            }
+            return {
+              seatStatusesByShow: {
+                ...s.seatStatusesByShow,
+                [showId]: nextMap,
+              },
               toastMessage:
-                res.error ||
-                `Không thể giữ ${safeCount} ghế liền nhau (${res.conflictSeats?.join(', ') || ids.join(', ')}).`,
-            });
-            return;
-          }
-          if (get().selectedShowId !== showId) {
-            void releaseSeatHold(showId, ids);
-            return;
-          }
-          const prevCart = get().cartSeatIds;
-          const toRelease = prevCart.filter((id) => !ids.includes(id));
-          if (toRelease.length > 0) {
-            void releaseSeatHold(showId, toRelease);
-          }
-          set({
-            activeSeatId: ids[0],
-            cartSeatIds: ids,
-            holdExpiresAt:
-              res.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
-            toastMessage: `Đã chọn ${safeCount} ghế liền nhau: ${ids.join(', ')}`,
+                holdRes.error ||
+                `Ghế ${conflictSeats.join(', ') || seatId} vừa được khách khác giữ chỗ.`,
+            };
           });
-          get().focusMap2D(ids[0]);
-          if (get().experienceMode === '3d') {
-            get().focusSeat(ids[0], true);
+          void get().syncServerShowState(showId);
+        } else {
+          set({
+            toastMessage:
+              holdRes.error ||
+              `Ghế ${seatId} vừa được khách khác giữ chỗ.`,
+          });
+        }
+        return;
+      }
+
+      if (
+        !latest.cartSeatIds.includes(seatId) &&
+        latest.cartSeatIds.length >= VENUE_CONFIG.maxSeatsPerOrder
+      ) {
+        void releaseSeatHold(showId, [seatId]);
+        set({
+          toastMessage: `Mỗi đơn hàng chọn tối đa ${VENUE_CONFIG.maxSeatsPerOrder} ghế.`,
+        });
+        return;
+      }
+
+      const updatedCart = latest.cartSeatIds.includes(seatId)
+        ? latest.cartSeatIds
+        : [...latest.cartSeatIds, seatId];
+      const nextHoldExpiresAt =
+        holdRes.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000;
+
+      set({
+        activeSeatId: seatId,
+        cartSeatIds: updatedCart,
+        holdExpiresAt: nextHoldExpiresAt,
+        toastMessage: `Đã thêm ghế ${seatId} (${seat.tier}) vào giỏ vé.`,
+      });
+      persistActiveHold(showId, updatedCart, nextHoldExpiresAt, latest.appliedVoucher);
+    }),
+
+  removeSeatFromCart: (seatId) =>
+    enqueueCartMutation(() => executeRemoveSeatFromCart(seatId)),
+
+  clearCart: () =>
+    enqueueCartMutation(async () => {
+      const state = get();
+      const showId = state.selectedShowId;
+      const releasedIds = [...state.cartSeatIds];
+      if (releasedIds.length > 0) {
+        await releaseSeatHold(showId, releasedIds);
+      }
+      clearPersistedActiveHold();
+      set((s) => ({
+        cartSeatIds: [],
+        holdExpiresAt: null,
+        appliedVoucher: null,
+        ...(releasedIds.length > 0 && s.selectedShowId === showId
+          ? {
+              seatStatusesByShow: {
+                ...s.seatStatusesByShow,
+                [showId]: releaseLocalReservedStatuses(
+                  s.seatStatusesByShow[showId],
+                  showId,
+                  releasedIds
+                ),
+              },
+            }
+          : {}),
+      }));
+    }),
+
+  findAdjacentSeats: (count) =>
+    enqueueCartMutation(async () => {
+      const safeCount = Math.max(
+        1,
+        Math.min(VENUE_CONFIG.maxSeatsPerOrder, Number.isFinite(count) ? Math.floor(count) : 1)
+      );
+      const state = get();
+      const showId = state.selectedShowId;
+      const statusMap = state.seatStatusesByShow[showId] ?? {};
+      const targetTier = state.filterTier;
+      const targetZone = state.filterZone;
+      const targetShelter = state.filterShelter;
+      const targetMaxPrice = state.filterMaxPrice;
+      const activeShow = DEMO_SHOWS.find((x) => x.id === showId) ?? DEMO_SHOWS[0];
+
+      // Group seats by groupCode in seatNumber order
+      const byGroup = new Map<string, typeof ALL_SEATS>();
+      for (const s of ALL_SEATS) {
+        if (targetTier !== 'ALL' && s.tier !== targetTier) continue;
+        if (targetZone !== 'ALL' && s.zoneLabel !== targetZone) continue;
+        if (targetShelter !== 'ALL' && s.shelter !== targetShelter) continue;
+        if (targetMaxPrice !== null && activeShow.tierPrices[s.tier] > targetMaxPrice) continue;
+        const arr = byGroup.get(s.groupCode) ?? [];
+        arr.push(s);
+        byGroup.set(s.groupCode, arr);
+      }
+
+      for (const [, seats] of byGroup) {
+        seats.sort((a, b) => a.seatNumber - b.seatNumber);
+        for (let i = 0; i <= seats.length - safeCount; i++) {
+          const slice = seats.slice(i, i + safeCount);
+          const consecutive = slice.every(
+            (s, idx) =>
+              (idx === 0 || s.seatNumber === slice[idx - 1].seatNumber + 1) &&
+              (statusMap[s.id] ?? 'available') === 'available'
+          );
+          if (consecutive) {
+            const ids = slice.map((s) => s.id);
+            const res = await requestSeatHold(showId, ids);
+            if (!res.ok) {
+              const conflictSeats = res.conflictSeats ?? [];
+              if (conflictSeats.length > 0) {
+                set((s) => {
+                  const currentMap = s.seatStatusesByShow[showId] ?? {};
+                  const nextMap = { ...currentMap };
+                  for (const cid of conflictSeats) {
+                    if (nextMap[cid] !== 'sold') {
+                      nextMap[cid] = 'reserved';
+                    }
+                  }
+                  return {
+                    seatStatusesByShow: {
+                      ...s.seatStatusesByShow,
+                      [showId]: nextMap,
+                    },
+                    toastMessage:
+                      res.error ||
+                      `Không thể giữ ${safeCount} ghế liền nhau (${conflictSeats.join(', ') || ids.join(', ')}).`,
+                  };
+                });
+                void get().syncServerShowState(showId);
+              } else {
+                set({
+                  toastMessage:
+                    res.error ||
+                    `Không thể giữ ${safeCount} ghế liền nhau (${ids.join(', ')}).`,
+                });
+              }
+              return;
+            }
+            const latest = get();
+            if (latest.selectedShowId !== showId) {
+              void releaseSeatHold(showId, ids);
+              return;
+            }
+            const prevCart = latest.cartSeatIds;
+            const toRelease = prevCart.filter((id) => !ids.includes(id));
+            if (toRelease.length > 0) {
+              void releaseSeatHold(showId, toRelease);
+            }
+            const nextHoldExpiresAt =
+              res.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000;
+            set((s) => ({
+              activeSeatId: ids[0],
+              cartSeatIds: ids,
+              holdExpiresAt: nextHoldExpiresAt,
+              ...(toRelease.length > 0
+                ? {
+                    seatStatusesByShow: {
+                      ...s.seatStatusesByShow,
+                      [showId]: releaseLocalReservedStatuses(
+                        s.seatStatusesByShow[showId],
+                        showId,
+                        toRelease
+                      ),
+                    },
+                  }
+                : {}),
+              toastMessage: `Đã chọn ${safeCount} ghế liền nhau: ${ids.join(', ')}`,
+            }));
+            persistActiveHold(showId, ids, nextHoldExpiresAt, latest.appliedVoucher);
+            get().focusMap2D(ids[0]);
+            if (get().experienceMode === '3d') {
+              get().focusSeat(ids[0], true);
+            }
+            return;
           }
-          return;
         }
       }
-    }
-    set({
-      toastMessage: `Không tìm thấy ${safeCount} ghế liền nhau còn trống theo bộ lọc hiện tại.`,
-    });
-  },
+      set({
+        toastMessage: `Không tìm thấy ${safeCount} ghế liền nhau còn trống theo bộ lọc hiện tại.`,
+      });
+    }),
 
   expireHoldIfNeeded: () => {
     const state = get();
     if (state.holdExpiresAt && Date.now() >= state.holdExpiresAt && state.cartSeatIds.length > 0) {
-      void releaseSeatHold(state.selectedShowId, state.cartSeatIds);
-      set({
+      const showId = state.selectedShowId;
+      const releasedIds = [...state.cartSeatIds];
+      void releaseSeatHold(showId, releasedIds);
+      clearPersistedActiveHold();
+      set((s) => ({
         cartSeatIds: [],
         holdExpiresAt: null,
         isBookingModalOpen: false,
+        seatStatusesByShow: {
+          ...s.seatStatusesByShow,
+          [showId]: releaseLocalReservedStatuses(
+            s.seatStatusesByShow[showId],
+            showId,
+            releasedIds
+          ),
+        },
         toastMessage: 'Hết thời gian giữ chỗ — các ghế đã được tự động giải phóng.',
-      });
+      }));
     }
   },
 
@@ -772,9 +1053,13 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
   setBookingModalOpen: (open) => set({ isBookingModalOpen: open }),
 
+  setCheckoutCustomer: (customer) => set({ checkoutCustomer: customer }),
+
   applyVoucherCode: (rawCode) => {
     if (!rawCode || !rawCode.trim()) {
       set({ appliedVoucher: null });
+      const latest = get();
+      persistActiveHold(latest.selectedShowId, latest.cartSeatIds, latest.holdExpiresAt, null);
       return { ok: true, message: 'Đã gỡ mã ưu đãi.' };
     }
     const norm = rawCode.trim().toUpperCase();
@@ -786,6 +1071,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       };
     }
     set({ appliedVoucher: found.code });
+    const latest = get();
+    persistActiveHold(latest.selectedShowId, latest.cartSeatIds, latest.holdExpiresAt, found.code);
     return { ok: true, message: `Áp dụng thành công: ${found.label}` };
   },
 
@@ -804,7 +1091,10 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     let discount = 0;
     if (state.appliedVoucher && VOUCHERS[state.appliedVoucher]) {
       const v = VOUCHERS[state.appliedVoucher];
-      discount = v.type === 'percent' ? Math.round((subtotal * v.value) / 100) : v.value;
+      discount =
+        v.type === 'percent'
+          ? Math.round((subtotal * v.value) / 100)
+          : Math.min(subtotal, v.value);
     }
     const total = Math.max(0, subtotal - discount);
 
@@ -862,8 +1152,10 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       updatedShowStatuses[id] = 'sold';
     }
 
+    clearPersistedActiveHold();
     set({
       orders: nextOrders,
+      lastCompletedOrder: order,
       cartSeatIds: [],
       holdExpiresAt: null,
       appliedVoucher: null,
@@ -876,4 +1168,5 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
     return { ok: true, order };
   },
-}));
+  };
+});

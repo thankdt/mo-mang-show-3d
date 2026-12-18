@@ -3,11 +3,79 @@ import type { SeatModelType, SeatRecord, SeatStatus, TicketTier } from '@/types/
 export const TIER_ORDER: readonly TicketTier[] = ['VVIP', 'VIP', 'Standard', 'Economy'] as const;
 
 /**
- * Quiet Luxury Tier Color System (Section 8.5):
- * - VVIP: Champagne Gold (#C39A52)
- * - VIP: Forest Green (#37826C)
- * - Standard: Muted Alpine Blue (#6486B5)
- * - Economy: Soft Dusk Lavender (#A18DBC)
+ * Ticketbox Dark 2D Ticketing Surface & Semantic Tokens
+ */
+export const VIEW_2D_TOKENS = {
+  bgPrimary: '#27272A',
+  bgDeep: '#18181B',
+  mapCanvas: '#202023',
+  surface: '#38383D',
+  surfaceElevated: '#424247',
+  surfaceHover: '#45454A',
+  border: '#48484E',
+  divider: '#4B4B50',
+  green: '#2DC275',
+  greenHover: '#26AD67',
+  greenActive: '#21995B',
+  greenSoft: 'rgba(45, 194, 117, 0.14)',
+  textPrimary: '#FFFFFF',
+  textSecondary: '#B8B8C0',
+  textMuted: '#92929D',
+  error: '#FF5757',
+  warning: '#FFB547',
+} as const;
+
+/**
+ * Seat Status Visual Tokens on Dark `#202023` Map Canvas
+ */
+export const STATUS_DESIGN_2D: Record<
+  SeatStatus,
+  {
+    label: string;
+    fill: string;
+    border: string;
+    textOnFill: string;
+  }
+> = {
+  available: {
+    label: 'Còn trống',
+    fill: '#2DC275',
+    border: '#21995B',
+    textOnFill: '#18181B',
+  },
+  selected: {
+    label: 'Đang chọn',
+    fill: '#2DC275',
+    border: '#FFFFFF',
+    textOnFill: '#18181B',
+  },
+  reserved: {
+    label: 'Đang giữ chỗ',
+    fill: '#85858F',
+    border: '#6E6E78',
+    textOnFill: '#18181B',
+  },
+  sold: {
+    label: 'Đã bán',
+    fill: '#505056',
+    border: '#3F3F46',
+    textOnFill: '#B8B8C0',
+  },
+  unavailable: {
+    label: 'Tạm khóa',
+    fill: '#505056',
+    border: '#3F3F46',
+    textOnFill: '#B8B8C0',
+  },
+};
+
+/**
+ * Ticketbox Dark Mode Tier Palette:
+ * - VVIP: Gold (#F5B942)
+ * - VIP: Pink (#ED6694)
+ * - Standard: Blue (#5498F5)
+ * - Economy: Purple (#A78BFA)
+ * All tier fills pair with `textOnFill: '#18181B'` for WCAG AA+ contrast.
  */
 export const TIER_DESIGN_2D: Record<
   TicketTier,
@@ -20,47 +88,52 @@ export const TIER_DESIGN_2D: Record<
     softBg: string;
     softBorder: string;
     textInk: string;
+    textOnFill: string;
   }
 > = {
   VVIP: {
     label: 'Hạng VVIP',
     shortLabel: 'VVIP',
-    fill: '#C39A52',
-    backrest: '#E4C992',
-    border: '#9B7634',
-    softBg: '#F9F4EA',
-    softBorder: '#E5D3B3',
-    textInk: '#78571D',
+    fill: '#F5B942',
+    backrest: '#FAD37A',
+    border: '#D99B26',
+    softBg: 'rgba(245, 185, 66, 0.16)',
+    softBorder: 'rgba(245, 185, 66, 0.44)',
+    textInk: '#F5B942',
+    textOnFill: '#18181B',
   },
   VIP: {
     label: 'Hạng VIP',
     shortLabel: 'VIP',
-    fill: '#37826C',
-    backrest: '#7EC0AC',
-    border: '#25614F',
-    softBg: '#ECF5F2',
-    softBorder: '#BFE0D6',
-    textInk: '#1F5646',
+    fill: '#ED6694',
+    backrest: '#F59BB9',
+    border: '#CC4775',
+    softBg: 'rgba(237, 102, 148, 0.16)',
+    softBorder: 'rgba(237, 102, 148, 0.44)',
+    textInk: '#F48FB3',
+    textOnFill: '#18181B',
   },
   Standard: {
     label: 'Standard',
     shortLabel: 'Standard',
-    fill: '#6486B5',
-    backrest: '#A8C1E2',
-    border: '#496894',
-    softBg: '#EFF4FA',
-    softBorder: '#C7D7EC',
-    textInk: '#36527A',
+    fill: '#5498F5',
+    backrest: '#8FC0FA',
+    border: '#3476D4',
+    softBg: 'rgba(84, 152, 245, 0.16)',
+    softBorder: 'rgba(84, 152, 245, 0.44)',
+    textInk: '#85B8FA',
+    textOnFill: '#18181B',
   },
   Economy: {
     label: 'Economy',
     shortLabel: 'Economy',
-    fill: '#A18DBC',
-    backrest: '#CFC2E1',
-    border: '#7C6799',
-    softBg: '#F5F2F9',
-    softBorder: '#DAD0E8',
-    textInk: '#5E497A',
+    fill: '#A78BFA',
+    backrest: '#C8B6FC',
+    border: '#8364DE',
+    softBg: 'rgba(167, 139, 250, 0.16)',
+    softBorder: 'rgba(167, 139, 250, 0.44)',
+    textInk: '#C4B5FD',
+    textOnFill: '#18181B',
   },
 };
 

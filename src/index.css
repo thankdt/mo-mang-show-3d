@@ -3,6 +3,34 @@
 @tailwind utilities;
 
 :root {
+  /* Ticketbox Dark 2D Ticketing Design System */
+  --tb-bg-primary: #27272a;
+  --tb-bg-deep: #18181b;
+  --tb-map-canvas: #202023;
+  --tb-surface: #38383d;
+  --tb-surface-elevated: #424247;
+  --tb-surface-hover: #45454a;
+  --tb-border: #48484e;
+  --tb-divider: #4b4b50;
+  --tb-green: #2dc275;
+  --tb-green-hover: #26ad67;
+  --tb-green-active: #21995b;
+  --tb-green-soft: rgba(45, 194, 117, 0.14);
+  --tb-text-primary: #ffffff;
+  --tb-text-secondary: #b8b8c0;
+  --tb-text-muted: #92929d;
+  --tb-error: #ff5757;
+  --tb-warning: #ffb547;
+
+  --tb-tier-vvip: #f5b942;
+  --tb-tier-vip: #ed6694;
+  --tb-tier-standard: #5498f5;
+  --tb-tier-economy: #a78bfa;
+  --tb-seat-selected: #2dc275;
+  --tb-seat-sold: #505056;
+  --tb-seat-reserved: #85858f;
+
+  /* Preserved 3D HUD Tokens (used by unmodified 3D/360° components) */
   --mm-bg: #f7f7f4;
   --mm-surface: #ffffff;
   --mm-surface-subtle: #f2f4f0;
@@ -19,11 +47,11 @@
   --mm-success: #24835c;
   --mm-error: #c94b45;
 
-  --mm-tier-vvip: #c39a52;
-  --mm-tier-vip: #37826c;
-  --mm-tier-standard: #6486b5;
-  --mm-tier-economy: #a18dbc;
-  --mm-seat-sold: #d9dddb;
+  --mm-tier-vvip: #f5b942;
+  --mm-tier-vip: #ed6694;
+  --mm-tier-standard: #5498f5;
+  --mm-tier-economy: #a78bfa;
+  --mm-seat-sold: #505056;
 }
 
 @layer base {
@@ -31,20 +59,121 @@
   body,
   #root {
     width: 100%;
-    height: 100%;
-    height: 100dvh;
+    min-height: 100dvh;
     margin: 0;
     padding: 0;
-    background-color: var(--mm-bg);
-    color: var(--mm-text-primary);
-    font-family: 'Be Vietnam Pro', Inter, system-ui, -apple-system, sans-serif;
-    overscroll-behavior: none;
+    background-color: var(--tb-bg-primary);
+    color: var(--tb-text-primary);
+    font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, sans-serif;
+    overscroll-behavior-x: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--tb-green);
+    outline-offset: 2px;
   }
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 /* ==========================================================================
-   MƠ MÀNG SHOW TAM ĐẢO — QUIET LUXURY DESIGN SYSTEM ("Above the Clouds")
+   TICKETBOX DARK 2D TICKETING PRIMITIVES (`tb-*`)
+   ========================================================================== */
+.tb-card {
+  background: var(--tb-surface);
+  border: 1px solid var(--tb-border);
+  border-radius: 10px;
+}
+
+.tb-card-elevated {
+  background: var(--tb-surface-elevated);
+  border: 1px solid var(--tb-border);
+  border-radius: 8px;
+}
+
+.tb-sheet {
+  background: var(--tb-surface);
+  border-top: 1px solid var(--tb-border);
+  box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.42);
+}
+
+.tb-btn-primary {
+  background: var(--tb-green);
+  color: #18181b;
+  font-weight: 700;
+  transition:
+    background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 150ms ease;
+}
+
+.tb-btn-primary:hover:not(:disabled) {
+  background: var(--tb-green-hover);
+}
+
+.tb-btn-primary:active:not(:disabled) {
+  background: var(--tb-green-active);
+}
+
+.tb-btn-secondary {
+  background: var(--tb-surface-elevated);
+  color: var(--tb-text-primary);
+  border: 1px solid var(--tb-border);
+  transition:
+    background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 150ms ease;
+}
+
+.tb-btn-secondary:hover:not(:disabled) {
+  background: var(--tb-surface-hover);
+  border-color: #5b5b63;
+}
+
+.tb-btn-outline-green {
+  background: var(--tb-green-soft);
+  color: var(--tb-green);
+  border: 1px solid rgba(45, 194, 117, 0.42);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.tb-btn-outline-green:hover:not(:disabled) {
+  background: rgba(45, 194, 117, 0.22);
+  border-color: rgba(45, 194, 117, 0.68);
+}
+
+.tb-input {
+  background: var(--tb-surface-elevated);
+  color: var(--tb-text-primary);
+  border: 1px solid var(--tb-border);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.tb-input::placeholder {
+  color: var(--tb-text-muted);
+}
+
+.tb-input:hover:not(:focus) {
+  background: var(--tb-surface-hover);
+}
+
+.tb-input:focus {
+  outline: none;
+  border-color: var(--tb-green);
+  box-shadow: 0 0 0 3px rgba(45, 194, 117, 0.22);
+}
+
+/* ==========================================================================
+   PRESERVED 3D / 360° HUD & TEXTURE CLASSES (Untouched for 3D compatibility)
    ========================================================================== */
 .font-editorial {
   font-family: 'Playfair Display', Georgia, serif;
@@ -54,7 +183,6 @@
   font-family: 'Dancing Script', 'Playfair Display', cursive;
 }
 
-/* Shared Surface Primitives */
 .surface-card {
   background: var(--mm-surface);
   border: 1px solid var(--mm-border);
@@ -77,7 +205,6 @@
   box-shadow: 0 -14px 40px rgba(23, 27, 25, 0.14);
 }
 
-/* Button Primitives (150–180ms restrained transitions) */
 .btn-primary {
   background: var(--mm-primary);
   color: #ffffff;
@@ -124,7 +251,6 @@
   border-color: rgba(21, 61, 51, 0.42);
 }
 
-/* Form Inputs */
 .mm-input {
   background: var(--mm-surface);
   color: var(--mm-text-primary);
@@ -160,7 +286,7 @@
 @keyframes mmSheetIn {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translateY(20px);
   }
   to {
     opacity: 1;
@@ -168,15 +294,18 @@
   }
 }
 
-.mm-popover-anim {
+.mm-popover-anim,
+.tb-popover-anim {
   animation: mmPopoverIn 170ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.mm-sheet-anim {
-  animation: mmSheetIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.mm-sheet-anim,
+.tb-sheet-anim {
+  animation: mmSheetIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.mm-seat-node {
+.mm-seat-node,
+.tb-seat-node {
   transform-box: fill-box;
   transform-origin: center;
   transition:
@@ -184,28 +313,36 @@
     opacity 160ms ease;
 }
 
-.mm-seat-node[data-highlighted='true'] {
+.mm-seat-node[data-highlighted='true'],
+.tb-seat-node[data-highlighted='true'] {
   transform: scale(1.13);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .mm-popover-anim,
-  .mm-sheet-anim {
+  .mm-sheet-anim,
+  .tb-popover-anim,
+  .tb-sheet-anim {
     animation: none !important;
   }
   .mm-seat-node,
+  .tb-seat-node,
   .btn-primary,
   .btn-secondary,
   .btn-accent-outline,
-  .mm-input {
+  .mm-input,
+  .tb-btn-primary,
+  .tb-btn-secondary,
+  .tb-btn-outline-green,
+  .tb-input {
     transition: none !important;
   }
 }
 
-/* Restrained minimal scrollbar */
+/* Custom Dark Scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -213,12 +350,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(102, 113, 108, 0.24);
+  background: rgba(184, 184, 192, 0.24);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(21, 61, 51, 0.42);
+  background: rgba(45, 194, 117, 0.55);
 }
 
 .no-scrollbar::-webkit-scrollbar {

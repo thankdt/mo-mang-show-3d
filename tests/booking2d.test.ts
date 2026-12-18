@@ -74,6 +74,7 @@ describe('Mơ Màng Show — 2D-First Ticketing Store & 3D/360° Transitions', (
         instant: true,
       },
       map2DFocusRequest: { seq: 0, seatId: null, zoneLabel: null },
+      map2DViewport: { zoom: 1, pan: { x: 0, y: 0 }, activeQuickPreset: 'all' },
       selectedShowId: DEMO_SHOWS[0].id,
       seatStatusesByShow: buildFreshShowStatuses(),
       activeSeatId: null,
@@ -91,6 +92,8 @@ describe('Mơ Màng Show — 2D-First Ticketing Store & 3D/360° Transitions', (
       compareSeatB: 'D5-10',
       isBookingModalOpen: false,
       appliedVoucher: null,
+      checkoutCustomer: null,
+      lastCompletedOrder: null,
       orders: [],
     });
   });
@@ -493,5 +496,191 @@ describe('Mơ Màng Show — 2D-First Ticketing Store & 3D/360° Transitions', (
     const tiers = new Set(ALL_SEATS.map((s) => s.tier));
     expect(Array.from(tiers).sort()).toEqual(['Economy', 'Standard', 'VIP', 'VVIP']);
     expect(VENUE_CONFIG.maxSeatsPerOrder).toBe(8);
+  });
+
+  it('persists map2DViewport across 360° seat-view transitions and supports partial updates via setMap2DViewport', () => {
+    expect(INITIAL_STORE_STATE.map2DViewport).toEqual({
+      zoom: 1,
+      pan: { x: 0, y: 0 },
+      activeQuickPreset: 'all',
+    });
+
+    useVenueStore.getState().setMap2DViewport({
+      zoom: 2.35,
+      pan: { x: 42, y: -18 },
+      activeQuickPreset: 'vvip',
+    });
+    expect(useVenueStore.getState().map2DViewport).toEqual({
+      zoom: 2.35,
+      pan: { x: 42, y: -18 },
+      activeQuickPreset: 'vvip',
+    });
+
+    // Partial update preserves untouched fields
+    useVenueStore.getState().setMap2DViewport({ zoom: 1.9 });
+    expect(useVenueStore.getState().map2DViewport).toEqual({
+      zoom: 1.9,
+      pan: { x: 42, y: -18 },
+      activeQuickPreset: 'vvip',
+    });
+
+    // Entering 360° seat-view and returning to 2D must keep map2DViewport intact
+    useVenueStore.getState().enterSeatView('A1-10');
+    expect(useVenueStore.getState().experienceMode).toBe('3d');
+    useVenueStore.getState().exitSeatView();
+    expect(useVenueStore.getState().experienceMode).toBe('2d');
+    expect(useVenueStore.getState().map2DViewport).toEqual({
+      zoom: 1.9,
+      pan: { x: 42, y: -18 },
+      activeQuickPreset: 'vvip',
+    });
+  });
+
+  it('initializes checkoutCustomer as null, updates via setCheckoutCustomer, and populates lastCompletedOrder on completeDemoCheckout', async () => {
+    expect(INITIAL_STORE_STATE.checkoutCustomer).toBeNull();
+    expect(INITIAL_STORE_STATE.lastCompletedOrder).toBeNull();
+
+    const customer = {
+      name: 'Trần Thảo Vy',
+      phone: '0987654321',
+      email: 'thaovy@momangshow.vn',
+      paymentMethod: 'ewallet-demo' as const,
+    };
+    useVenueStore.getState().setCheckoutCustomer(customer);
+    expect(useVenueStore.getState().checkoutCustomer).toEqual(customer);
+
+    await useVenueStore.getState().toggleSeatInCart('A1-10');
+    const res = await useVenueStore.getState().completeDemoCheckout({
+      name: customer.name,
+      phone: customer.phone,
+      email: customer.email,
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.order).toBeDefined();
+    expect(res.order!.isDemoOrder).toBe(true);
+
+    const post = useVenueStore.getState();
+    expect(post.lastCompletedOrder).toEqual(res.order);
+    expect(post.lastCompletedOrder!.customerName).toBe('Trần Thảo Vy');
+    expect(post.lastCompletedOrder!.seatIds).toEqual(['A1-10']);
+
+    // Clearing checkoutCustomer works cleanly
+    useVenueStore.getState().setCheckoutCustomer(null);
+    expect(useVenueStore.getState().checkoutCustomer).toBeNull();
+  });
+
+  it('serializes concurrent toggleSeatInCart mutations and marks 409 conflictSeats as reserved locally', async () => {
+    const origWindow = globalThis.window;
+    const origSessionStorage = globalThis.sessionStorage;
+    const origFetch = globalThis.fetch;
+
+    const storageMap = new Map<string, string>();
+    const mockSessionStorage = {
+      getItem: (k: string) => storageMap.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        storageMap.set(k, String(v));
+      },
+      removeItem: (k: string) => {
+        storageMap.delete(k);
+      },
+      clear: () => storageMap.clear(),
+      key: (i: number) => Array.from(storageMap.keys())[i] ?? null,
+      get length() {
+        return storageMap.size;
+      },
+    } as Storage;
+
+    (globalThis as unknown as { window: unknown }).window = {
+      location: { hostname: '127.0.0.1' },
+    };
+    (globalThis as unknown as { sessionStorage: Storage }).sessionStorage = mockSessionStorage;
+
+    try {
+      // (a) Concurrent toggleSeatInCart serialization with delayed /hold fetch
+      const holdPayloads: string[][] = [];
+      (globalThis as unknown as { fetch: typeof fetch }).fetch = (async (
+        input: RequestInfo | URL,
+        init?: RequestInit
+      ) => {
+        const url = String(input);
+        if (url.includes('/hold')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as { seatIds?: string[] };
+          const seatIds = body.seatIds ?? [];
+          holdPayloads.push(seatIds);
+          await new Promise((r) => setTimeout(r, 20));
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              ok: true,
+              heldSeats: seatIds,
+              expiresAt: Date.now() + 600_000,
+            }),
+          } as Response;
+        }
+        return { ok: false, status: 404, json: async () => ({}) } as Response;
+      }) as typeof fetch;
+
+      await Promise.all([
+        useVenueStore.getState().toggleSeatInCart('A1-10'),
+        useVenueStore.getState().toggleSeatInCart('A1-11'),
+      ]);
+
+      expect(holdPayloads).toEqual([['A1-10'], ['A1-10', 'A1-11']]);
+      expect(useVenueStore.getState().cartSeatIds).toEqual(['A1-10', 'A1-11']);
+
+      // (b) HTTP 409 hold conflict with conflictSeats immediately marks seat 'reserved' locally
+      (globalThis as unknown as { fetch: typeof fetch }).fetch = (async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/hold')) {
+          return {
+            ok: false,
+            status: 409,
+            json: async () => ({
+              ok: false,
+              conflictSeats: ['A1-12'],
+              error: 'Ghế A1-12 đã được giữ bởi khách khác.',
+            }),
+          } as Response;
+        }
+        return { ok: false, status: 404, json: async () => ({}) } as Response;
+      }) as typeof fetch;
+
+      await useVenueStore.getState().toggleSeatInCart('A1-12');
+      const postConflict = useVenueStore.getState();
+      expect(postConflict.cartSeatIds).toEqual(['A1-10', 'A1-11']);
+      expect(postConflict.seatStatusesByShow[DEMO_SHOWS[0].id]['A1-12']).toBe('reserved');
+      expect(postConflict.toastMessage).toContain('A1-12');
+    } finally {
+      (globalThis as unknown as { window: unknown }).window = origWindow;
+      (globalThis as unknown as { sessionStorage: unknown }).sessionStorage = origSessionStorage;
+      (globalThis as unknown as { fetch: unknown }).fetch = origFetch;
+    }
+  });
+
+  it('reverts released holds from reserved back to available across applyRemoteStatusUpdate and removeSeatFromCart', async () => {
+    const showId = DEMO_SHOWS[0].id;
+
+    // 1. Remote status update marks A1-10 reserved, then an empty snapshot {} reverts it to available
+    useVenueStore.getState().applyRemoteStatusUpdate(showId, { 'A1-10': 'reserved' });
+    expect(useVenueStore.getState().seatStatusesByShow[showId]['A1-10']).toBe('reserved');
+
+    useVenueStore.getState().applyRemoteStatusUpdate(showId, {});
+    expect(useVenueStore.getState().seatStatusesByShow[showId]['A1-10']).toBe('available');
+
+    // 2. Removing a cart seat whose local status was 'reserved' (e.g. after reload/sync) resets it to 'available' so it can be re-selected
+    await useVenueStore.getState().toggleSeatInCart('A1-10');
+    expect(useVenueStore.getState().cartSeatIds).toEqual(['A1-10']);
+
+    useVenueStore.getState().applyRemoteStatusUpdate(showId, { 'A1-10': 'reserved' });
+    expect(useVenueStore.getState().seatStatusesByShow[showId]['A1-10']).toBe('reserved');
+
+    await useVenueStore.getState().removeSeatFromCart('A1-10');
+    expect(useVenueStore.getState().cartSeatIds).toEqual([]);
+    expect(useVenueStore.getState().seatStatusesByShow[showId]['A1-10']).toBe('available');
+
+    await useVenueStore.getState().toggleSeatInCart('A1-10');
+    expect(useVenueStore.getState().cartSeatIds).toEqual(['A1-10']);
   });
 });

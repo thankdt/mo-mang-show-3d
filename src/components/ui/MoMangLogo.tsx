@@ -3,66 +3,127 @@ export function MoMangLogo({
   tone = 'dark',
 }: {
   compact?: boolean;
-  tone?: 'dark' | 'light';
+  tone?: 'dark' | 'light' | 'green-header';
 }) {
-  const isLight = tone === 'light';
-  const cloudStroke = isLight ? '#FFFFFF' : '#153D33';
-  const accentStroke = isLight ? '#E6C994' : '#B58A4A';
-  const scriptFill = isLight ? '#FFFFFF' : '#153D33';
-  const showFill = isLight ? '#E6C994' : '#8A6329';
+  if (tone === 'green-header') {
+    return (
+      <div className="inline-flex items-center gap-2.5 select-none">
+        <span
+          className={`inline-flex items-center justify-center rounded-[8px] bg-[#18181B] text-[#2DC275] shrink-0 ${
+            compact ? 'w-8 h-8' : 'w-9 h-9'
+          }`}
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 28 28" className={compact ? 'w-5 h-5' : 'w-[22px] h-[22px]'} fill="none">
+            <path
+              d="M7.5 18.5C5.2 18.5 3.5 16.9 3.5 14.8C3.5 13 4.8 11.6 6.6 11.3C7.4 9.1 9.5 7.7 12 8C13.6 7 16.1 7.2 17.6 8.6C19.6 8.1 21.8 9.2 22.6 11.1C24.3 11.6 25.5 13.1 25.5 14.9C25.5 17 23.8 18.5 21.5 18.5H14.5"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M8.5 21.5H19.5"
+              stroke="#FFFFFF"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+            />
+          </svg>
+        </span>
+        <span className="flex flex-col leading-none text-left">
+          <span
+            className={`font-bold tracking-tight text-[#18181B] ${
+              compact ? 'text-[15px]' : 'text-[17px]'
+            }`}
+          >
+            Mơ Màng
+          </span>
+          <span className="text-[9.5px] font-bold tracking-[0.22em] text-[#18181B]/85 uppercase mt-0.5">
+            SHOW • TAM ĐẢO
+          </span>
+        </span>
+      </div>
+    );
+  }
 
+  if (tone === 'light') {
+    return (
+      <div className="inline-flex items-center gap-2.5 select-none">
+        <span
+          className={`inline-flex items-center justify-center rounded-[8px] bg-[#2DC275] text-[#18181B] shrink-0 ${
+            compact ? 'w-8 h-8' : 'w-9 h-9'
+          }`}
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 28 28" className={compact ? 'w-5 h-5' : 'w-[22px] h-[22px]'} fill="none">
+            <path
+              d="M7.5 18.5C5.2 18.5 3.5 16.9 3.5 14.8C3.5 13 4.8 11.6 6.6 11.3C7.4 9.1 9.5 7.7 12 8C13.6 7 16.1 7.2 17.6 8.6C19.6 8.1 21.8 9.2 22.6 11.1C24.3 11.6 25.5 13.1 25.5 14.9C25.5 17 23.8 18.5 21.5 18.5H14.5"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M8.5 21.5H19.5"
+              stroke="currentColor"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+            />
+          </svg>
+        </span>
+        <span className="flex flex-col leading-none text-left">
+          <span
+            className={`font-bold tracking-tight text-white ${
+              compact ? 'text-[15px]' : 'text-[17px]'
+            }`}
+          >
+            Mơ Màng
+          </span>
+          <span className="text-[9.5px] font-bold tracking-[0.22em] text-[#2DC275] uppercase mt-0.5">
+            SHOW • TAM ĐẢO
+          </span>
+        </span>
+      </div>
+    );
+  }
+
+  // tone === 'dark' (preserved for white #FFFFFF 3D HUD pills & LoadingOverlay)
   return (
-    <div className="flex items-center select-none">
-      <svg
-        viewBox="0 0 180 86"
-        className={compact ? 'h-8 w-auto' : 'h-10 w-auto'}
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-label="Mơ Màng Show Logo"
+    <div className="inline-flex items-center gap-2 select-none">
+      <span
+        className={`inline-flex items-center justify-center rounded-[8px] bg-[#153D33] text-white shrink-0 ${
+          compact ? 'w-7 h-7' : 'w-8 h-8'
+        }`}
+        aria-hidden="true"
       >
-        {/* Authentic Mơ Màng cloud contour */}
-        <path
-          d="M36 66C19 66 8 56 8 43C8 32 16 23 28 22C33 10 47 4 63 7C73 2 90 2 101 11C113 7 130 13 135 25C153 26 168 37 168 51C168 63 156 71 140 71H116"
-          stroke={cloudStroke}
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          opacity="0.94"
-        />
-        <path
-          d="M42 66H64"
-          stroke={accentStroke}
-          strokeWidth="2.1"
-          strokeLinecap="round"
-        />
-        <text
-          x="88"
-          y="46"
-          textAnchor="middle"
-          fill={scriptFill}
-          style={{
-            fontFamily: '"Dancing Script", "Playfair Display", cursive',
-            fontSize: '30px',
-            fontWeight: 700,
-          }}
+        <svg viewBox="0 0 28 28" className={compact ? 'w-4 h-4' : 'w-5 h-5'} fill="none">
+          <path
+            d="M7.5 18.5C5.2 18.5 3.5 16.9 3.5 14.8C3.5 13 4.8 11.6 6.6 11.3C7.4 9.1 9.5 7.7 12 8C13.6 7 16.1 7.2 17.6 8.6C19.6 8.1 21.8 9.2 22.6 11.1C24.3 11.6 25.5 13.1 25.5 14.9C25.5 17 23.8 18.5 21.5 18.5H14.5"
+            stroke="currentColor"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M8.5 21.5H19.5"
+            stroke="#E6C994"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+        </svg>
+      </span>
+      <span className="flex flex-col leading-none text-left">
+        <span
+          className={`font-bold tracking-tight text-[#153D33] ${
+            compact ? 'text-[14px]' : 'text-[16px]'
+          }`}
         >
           Mơ Màng
-        </text>
-        <text
-          x="90"
-          y="70"
-          textAnchor="middle"
-          fill={showFill}
-          style={{
-            fontFamily: '"Be Vietnam Pro", sans-serif',
-            fontSize: '13.5px',
-            fontWeight: 600,
-            letterSpacing: '2.8px',
-          }}
-        >
+        </span>
+        <span className="text-[9px] font-bold tracking-[0.2em] text-[#8A6329] uppercase mt-0.5">
           SHOW
-        </text>
-      </svg>
+        </span>
+      </span>
     </div>
   );
 }
