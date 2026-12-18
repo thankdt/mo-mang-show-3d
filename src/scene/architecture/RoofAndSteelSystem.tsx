@@ -181,9 +181,9 @@ function buildCurvedWhiteLedCanopyGeometry() {
   const bayW = totalWidth / bayCount;
   const zFront = 6.62; // Starts cleanly behind E0 orange front row (z = 5.95 stays open-air!)
   const zRear = 12.66; // Covers all white-chair rows E1–E5 cleanly!
-  const yFrontSpring = 8.45;
-  const yRearSpring = 9.98;
-  const archRise = 0.58;
+  const yFrontSpring = 9.38; // Lifted airy front arch (+0.93m higher -> sleek ~6.0° gentle pitch harmonized with Zone D & E7–E12!)
+  const yRearSpring = 10.02;
+  const archRise = 0.56;
 
   const membraneParts: THREE.BufferGeometry[] = [];
   const steelParts: THREE.BufferGeometry[] = [];
@@ -456,13 +456,13 @@ export const RoofAndSteelSystem = memo(function RoofAndSteelSystem() {
     // -----------------------------------------------------------------------
     const dFrontX = 8.02;
     const dRearX = 17.42;
-    const dFrontY = 7.72; // +3.76m clear airy headroom above D3 (3.96m) & wide open sky sightline from D10!
-    const dRearY = 11.66; // +3.48m clear headroom above D10 (8.18m)!
+    const dFrontY = 10.28; // High, airy front truss (+6.32m above D3, gentle ~6.9° pitch matching tour_video_03_15s & survey_video_08!)
+    const dRearY = 11.42; // +3.24m clear headroom above D10 (8.18m)!
     const dNorthZ = -13.78;
     const dMidZ = -6.12; // Exact center aisle split between seats 12 & 13!
     const dSouthZ = 0.62;
 
-    // Rear heavy black steel columns grounded onto East retaining wall behind D10 (y = 8.15 -> 11.65)
+    // Rear heavy black steel columns grounded onto East retaining wall behind D10 (y = 8.15 -> 11.42)
     for (const cz of [dNorthZ, -10.0, dMidZ, -2.75, dSouthZ]) {
       pushBeam3D(steel, [dRearX, 8.12, cz], [dRearX, dRearY + 0.16, cz], 0.13, 0.13);
       steel.push(placeGeo(new THREE.BoxGeometry(0.24, 0.08, 0.24), [dRearX, 8.16, cz]));
@@ -472,15 +472,15 @@ export const RoofAndSteelSystem = memo(function RoofAndSteelSystem() {
     for (const cz of [dNorthZ, dSouthZ]) {
       pushBeam3D(steel, [dFrontX, 3.92, cz], [dFrontX, dFrontY + 0.16, cz], 0.13, 0.13);
       steel.push(placeGeo(new THREE.BoxGeometry(0.24, 0.08, 0.24), [dFrontX, 3.96, cz]));
-      // Angled V-brace struts supporting front longitudinal Warren truss
-      pushBeam3D(steel, [dFrontX, dFrontY - 1.25, cz], [dFrontX + 1.55, dFrontY + 0.62, cz], 0.065, 0.065);
+      // Angled V-brace struts supporting front longitudinal Warren truss (matched cleanly to gentle ~6.9° slope!)
+      pushBeam3D(steel, [dFrontX, dFrontY - 1.35, cz], [dFrontX + 1.55, dFrontY + 0.19, cz], 0.065, 0.065);
       // Mid-span outer flank column grounded on stepped cheek wall
       const midX = (dFrontX + dRearX) * 0.5;
       const midY = (dFrontY + dRearY) * 0.5;
       pushBeam3D(steel, [midX, 6.08, cz], [midX, midY + 0.12, cz], 0.11, 0.11);
     }
-    // Iconic diagonal guy-brace strut at North cliff corner (photo 40 right side!)
-    pushBeam3D(steel, [dFrontX, 6.25, dNorthZ], [dFrontX + 2.4, dFrontY + 0.96, dNorthZ], 0.045, 0.045);
+    // Iconic diagonal guy-brace strut at North cliff corner (photo 40 right side & survey_video_08!)
+    pushBeam3D(steel, [dFrontX, dFrontY - 1.95, dNorthZ], [dFrontX + 2.4, dFrontY + 0.29, dNorthZ], 0.048, 0.048);
 
     // Longitudinal black steel Warren lattice trusses running full length of Zone D (front & rear!)
     pushSteelWarrenTruss(steel, [dFrontX, dFrontY, dNorthZ], [dFrontX, dFrontY, dSouthZ], {
@@ -525,8 +525,8 @@ export const RoofAndSteelSystem = memo(function RoofAndSteelSystem() {
     // -----------------------------------------------------------------------
     const wFrontX = -13.52;
     const wRearX = -20.44;
-    const wFrontY = 9.28; // +3.20m clear headroom above E7 (6.08m)!
-    const wRearY = 11.98; // +3.00m clear headroom above E12 (8.98m)!
+    const wFrontY = 10.82; // High airy front truss matching Zone D's exact sleek ~6.9° pitch!
+    const wRearY = 11.66; // +2.68m clear headroom above E12 (8.98m)!
     const wNorthZ = -0.04;
     const wMidZ = 4.86;
     const wSouthZ = 9.74;
@@ -536,8 +536,8 @@ export const RoofAndSteelSystem = memo(function RoofAndSteelSystem() {
     }
     for (const cz of [wNorthZ, wSouthZ]) {
       pushBeam3D(steel, [wFrontX, 6.06, cz], [wFrontX, wFrontY + 0.16, cz], 0.125, 0.125);
-      // Diagonal knee brace on outer North/South frames (survey_video_14 right side!)
-      pushBeam3D(steel, [wFrontX, wFrontY - 1.1, cz], [wFrontX - 1.35, wFrontY + 0.52, cz], 0.058, 0.058);
+      // Diagonal knee brace on outer North/South frames (matched cleanly to gentle ~6.9° slope!)
+      pushBeam3D(steel, [wFrontX, wFrontY - 1.25, cz], [wFrontX - 1.35, wFrontY + 0.16, cz], 0.058, 0.058);
     }
     // Front & Rear longitudinal black steel Warren lattice trusses on Left Wing
     pushSteelWarrenTruss(steel, [wFrontX, wFrontY, wNorthZ], [wFrontX, wFrontY, wSouthZ], {
@@ -670,46 +670,46 @@ export const RoofAndSteelSystem = memo(function RoofAndSteelSystem() {
   const orangeAwningsGeo = useMemo(() => {
     const parts: THREE.BufferGeometry[] = [];
 
-    // 1. Zone D3–D10: TWO SEPARATE RETRACTABLE PLEATED BAYS split cleanly at center aisle z = -6.12 (photo 40 & survey_video_08/09!)
+    // 1. Zone D3–D10: TWO SEPARATE RETRACTABLE PLEATED BAYS split cleanly at center aisle z = -6.12 (gentle ~6.9° pitch matching tour_video_03 & survey_video_08!)
     //    - North Bay (seats 1–12): z = -13.68 .. -6.34 (length 7.34m)
     //    - South Bay (seats 13–23): z = -5.90 .. +0.52 (length 6.42m)
     const dBayNorth = createRetractableOrangeBayGeometry({
       width: 9.18,
       length: 7.32,
-      slopeRise: 3.92,
+      slopeRise: 1.12,
       pleatCount: 11,
       valanceDrop: 0.24,
     });
-    parts.push(placeGeo(dBayNorth, [12.78, 7.8, -10.01]));
+    parts.push(placeGeo(dBayNorth, [12.78, 10.34, -10.01]));
 
     const dBaySouth = createRetractableOrangeBayGeometry({
       width: 9.18,
       length: 6.42,
-      slopeRise: 3.92,
+      slopeRise: 1.12,
       pleatCount: 10,
       valanceDrop: 0.24,
     });
-    parts.push(placeGeo(dBaySouth, [12.78, 7.8, -2.69]));
+    parts.push(placeGeo(dBaySouth, [12.78, 10.34, -2.69]));
 
-    // 2. Zone E7–E12 Left High Grandstand: TWO SEGMENTED RETRACTABLE BAYS split at z = 4.86, leaving front black steel Warren truss & cables clearly visible (tour_video_02 & survey_video_14!)
+    // 2. Zone E7–E12 Left High Grandstand: TWO SEGMENTED RETRACTABLE BAYS split at z = 4.86, matching Zone D's exact gentle ~6.9° pitch (tour_video_02 & survey_video_14!)
     //    (Note: Zone E1–E5 uses ONLY its single unified 5-Bay Curved White Arched LED Canopy — zero duplicate orange roof stacked above it!)
     const wBayNorth = createRetractableOrangeBayGeometry({
       width: 5.75,
       length: 4.68,
-      slopeRise: 2.26,
+      slopeRise: 0.7,
       pleatCount: 9,
       valanceDrop: 0.22,
     });
-    parts.push(placeGeo(wBayNorth, [-17.48, 9.74, 2.41], [0, Math.PI, 0]));
+    parts.push(placeGeo(wBayNorth, [-17.48, 11.01, 2.41], [0, Math.PI, 0]));
 
     const wBaySouth = createRetractableOrangeBayGeometry({
       width: 5.75,
       length: 4.68,
-      slopeRise: 2.26,
+      slopeRise: 0.7,
       pleatCount: 9,
       valanceDrop: 0.22,
     });
-    parts.push(placeGeo(wBaySouth, [-17.48, 9.74, 7.31], [0, Math.PI, 0]));
+    parts.push(placeGeo(wBaySouth, [-17.48, 11.01, 7.31], [0, Math.PI, 0]));
 
     return mergeStaticGeos(parts);
   }, []);
