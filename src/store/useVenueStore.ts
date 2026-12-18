@@ -24,10 +24,30 @@ import type {
   SeatStatus,
   SeatStatusFilter,
   TicketTier,
+  UiTheme2D,
 } from '@/types/venue';
 
 const ORDERS_STORAGE_KEY = 'momang_demo_orders_v2';
 const ACTIVE_HOLD_STORAGE_KEY = 'momang_active_hold_v1';
+const UI_THEME_2D_STORAGE_KEY = 'momang_ui_theme_2d_v1';
+
+function loadInitialUiTheme2D(): UiTheme2D {
+  if (typeof localStorage === 'undefined') return 'dark';
+  try {
+    return localStorage.getItem(UI_THEME_2D_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
+
+function persistUiTheme2D(theme: UiTheme2D): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(UI_THEME_2D_STORAGE_KEY, theme);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 interface PersistedActiveHold {
   showId: string;
@@ -149,6 +169,7 @@ interface VenueState {
   // Navigation & UI panels
   activeNav: NavSection;
   experienceMode: ExperienceMode;
+  uiTheme2D: UiTheme2D;
   hasActivated3D: boolean;
   seatViewOriginMode: ExperienceMode;
   sidebarTab: 'map' | 'list';
@@ -212,6 +233,8 @@ interface VenueState {
   // Actions
   setActiveNav: (nav: NavSection) => void;
   setExperienceMode: (mode: ExperienceMode) => void;
+  setUiTheme2D: (theme: UiTheme2D) => void;
+  toggleUiTheme2D: () => void;
   setSidebarTab: (tab: 'map' | 'list') => void;
   setMapPanelOpen: (open: boolean) => void;
   toggleMapPanel: () => void;
@@ -340,6 +363,7 @@ export const useVenueStore = create<VenueState>((set, get) => {
   return {
   activeNav: 'seats',
   experienceMode: '2d',
+  uiTheme2D: loadInitialUiTheme2D(),
   hasActivated3D: false,
   seatViewOriginMode: '2d',
   sidebarTab: 'map',
@@ -469,6 +493,15 @@ export const useVenueStore = create<VenueState>((set, get) => {
   setShowDropdownOpen: (open) => set({ isShowDropdownOpen: open }),
   setMobileDrawerOpen: (open) => set({ isMobileDrawerOpen: open }),
   setZenFullscreen: (val) => set({ isZenFullscreen: val }),
+  setUiTheme2D: (theme) => {
+    persistUiTheme2D(theme);
+    set({ uiTheme2D: theme });
+  },
+  toggleUiTheme2D: () => {
+    const next: UiTheme2D = get().uiTheme2D === 'dark' ? 'light' : 'dark';
+    persistUiTheme2D(next);
+    set({ uiTheme2D: next });
+  },
   toggleZoneLabels: () => set((s) => ({ showZoneLabels: !s.showZoneLabels })),
   setToast: (msg) => set({ toastMessage: msg }),
 

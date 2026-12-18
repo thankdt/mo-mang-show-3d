@@ -3,6 +3,7 @@ import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { formatVnd } from '@/features/booking-2d/bookingSelectors';
 import { navigateTo, ROUTES } from '@/router/useAppRouter';
+import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import type { ShowEvent } from '@/types/venue';
 
@@ -11,6 +12,8 @@ interface HeroCarouselProps {
 }
 
 export function HeroCarousel({ shows = DEMO_SHOWS }: HeroCarouselProps) {
+  const uiTheme2D = useVenueStore((s) => s.uiTheme2D);
+  const isLight = uiTheme2D === 'light';
   const [activeIndex, setActiveIndex] = useState(0);
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const didSwipeRef = useRef(false);
@@ -122,7 +125,11 @@ export function HeroCarousel({ shows = DEMO_SHOWS }: HeroCarouselProps) {
               if (didSwipeRef.current) return;
               navigateTo(ROUTES.eventDetail(show.slug));
             }}
-            className="h-10 px-4 rounded-[8px] bg-[#FFFFFF] hover:bg-[#2DC275] text-[#18181B] font-bold text-[13px] inline-flex items-center justify-center shrink-0 transition-colors motion-reduce:transition-none"
+            className={`h-10 px-4 rounded-[8px] font-bold text-[13px] inline-flex items-center justify-center shrink-0 transition-colors motion-reduce:transition-none ${
+              isLight
+                ? 'bg-[#2DC275] hover:bg-[#26AD67] text-[#18181B]'
+                : 'bg-[#FFFFFF] hover:bg-[#2DC275] text-[#18181B]'
+            }`}
           >
             Xem chi tiết
           </a>
@@ -150,7 +157,7 @@ export function HeroCarousel({ shows = DEMO_SHOWS }: HeroCarouselProps) {
               type="button"
               onClick={goPrev}
               aria-label="Sự kiện trước"
-              className="w-11 h-11 rounded-full bg-[#18181B]/90 hover:bg-[#18181B] border border-[#48484E] text-white inline-flex items-center justify-center absolute left-2.5 top-[38%] -translate-y-1/2 z-10 transition-colors motion-reduce:transition-none cursor-pointer"
+              className="tb-keep-dark w-11 h-11 rounded-full bg-[#18181B]/90 hover:bg-[#18181B] border border-[#48484E] text-white inline-flex items-center justify-center absolute left-2.5 top-[38%] -translate-y-1/2 z-10 transition-colors motion-reduce:transition-none cursor-pointer"
             >
               <ChevronLeft className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -158,7 +165,7 @@ export function HeroCarousel({ shows = DEMO_SHOWS }: HeroCarouselProps) {
               type="button"
               onClick={goNext}
               aria-label="Sự kiện tiếp theo"
-              className="w-11 h-11 rounded-full bg-[#18181B]/90 hover:bg-[#18181B] border border-[#48484E] text-white inline-flex items-center justify-center absolute right-2.5 top-[38%] -translate-y-1/2 z-10 transition-colors motion-reduce:transition-none cursor-pointer"
+              className="tb-keep-dark w-11 h-11 rounded-full bg-[#18181B]/90 hover:bg-[#18181B] border border-[#48484E] text-white inline-flex items-center justify-center absolute right-2.5 top-[38%] -translate-y-1/2 z-10 transition-colors motion-reduce:transition-none cursor-pointer"
             >
               <ChevronRight className="w-5 h-5" aria-hidden="true" />
             </button>

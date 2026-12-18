@@ -7,7 +7,7 @@ export function MoMangLogo({
 }) {
   if (tone === 'green-header') {
     return (
-      <div className="inline-flex items-center gap-2.5 select-none">
+      <div className="tb-keep-dark inline-flex items-center gap-2.5 select-none">
         <span
           className={`inline-flex items-center justify-center rounded-[8px] bg-[#18181B] text-[#2DC275] shrink-0 ${
             compact ? 'w-8 h-8' : 'w-9 h-9'

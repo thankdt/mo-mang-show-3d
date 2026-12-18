@@ -3,7 +3,9 @@
 @tailwind utilities;
 
 :root {
-  /* Ticketbox Dark 2D Ticketing Design System */
+  color-scheme: dark;
+
+  /* Ticketbox Dark 2D Ticketing Design System (Default) */
   --tb-bg-primary: #27272a;
   --tb-bg-deep: #18181b;
   --tb-map-canvas: #202023;
@@ -15,6 +17,7 @@
   --tb-green: #2dc275;
   --tb-green-hover: #26ad67;
   --tb-green-active: #21995b;
+  --tb-green-ink: #2dc275;
   --tb-green-soft: rgba(45, 194, 117, 0.14);
   --tb-text-primary: #ffffff;
   --tb-text-secondary: #b8b8c0;
@@ -131,12 +134,12 @@
 
 .tb-btn-secondary:hover:not(:disabled) {
   background: var(--tb-surface-hover);
-  border-color: #5b5b63;
+  border-color: var(--tb-border);
 }
 
 .tb-btn-outline-green {
   background: var(--tb-green-soft);
-  color: var(--tb-green);
+  color: var(--tb-green-ink);
   border: 1px solid rgba(45, 194, 117, 0.42);
   transition:
     background-color 160ms ease,
@@ -170,6 +173,140 @@
   outline: none;
   border-color: var(--tb-green);
   box-shadow: 0 0 0 3px rgba(45, 194, 117, 0.22);
+}
+
+/* ==========================================================================
+   TICKETBOX LIGHT 2D THEME (`[data-theme-2d='light']` / `.tb-theme-light`)
+   Commercial Ticketbox / Seats.io Slate-White Surface System (WCAG AA+)
+   ========================================================================== */
+html[data-theme-2d='light'] {
+  color-scheme: light;
+}
+
+html[data-theme-2d='light'],
+.tb-theme-light {
+  --tb-bg-primary: #f3f5f8;
+  --tb-bg-deep: #ffffff;
+  --tb-map-canvas: #ebeef4;
+  --tb-surface: #ffffff;
+  --tb-surface-elevated: #f1f4f9;
+  --tb-surface-hover: #e5eaf2;
+  --tb-border: #d8dee8;
+  --tb-divider: #e3e8f0;
+  --tb-green: #2dc275;
+  --tb-green-hover: #25ae66;
+  --tb-green-active: #1e9657;
+  --tb-green-ink: #12874a;
+  --tb-green-soft: rgba(45, 194, 117, 0.13);
+  --tb-text-primary: #0f172a;
+  --tb-text-secondary: #475569;
+  --tb-text-muted: #64748b;
+  --tb-error: #dc2626;
+  --tb-warning: #b45309;
+}
+
+.tb-theme-light .tb-sheet {
+  box-shadow: 0 -14px 36px rgba(15, 23, 42, 0.14);
+}
+
+/* Scoped 2D Surface, Border & Typography Remapping (excludes `.tb-keep-dark` islands) */
+.tb-theme-light.bg-\[\#27272A\],
+.tb-theme-light .bg-\[\#27272A\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  background-color: #f3f5f8;
+}
+
+.tb-theme-light.bg-\[\#202023\],
+.tb-theme-light .bg-\[\#202023\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  background-color: #ebeef4;
+}
+
+.tb-theme-light .bg-\[\#18181B\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  background-color: #ffffff;
+}
+
+.tb-theme-light .bg-\[\#18181B\]\/70:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  background-color: rgba(255, 255, 255, 0.94);
+}
+
+.tb-theme-light .bg-\[\#18181B\]\/75:not(.tb-keep-dark):not(.tb-keep-dark *),
+.tb-theme-light .bg-\[\#18181B\]\/80:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  background-color: rgba(15, 23, 42, 0.45);
+}
+
+.tb-theme-light .bg-\[\#38383D\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.tb-theme-light .bg-\[\#424247\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  background-color: #f1f4f9;
+}
+
+.tb-theme-light .bg-\[\#45454A\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  background-color: #e5eaf2;
+}
+
+.tb-theme-light .bg-\[\#505056\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  background-color: #cbd5e1;
+}
+
+.tb-theme-light .bg-\[\#4B4B50\]:not(.tb-keep-dark):not(.tb-keep-dark *),
+.tb-theme-light .bg-\[\#48484E\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  background-color: #cbd5e1;
+}
+
+.tb-theme-light .hover\:bg-\[\#45454A\]:hover:not(.tb-keep-dark):not(.tb-keep-dark *),
+.tb-theme-light .hover\:bg-\[\#424247\]:hover:not(.tb-keep-dark):not(.tb-keep-dark *),
+.tb-theme-light .hover\:bg-\[\#38383D\]:hover:not(.tb-keep-dark):not(.tb-keep-dark *),
+.tb-theme-light .hover\:bg-\[\#27272A\]:hover:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  background-color: #e6ecf4;
+}
+
+.tb-theme-light .border-\[\#48484E\]:not(.tb-keep-dark):not(.tb-keep-dark *),
+.tb-theme-light .border-\[\#4B4B50\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  border-color: #d8dee8;
+}
+
+.tb-theme-light .divide-\[\#4B4B50\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e3e8f0;
+}
+
+.tb-theme-light.text-white,
+.tb-theme-light .text-white:not(.tb-keep-dark):not(.tb-keep-dark *):not(.bg-\[\#2DC275\]) {
+  color: #0f172a;
+}
+
+.tb-theme-light .hover\:text-white:hover:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  color: #0f172a;
+}
+
+.tb-theme-light .text-\[\#B8B8C0\]:not(.tb-keep-dark):not(.tb-keep-dark *),
+.tb-theme-light .text-\[\#E4E4E7\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  color: #475569;
+}
+
+.tb-theme-light .text-\[\#92929D\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  color: #64748b;
+}
+
+.tb-theme-light .text-\[\#2DC275\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  color: #12874a;
+}
+
+.tb-theme-light .group:hover .group-hover\:text-\[\#2DC275\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  color: #12874a;
+}
+
+.tb-theme-light .text-\[\#FFB547\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  color: #b45309;
+}
+
+.tb-theme-light .text-\[\#FF5757\]:not(.tb-keep-dark):not(.tb-keep-dark *) {
+  color: #dc2626;
+}
+
+html[data-theme-2d='light'] ::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
 }
 
 /* ==========================================================================

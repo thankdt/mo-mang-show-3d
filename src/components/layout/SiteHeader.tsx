@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Box, Calendar, Home, Search, Ticket, X } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
+import { ThemeToggle2D } from '@/components/ui/ThemeToggle2D';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { formatVnd } from '@/features/booking-2d/bookingSelectors';
 import { navigateTo, ROUTES } from '@/router/useAppRouter';
@@ -199,10 +200,12 @@ export function SiteHeader({
 
           {/* Right (Desktop >= 1024px) */}
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            <ThemeToggle2D variant="green-header" />
+
             <button
               type="button"
               onClick={() => setExperienceMode('3d')}
-              className="bg-[#18181B] text-white hover:bg-[#27272A] h-11 rounded-[8px] px-4 text-[14px] font-semibold inline-flex items-center gap-2 transition-colors motion-reduce:transition-none cursor-pointer"
+              className="tb-keep-dark bg-[#18181B] text-white hover:bg-[#27272A] h-11 rounded-[8px] px-4 text-[14px] font-semibold inline-flex items-center gap-2 transition-colors motion-reduce:transition-none cursor-pointer"
             >
               <Box className="w-4 h-4 text-[#2DC275]" aria-hidden="true" />
               <span>Trải nghiệm 3D</span>
@@ -214,7 +217,7 @@ export function SiteHeader({
                 e.preventDefault();
                 navigateTo(ROUTES.myTickets());
               }}
-              className={`h-11 rounded-[8px] px-3.5 text-[14px] font-semibold inline-flex items-center gap-2 transition-colors motion-reduce:transition-none text-[#18181B] ${
+              className={`tb-keep-dark h-11 rounded-[8px] px-3.5 text-[14px] font-semibold inline-flex items-center gap-2 transition-colors motion-reduce:transition-none text-[#18181B] ${
                 activeScreen === 'my-tickets'
                   ? 'bg-[#18181B]/20 ring-1 ring-[#18181B]/35'
                   : 'bg-[#18181B]/[0.12] hover:bg-[#18181B]/20'
@@ -223,7 +226,7 @@ export function SiteHeader({
               <Ticket className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Vé của tôi</span>
               <span
-                className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#18181B] text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums"
+                className="tb-keep-dark min-w-[20px] h-5 px-1.5 rounded-full bg-[#18181B] text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums"
                 aria-label={`${ordersCount} vé`}
               >
                 {ordersCount}
@@ -232,20 +235,21 @@ export function SiteHeader({
           </div>
 
           {/* Right (Mobile < 1024px) */}
-          <div className="flex lg:hidden items-center gap-2 shrink-0">
+          <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+            <ThemeToggle2D variant="green-header" compact />
             <button
               type="button"
               onClick={() => setMobileSearchOpen((v) => !v)}
               aria-expanded={mobileSearchOpen}
               aria-label={mobileSearchOpen ? 'Đóng tìm kiếm' : 'Tìm kiếm sự kiện'}
-              className="w-11 h-11 rounded-[8px] bg-[#18181B]/[0.12] hover:bg-[#18181B]/20 text-[#18181B] inline-flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer"
+              className="tb-keep-dark w-11 h-11 rounded-[8px] bg-[#18181B]/[0.12] hover:bg-[#18181B]/20 text-[#18181B] inline-flex items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer"
             >
               {mobileSearchOpen ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
             </button>
             <button
               type="button"
               onClick={() => setExperienceMode('3d')}
-              className="h-11 px-3.5 rounded-[8px] bg-[#18181B] text-white hover:bg-[#27272A] text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors motion-reduce:transition-none cursor-pointer"
+              className="tb-keep-dark h-11 px-3 rounded-[8px] bg-[#18181B] text-white hover:bg-[#27272A] text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors motion-reduce:transition-none cursor-pointer"
             >
               <Box className="w-4 h-4 text-[#2DC275]" aria-hidden="true" />
               <span>3D</span>

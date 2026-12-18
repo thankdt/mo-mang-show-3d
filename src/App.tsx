@@ -61,6 +61,7 @@ export function App() {
   const { route, replaceRoute } = useAppRouter();
 
   const experienceMode = useVenueStore((s) => s.experienceMode);
+  const uiTheme2D = useVenueStore((s) => s.uiTheme2D);
   const hasActivated3D = useVenueStore((s) => s.hasActivated3D);
   const setExperienceMode = useVenueStore((s) => s.setExperienceMode);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
@@ -91,8 +92,13 @@ export function App() {
   }, []);
 
   const is3DMode = experienceMode === '3d';
+  const isLight2D = !is3DMode && uiTheme2D === 'light';
   const isViewportLocked = is3DMode || route.screen === 'seat-selection';
   const was3DRef = useRef(is3DMode);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme2d = isLight2D ? 'light' : 'dark';
+  }, [isLight2D]);
 
   const resolvedShow =
     route.screen === 'event-detail' || route.screen === 'seat-selection'
@@ -191,8 +197,12 @@ export function App() {
     <div
       className={
         isViewportLocked
-          ? 'relative w-screen h-[100dvh] bg-[#27272A] text-white overflow-hidden select-none'
-          : 'relative min-h-[100dvh] w-full bg-[#27272A] text-white overflow-x-hidden'
+          ? `relative w-screen h-[100dvh] bg-[#27272A] text-white overflow-hidden select-none ${
+              isLight2D ? 'tb-theme-light' : ''
+            }`
+          : `relative min-h-[100dvh] w-full bg-[#27272A] text-white overflow-x-hidden ${
+              isLight2D ? 'tb-theme-light' : ''
+            }`
       }
     >
       {/* 1. ON-DEMAND FULL-BLEED 3D WORLD (Lazy-mounted on first 3D/360° entry; paused with frameloop="never" when in 2D) */}
@@ -276,14 +286,18 @@ export function App() {
         </Suspense>
       )}
       {isCompareOpen && (
-        <Suspense fallback={null}>
-          <SeatComparisonModal />
-        </Suspense>
+        <div className={uiTheme2D === 'light' ? 'tb-theme-light' : undefined}>
+          <Suspense fallback={null}>
+            <SeatComparisonModal />
+          </Suspense>
+        </div>
       )}
       {isBookingModalOpen && (
-        <Suspense fallback={null}>
-          <BookingModal />
-        </Suspense>
+        <div className={uiTheme2D === 'light' ? 'tb-theme-light' : undefined}>
+          <Suspense fallback={null}>
+            <BookingModal />
+          </Suspense>
+        </div>
       )}
     </div>
   );

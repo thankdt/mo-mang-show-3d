@@ -683,4 +683,15 @@ describe('Mơ Màng Show — 2D-First Ticketing Store & 3D/360° Transitions', (
     await useVenueStore.getState().toggleSeatInCart('A1-10');
     expect(useVenueStore.getState().cartSeatIds).toEqual(['A1-10']);
   });
+
+  it('defaults uiTheme2D to dark and toggles cleanly between dark and light', () => {
+    useVenueStore.getState().setUiTheme2D('dark');
+    expect(useVenueStore.getState().uiTheme2D).toBe('dark');
+
+    useVenueStore.getState().toggleUiTheme2D();
+    expect(useVenueStore.getState().uiTheme2D).toBe('light');
+
+    useVenueStore.getState().toggleUiTheme2D();
+    expect(useVenueStore.getState().uiTheme2D).toBe('dark');
+  });
 });

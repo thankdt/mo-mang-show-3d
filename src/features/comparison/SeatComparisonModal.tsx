@@ -445,7 +445,7 @@ export function SeatComparisonModal() {
         </div>
 
         {/* Live Split-Viewport 3D Render Canvas */}
-        <div className="relative h-[200px] sm:h-[270px] md:h-[320px] w-full bg-[#18181B] shrink-0 border-b border-[#48484E]">
+        <div className="tb-keep-dark relative h-[200px] sm:h-[270px] md:h-[320px] w-full bg-[#18181B] shrink-0 border-b border-[#48484E]">
           <ComparisonCanvasBoundary>
             <Canvas
               dpr={[1, 2]}

@@ -165,7 +165,7 @@ export function SeatInspectorPanel({ variant = 'desktop', onDismiss }: SeatInspe
   return (
     <div className="border-b border-[#48484E]">
       {/* 16:9 Stage / Zone Vantage Image with "Ngồi thử 360°" CTA */}
-      <div className="relative w-full aspect-[16/9] max-h-[156px] xl:max-h-[176px] 2xl:max-h-[200px] overflow-hidden bg-[#18181B]">
+      <div className="tb-keep-dark relative w-full aspect-[16/9] max-h-[156px] xl:max-h-[176px] 2xl:max-h-[200px] overflow-hidden bg-[#18181B]">
         <img
           src={assetUrl(previewImagePath)}
           alt={previewSeat ? `Góc nhìn khu ${previewSeat.zoneLabel}` : show.title}

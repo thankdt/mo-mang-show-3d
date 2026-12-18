@@ -11,6 +11,7 @@ import {
   User,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
+import { ThemeToggle2D } from '@/components/ui/ThemeToggle2D';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS, OFFICIAL_BRAND_INFO } from '@/data/showsData';
 import { formatVnd } from '@/features/booking-2d/bookingSelectors';
@@ -72,6 +73,7 @@ export function ConfirmationPage({ orderCode }: ConfirmationPageProps) {
           </button>
 
           <div className="flex items-center gap-2.5">
+            <ThemeToggle2D variant="surface" />
             <button
               type="button"
               onClick={() => navigateTo(ROUTES.myTickets())}

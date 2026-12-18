@@ -168,6 +168,7 @@ interface SeatGlyph2DProps {
   isInCart: boolean;
   isActive: boolean;
   isHovered: boolean;
+  isLight: boolean;
   matchesFilter: boolean;
   showSeatNumber: boolean;
   hitTargetRadius: number;
@@ -177,7 +178,7 @@ interface SeatGlyph2DProps {
 }
 
 /**
- * Memoized Dark Vector Seat Node.
+ * Memoized Vector Seat Node (Supports both Ticketbox Dark & Seats.io Light palettes).
  * Strictly primitive props + stable ref-backed callbacks ensure only the 1-2 changed seats re-render.
  */
 const SeatGlyph2D = memo(function SeatGlyph2D({
@@ -186,6 +187,7 @@ const SeatGlyph2D = memo(function SeatGlyph2D({
   isInCart,
   isActive,
   isHovered,
+  isLight,
   matchesFilter,
   showSeatNumber,
   hitTargetRadius,
@@ -202,27 +204,41 @@ const SeatGlyph2D = memo(function SeatGlyph2D({
   const fill = isInCart
     ? '#2DC275'
     : isSoldOrLocked
-      ? '#505056'
+      ? isLight
+        ? '#CBD5E1'
+        : '#505056'
       : isReserved
-        ? '#85858F'
+        ? isLight
+          ? '#94A3B8'
+          : '#85858F'
         : tv.fill;
 
   const backrestFill = isInCart
     ? '#86EFAC'
     : isSoldOrLocked
-      ? '#3F3F46'
+      ? isLight
+        ? '#94A3B8'
+        : '#3F3F46'
       : isReserved
-        ? '#6E6E78'
+        ? isLight
+          ? '#64748B'
+          : '#6E6E78'
         : tv.backrest;
 
+  const activeOutline = isLight ? '#0F172A' : '#FFFFFF';
+
   const strokeColor = isInCart
-    ? '#FFFFFF'
+    ? activeOutline
     : isActive || isHovered
-      ? '#FFFFFF'
+      ? activeOutline
       : isSoldOrLocked
-        ? '#3F3F46'
+        ? isLight
+          ? '#94A3B8'
+          : '#3F3F46'
         : isReserved
-          ? '#6E6E78'
+          ? isLight
+            ? '#64748B'
+            : '#6E6E78'
           : tv.border;
 
   const cx = seat.map2D.x;
@@ -258,7 +274,7 @@ const SeatGlyph2D = memo(function SeatGlyph2D({
           height={h + 2.2}
           rx={rx + 0.8}
           fill="none"
-          stroke={isInCart ? '#FFFFFF' : '#2DC275'}
+          stroke={isInCart ? activeOutline : '#2DC275'}
           strokeWidth={isInCart ? 1.0 : 0.95}
         />
       )}
@@ -334,7 +350,12 @@ const SeatGlyph2D = memo(function SeatGlyph2D({
           pointerEvents="none"
         />
       ) : isSoldOrLocked ? (
-        <g pointerEvents="none" stroke="#B8B8C0" strokeWidth="0.65" strokeLinecap="round">
+        <g
+          pointerEvents="none"
+          stroke={isLight ? '#64748B' : '#B8B8C0'}
+          strokeWidth="0.65"
+          strokeLinecap="round"
+        >
           <line x1={cx - 0.95} y1={cy - 0.95} x2={cx + 0.95} y2={cy + 0.95} />
           <line x1={cx + 0.95} y1={cy - 0.95} x2={cx - 0.95} y2={cy + 0.95} />
         </g>
@@ -380,6 +401,8 @@ export function InteractiveSeatMap2D({
   onToggleViewMode,
 }: InteractiveSeatMap2DProps) {
   const isCompact = compact || variant === 'compact';
+  const uiTheme2D = useVenueStore((s) => s.uiTheme2D);
+  const isLight = !isCompact && uiTheme2D === 'light';
 
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
@@ -1099,6 +1122,12 @@ export function InteractiveSeatMap2D({
   };
 
   const zoneDeckFill = (zones: string[], special?: 'indoor' | 'net') => {
+    if (isLight) {
+      if (isZoneHighlighted(zones)) return '#ECFDF5';
+      if (special === 'indoor') return '#F8FAFC';
+      if (special === 'net') return 'url(#tbWovenNetLight)';
+      return '#FFFFFF';
+    }
     if (isZoneHighlighted(zones)) return '#38383D';
     if (special === 'indoor') return '#2C2C32';
     if (special === 'net') return 'url(#tbWovenNetDark)';
@@ -1106,6 +1135,11 @@ export function InteractiveSeatMap2D({
   };
 
   const zoneDeckStroke = (zones: string[], special?: 'indoor' | 'net') => {
+    if (isLight) {
+      if (isZoneHighlighted(zones)) return '#12874A';
+      if (special === 'indoor') return '#94A3B8';
+      return '#CBD5E1';
+    }
     if (isZoneHighlighted(zones)) return '#2DC275';
     if (special === 'indoor') return '#52525B';
     return '#48484E';
@@ -1176,12 +1210,12 @@ export function InteractiveSeatMap2D({
           </div>
         )}
 
-        {/* Interactive Dark Vector 2D Seat Map Canvas */}
+        {/* Interactive Vector 2D Seat Map Canvas */}
         <div
           ref={viewportRef}
           style={{
             touchAction: 'none',
-            backgroundColor: '#202023',
+            backgroundColor: isLight ? '#EBEEF4' : '#202023',
           }}
           className={`touch-map-surface relative w-full overflow-hidden ${
             isCompact ? 'h-[245px]' : 'flex-1 min-h-0'
@@ -1228,6 +1262,35 @@ export function InteractiveSeatMap2D({
                   strokeWidth="0.65"
                 />
               </pattern>
+
+              {/* Clean Light Grid Pattern for Net Seating Zones */}
+              <pattern
+                id="tbWovenNetLight"
+                width="8"
+                height="8"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(45)"
+              >
+                <rect width="8" height="8" fill="#F8FAFC" />
+                <line
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="8"
+                  stroke="#CBD5E1"
+                  strokeOpacity="0.65"
+                  strokeWidth="0.65"
+                />
+                <line
+                  x1="0"
+                  y1="0"
+                  x2="8"
+                  y2="0"
+                  stroke="#CBD5E1"
+                  strokeOpacity="0.65"
+                  strokeWidth="0.65"
+                />
+              </pattern>
             </defs>
 
             <g
@@ -1244,8 +1307,8 @@ export function InteractiveSeatMap2D({
                   width={STAGE_GEOMETRY.apronWidth}
                   height={STAGE_GEOMETRY.apronHeight}
                   rx={STAGE_GEOMETRY.apronRx}
-                  fill="#242428"
-                  stroke="#48484E"
+                  fill={isLight ? '#334155' : '#242428'}
+                  stroke={isLight ? '#1E293B' : '#48484E'}
                   strokeWidth="0.8"
                 />
 
@@ -1256,8 +1319,8 @@ export function InteractiveSeatMap2D({
                   width={STAGE_GEOMETRY.deckWidth}
                   height={STAGE_GEOMETRY.deckHeight}
                   rx={STAGE_GEOMETRY.deckRx}
-                  fill="#27272A"
-                  stroke="#48484E"
+                  fill={isLight ? '#1E293B' : '#27272A'}
+                  stroke={isLight ? '#0F172A' : '#48484E'}
                   strokeWidth="1.25"
                 />
                 <rect
@@ -1267,7 +1330,7 @@ export function InteractiveSeatMap2D({
                   height={STAGE_GEOMETRY.deckHeight - 8}
                   rx={STAGE_GEOMETRY.deckRx - 2}
                   fill="none"
-                  stroke="#38383D"
+                  stroke={isLight ? '#475569' : '#38383D'}
                   strokeWidth="0.8"
                 />
 
@@ -1286,7 +1349,7 @@ export function InteractiveSeatMap2D({
                   x={STAGE_GEOMETRY.centerX}
                   y={STAGE_GEOMETRY.subLabelY}
                   textAnchor="middle"
-                  fill="#92929D"
+                  fill={isLight ? '#CBD5E1' : '#92929D'}
                   fontSize="6"
                   fontWeight="600"
                   letterSpacing="1"
@@ -1315,8 +1378,8 @@ export function InteractiveSeatMap2D({
                   width={WALKWAY_GEOMETRY.mainPromenade.width}
                   height={WALKWAY_GEOMETRY.mainPromenade.height}
                   rx={WALKWAY_GEOMETRY.mainPromenade.rx}
-                  fill="#18181B"
-                  stroke="#38383D"
+                  fill={isLight ? '#DCE2EC' : '#18181B'}
+                  stroke={isLight ? '#CBD5E1' : '#38383D'}
                   strokeWidth="0.75"
                 />
                 {WALKWAY_GEOMETRY.mainPromenadeLabels.map((lbl) => (
@@ -1325,7 +1388,7 @@ export function InteractiveSeatMap2D({
                     x={lbl.x}
                     y={lbl.y}
                     textAnchor="middle"
-                    fill="#92929D"
+                    fill={isLight ? '#475569' : '#92929D'}
                     fontSize="6.6"
                     fontWeight="600"
                     letterSpacing="1.1"
@@ -1336,15 +1399,15 @@ export function InteractiveSeatMap2D({
 
                 <path
                   d={WALKWAY_GEOMETRY.leftCorridorPath}
-                  fill="#18181B"
-                  stroke="#38383D"
+                  fill={isLight ? '#DCE2EC' : '#18181B'}
+                  stroke={isLight ? '#CBD5E1' : '#38383D'}
                   strokeWidth="0.75"
                 />
                 <text
                   x={WALKWAY_GEOMETRY.leftCorridorLabel.x}
                   y={WALKWAY_GEOMETRY.leftCorridorLabel.y}
                   textAnchor="middle"
-                  fill="#92929D"
+                  fill={isLight ? '#475569' : '#92929D'}
                   fontSize="6"
                   fontWeight="600"
                   letterSpacing="0.9"
@@ -1358,8 +1421,8 @@ export function InteractiveSeatMap2D({
                   width={WALKWAY_GEOMETRY.midWalkway.width}
                   height={WALKWAY_GEOMETRY.midWalkway.height}
                   rx={WALKWAY_GEOMETRY.midWalkway.rx}
-                  fill="#18181B"
-                  stroke="#38383D"
+                  fill={isLight ? '#DCE2EC' : '#18181B'}
+                  stroke={isLight ? '#CBD5E1' : '#38383D'}
                   strokeWidth="0.75"
                 />
                 {WALKWAY_GEOMETRY.midWalkwayLabels.map((lbl) => (
@@ -1368,7 +1431,7 @@ export function InteractiveSeatMap2D({
                     x={lbl.x}
                     y={lbl.y}
                     textAnchor="middle"
-                    fill="#92929D"
+                    fill={isLight ? '#475569' : '#92929D'}
                     fontSize="5.8"
                     fontWeight="600"
                     letterSpacing="1"
@@ -1384,15 +1447,15 @@ export function InteractiveSeatMap2D({
                   width={WALKWAY_GEOMETRY.serviceBar.width}
                   height={WALKWAY_GEOMETRY.serviceBar.height}
                   rx={WALKWAY_GEOMETRY.serviceBar.rx}
-                  fill="#2C2C31"
-                  stroke="#48484E"
+                  fill={isLight ? '#F8FAFC' : '#2C2C31'}
+                  stroke={isLight ? '#CBD5E1' : '#48484E'}
                   strokeWidth="0.85"
                 />
                 <text
                   x="219"
                   y="247.2"
                   textAnchor="middle"
-                  fill="#FFFFFF"
+                  fill={isLight ? '#0F172A' : '#FFFFFF'}
                   fontSize="6.2"
                   fontWeight="700"
                   letterSpacing="0.4"
@@ -1403,7 +1466,7 @@ export function InteractiveSeatMap2D({
                   x="219"
                   y="255.2"
                   textAnchor="middle"
-                  fill="#B8B8C0"
+                  fill={isLight ? '#475569' : '#B8B8C0'}
                   fontSize="5.2"
                   fontWeight="500"
                   letterSpacing="0.4"
@@ -1418,8 +1481,8 @@ export function InteractiveSeatMap2D({
                   width={WALKWAY_GEOMETRY.staircaseUpper.width}
                   height={WALKWAY_GEOMETRY.staircaseUpper.height}
                   rx={WALKWAY_GEOMETRY.staircaseUpper.rx}
-                  fill="#27272A"
-                  stroke="#48484E"
+                  fill={isLight ? '#E4E9F2' : '#27272A'}
+                  stroke={isLight ? '#CBD5E1' : '#48484E'}
                   strokeWidth="0.8"
                 />
                 {WALKWAY_GEOMETRY.staircaseUpper.treadYs.map((ty) => (
@@ -1429,7 +1492,7 @@ export function InteractiveSeatMap2D({
                     y1={ty}
                     x2="611"
                     y2={ty}
-                    stroke="#48484E"
+                    stroke={isLight ? '#CBD5E1' : '#48484E'}
                     strokeWidth="0.7"
                   />
                 ))}
@@ -1437,7 +1500,7 @@ export function InteractiveSeatMap2D({
                   x={WALKWAY_GEOMETRY.staircaseUpper.labelX}
                   y={WALKWAY_GEOMETRY.staircaseUpper.labelY}
                   textAnchor="middle"
-                  fill="#B8B8C0"
+                  fill={isLight ? '#475569' : '#B8B8C0'}
                   fontSize="6.2"
                   fontWeight="600"
                 >
@@ -1450,15 +1513,15 @@ export function InteractiveSeatMap2D({
                   width={WALKWAY_GEOMETRY.staircaseLower.width}
                   height={WALKWAY_GEOMETRY.staircaseLower.height}
                   rx={WALKWAY_GEOMETRY.staircaseLower.rx}
-                  fill="#27272A"
-                  stroke="#48484E"
+                  fill={isLight ? '#E4E9F2' : '#27272A'}
+                  stroke={isLight ? '#CBD5E1' : '#48484E'}
                   strokeWidth="0.8"
                 />
                 <text
                   x={WALKWAY_GEOMETRY.staircaseLower.labelX}
                   y={WALKWAY_GEOMETRY.staircaseLower.labelY}
                   textAnchor="middle"
-                  fill="#B8B8C0"
+                  fill={isLight ? '#475569' : '#B8B8C0'}
                   fontSize="6.1"
                   fontWeight="600"
                 >
@@ -1467,7 +1530,7 @@ export function InteractiveSeatMap2D({
               </g>
 
               {/* ============================================================
-                  LAYER 3: DARK ARCHITECTURAL SECTION DECKS
+                  LAYER 3: ARCHITECTURAL SECTION DECKS
                   ============================================================ */}
               {SECTION_DECKS.map((deck) => {
                 const highlighted = isZoneHighlighted(deck.zones);
@@ -1515,7 +1578,7 @@ export function InteractiveSeatMap2D({
                           y1={ry}
                           x2={deck.rowLines!.x2}
                           y2={ry}
-                          stroke="#38383D"
+                          stroke={isLight ? '#E2E8F0' : '#38383D'}
                           strokeWidth="0.65"
                           pointerEvents="none"
                         />
@@ -1529,14 +1592,14 @@ export function InteractiveSeatMap2D({
                           width={deck.internalAisle.width}
                           height={deck.internalAisle.height}
                           rx={deck.internalAisle.rx}
-                          fill="#18181B"
+                          fill={isLight ? '#DCE2EC' : '#18181B'}
                           pointerEvents="none"
                         />
                         <text
                           x={deck.internalAisle.labelX}
                           y={deck.internalAisle.labelY}
                           textAnchor="middle"
-                          fill="#92929D"
+                          fill={isLight ? '#475569' : '#92929D'}
                           fontSize="5.8"
                           fontWeight="600"
                           letterSpacing="0.8"
@@ -1554,13 +1617,19 @@ export function InteractiveSeatMap2D({
                         y={lbl.y}
                         textAnchor={lbl.anchor ?? 'middle'}
                         fill={
-                          highlighted
-                            ? '#FFFFFF'
-                            : showSeatNumbers
-                              ? '#E4E4E7'
+                          isLight
+                            ? highlighted
+                              ? '#12874A'
                               : lbl.muted
-                                ? '#B8B8C0'
-                                : '#FFFFFF'
+                                ? '#475569'
+                                : '#0F172A'
+                            : highlighted
+                              ? '#FFFFFF'
+                              : showSeatNumbers
+                                ? '#E4E4E7'
+                                : lbl.muted
+                                  ? '#B8B8C0'
+                                  : '#FFFFFF'
                         }
                         fontSize={lbl.fontSize ?? 6.5}
                         fontWeight="700"
@@ -1588,6 +1657,7 @@ export function InteractiveSeatMap2D({
                   isInCart={cartSet.has(seat.id)}
                   isActive={activeSeatId === seat.id}
                   isHovered={hoveredSeatId === seat.id}
+                  isLight={isLight}
                   matchesFilter={
                     filteredSeatIdSet.has(seat.id) ||
                     (effectiveStatusFilter === 'available' && cartSet.has(seat.id))
@@ -1773,19 +1843,35 @@ export function InteractiveSeatMap2D({
                 <span>Còn trống</span>
               </span>
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#2DC275] border border-white text-white flex items-center justify-center">
+                <span
+                  className={`tb-keep-dark w-3.5 h-3.5 rounded-[4px] bg-[#2DC275] border text-white flex items-center justify-center ${
+                    isLight ? 'border-[#0F172A]' : 'border-white'
+                  }`}
+                >
                   <Check className="w-2.5 h-2.5 stroke-[3]" />
                 </span>
                 <span className="font-semibold text-white">Đang chọn</span>
               </span>
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#85858F] border border-[#6E6E78] flex items-center justify-center">
+                <span
+                  className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center ${
+                    isLight
+                      ? 'bg-[#94A3B8] border-[#64748B]'
+                      : 'bg-[#85858F] border-[#6E6E78]'
+                  }`}
+                >
                   <Lock className="w-2 h-2 text-[#18181B]" />
                 </span>
                 <span>Đang giữ</span>
               </span>
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <span className="w-3.5 h-3.5 rounded-[4px] bg-[#505056] border border-[#3F3F46] text-[#B8B8C0] flex items-center justify-center text-[9px] font-bold leading-none">
+                <span
+                  className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center text-[9px] font-bold leading-none ${
+                    isLight
+                      ? 'bg-[#CBD5E1] border-[#94A3B8] text-[#64748B]'
+                      : 'bg-[#505056] border-[#3F3F46] text-[#B8B8C0]'
+                  }`}
+                >
                   ×
                 </span>
                 <span>Đã bán</span>

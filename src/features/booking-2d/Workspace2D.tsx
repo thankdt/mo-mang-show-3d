@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
+import { ThemeToggle2D } from '@/components/ui/ThemeToggle2D';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import {
@@ -456,6 +457,8 @@ export function Workspace2D() {
               </span>
             )}
 
+            <ThemeToggle2D variant="surface" compact />
+
             <button
               type="button"
               onClick={() => setExperienceMode('3d')}
@@ -844,6 +847,8 @@ export function Workspace2D() {
               <span>{formatCountdown(holdRemainingMs)}</span>
             </div>
           )}
+
+          <ThemeToggle2D variant="surface" />
 
           <ShowSwitcherBar variant="header" />
         </div>

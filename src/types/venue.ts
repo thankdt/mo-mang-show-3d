@@ -34,6 +34,8 @@ export type NavTab = NavSection;
 
 export type ExperienceMode = '2d' | '3d';
 
+export type UiTheme2D = 'dark' | 'light';
+
 export type SeatStatusFilter = 'ALL' | 'available' | 'reserved' | 'sold';
 
 export type SeatShelterFilter = 'ALL' | 'covered' | 'semi-covered' | 'open-air';

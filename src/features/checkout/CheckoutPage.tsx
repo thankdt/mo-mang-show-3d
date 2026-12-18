@@ -14,6 +14,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
+import { ThemeToggle2D } from '@/components/ui/ThemeToggle2D';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import {
@@ -329,23 +330,27 @@ export function CheckoutPage({ step }: CheckoutPageProps) {
             </div>
           </nav>
 
-          {/* Hold Countdown Timer */}
-          {holdExpiresAt !== null && (
-            <div
-              className={`inline-flex items-center gap-2 px-3 h-10 rounded-[8px] border text-xs font-semibold shrink-0 tabular-nums ${
-                isHoldUrgent
-                  ? 'bg-[#FF5757]/15 border-[#FF5757]/50 text-[#FF5757]'
-                  : 'bg-[#FFB547]/15 border-[#FFB547]/45 text-[#FFB547]'
-              }`}
-              title="Thời gian giữ ghế"
-            >
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline font-medium">Giữ ghế:</span>
-              <span className="font-mono font-bold text-[13.5px]">
-                {formatCountdown(remainingMs)}
-              </span>
-            </div>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            <ThemeToggle2D variant="surface" />
+
+            {/* Hold Countdown Timer */}
+            {holdExpiresAt !== null && (
+              <div
+                className={`inline-flex items-center gap-2 px-3 h-10 rounded-[8px] border text-xs font-semibold shrink-0 tabular-nums ${
+                  isHoldUrgent
+                    ? 'bg-[#FF5757]/15 border-[#FF5757]/50 text-[#FF5757]'
+                    : 'bg-[#FFB547]/15 border-[#FFB547]/45 text-[#FFB547]'
+                }`}
+                title="Thời gian giữ ghế"
+              >
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline font-medium">Giữ ghế:</span>
+                <span className="font-mono font-bold text-[13.5px]">
+                  {formatCountdown(remainingMs)}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
