@@ -18,6 +18,7 @@ import type {
   Map2DFocusRequest,
   NavSection,
   RenderViewMode,
+  SeatShelterFilter,
   SeatStatus,
   SeatStatusFilter,
   TicketTier,
@@ -98,6 +99,8 @@ interface VenueState {
   filterZone: string;
   filterTier: TicketTier | 'ALL';
   filterStatus: SeatStatusFilter;
+  filterShelter: SeatShelterFilter;
+  filterMaxPrice: number | null;
   onlyAvailable: boolean;
   searchQuery: string;
 
@@ -158,6 +161,8 @@ interface VenueState {
   setFilterZone: (zone: string) => void;
   setFilterTier: (tier: TicketTier | 'ALL') => void;
   setFilterStatus: (status: SeatStatusFilter) => void;
+  setFilterShelter: (shelter: SeatShelterFilter) => void;
+  setFilterMaxPrice: (maxPrice: number | null) => void;
   setOnlyAvailable: (v: boolean) => void;
   setSearchQuery: (q: string) => void;
 
@@ -228,6 +233,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   filterZone: 'ALL',
   filterTier: 'ALL',
   filterStatus: 'ALL',
+  filterShelter: 'ALL',
+  filterMaxPrice: null,
   onlyAvailable: false,
   searchQuery: '',
 
@@ -650,12 +657,17 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     const statusMap = state.seatStatusesByShow[showId] ?? {};
     const targetTier = state.filterTier;
     const targetZone = state.filterZone;
+    const targetShelter = state.filterShelter;
+    const targetMaxPrice = state.filterMaxPrice;
+    const activeShow = DEMO_SHOWS.find((x) => x.id === showId) ?? DEMO_SHOWS[0];
 
     // Group seats by groupCode in seatNumber order
     const byGroup = new Map<string, typeof ALL_SEATS>();
     for (const s of ALL_SEATS) {
       if (targetTier !== 'ALL' && s.tier !== targetTier) continue;
       if (targetZone !== 'ALL' && s.zoneLabel !== targetZone) continue;
+      if (targetShelter !== 'ALL' && s.shelter !== targetShelter) continue;
+      if (targetMaxPrice !== null && activeShow.tierPrices[s.tier] > targetMaxPrice) continue;
       const arr = byGroup.get(s.groupCode) ?? [];
       arr.push(s);
       byGroup.set(s.groupCode, arr);
@@ -726,6 +738,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   setFilterZone: (zone) => set({ filterZone: zone }),
   setFilterTier: (tier) => set({ filterTier: tier }),
   setFilterStatus: (status) => set({ filterStatus: status, onlyAvailable: status === 'available' }),
+  setFilterShelter: (shelter) => set({ filterShelter: shelter }),
+  setFilterMaxPrice: (maxPrice) => set({ filterMaxPrice: maxPrice }),
   setOnlyAvailable: (v) => set({ onlyAvailable: v, filterStatus: v ? 'available' : 'ALL' }),
   setSearchQuery: (q) => set({ searchQuery: q }),
 

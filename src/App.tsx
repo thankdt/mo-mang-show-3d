@@ -115,7 +115,7 @@ export function App() {
   const is3DMode = experienceMode === '3d';
 
   return (
-    <div className="relative w-screen h-[100dvh] bg-[#F5F6F8] text-[#0F172A] overflow-hidden select-none">
+    <div className="relative w-screen h-[100dvh] bg-[#F7F7F4] text-[#171B19] overflow-hidden select-none">
       {/* 1. ON-DEMAND FULL-BLEED 3D WORLD (Lazy-mounted on first 3D/360° entry; paused with frameloop="never" when in 2D) */}
       {hasActivated3D && !webglFailed && (
         <main
@@ -166,15 +166,17 @@ export function App() {
         </>
       )}
 
-      {/* Subtle Transient Toast Notification (Active in both 2D and 3D) */}
+      {/* Subtle Transient Toast Notification (Top-Center below Header — Outer flex wrapper prevents CSS transform collision) */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed bottom-24 sm:bottom-10 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-5 z-30 px-4 py-2.5 rounded-2xl surface-hud text-xs font-medium text-[#0F172A] max-w-[calc(100vw-2rem)] sm:max-w-md text-left flex items-center gap-2"
+          className="pointer-events-none fixed top-[70px] inset-x-0 z-[140] flex justify-center px-3"
         >
-          <span className="w-2 h-2 rounded-full bg-[#B45309] shrink-0" aria-hidden="true" />
-          <span className="leading-snug">{toastMessage}</span>
+          <div className="px-4 py-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-[#E5E8E5] shadow-[0_12px_32px_rgba(21,61,51,0.14)] text-[13px] font-medium text-[#171B19] max-w-md text-left flex items-center gap-2.5 mm-popover-anim">
+            <span className="w-2 h-2 rounded-full bg-[#153D33] shrink-0" aria-hidden="true" />
+            <span className="leading-snug">{toastMessage}</span>
+          </div>
         </div>
       )}
 

@@ -2,6 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --mm-bg: #f7f7f4;
+  --mm-surface: #ffffff;
+  --mm-surface-subtle: #f2f4f0;
+  --mm-primary: #153d33;
+  --mm-primary-hover: #0d2e26;
+  --mm-primary-light: #e9f1ed;
+  --mm-accent-gold: #b58a4a;
+  --mm-accent-gold-ink: #876128;
+  --mm-text-primary: #171b19;
+  --mm-text-secondary: #5b6661;
+  --mm-text-muted: #87918c;
+  --mm-border: #e5e8e5;
+  --mm-border-strong: #d0d7d2;
+  --mm-success: #24835c;
+  --mm-error: #c94b45;
+
+  --mm-tier-vvip: #c39a52;
+  --mm-tier-vip: #37826c;
+  --mm-tier-standard: #6486b5;
+  --mm-tier-economy: #a18dbc;
+  --mm-seat-sold: #d9dddb;
+}
+
 @layer base {
   html,
   body,
@@ -11,87 +35,174 @@
     height: 100dvh;
     margin: 0;
     padding: 0;
-    background-color: #f5f6f8;
-    color: #0f172a;
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    background-color: var(--mm-bg);
+    color: var(--mm-text-primary);
+    font-family: 'Be Vietnam Pro', Inter, system-ui, -apple-system, sans-serif;
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
   }
 }
 
 /* ==========================================================================
-   MƠ MÀNG SHOW — LIGHT-FIRST PRODUCTION DESIGN SYSTEM
+   MƠ MÀNG SHOW TAM ĐẢO — QUIET LUXURY DESIGN SYSTEM ("Above the Clouds")
    ========================================================================== */
 .font-editorial {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: 'Playfair Display', Georgia, serif;
 }
 
 .font-script {
-  font-family: 'Dancing Script', 'Cormorant Garamond', cursive;
+  font-family: 'Dancing Script', 'Playfair Display', cursive;
 }
 
+/* Shared Surface Primitives */
 .surface-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--mm-surface);
+  border: 1px solid var(--mm-border);
   box-shadow:
-    0 1px 3px rgba(15, 23, 42, 0.06),
-    0 4px 16px rgba(15, 23, 42, 0.04);
+    0 1px 2px rgba(21, 61, 51, 0.03),
+    0 6px 24px rgba(23, 27, 25, 0.035);
 }
 
 .surface-hud {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(16px) saturate(135%);
-  -webkit-backdrop-filter: blur(16px) saturate(135%);
-  border: 1px solid rgba(203, 213, 225, 0.9);
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  border: 1px solid var(--mm-border);
+  box-shadow: 0 8px 28px rgba(23, 27, 25, 0.1);
 }
 
 .surface-sheet {
-  background: #ffffff;
-  border-top: 1px solid #e2e8f0;
-  box-shadow: 0 -12px 36px rgba(15, 23, 42, 0.14);
+  background: var(--mm-surface);
+  border-top: 1px solid var(--mm-border);
+  box-shadow: 0 -14px 40px rgba(23, 27, 25, 0.14);
 }
 
+/* Button Primitives (150–180ms restrained transitions) */
 .btn-primary {
-  background: #0f172a;
+  background: var(--mm-primary);
   color: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
-  transition: background-color 150ms ease, box-shadow 150ms ease, opacity 150ms ease;
+  box-shadow: 0 1px 2px rgba(21, 61, 51, 0.14);
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease,
+    opacity 160ms ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #1e293b;
+  background: var(--mm-primary-hover);
+  box-shadow: 0 4px 12px rgba(21, 61, 51, 0.18);
 }
 
 .btn-secondary {
-  background: #ffffff;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
-  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+  background: var(--mm-surface);
+  color: var(--mm-text-primary);
+  border: 1px solid var(--mm-border);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #94a3b8;
+  background: var(--mm-bg);
+  border-color: var(--mm-border-strong);
 }
 
 .btn-accent-outline {
-  background: #fffbeb;
-  color: #92400e;
-  border: 1px solid #f59e0b;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  background: var(--mm-primary-light);
+  color: var(--mm-primary);
+  border: 1px solid rgba(21, 61, 51, 0.24);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
 }
 
 .btn-accent-outline:hover:not(:disabled) {
-  background: #fef3c7;
+  background: #dce9e3;
+  border-color: rgba(21, 61, 51, 0.42);
 }
 
-.ticket-stub {
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
+/* Form Inputs */
+.mm-input {
+  background: var(--mm-surface);
+  color: var(--mm-text-primary);
+  border: 1px solid var(--mm-border);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
 }
 
-/* Restrained neutral scrollbar */
+.mm-input::placeholder {
+  color: var(--mm-text-muted);
+}
+
+.mm-input:focus {
+  outline: none;
+  border-color: var(--mm-primary);
+  box-shadow: 0 0 0 3px rgba(21, 61, 51, 0.1);
+}
+
+/* Subtle Micro-Interactions */
+@keyframes mmPopoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mmSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mm-popover-anim {
+  animation: mmPopoverIn 170ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.mm-sheet-anim {
+  animation: mmSheetIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mm-seat-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 160ms ease;
+}
+
+.mm-seat-node[data-highlighted='true'] {
+  transform: scale(1.13);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-popover-anim,
+  .mm-sheet-anim {
+    animation: none !important;
+  }
+  .mm-seat-node,
+  .btn-primary,
+  .btn-secondary,
+  .btn-accent-outline,
+  .mm-input {
+    transition: none !important;
+  }
+}
+
+/* Restrained minimal scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -102,12 +213,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.3);
+  background: rgba(102, 113, 108, 0.24);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.5);
+  background: rgba(21, 61, 51, 0.42);
 }
 
 .no-scrollbar::-webkit-scrollbar {

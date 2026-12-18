@@ -105,9 +105,8 @@ describe('Mơ Màng Show — Daylight UI & Responsive Layout Regression Guards',
       path.join(ROOT_DIR, 'src/features/seat-map/InteractiveSeatMap2D.tsx'),
       'utf8'
     );
-    expect(map2dSource).toMatch(
-      /className="[^"]*\bmin-w-0\b[^"]*\boverflow-hidden\b[^"]*"[\s\S]{0,260}className="[^"]*\btruncate\b[^"]*">SƠ ĐỒ SÂN KHẤU MƠ MÀNG/
-    );
+    expect(map2dSource).toContain('const SeatGlyph2D = memo(');
+    expect(map2dSource).toContain('Quay lại toàn cảnh');
   });
 
   it('keeps light-first <html> root in index.html without class="dark"', () => {

@@ -6,35 +6,34 @@ export function MoMangLogo({
   tone?: 'dark' | 'light';
 }) {
   const isLight = tone === 'light';
-  const cloudStroke = isLight ? '#FFFFFF' : '#0F172A';
-  const accentStroke = isLight ? '#FDE68A' : '#B45309';
-  const scriptFill = isLight ? '#FFFFFF' : '#0F172A';
-  const showFill = isLight ? '#FDE68A' : '#B45309';
+  const cloudStroke = isLight ? '#FFFFFF' : '#153D33';
+  const accentStroke = isLight ? '#E6C994' : '#B58A4A';
+  const scriptFill = isLight ? '#FFFFFF' : '#153D33';
+  const showFill = isLight ? '#E6C994' : '#8A6329';
 
   return (
-    <div className="flex items-center gap-2 select-none">
+    <div className="flex items-center select-none">
       <svg
         viewBox="0 0 180 86"
-        className={compact ? 'h-8 w-auto' : 'h-11 w-auto'}
+        className={compact ? 'h-8 w-auto' : 'h-10 w-auto'}
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-label="Mơ Màng Show Logo"
       >
-        {/* Delicate hand-drawn cloud contour */}
+        {/* Authentic Mơ Màng cloud contour */}
         <path
           d="M36 66C19 66 8 56 8 43C8 32 16 23 28 22C33 10 47 4 63 7C73 2 90 2 101 11C113 7 130 13 135 25C153 26 168 37 168 51C168 63 156 71 140 71H116"
           stroke={cloudStroke}
-          strokeWidth="2.4"
+          strokeWidth="2.3"
           strokeLinecap="round"
           strokeLinejoin="round"
-          opacity="0.92"
+          opacity="0.94"
         />
         <path
           d="M42 66H64"
           stroke={accentStroke}
-          strokeWidth="2.2"
+          strokeWidth="2.1"
           strokeLinecap="round"
-          opacity="0.95"
         />
         <text
           x="88"
@@ -42,7 +41,7 @@ export function MoMangLogo({
           textAnchor="middle"
           fill={scriptFill}
           style={{
-            fontFamily: '"Dancing Script", "Cormorant Garamond", cursive',
+            fontFamily: '"Dancing Script", "Playfair Display", cursive',
             fontSize: '30px',
             fontWeight: 700,
           }}
@@ -56,9 +55,9 @@ export function MoMangLogo({
           fill={showFill}
           style={{
             fontFamily: '"Be Vietnam Pro", sans-serif',
-            fontSize: '14px',
+            fontSize: '13.5px',
             fontWeight: 600,
-            letterSpacing: '2.6px',
+            letterSpacing: '2.8px',
           }}
         >
           SHOW

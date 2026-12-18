@@ -12,18 +12,18 @@ export function LoadingOverlay({ isMobileViewport = false }: { isMobileViewport?
   return (
     <div
       className={`pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-center transition-opacity duration-300 ${
-        isMobileViewport ? 'bg-white/95' : 'bg-white/95 backdrop-blur-md'
+        isMobileViewport ? 'bg-[#F7F7F4]/95' : 'bg-[#F7F7F4]/95 backdrop-blur-md'
       }`}
     >
       <MoMangLogo tone="dark" />
-      <div className="mt-4 w-56 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+      <div className="mt-5 w-56 h-1.5 rounded-full bg-[#E5E8E5] overflow-hidden">
         <div
-          className="h-full bg-[#0F172A] transition-all duration-300"
+          className="h-full bg-[#153D33] transition-all duration-300"
           style={{ width: `${Math.max(12, pct)}%` }}
         />
       </div>
-      <div className="mt-2.5 text-xs font-medium tracking-wide text-slate-700 tabular-nums">
-        Đang khởi tạo không gian 3D Mơ Màng Show... {pct}%
+      <div className="mt-3 text-[13px] font-medium text-[#5B6661] tabular-nums">
+        Đang mở không gian 3D Mơ Màng Show... {pct}%
       </div>
     </div>
   );

@@ -28,6 +28,8 @@ export type ExperienceMode = '2d' | '3d';
 
 export type SeatStatusFilter = 'ALL' | 'available' | 'reserved' | 'sold';
 
+export type SeatShelterFilter = 'ALL' | 'covered' | 'semi-covered' | 'open-air';
+
 export interface Map2DFocusRequest {
   seq: number;
   seatId: string | null;
