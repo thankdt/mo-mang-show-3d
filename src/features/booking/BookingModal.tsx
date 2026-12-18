@@ -25,8 +25,10 @@ import {
   createPayOSOrderApi,
   fetchOrderStatusApi,
   simulatePayOSPaidApi,
+  validateVoucherApi,
 } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
+import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 import type { BookingOrder, IssuedTicket, NotificationLogRecord } from '@/types/venue';
 
 function formatTimer(ms: number): string {
@@ -140,12 +142,15 @@ export function BookingModal() {
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const holdExpiresAt = useVenueStore((s) => s.holdExpiresAt);
   const appliedVoucher = useVenueStore((s) => s.appliedVoucher);
+  const appliedVoucherInfo = useVenueStore((s) => s.appliedVoucherInfo);
+  const seatOverridesByShow = useVenueStore((s) => s.seatOverridesByShow);
   const activeRefCode = useVenueStore((s) => s.activeRefCode);
   const activeRefSeller = useVenueStore((s) => s.activeRefSeller);
   const pendingCheckout = useVenueStore((s) => s.pendingCheckout);
 
   const removeSeatFromCart = useVenueStore((s) => s.removeSeatFromCart);
   const applyVoucherCode = useVenueStore((s) => s.applyVoucherCode);
+  const setAppliedVoucherInfo = useVenueStore((s) => s.setAppliedVoucherInfo);
   const completeDemoCheckout = useVenueStore((s) => s.completeDemoCheckout);
   const recordPaidOrder = useVenueStore((s) => s.recordPaidOrder);
   const setPendingCheckout = useVenueStore((s) => s.setPendingCheckout);
@@ -161,6 +166,7 @@ export function BookingModal() {
   const [email, setEmail] = useState('');
   const [voucherInput, setVoucherInput] = useState('');
   const [voucherMsg, setVoucherMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [validatingVoucher, setValidatingVoucher] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [simulatingPay, setSimulatingPay] = useState(false);
   const [cancellingPending, setCancellingPending] = useState(false);
@@ -207,19 +213,50 @@ export function BookingModal() {
   }, [isOpen, pendingOrder, completedOrder, recordPaidOrder, clearPendingCheckout, syncServerShowState]);
 
   const show = shows.find((x) => x.id === selectedShowId) ?? shows[0];
+  const showOverrides = seatOverridesByShow[show.id];
+
+  // Re-validate active voucher live when cart seats change so capped/per-tier/min-seat discounts stay exact
+  useEffect(() => {
+    if (!isOpen || !appliedVoucher || cartSeatIds.length === 0) return;
+    let cancelled = false;
+    void validateVoucherApi({
+      showId: show.id,
+      seatIds: cartSeatIds,
+      voucherCode: appliedVoucher,
+      customerPhone: phone.trim(),
+    }).then((res) => {
+      if (cancelled || res.offlineFallback) return;
+      if (res.ok && res.valid && res.voucherCode) {
+        setAppliedVoucherInfo({
+          code: res.voucherCode,
+          label: res.voucherLabel || res.voucherCode,
+          discount: res.discount || 0,
+          total: res.total ?? 0,
+        });
+      } else {
+        setAppliedVoucherInfo(null);
+        setVoucherMsg({ ok: false, text: res.error || 'Mã ưu đãi không còn hợp lệ với danh sách ghế hiện tại.' });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, show.id, cartSeatIds, appliedVoucher, phone, setAppliedVoucherInfo]);
 
   const { subtotal, discount, total } = useMemo(() => {
     const sub = cartSeatIds.reduce((sum, id) => {
       const seat = SEATS_BY_ID[id];
-      return sum + (seat ? show.tierPrices[seat.tier] : 0);
+      return sum + (seat ? getEffectiveSeatPricing(show, seat, showOverrides).price : 0);
     }, 0);
     let disc = 0;
-    if (appliedVoucher && VOUCHERS[appliedVoucher]) {
+    if (appliedVoucherInfo && appliedVoucherInfo.code === appliedVoucher) {
+      disc = appliedVoucherInfo.discount;
+    } else if (appliedVoucher && VOUCHERS[appliedVoucher]) {
       const v = VOUCHERS[appliedVoucher];
       disc = v.type === 'percent' ? Math.round((sub * v.value) / 100) : v.value;
     }
     return { subtotal: sub, discount: disc, total: Math.max(0, sub - disc) };
-  }, [cartSeatIds, show, appliedVoucher]);
+  }, [cartSeatIds, show, showOverrides, appliedVoucher, appliedVoucherInfo]);
 
   if (!isOpen) return null;
 
@@ -229,9 +266,46 @@ export function BookingModal() {
     setTimeout(() => setCopiedField(null), 1800);
   };
 
-  const handleApplyVoucher = () => {
-    const res = applyVoucherCode(voucherInput);
-    setVoucherMsg({ ok: res.ok, text: res.message });
+  const handleApplyVoucher = async () => {
+    const trimmed = voucherInput.trim().toUpperCase();
+    if (!trimmed) {
+      setAppliedVoucherInfo(null);
+      setVoucherMsg({ ok: true, text: 'Đã gỡ mã ưu đãi.' });
+      return;
+    }
+    if (cartSeatIds.length === 0) {
+      setVoucherMsg({ ok: false, text: 'Vui lòng chọn ít nhất 1 ghế trước khi áp mã.' });
+      return;
+    }
+    setValidatingVoucher(true);
+    const res = await validateVoucherApi({
+      showId: show.id,
+      seatIds: cartSeatIds,
+      voucherCode: trimmed,
+      customerPhone: phone.trim(),
+    });
+    setValidatingVoucher(false);
+
+    if (res.offlineFallback) {
+      const fallback = applyVoucherCode(trimmed);
+      setVoucherMsg({ ok: fallback.ok, text: fallback.message });
+      return;
+    }
+    if (!res.ok || !res.valid || !res.voucherCode) {
+      setAppliedVoucherInfo(null);
+      setVoucherMsg({ ok: false, text: res.error || 'Mã ưu đãi không hợp lệ cho suất diễn này.' });
+      return;
+    }
+    setAppliedVoucherInfo({
+      code: res.voucherCode,
+      label: res.voucherLabel || res.voucherCode,
+      discount: res.discount || 0,
+      total: res.total ?? Math.max(0, subtotal - (res.discount || 0)),
+    });
+    setVoucherMsg({
+      ok: true,
+      text: `Áp dụng thành công ${res.voucherCode} (${res.voucherLabel || 'Ưu đãi'}) — Giảm ${(res.discount || 0).toLocaleString('vi-VN')}đ`,
+    });
   };
 
   const handleCreatePayOSOrder = async (e: React.FormEvent) => {
@@ -580,21 +654,27 @@ export function BookingModal() {
                     {cartSeatIds.map((id) => {
                       const seat = SEATS_BY_ID[id];
                       if (!seat) return null;
+                      const eff = getEffectiveSeatPricing(show, seat, showOverrides);
                       return (
                         <div key={id} className="py-1.5 flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2">
                             <span
                               className="w-2.5 h-2.5 rounded-full"
-                              style={{ backgroundColor: TIER_META[seat.tier].color }}
+                              style={{ backgroundColor: TIER_META[eff.tier].color }}
                             />
                             <span className="font-bold text-white">{seat.id}</span>
                             <span className="text-[#A1A8B3]">
-                              Khu {seat.zoneLabel} • {seat.tier}
+                              Khu {seat.zoneLabel} • {eff.tier}
                             </span>
+                            {eff.hasCustomPrice && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[#F9DE91] text-[9.5px] font-semibold">
+                                Giá riêng
+                              </span>
+                            )}
                           </div>
                           <div className="flex items-center gap-3">
                             <span className="font-semibold text-[#F9DE91]">
-                              {show.tierPrices[seat.tier].toLocaleString('vi-VN')}đ
+                              {eff.price.toLocaleString('vi-VN')}đ
                             </span>
                             <button
                               type="button"
@@ -625,10 +705,11 @@ export function BookingModal() {
                   />
                   <button
                     type="button"
-                    onClick={handleApplyVoucher}
-                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#F9DE91] cursor-pointer"
+                    disabled={validatingVoucher}
+                    onClick={() => void handleApplyVoucher()}
+                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#F9DE91] cursor-pointer disabled:opacity-50"
                   >
-                    Áp dụng
+                    {validatingVoucher ? 'Đang kiểm tra...' : 'Áp dụng'}
                   </button>
                 </div>
                 {voucherMsg && (
@@ -679,6 +760,12 @@ export function BookingModal() {
 
               {/* Pricing Summary */}
               <div className="rounded-xl p-3 bg-black/35 border border-white/10 space-y-1 text-xs">
+                {show.activePricePhase && (
+                  <div className="flex justify-between text-[11px] text-amber-200/90 pb-1 border-b border-white/10">
+                    <span>Đợt giá đang áp dụng:</span>
+                    <span className="font-semibold">{show.activePricePhase.name}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-[#A1A8B3]">
                   <span>Tạm tính ({cartSeatIds.length} vé):</span>
                   <span>{subtotal.toLocaleString('vi-VN')}đ</span>

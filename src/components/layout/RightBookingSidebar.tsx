@@ -20,6 +20,7 @@ import { ALL_SEATS, MACRO_ZONES, SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { useVenueStore } from '@/store/useVenueStore';
+import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 import type { TicketTier } from '@/types/venue';
 
 function formatCountdown(msRemaining: number): string {
@@ -51,6 +52,7 @@ export function RightBookingSidebar({
   const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
+  const overrides = useVenueStore((s) => s.seatOverridesByShow[s.selectedShowId]);
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const holdExpiresAt = useVenueStore((s) => s.holdExpiresAt);
@@ -102,11 +104,11 @@ export function RightBookingSidebar({
     if (cartSeatIds.length > 0) {
       return cartSeatIds.reduce((sum, id) => {
         const s = SEATS_BY_ID[id];
-        return sum + (s ? show.tierPrices[s.tier] : 0);
+        return sum + (s ? getEffectiveSeatPricing(show, s, overrides).price : 0);
       }, 0);
     }
-    return activeSeat ? show.tierPrices[activeSeat.tier] : show.tierPrices.Economy;
-  }, [cartSeatIds, activeSeat, show]);
+    return activeSeat ? getEffectiveSeatPricing(show, activeSeat, overrides).price : show.tierPrices.Economy;
+  }, [cartSeatIds, activeSeat, show, overrides]);
 
   const handleBookNow = async () => {
     if (cartSeatIds.length === 0) {
@@ -238,7 +240,8 @@ export function RightBookingSidebar({
             {filteredSeats.slice(0, 120).map((seat) => {
               const st = statuses[seat.id] ?? 'available';
               const inCart = cartSeatIds.includes(seat.id);
-              const price = show.tierPrices[seat.tier];
+              const eff = getEffectiveSeatPricing(show, seat, overrides);
+              const price = eff.price;
               return (
                 <div
                   key={seat.id}
@@ -251,7 +254,7 @@ export function RightBookingSidebar({
                     <div className="flex items-center gap-1.5 font-semibold text-white">
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: TIER_META[seat.tier].color }}
+                        style={{ backgroundColor: TIER_META[eff.tier].color }}
                       />
                       <span>{seat.id}</span>
                       <span className="text-[10px] text-white/50 font-normal">• {seat.zoneLabel}</span>
@@ -307,6 +310,7 @@ export function RightBookingSidebar({
           const seatStatus = statuses[activeSeat.id] ?? 'available';
           const inCart = cartSeatIds.includes(activeSeat.id);
           const isUnavailable = seatStatus !== 'available' && !inCart;
+          const activeEff = getEffectiveSeatPricing(show, activeSeat, overrides);
           return (
             <div className="rounded-2xl p-3 bg-white/[0.06] border border-[#E8B951]/45 space-y-2 shadow-lg">
               <div className="flex items-center justify-between">
@@ -314,13 +318,13 @@ export function RightBookingSidebar({
                   <span className="text-sm font-bold text-white">Ghế {activeSeat.id}</span>
                   <span
                     className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
-                    style={{ backgroundColor: TIER_META[activeSeat.tier].color }}
+                    style={{ backgroundColor: TIER_META[activeEff.tier].color }}
                   >
-                    {activeSeat.tier}
+                    {activeEff.tier}
                   </span>
                 </div>
                 <span className="text-sm font-bold text-[#F9DE91]">
-                  {show.tierPrices[activeSeat.tier].toLocaleString('vi-VN')}đ
+                  {activeEff.price.toLocaleString('vi-VN')}đ
                 </span>
               </div>
               <div className="flex items-center gap-1.5">

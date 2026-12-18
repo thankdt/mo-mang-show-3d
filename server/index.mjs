@@ -45,7 +45,12 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(securityHeadersMiddleware);
 app.use(cors(buildCorsOptions()));
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '5mb' }));
+
+// Serve uploaded show posters directly in both dev & production VPS modes
+const UPLOADS_DIR = path.join(ROOT_DIR, 'public', 'images', 'uploads');
+fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+app.use('/images/uploads', express.static(UPLOADS_DIR, { maxAge: '7d' }));
 
 // Mount modular API routers
 app.use('/api', createPublicRouter());

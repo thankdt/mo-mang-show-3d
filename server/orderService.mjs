@@ -5,7 +5,14 @@
  * - Batch order serializer (5 SQL queries for 200 orders instead of 1,001 N+1 queries!)
  */
 import crypto from 'node:crypto';
-import { db, inferSeatMeta, rollbackCustomerSpend, upsertCustomer, VOUCHERS } from './db.mjs';
+import {
+  db,
+  getActivePricePhaseForShow,
+  getVietnamDateStr,
+  inferSeatMeta,
+  rollbackCustomerSpend,
+  upsertCustomer,
+} from './db.mjs';
 import { issueTicketsForOrder, serializeTicketRow } from './qrTickets.mjs';
 import { sendOrderNotifications } from './notifications.mjs';
 
@@ -104,35 +111,148 @@ export function broadcastShowSeats(showId) {
   );
 }
 
-export function calculateOrderPricing(showRow, seatIds, voucherCode) {
-  const tierPriceMap = {
-    VVIP: showRow.price_vvip,
-    VIP: showRow.price_vip,
-    Standard: showRow.price_standard,
-    Economy: showRow.price_economy,
+export function serializeVoucherRow(v) {
+  if (!v) return null;
+  let showIds = [];
+  let applicableTiers = [];
+  try {
+    showIds = JSON.parse(v.show_ids_json || '[]');
+  } catch {
+    showIds = [];
+  }
+  try {
+    applicableTiers = JSON.parse(v.applicable_tiers_json || '[]');
+  } catch {
+    applicableTiers = [];
+  }
+  return {
+    id: v.id,
+    code: v.code,
+    label: v.label || '',
+    discountType: v.discount_type,
+    discountValue: Number(v.discount_value || 0),
+    maxDiscountAmount: v.max_discount_amount != null ? Number(v.max_discount_amount) : null,
+    minOrderAmount: Number(v.min_order_amount || 0),
+    minSeats: Number(v.min_seats || 1),
+    showIds: Array.isArray(showIds) ? showIds : [],
+    applicableTiers: Array.isArray(applicableTiers) ? applicableTiers : [],
+    validFrom: v.valid_from || null,
+    validTo: v.valid_to || null,
+    maxUses: Number(v.max_uses || 0),
+    usedCount: Number(v.used_count || 0),
+    maxUsesPerPhone: Number(v.max_uses_per_phone || 0),
+    affiliateUserId: v.affiliate_user_id ?? null,
+    affiliateName: v.affiliate_name || null,
+    affiliateRefCode: v.affiliate_ref_code || null,
+    active: Boolean(v.active),
+    createdAt: v.created_at,
+    updatedAt: v.updated_at,
   };
+}
+
+export function calculateOrderPricing(
+  showRow,
+  seatIds,
+  voucherCode,
+  { customerPhone = '', nowYmd = getVietnamDateStr() } = {}
+) {
+  const activePhase = getActivePricePhaseForShow(showRow.id, nowYmd);
+  const tierPriceMap = activePhase
+    ? {
+        VVIP: activePhase.price_vvip,
+        VIP: activePhase.price_vip,
+        Standard: activePhase.price_standard,
+        Economy: activePhase.price_economy,
+      }
+    : {
+        VVIP: showRow.price_vvip,
+        VIP: showRow.price_vip,
+        Standard: showRow.price_standard,
+        Economy: showRow.price_economy,
+      };
+
   let subtotal = 0;
   const lineItems = [];
 
   for (const seatId of seatIds) {
     const meta = inferSeatMeta(seatId);
     const override = db
-      .prepare('SELECT tier_override FROM seat_overrides WHERE show_id = ? AND seat_id = ?')
+      .prepare('SELECT tier_override, price_override FROM seat_overrides WHERE show_id = ? AND seat_id = ?')
       .get(showRow.id, seatId);
     const tier = override?.tier_override || meta.tier;
-    const price = tierPriceMap[tier] ?? showRow.price_standard;
+    const price =
+      override?.price_override != null && Number(override.price_override) > 0
+        ? Number(override.price_override)
+        : (tierPriceMap[tier] ?? showRow.price_standard);
     subtotal += price;
     lineItems.push({ seatId, zoneLabel: meta.zoneLabel, tier, price });
   }
 
   let discount = 0;
+  let appliedVoucher = null;
+  let voucherError = null;
   const normVoucher = voucherCode ? String(voucherCode).trim().toUpperCase() : null;
-  const matchedVoucher = normVoucher && VOUCHERS[normVoucher] ? VOUCHERS[normVoucher] : null;
-  if (matchedVoucher) {
-    discount =
-      matchedVoucher.type === 'percent'
-        ? Math.round((subtotal * matchedVoucher.value) / 100)
-        : matchedVoucher.value;
+
+  if (normVoucher) {
+    const vRow = db.prepare('SELECT * FROM vouchers WHERE UPPER(code) = UPPER(?)').get(normVoucher);
+    if (!vRow) {
+      voucherError = `Mã giảm giá "${normVoucher}" không tồn tại.`;
+    } else if (!vRow.active) {
+      voucherError = `Mã "${normVoucher}" hiện đang tạm ngưng hoạt động.`;
+    } else {
+      const v = serializeVoucherRow(vRow);
+      const vFrom = v.validFrom ? String(v.validFrom).slice(0, 10) : null;
+      const vTo = v.validTo ? String(v.validTo).slice(0, 10) : null;
+      if (vFrom && nowYmd < vFrom) {
+        voucherError = `Mã "${v.code}" chưa tới ngày áp dụng (từ ${vFrom}).`;
+      } else if (vTo && nowYmd > vTo) {
+        voucherError = `Mã "${v.code}" đã hết hạn sử dụng (${vTo}).`;
+      } else if (v.showIds.length > 0 && !v.showIds.includes(showRow.id)) {
+        voucherError = `Mã "${v.code}" không áp dụng cho suất diễn này.`;
+      } else if (seatIds.length < v.minSeats) {
+        voucherError = `Mã "${v.code}" yêu cầu đặt tối thiểu ${v.minSeats} ghế.`;
+      } else if (subtotal < v.minOrderAmount) {
+        voucherError = `Mã "${v.code}" yêu cầu giá trị đơn tối thiểu ${v.minOrderAmount.toLocaleString('vi-VN')}đ.`;
+      } else if (v.maxUses > 0 && v.usedCount >= v.maxUses) {
+        voucherError = `Mã "${v.code}" đã hết lượt sử dụng (${v.usedCount}/${v.maxUses}).`;
+      } else {
+        const cleanPhone = String(customerPhone || '').trim();
+        let phoneExceeded = false;
+        if (v.maxUsesPerPhone > 0 && cleanPhone) {
+          const phoneCnt = db
+            .prepare(
+              "SELECT COUNT(*) as c FROM orders WHERE UPPER(voucher_code) = UPPER(?) AND customer_phone = ? AND payment_status IN ('paid','pending')"
+            )
+            .get(v.code, cleanPhone).c;
+          if (phoneCnt >= v.maxUsesPerPhone) {
+            phoneExceeded = true;
+            voucherError = `Số điện thoại này đã dùng hết lượt áp dụng mã "${v.code}" (tối đa ${v.maxUsesPerPhone} lần).`;
+          }
+        }
+        if (!phoneExceeded) {
+          const eligibleSubtotal =
+            v.applicableTiers.length > 0
+              ? lineItems
+                  .filter((it) => v.applicableTiers.includes(it.tier))
+                  .reduce((sum, it) => sum + it.price, 0)
+              : subtotal;
+
+          if (eligibleSubtotal <= 0) {
+            voucherError = `Mã "${v.code}" chỉ áp dụng cho hạng vé: ${v.applicableTiers.join(', ')}.`;
+          } else {
+            if (v.discountType === 'percent') {
+              discount = Math.round((eligibleSubtotal * v.discountValue) / 100);
+              if (v.maxDiscountAmount != null && v.maxDiscountAmount > 0) {
+                discount = Math.min(discount, v.maxDiscountAmount);
+              }
+            } else {
+              discount = Math.min(eligibleSubtotal, Math.round(v.discountValue));
+            }
+            appliedVoucher = v;
+          }
+        }
+      }
+    }
   }
 
   const total = Math.max(0, subtotal - discount);
@@ -140,31 +260,167 @@ export function calculateOrderPricing(showRow, seatIds, voucherCode) {
     subtotal,
     discount,
     total,
-    voucherCode: matchedVoucher ? matchedVoucher.code : null,
+    voucherId: appliedVoucher ? appliedVoucher.id : null,
+    voucherCode: appliedVoucher ? appliedVoucher.code : null,
+    voucherLabel: appliedVoucher ? appliedVoucher.label : null,
+    voucherValid: normVoucher ? Boolean(appliedVoucher) : true,
+    voucherError,
+    affiliateUserId: appliedVoucher?.affiliateUserId ?? null,
+    activePhaseName: activePhase ? activePhase.name : null,
     lineItems,
   };
 }
 
-/** Resolve seller attribution from ?ref= code or logged-in staff/agent user */
-export function resolveSellerAttribution({ refCode, actorUser }) {
+/** Compute specificity score so specific User + Show + Tier + Date rules beat generic defaults */
+export function computeCommissionRuleSpecificity(rule) {
+  let score = Number(rule.priority || 0);
+  if (rule.target_user_id != null) score += 100;
+  else if (rule.target_role && rule.target_role !== 'all') score += 40;
+  if (rule.show_id && rule.show_id !== 'ALL') score += 25;
+  if (rule.tier && rule.tier !== 'ALL') score += 15;
+  if (rule.valid_from || rule.valid_to) score += 10;
+  return score;
+}
+
+/** Resolve best matching commission rate for a user on (showId, tier, date) */
+export function resolveCommissionRateForUser(userRow, { showId, tier = 'ALL', ymd = getVietnamDateStr() } = {}) {
+  if (!userRow || userRow.role === 'admin' || userRow.role === 'checkin') {
+    return { rate: 0, ruleId: null, ruleName: 'Không áp dụng' };
+  }
+
+  const candidates = db
+    .prepare(`
+      SELECT * FROM commission_rules
+      WHERE active = 1
+        AND (target_user_id = ? OR (target_user_id IS NULL AND (target_role = 'all' OR target_role = ?)))
+        AND (show_id = 'ALL' OR show_id = ?)
+        AND (tier = 'ALL' OR tier = ?)
+        AND (valid_from IS NULL OR valid_from = '' OR valid_from <= ?)
+        AND (valid_to IS NULL OR valid_to = '' OR valid_to >= ?)
+    `)
+    .all(userRow.id, userRow.role, showId || 'ALL', tier || 'ALL', ymd, ymd);
+
+  if (candidates.length === 0) {
+    return {
+      rate: Number(userRow.commission_rate || 0),
+      ruleId: null,
+      ruleName: 'Mức mặc định tài khoản',
+    };
+  }
+
+  candidates.sort((a, b) => {
+    const diff = computeCommissionRuleSpecificity(b) - computeCommissionRuleSpecificity(a);
+    return diff !== 0 ? diff : b.id - a.id;
+  });
+
+  const winner = candidates[0];
+  return {
+    rate: Number(winner.rate_percent || 0),
+    ruleId: winner.id,
+    ruleName: winner.name,
+  };
+}
+
+/** Resolve seller attribution from ?ref= code, voucher affiliate, or logged-in staff/agent user */
+export function resolveSellerAttribution({ refCode, actorUser, affiliateUserId = null }) {
   let seller = null;
   if (refCode) {
     seller = db
       .prepare('SELECT * FROM users WHERE UPPER(ref_code) = UPPER(?) AND active = 1')
       .get(String(refCode).trim());
   }
+  if (!seller && affiliateUserId) {
+    seller = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(affiliateUserId);
+  }
   if (!seller && actorUser) {
     seller = actorUser;
   }
   if (!seller) {
-    return { sellerUserId: null, agencyUserId: null, refCode: null, commissionRate: 0 };
+    return {
+      seller: null,
+      agency: null,
+      sellerUserId: null,
+      agencyUserId: null,
+      refCode: null,
+      commissionRate: 0,
+    };
   }
   const agencyUserId = seller.role === 'agency' ? seller.id : seller.agency_id ?? null;
+  const agency =
+    agencyUserId && agencyUserId !== seller.id
+      ? db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(agencyUserId) || null
+      : null;
+
   return {
+    seller,
+    agency,
     sellerUserId: seller.id,
     agencyUserId,
     refCode: seller.ref_code || null,
     commissionRate: Number(seller.commission_rate || 0),
+  };
+}
+
+/**
+ * Calculates TRUE Multi-Tier Commission Breakdown (Direct Seller + Parent Agency Override)
+ * using dynamic Show × Date × Tier × User/Role rules!
+ */
+export function calculateCommissionBreakdown({
+  showId,
+  lineItems = [],
+  subtotal = 0,
+  total = 0,
+  attribution,
+  ymd = getVietnamDateStr(),
+}) {
+  const seller = attribution?.seller || null;
+  const agency = attribution?.agency || null;
+  if (!seller || total <= 0 || seller.role === 'admin' || seller.role === 'checkin') {
+    return {
+      sellerCommissionAmount: 0,
+      agencyOverrideAmount: 0,
+      totalCommissionAmount: 0,
+      sellerRateApplied: 0,
+      agencyRateApplied: 0,
+      ruleSummary: '',
+    };
+  }
+
+  const ratio = subtotal > 0 ? total / subtotal : 1;
+  const items = lineItems.length > 0 ? lineItems : [{ tier: 'Standard', price: total }];
+
+  let sellerCommissionAmount = 0;
+  let agencyOverrideAmount = 0;
+  const matchedRules = new Set();
+
+  for (const item of items) {
+    const netPrice = item.price * ratio;
+    const sellerResolved = resolveCommissionRateForUser(seller, { showId, tier: item.tier, ymd });
+    matchedRules.add(`${sellerResolved.ruleName} (${sellerResolved.rate}%)`);
+    const sAmt = Math.round((netPrice * sellerResolved.rate) / 100);
+    sellerCommissionAmount += sAmt;
+
+    if (agency) {
+      const agencyResolved = resolveCommissionRateForUser(agency, { showId, tier: item.tier, ymd });
+      const overrideRate = Math.max(0, Number((agencyResolved.rate - sellerResolved.rate).toFixed(2)));
+      if (overrideRate > 0) {
+        agencyOverrideAmount += Math.round((netPrice * overrideRate) / 100);
+        matchedRules.add(`Override ĐL +${overrideRate}%`);
+      }
+    }
+  }
+
+  const totalCommissionAmount = sellerCommissionAmount + agencyOverrideAmount;
+  const sellerRateApplied = total > 0 ? Number(((sellerCommissionAmount / total) * 100).toFixed(2)) : 0;
+  const agencyRateApplied = total > 0 ? Number(((agencyOverrideAmount / total) * 100).toFixed(2)) : 0;
+
+  return {
+    sellerCommissionAmount,
+    agencyOverrideAmount,
+    totalCommissionAmount,
+    sellerRateApplied,
+    agencyRateApplied,
+    ruleSummary: Array.from(matchedRules).join(' • '),
   };
 }
 
@@ -213,12 +469,22 @@ function assembleOrderDto(orderRow, { show, tickets, seller, agency, notificatio
       : null,
     refCode: orderRow.ref_code || null,
     commissionAmount: orderRow.commission_amount || 0,
+    sellerCommissionAmount: orderRow.seller_commission_amount || 0,
+    agencyOverrideAmount: orderRow.agency_override_amount || 0,
+    commissionRateApplied: Number(orderRow.commission_rate_applied || 0),
+    agencyRateApplied: Number(orderRow.agency_rate_applied || 0),
+    commissionRuleSummary: orderRow.commission_rule_summary || '',
     source: orderRow.source,
     notes: orderRow.notes || '',
     createdAt: orderRow.created_at,
     isDemoOrder: false,
-    qrPayload: tickets[0]?.qrPayload || JSON.stringify({ code: orderRow.order_code, show: orderRow.show_id, seats: seatIds }),
-    tickets,
+    qrPayload:
+      (orderRow.payment_status !== 'cancelled'
+        ? tickets.find((t) => t.status !== 'cancelled')?.qrPayload
+        : tickets[0]?.qrPayload) ||
+      JSON.stringify({ code: orderRow.order_code, show: orderRow.show_id, seats: seatIds }),
+    tickets:
+      orderRow.payment_status !== 'cancelled' ? tickets.filter((t) => t.status !== 'cancelled') : tickets,
     notifications,
   };
 }
@@ -367,6 +633,16 @@ export async function finalizePaidOrder(
 
     issueTicketsForOrder(orderCode);
 
+    // Increment voucher used_count atomically when order is finalized as PAID
+    if (order.voucher_id) {
+      db.prepare('UPDATE vouchers SET used_count = used_count + 1, updated_at = ? WHERE id = ?').run(now, order.voucher_id);
+    } else if (order.voucher_code) {
+      db.prepare('UPDATE vouchers SET used_count = used_count + 1, updated_at = ? WHERE UPPER(code) = UPPER(?)').run(
+        now,
+        order.voucher_code
+      );
+    }
+
     const delLock = db.prepare('DELETE FROM seat_locks WHERE show_id = ? AND seat_id = ?');
     for (const seatId of seatIds) {
       delLock.run(order.show_id, seatId);
@@ -446,9 +722,16 @@ export function cancelOrderAndReleaseSeats(orderCode, reason = '') {
       delLock.run(order.show_id, seatId, orderCode);
     }
 
-    // Roll back CRM customer totals if cancelling a previously paid order!
+    // Roll back CRM customer totals & voucher usage if cancelling a previously paid order!
     if (wasPaid) {
       rollbackCustomerSpend({ phone: order.customer_phone, subtractPaidAmount: order.total });
+      if (order.voucher_id) {
+        db.prepare('UPDATE vouchers SET used_count = MAX(0, used_count - 1) WHERE id = ?').run(order.voucher_id);
+      } else if (order.voucher_code) {
+        db.prepare('UPDATE vouchers SET used_count = MAX(0, used_count - 1) WHERE UPPER(code) = UPPER(?)').run(
+          order.voucher_code
+        );
+      }
     }
     db.exec('COMMIT');
   } catch (err) {

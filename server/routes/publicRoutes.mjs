@@ -19,6 +19,7 @@ import { createPayOSPayment, getPayOSConfig, verifyPayOSWebhookSignature } from 
 import { createRateLimiter } from '../security.mjs';
 import {
   broadcastShowSeats,
+  calculateCommissionBreakdown,
   calculateOrderPricing,
   cancelOrderAndReleaseSeats,
   finalizePaidOrder,
@@ -157,13 +158,41 @@ export function createPublicRouter() {
   router.get('/shows/:showId/seats', (req, res) => {
     const { showId } = req.params;
     const overrides = db
-      .prepare('SELECT seat_id, status, tier_override, note FROM seat_overrides WHERE show_id = ?')
+      .prepare('SELECT seat_id, status, tier_override, price_override, note FROM seat_overrides WHERE show_id = ?')
       .all(showId);
     res.json({
       ok: true,
       showId,
       statuses: getShowSeatStatuses(showId),
       overrides,
+    });
+  });
+
+  // Live DB Voucher Validation (per-show, per-tier, date window, quota, affiliate!)
+  router.post('/vouchers/validate', orderLookupLimiter, (req, res) => {
+    const { showId, seatIds: rawSeatIds, voucherCode, customerPhone = '' } = req.body || {};
+    const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(showId);
+    if (!show) return res.status(404).json({ ok: false, error: 'Không tìm thấy suất diễn.' });
+    const seatCheck = normalizeAndValidateSeatIds(rawSeatIds || [], { maxSeats: 20 });
+    if (!seatCheck.ok) return res.status(400).json({ ok: false, error: seatCheck.error });
+
+    const pricing = calculateOrderPricing(show, seatCheck.seatIds, voucherCode, { customerPhone });
+    if (!pricing.voucherValid || !pricing.voucherCode) {
+      return res.status(400).json({
+        ok: false,
+        valid: false,
+        error: pricing.voucherError || 'Mã giảm giá không hợp lệ.',
+      });
+    }
+    return res.json({
+      ok: true,
+      valid: true,
+      voucherCode: pricing.voucherCode,
+      voucherLabel: pricing.voucherLabel,
+      subtotal: pricing.subtotal,
+      discount: pricing.discount,
+      total: pricing.total,
+      activePhaseName: pricing.activePhaseName,
     });
   });
 
@@ -350,8 +379,13 @@ export function createPublicRouter() {
       return res.status(500).json({ ok: false, error: err.message });
     }
 
-    // PHASE 2: Compute server-authoritative pricing & call PayOS API v2
-    const pricing = calculateOrderPricing(show, seatIds, voucherCode);
+    // PHASE 2: Compute server-authoritative pricing (active price phase + seat overrides + live DB voucher) & call PayOS API v2
+    const pricing = calculateOrderPricing(show, seatIds, voucherCode, { customerPhone: cleanPhone });
+    if (voucherCode && String(voucherCode).trim() && !pricing.voucherValid) {
+      db.prepare('DELETE FROM seat_locks WHERE show_id = ? AND order_code = ?').run(showId, orderCode);
+      broadcastShowSeats(showId);
+      return res.status(400).json({ ok: false, error: pricing.voucherError || 'Mã giảm giá không hợp lệ.' });
+    }
     const payosPayment = await createPayOSPayment({
       payosOrderCode,
       orderCode,
@@ -376,19 +410,32 @@ export function createPublicRouter() {
       return res.status(502).json({ ok: false, error: payosPayment.error || 'Lỗi khởi tạo PayOS.' });
     }
 
-    // PHASE 3: Persist order row
-    const attribution = resolveSellerAttribution({ refCode, actorUser });
-    const commissionAmount = Math.round((pricing.total * attribution.commissionRate) / 100);
+    // PHASE 3: Persist order row with dynamic multi-tier commission breakdown (Direct + Agency Override!)
+    const attribution = resolveSellerAttribution({
+      refCode,
+      actorUser,
+      affiliateUserId: pricing.affiliateUserId,
+    });
+    const comm = calculateCommissionBreakdown({
+      showId,
+      lineItems: pricing.lineItems,
+      subtotal: pricing.subtotal,
+      total: pricing.total,
+      attribution,
+    });
     const customerId = upsertCustomer({ fullName: cleanName, phone: cleanPhone, email: cleanEmail });
 
     db.prepare(`
       INSERT INTO orders (
         order_code, payos_order_code, show_id, customer_id,
         customer_name, customer_phone, customer_email,
-        seat_ids_json, seat_count, voucher_code, subtotal, discount, total,
+        seat_ids_json, seat_count, voucher_code, voucher_id, subtotal, discount, total,
         payment_status, payment_method, payos_checkout_url, payos_qr_code, payos_payment_link_id,
-        expires_at, seller_user_id, agency_user_id, ref_code, commission_amount, source, view_token, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'payos', ?, ?, ?, ?, ?, ?, ?, ?, 'web', ?, ?)
+        expires_at, seller_user_id, agency_user_id, ref_code,
+        commission_amount, seller_commission_amount, agency_override_amount,
+        commission_rate_applied, agency_rate_applied, commission_rule_summary,
+        source, view_token, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'payos', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'web', ?, ?)
     `).run(
       orderCode,
       payosOrderCode,
@@ -400,6 +447,7 @@ export function createPublicRouter() {
       JSON.stringify(seatIds),
       seatIds.length,
       pricing.voucherCode,
+      pricing.voucherId,
       pricing.subtotal,
       pricing.discount,
       pricing.total,
@@ -410,7 +458,12 @@ export function createPublicRouter() {
       attribution.sellerUserId,
       attribution.agencyUserId,
       attribution.refCode,
-      commissionAmount,
+      comm.totalCommissionAmount,
+      comm.sellerCommissionAmount,
+      comm.agencyOverrideAmount,
+      comm.sellerRateApplied,
+      comm.agencyRateApplied,
+      comm.ruleSummary,
       viewToken,
       new Date().toISOString()
     );
@@ -580,10 +633,20 @@ export function createPublicRouter() {
       }
     }
 
-    const pricing = calculateOrderPricing(show, seatIds, voucherCode);
+    const pricing = calculateOrderPricing(show, seatIds, voucherCode, { customerPhone: String(customerPhone || '') });
     const { orderCode, payosOrderCode, viewToken } = generateOrderCodes();
-    const attribution = resolveSellerAttribution({ refCode, actorUser: extractBearerUser(req) });
-    const commissionAmount = Math.round((pricing.total * attribution.commissionRate) / 100);
+    const attribution = resolveSellerAttribution({
+      refCode,
+      actorUser: extractBearerUser(req),
+      affiliateUserId: pricing.affiliateUserId,
+    });
+    const comm = calculateCommissionBreakdown({
+      showId,
+      lineItems: pricing.lineItems,
+      subtotal: pricing.subtotal,
+      total: pricing.total,
+      attribution,
+    });
     const customerId = upsertCustomer({
       fullName: customerName || 'Khách hàng',
       phone: customerPhone || `090${Date.now().toString().slice(-7)}`,
@@ -594,10 +657,13 @@ export function createPublicRouter() {
       INSERT INTO orders (
         order_code, payos_order_code, show_id, customer_id,
         customer_name, customer_phone, customer_email,
-        seat_ids_json, seat_count, voucher_code, subtotal, discount, total,
+        seat_ids_json, seat_count, voucher_code, voucher_id, subtotal, discount, total,
         payment_status, payment_method, expires_at,
-        seller_user_id, agency_user_id, ref_code, commission_amount, source, view_token, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'payos', ?, ?, ?, ?, ?, 'web', ?, ?)
+        seller_user_id, agency_user_id, ref_code,
+        commission_amount, seller_commission_amount, agency_override_amount,
+        commission_rate_applied, agency_rate_applied, commission_rule_summary,
+        source, view_token, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'payos', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'web', ?, ?)
     `).run(
       orderCode,
       payosOrderCode,
@@ -609,6 +675,7 @@ export function createPublicRouter() {
       JSON.stringify(seatIds),
       seatIds.length,
       pricing.voucherCode,
+      pricing.voucherId,
       pricing.subtotal,
       pricing.discount,
       pricing.total,
@@ -616,7 +683,12 @@ export function createPublicRouter() {
       attribution.sellerUserId,
       attribution.agencyUserId,
       attribution.refCode,
-      commissionAmount,
+      comm.totalCommissionAmount,
+      comm.sellerCommissionAmount,
+      comm.agencyOverrideAmount,
+      comm.sellerRateApplied,
+      comm.agencyRateApplied,
+      comm.ruleSummary,
       viewToken,
       new Date().toISOString()
     );

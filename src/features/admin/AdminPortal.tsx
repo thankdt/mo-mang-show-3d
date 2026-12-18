@@ -2,26 +2,134 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Contact2,
   KeyRound,
   LogOut,
+  Menu,
   QrCode,
   Settings,
   ShieldCheck,
+  Tag,
   Ticket,
   Users,
+  X,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
 import { AgentsTab } from '@/features/admin/AgentsTab';
 import { AnalyticsTab } from '@/features/admin/AnalyticsTab';
 import { CheckinTab } from '@/features/admin/CheckinTab';
+import { CustomersTab } from '@/features/admin/CustomersTab';
 import { IntegrationsTab } from '@/features/admin/IntegrationsTab';
+import { ShowsPricingTab } from '@/features/admin/ShowsPricingTab';
 import { TicketingTab } from '@/features/admin/TicketingTab';
+import { VouchersTab } from '@/features/admin/VouchersTab';
 import { adminApi, getAdminToken, setAdminToken } from '@/services/adminApi';
 import { connectSeatSyncSocket, isStaticDemoHost } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { AdminUser, ShowEvent } from '@/types/venue';
 
-type AdminTab = 'analytics' | 'ticketing' | 'agents' | 'checkin' | 'integrations';
+type AdminSection =
+  | 'analytics'
+  | 'shows'
+  | 'orders'
+  | 'vouchers'
+  | 'agents'
+  | 'customers'
+  | 'checkin'
+  | 'integrations';
+
+interface NavItem {
+  id: AdminSection;
+  label: string;
+  shortLabel: string;
+  icon: typeof Activity;
+  group: 'operations' | 'partners' | 'system';
+  roles: AdminUser['role'][];
+}
+
+const NAV_ITEMS: NavItem[] = [
+  {
+    id: 'analytics',
+    label: 'Tổng quan & Báo cáo',
+    shortLabel: 'Tổng quan',
+    icon: Activity,
+    group: 'operations',
+    roles: ['admin', 'agency', 'sales', 'ctv'],
+  },
+  {
+    id: 'shows',
+    label: 'Suất diễn & Bảng giá',
+    shortLabel: 'Suất diễn',
+    icon: CalendarDays,
+    group: 'operations',
+    roles: ['admin'],
+  },
+  {
+    id: 'orders',
+    label: 'Đơn hàng & Đặt vé hộ',
+    shortLabel: 'Đơn hàng',
+    icon: Ticket,
+    group: 'operations',
+    roles: ['admin', 'agency', 'sales', 'ctv'],
+  },
+  {
+    id: 'vouchers',
+    label: 'Khuyến mãi & Voucher',
+    shortLabel: 'Voucher',
+    icon: Tag,
+    group: 'operations',
+    roles: ['admin', 'agency', 'sales', 'ctv'],
+  },
+  {
+    id: 'agents',
+    label: 'Đại lý & Chiết khấu',
+    shortLabel: 'Đại lý',
+    icon: Users,
+    group: 'partners',
+    roles: ['admin', 'agency', 'sales', 'ctv'],
+  },
+  {
+    id: 'customers',
+    label: 'Khách hàng CRM',
+    shortLabel: 'Khách hàng',
+    icon: Contact2,
+    group: 'partners',
+    roles: ['admin', 'agency', 'sales', 'ctv'],
+  },
+  {
+    id: 'checkin',
+    label: 'Soát vé & App Huy',
+    shortLabel: 'Soát vé',
+    icon: QrCode,
+    group: 'partners',
+    roles: ['admin', 'checkin', 'agency', 'sales'],
+  },
+  {
+    id: 'integrations',
+    label: 'Cấu hình & Nhật ký',
+    shortLabel: 'Cấu hình',
+    icon: Settings,
+    group: 'system',
+    roles: ['admin'],
+  },
+];
+
+const GROUP_TITLES: Record<NavItem['group'], string> = {
+  operations: 'Vận hành & Kinh doanh',
+  partners: 'Đối tác & Khách hàng',
+  system: 'Hệ thống',
+};
+
+const ROLE_LABELS: Record<AdminUser['role'], string> = {
+  admin: 'Chủ show (Admin)',
+  agency: 'Đại lý',
+  sales: 'NV Kinh doanh',
+  ctv: 'Cộng tác viên',
+  checkin: 'Soát vé',
+};
 
 const DEMO_ACCOUNTS = [
   { label: 'Chủ show (Admin)', u: 'admin', p: 'admin123' },
@@ -44,7 +152,9 @@ export function AdminPortal() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
+  const [activeTab, setActiveTab] = useState<AdminSection>('analytics');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shows, setShows] = useState<Array<ShowEvent & { status?: string }>>(storeShows);
   const [liveTick, setLiveTick] = useState(0);
   const liveTickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -57,7 +167,6 @@ export function AdminPortal() {
     }
   }, [refreshShowsFromServer]);
 
-  // Check server environment (hide demo quick-fill pills automatically in Production / Live PayOS!) & restore JWT session
   useEffect(() => {
     let active = true;
     const init = async () => {
@@ -89,7 +198,6 @@ export function AdminPortal() {
     };
   }, []);
 
-  // Authenticated Staff WebSocket + 350ms debounced liveTick so burst check-ins never spam Analytics API!
   useEffect(() => {
     if (!user) return;
     if (user.role !== 'checkin') {
@@ -105,7 +213,16 @@ export function AdminPortal() {
     };
     const disconnect = connectSeatSyncSocket((msg) => {
       if (
-        ['checkin_update', 'order_update', 'seat_update', 'shows_update', 'notification_update'].includes(msg.type)
+        [
+          'checkin_update',
+          'order_update',
+          'seat_update',
+          'shows_update',
+          'notification_update',
+          'vouchers_update',
+          'commission_rules_update',
+          'payouts_update',
+        ].includes(msg.type)
       ) {
         scheduleLiveTick();
         if (msg.type === 'shows_update' && user.role !== 'checkin') {
@@ -149,9 +266,6 @@ export function AdminPortal() {
     setActiveNav('seats');
   };
 
-  // =========================================================================
-  // LOGIN GATE
-  // =========================================================================
   if (checkingAuth) {
     return (
       <div className="fixed inset-0 z-50 bg-[#060A12] flex items-center justify-center text-sm text-[#F9DE91]">
@@ -177,7 +291,7 @@ export function AdminPortal() {
 
           <div>
             <div className="text-[10.5px] uppercase tracking-[0.2em] text-[#E8B951] font-bold">
-              Cổng Quản Trị • Đại Lý • Soát Vé
+              Admin Portal V2 • Đại Lý • Soát Vé
             </div>
             <h1 className="text-xl font-bold text-white mt-1">Đăng nhập hệ thống Mơ Màng Show</h1>
             <p className="text-xs text-white/60 mt-1">
@@ -187,7 +301,7 @@ export function AdminPortal() {
 
           {isStaticDemoHost() && (
             <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[11px] text-amber-200 leading-relaxed">
-              Bạn đang xem trên link tĩnh GitHub Pages (chỉ chạy giao diện frontend 2D/3D). Để đăng nhập trang quản trị thật &amp; đồng bộ DB SQLite / PayOS / App Huy, hãy mở trên bản máy chủ Node/VPS (VD: <code>http://127.0.0.1:5173/admin</code>).
+              Bạn đang xem trên link tĩnh GitHub Pages (chỉ chạy giao diện frontend 2D/3D). Để đăng nhập trang quản trị thật &amp; đồng bộ DB SQLite / PayOS / App Huy, hãy mở trên máy chủ Node/VPS (VD: <code>http://127.0.0.1:5173/admin</code>).
             </div>
           )}
 
@@ -227,7 +341,6 @@ export function AdminPortal() {
             </button>
           </form>
 
-          {/* 1-Click Demo Role Fillers (automatically hidden in Production / Live PayOS!) */}
           {showDemoQuickFill && (
             <div className="pt-3 border-t border-white/10 space-y-2">
               <div className="text-[10.5px] text-white/55 font-semibold">
@@ -255,89 +368,194 @@ export function AdminPortal() {
     );
   }
 
-  // =========================================================================
-  // AUTHENTICATED ADMIN / AGENCY / CHECK-IN PORTAL
-  // =========================================================================
-  const navTabs: Array<{ id: AdminTab; label: string; icon: typeof Activity; roles: AdminUser['role'][] }> = [
-    { id: 'analytics', label: '05. Giám sát hoạt động', icon: Activity, roles: ['admin', 'agency', 'sales', 'ctv'] },
-    { id: 'ticketing', label: '03. Quản trị bán vé', icon: Ticket, roles: ['admin', 'agency', 'sales', 'ctv'] },
-    { id: 'agents', label: '04. Phân tầng đại lý', icon: Users, roles: ['admin', 'agency', 'sales', 'ctv'] },
-    { id: 'checkin', label: '09. Kiểm soát vé & App Huy', icon: QrCode, roles: ['admin', 'checkin', 'agency', 'sales'] },
-    { id: 'integrations', label: '06 & 08. PayOS / Gmail / Zalo OA', icon: Settings, roles: ['admin', 'agency', 'sales'] },
-  ];
-  const visibleTabs = navTabs.filter((t) => t.roles.includes(user.role));
+  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
+  const groups: NavItem['group'][] = ['operations', 'partners', 'system'];
+  const currentItem = visibleItems.find((i) => i.id === activeTab) ?? visibleItems[0];
 
-  return (
-    <div className="fixed inset-0 z-50 bg-[#060A12] text-white flex flex-col overflow-hidden">
-      {/* Sticky Top Bar */}
-      <header className="shrink-0 px-4 py-2.5 bg-[#0A111D] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <MoMangLogo compact />
-          <div className="hidden sm:block h-6 w-px bg-white/15" />
-          <div className="hidden sm:block">
-            <div className="text-xs font-bold text-[#F9DE91] flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              Hệ thống Quản trị Mơ Màng Show
-            </div>
-            <div className="text-[10.5px] text-white/55">
-              {user.fullName} • <span className="uppercase text-[#F9DE91]">{user.role}</span> • Ref: {user.refCode}
+  const renderSidebarNav = (collapsed: boolean, onPicked?: () => void) => (
+    <div className="flex flex-col h-full">
+      {/* Sidebar Brand Header */}
+      <div className="px-3.5 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
+        {!collapsed && (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <MoMangLogo compact />
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold text-[#F9DE91] truncate flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> Admin V2
+              </div>
+              <div className="text-[9.5px] text-white/45 truncate">Commercial Ops</div>
             </div>
           </div>
-        </div>
+        )}
+        <button
+          type="button"
+          onClick={() => (onPicked ? onPicked() : setSidebarCollapsed((c) => !c))}
+          className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 text-white/75 cursor-pointer mx-auto lg:mx-0"
+          title={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+        >
+          {onPicked ? (
+            <X className="w-4 h-4" />
+          ) : collapsed ? (
+            <ChevronRight className="w-4 h-4" />
+          ) : (
+            <ChevronLeft className="w-4 h-4" />
+          )}
+        </button>
+      </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleBackToStorefront}
-            className="px-3 py-1.5 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/10 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#F9DE91]" /> Trang bán vé 2D/3D
-          </button>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-400/35 text-xs font-semibold text-red-200 flex items-center gap-1.5 cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Đăng xuất
-          </button>
-        </div>
-      </header>
-
-      {/* Horizontal Tab Bar */}
-      <nav className="shrink-0 px-4 py-2 bg-[#080E18] border-b border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        {visibleTabs.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
+      {/* Grouped Navigation Links */}
+      <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+        {groups.map((grp) => {
+          const items = visibleItems.filter((i) => i.group === grp);
+          if (items.length === 0) return null;
           return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                active
-                  ? 'bg-[#E8B951] text-[#141008] shadow-[0_4px_16px_rgba(232,185,81,0.3)]'
-                  : 'bg-white/[0.04] text-white/75 hover:text-white hover:bg-white/10 border border-white/10'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
-            </button>
+            <div key={grp} className="space-y-1">
+              {!collapsed && (
+                <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-white/40">
+                  {GROUP_TITLES[grp]}
+                </div>
+              )}
+              {items.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      onPicked?.();
+                    }}
+                    title={collapsed ? item.label : undefined}
+                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                      active
+                        ? 'bg-gradient-to-r from-[#E8B951] to-[#D4A035] text-[#141008] font-bold shadow-[0_4px_16px_rgba(232,185,81,0.28)]'
+                        : 'text-white/75 hover:text-white hover:bg-white/[0.07]'
+                    } ${collapsed ? 'justify-center px-2' : ''}`}
+                  >
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#141008]' : 'text-[#E8B951]/85'}`} />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </button>
+                );
+              })}
+            </div>
           );
         })}
-      </nav>
+      </div>
 
-      {/* Scrollable Active Workspace */}
-      <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
-        <div className="max-w-7xl mx-auto">
-          {activeTab === 'analytics' && <AnalyticsTab shows={shows} liveTick={liveTick} user={user} />}
-          {activeTab === 'ticketing' && (
-            <TicketingTab shows={shows} onShowsChanged={loadShows} liveTick={liveTick} user={user} />
-          )}
-          {activeTab === 'agents' && <AgentsTab user={user} liveTick={liveTick} />}
-          {activeTab === 'checkin' && <CheckinTab shows={shows} liveTick={liveTick} user={user} />}
-          {activeTab === 'integrations' && <IntegrationsTab user={user} liveTick={liveTick} />}
+      {/* Sidebar User Profile & Actions Footer */}
+      <div className="p-3 border-t border-white/10 bg-black/25 space-y-2">
+        {!collapsed && (
+          <div className="px-2.5 py-2 rounded-xl bg-white/[0.04] border border-white/8">
+            <div className="text-xs font-bold text-white truncate">{user.fullName}</div>
+            <div className="text-[10px] text-[#F9DE91] flex items-center justify-between gap-1 mt-0.5">
+              <span>{ROLE_LABELS[user.role]}</span>
+              <span className="font-mono text-white/55">{user.refCode}</span>
+            </div>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={handleBackToStorefront}
+          title="Về trang đặt vé 2D/3D"
+          className={`w-full py-2 px-3 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/10 text-xs font-semibold text-white flex items-center gap-2 cursor-pointer ${
+            collapsed ? 'justify-center px-2' : ''
+          }`}
+        >
+          <ArrowLeft className="w-3.5 h-3.5 text-[#F9DE91] shrink-0" />
+          {!collapsed && <span className="truncate">Trang đặt vé 2D/3D</span>}
+        </button>
+        <button
+          type="button"
+          onClick={handleLogout}
+          title="Đăng xuất"
+          className={`w-full py-2 px-3 rounded-xl bg-red-500/12 hover:bg-red-500/22 border border-red-400/30 text-xs font-semibold text-red-200 flex items-center gap-2 cursor-pointer ${
+            collapsed ? 'justify-center px-2' : ''
+          }`}
+        >
+          <LogOut className="w-3.5 h-3.5 shrink-0" />
+          {!collapsed && <span className="truncate">Đăng xuất</span>}
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="fixed inset-0 z-50 bg-[#060A12] text-white flex overflow-hidden">
+      {/* Desktop Sticky Collapsible Luxury Vertical Sidebar */}
+      <aside
+        className={`hidden lg:flex flex-col shrink-0 bg-[#0A111D] border-r border-white/10 transition-all duration-200 ${
+          sidebarCollapsed ? 'w-[72px]' : 'w-64'
+        }`}
+      >
+        {renderSidebarNav(sidebarCollapsed)}
+      </aside>
+
+      {/* Mobile Slide-Over Sidebar Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-[60] lg:hidden flex">
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-[#0A111D] border-r border-[#E8B951]/35 h-full shadow-2xl">
+            {renderSidebarNav(false, () => setMobileMenuOpen(false))}
+          </aside>
         </div>
-      </main>
+      )}
+
+      {/* Main Content Shell */}
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+        {/* Compact Top Context Header */}
+        <header className="shrink-0 h-14 px-4 sm:px-6 bg-[#090F1A]/95 border-b border-white/10 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-2 rounded-xl bg-white/8 hover:bg-white/15 text-white cursor-pointer"
+              aria-label="Mở menu quản trị"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-white truncate flex items-center gap-2">
+                {currentItem?.label}
+                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/35 text-emerald-300 text-[9.5px] font-bold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> ONLINE
+                </span>
+              </div>
+              <div className="text-[10.5px] text-white/50 truncate">
+                Mơ Màng Show Tam Đảo • {user.fullName} ({ROLE_LABELS[user.role]})
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleBackToStorefront}
+              className="lg:hidden px-2.5 py-1.5 rounded-xl bg-white/8 text-[11px] font-semibold text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> 3D
+            </button>
+          </div>
+        </header>
+
+        {/* Scrollable Active Workspace */}
+        <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
+          <div className="max-w-[1440px] mx-auto">
+            {activeTab === 'analytics' && <AnalyticsTab shows={shows} liveTick={liveTick} user={user} />}
+            {activeTab === 'shows' && (
+              <ShowsPricingTab shows={shows} onShowsChanged={loadShows} liveTick={liveTick} user={user} />
+            )}
+            {activeTab === 'orders' && (
+              <TicketingTab shows={shows} onShowsChanged={loadShows} liveTick={liveTick} user={user} />
+            )}
+            {activeTab === 'vouchers' && <VouchersTab shows={shows} liveTick={liveTick} user={user} />}
+            {activeTab === 'agents' && <AgentsTab user={user} shows={shows} liveTick={liveTick} />}
+            {activeTab === 'customers' && <CustomersTab liveTick={liveTick} />}
+            {activeTab === 'checkin' && <CheckinTab shows={shows} liveTick={liveTick} user={user} />}
+            {activeTab === 'integrations' && <IntegrationsTab user={user} liveTick={liveTick} />}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

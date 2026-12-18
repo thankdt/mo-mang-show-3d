@@ -13,7 +13,7 @@
  */
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
-import { db, inferSeatMeta } from './db.mjs';
+import { db, getActivePricePhaseForShow, inferSeatMeta } from './db.mjs';
 
 const DEFAULT_QR_SECRET = 'momang-show-qr-hmac-secret-change-on-vps-2026';
 const QR_SECRET = process.env.QR_SIGNING_SECRET || DEFAULT_QR_SECRET;
@@ -115,7 +115,7 @@ function generateTicketCode(seatId) {
  */
 export function issueTicketsForOrder(orderCode) {
   const existing = db
-    .prepare('SELECT * FROM tickets WHERE order_code = ? ORDER BY seat_id ASC')
+    .prepare("SELECT * FROM tickets WHERE order_code = ? AND status != 'cancelled' ORDER BY seat_id ASC")
     .all(orderCode);
   if (existing.length > 0) {
     return existing.map(serializeTicketRow);
@@ -128,11 +128,12 @@ export function issueTicketsForOrder(orderCode) {
   const seatIds = JSON.parse(order.seat_ids_json || '[]');
   const now = new Date().toISOString();
 
+  const activePhase = show ? getActivePricePhaseForShow(show.id) : null;
   const tierPriceMap = {
-    VVIP: show?.price_vvip ?? 550000,
-    VIP: show?.price_vip ?? 450000,
-    Standard: show?.price_standard ?? 350000,
-    Economy: show?.price_economy ?? 250000,
+    VVIP: activePhase?.price_vvip ?? show?.price_vvip ?? 550000,
+    VIP: activePhase?.price_vip ?? show?.price_vip ?? 450000,
+    Standard: activePhase?.price_standard ?? show?.price_standard ?? 350000,
+    Economy: activePhase?.price_economy ?? show?.price_economy ?? 250000,
   };
 
   const insTicket = db.prepare(`
@@ -146,10 +147,13 @@ export function issueTicketsForOrder(orderCode) {
   for (const seatId of seatIds) {
     const meta = inferSeatMeta(seatId);
     const override = db
-      .prepare('SELECT tier_override FROM seat_overrides WHERE show_id = ? AND seat_id = ?')
+      .prepare('SELECT tier_override, price_override FROM seat_overrides WHERE show_id = ? AND seat_id = ?')
       .get(order.show_id, seatId);
     const tier = override?.tier_override || meta.tier;
-    const price = tierPriceMap[tier] ?? 350000;
+    const price =
+      override?.price_override != null && Number(override.price_override) >= 0
+        ? Number(override.price_override)
+        : (tierPriceMap[tier] ?? 350000);
     const ticketCode = generateTicketCode(seatId);
     const { qrPayload, qrSignature } = buildSignedQrPayload({
       ticketCode,

@@ -34,6 +34,7 @@ import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
+import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 import type { GraphicsQuality, NavSection } from '@/types/venue';
 
 const MOOD_LABEL = {
@@ -89,6 +90,7 @@ export function MobileExperience() {
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const selectShow = useVenueStore((s) => s.selectShow);
   const seatStatusesByShow = useVenueStore((s) => s.seatStatusesByShow);
+  const showOverrides = useVenueStore((s) => s.seatOverridesByShow[s.selectedShowId]);
   const statuses = seatStatusesByShow[selectedShowId] ?? {};
   const setToast = useVenueStore((s) => s.setToast);
   const cameraMode = useVenueStore((s) => s.cameraMode);
@@ -150,7 +152,7 @@ export function MobileExperience() {
   const activeSeat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
   const total = cartSeatIds.reduce((sum, id) => {
     const s = SEATS_BY_ID[id];
-    return sum + (s ? show.tierPrices[s.tier] : 0);
+    return sum + (s ? getEffectiveSeatPricing(show, s, showOverrides).price : 0);
   }, 0);
 
   const activeZoneLabel = ZONE_PRESET_LABELS[activePresetId] ?? null;
@@ -525,6 +527,7 @@ export function MobileExperience() {
         const seatStatus = statuses[activeSeat.id] ?? 'available';
         const inCart = cartSeatIds.includes(activeSeat.id);
         const isDisabled = seatStatus !== 'available' && !inCart;
+        const activeEff = getEffectiveSeatPricing(show, activeSeat, showOverrides);
         return (
           <div className="pointer-events-auto fixed bottom-[134px] inset-x-3 z-20">
             <div className="spatial-glass rounded-2xl px-3.5 py-2.5 flex flex-col gap-2">
@@ -533,11 +536,11 @@ export function MobileExperience() {
                   <div className="flex items-center gap-1.5 text-xs font-bold text-white truncate">
                     <span
                       className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: TIER_META[activeSeat.tier].color }}
+                      style={{ backgroundColor: TIER_META[activeEff.tier].color }}
                     />
                     <span className="shrink-0">Ghế {activeSeat.id}</span>
                     <span className="text-[#F9DE91] truncate">
-                      • {show.tierPrices[activeSeat.tier].toLocaleString('vi-VN')}đ
+                      • {activeEff.price.toLocaleString('vi-VN')}đ
                     </span>
                   </div>
                   <div className="text-[10.5px] text-white/65 truncate mt-0.5">

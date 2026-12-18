@@ -1,4 +1,4 @@
-import type { BookingOrder, PayOSPaymentInfo, SeatStatus, ShowEvent } from '@/types/venue';
+import type { BookingOrder, PayOSPaymentInfo, SeatOverrideRecord, SeatStatus, ShowEvent } from '@/types/venue';
 
 const API_BASE = '/api';
 
@@ -26,7 +26,21 @@ export interface HoldResponse {
 export interface ServerShowState {
   showId: string;
   statuses: Record<string, SeatStatus>;
+  overrides?: SeatOverrideRecord[];
   clientId?: string;
+}
+
+export interface VoucherValidationResult {
+  ok: boolean;
+  valid?: boolean;
+  voucherCode?: string;
+  voucherLabel?: string;
+  subtotal?: number;
+  discount?: number;
+  total?: number;
+  activePhaseName?: string | null;
+  error?: string;
+  offlineFallback?: boolean;
 }
 
 /** Generate a persistent browser tab/session client ID for seat-lock ownership */
@@ -74,6 +88,28 @@ export async function fetchShowSeatStates(showId: string): Promise<ServerShowSta
     return (await res.json()) as ServerShowState;
   } catch {
     return null;
+  }
+}
+
+export async function validateVoucherApi(payload: {
+  showId: string;
+  seatIds: string[];
+  voucherCode: string;
+  customerPhone?: string;
+}): Promise<VoucherValidationResult> {
+  if (isStaticDemoHost()) {
+    return { ok: false, offlineFallback: true };
+  }
+  try {
+    const res = await fetch(`${API_BASE}/vouchers/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json()) as VoucherValidationResult;
+    return data;
+  } catch {
+    return { ok: false, offlineFallback: true };
   }
 }
 

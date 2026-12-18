@@ -123,6 +123,22 @@ export function inferSeatMeta(seatId) {
   return { groupCode: group, zoneLabel, tier };
 }
 
+/** Returns current date in Vietnam timezone (UTC+7) as YYYY-MM-DD */
+export function getVietnamDateStr(dateInput = Date.now()) {
+  const d = new Date(Number(dateInput) + 7 * 3600 * 1000);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Extract YYYY-MM-DD from Vietnamese label like "Thứ Bảy, 19/12/2026" */
+export function extractIsoDateFromLabel(label) {
+  const m = String(label || '').match(/(\d{1,2})[/.](\d{1,2})[/.](\d{4})/);
+  if (!m) return '';
+  const dd = m[1].padStart(2, '0');
+  const mm = m[2].padStart(2, '0');
+  const yyyy = m[3];
+  return `${yyyy}-${mm}-${dd}`;
+}
+
 export const VOUCHERS = {
   MOMANG10: { code: 'MOMANG10', type: 'percent', value: 10, label: 'Giảm 10% đơn đặt vé' },
   TAMDAO50K: { code: 'TAMDAO50K', type: 'fixed', value: 50000, label: 'Giảm 50.000đ trực tiếp' },
@@ -423,13 +439,138 @@ export function initDatabase() {
       value TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    -- ADMIN V2: Dynamic Per-Show / Per-Tier / Time-Bounded Vouchers & Affiliate Codes
+    CREATE TABLE IF NOT EXISTS vouchers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL UNIQUE,
+      label TEXT NOT NULL DEFAULT '',
+      discount_type TEXT NOT NULL CHECK(discount_type IN ('percent','fixed')),
+      discount_value REAL NOT NULL,
+      max_discount_amount INTEGER DEFAULT NULL,
+      min_order_amount INTEGER NOT NULL DEFAULT 0,
+      min_seats INTEGER NOT NULL DEFAULT 1,
+      show_ids_json TEXT NOT NULL DEFAULT '[]',
+      applicable_tiers_json TEXT NOT NULL DEFAULT '[]',
+      valid_from TEXT DEFAULT NULL,
+      valid_to TEXT DEFAULT NULL,
+      max_uses INTEGER NOT NULL DEFAULT 0,
+      used_count INTEGER NOT NULL DEFAULT 0,
+      max_uses_per_phone INTEGER NOT NULL DEFAULT 0,
+      affiliate_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    -- ADMIN V2: Dynamic Commission Rules by Show, Date Range, Tier, Role or Specific Agent/CTV
+    CREATE TABLE IF NOT EXISTS commission_rules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      target_role TEXT NOT NULL DEFAULT 'all' CHECK(target_role IN ('all','agency','sales','ctv')),
+      target_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      show_id TEXT NOT NULL DEFAULT 'ALL',
+      tier TEXT NOT NULL DEFAULT 'ALL' CHECK(tier IN ('ALL','VVIP','VIP','Standard','Economy')),
+      rate_percent REAL NOT NULL,
+      valid_from TEXT DEFAULT NULL,
+      valid_to TEXT DEFAULT NULL,
+      priority INTEGER NOT NULL DEFAULT 0,
+      active INTEGER NOT NULL DEFAULT 1,
+      notes TEXT DEFAULT '',
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    -- ADMIN V2: Agency / Sales / CTV Commission Payout & Reconciliation Ledger
+    CREATE TABLE IF NOT EXISTS commission_payouts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      show_id TEXT NOT NULL DEFAULT 'ALL',
+      period_label TEXT NOT NULL DEFAULT '',
+      amount INTEGER NOT NULL,
+      method TEXT NOT NULL DEFAULT 'bank_transfer',
+      reference_code TEXT DEFAULT '',
+      notes TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'paid' CHECK(status IN ('paid','pending')),
+      paid_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      paid_by_name TEXT DEFAULT '',
+      paid_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    -- ADMIN V2: Date-Scheduled Pricing Phases per Show (Early Bird / Standard / Last-Minute)
+    CREATE TABLE IF NOT EXISTS show_price_phases (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      show_id TEXT NOT NULL REFERENCES shows(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      valid_from TEXT NOT NULL,
+      valid_to TEXT NOT NULL,
+      price_vvip INTEGER NOT NULL,
+      price_vip INTEGER NOT NULL,
+      price_standard INTEGER NOT NULL,
+      price_economy INTEGER NOT NULL,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+
+    -- ADMIN V2: Immutable Administrative Audit Log
+    CREATE TABLE IF NOT EXISTS admin_audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      actor_user_id INTEGER,
+      actor_name TEXT NOT NULL,
+      actor_role TEXT NOT NULL,
+      action TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT DEFAULT '',
+      summary TEXT NOT NULL,
+      details_json TEXT DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_vouchers_code ON vouchers(code);
+    CREATE INDEX IF NOT EXISTS idx_comm_rules_active ON commission_rules(active, show_id, target_role);
+    CREATE INDEX IF NOT EXISTS idx_payouts_user ON commission_payouts(user_id, show_id);
+    CREATE INDEX IF NOT EXISTS idx_price_phases_show ON show_price_phases(show_id, active);
+    CREATE INDEX IF NOT EXISTS idx_audit_created ON admin_audit_logs(created_at DESC);
   `);
 
-  // Safe schema migration for existing SQLite databases created before view_token was added
-  const orderCols = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
-  if (!orderCols.includes('view_token')) {
-    db.exec("ALTER TABLE orders ADD COLUMN view_token TEXT DEFAULT '';");
+  // Safe schema migrations for existing SQLite databases
+  const ensureColumn = (table, colName, colDef) => {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    if (!cols.includes(colName)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${colName} ${colDef};`);
+    }
+  };
+
+  ensureColumn('orders', 'view_token', "TEXT DEFAULT ''");
+  ensureColumn('orders', 'seller_commission_amount', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('orders', 'agency_override_amount', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('orders', 'commission_rate_applied', 'REAL NOT NULL DEFAULT 0');
+  ensureColumn('orders', 'agency_rate_applied', 'REAL NOT NULL DEFAULT 0');
+  ensureColumn('orders', 'commission_rule_summary', "TEXT DEFAULT ''");
+  ensureColumn('orders', 'voucher_id', 'INTEGER DEFAULT NULL');
+  ensureColumn('shows', 'show_date', "TEXT DEFAULT ''");
+  ensureColumn('seat_overrides', 'price_override', 'INTEGER DEFAULT NULL');
+
+  // Backfill seller_commission_amount for pre-V2 orders that had commission_amount > 0
+  db.exec(`
+    UPDATE orders
+    SET seller_commission_amount = commission_amount
+    WHERE seller_commission_amount = 0 AND agency_override_amount = 0 AND commission_amount > 0;
+  `);
+
+  // Backfill show_date from date_label for existing shows
+  const showsMissingDate = db.prepare("SELECT id, date_label FROM shows WHERE show_date IS NULL OR show_date = ''").all();
+  if (showsMissingDate.length > 0) {
+    const updDate = db.prepare('UPDATE shows SET show_date = ? WHERE id = ?');
+    for (const r of showsMissingDate) {
+      const iso = extractIsoDateFromLabel(r.date_label);
+      if (iso) updDate.run(iso, r.id);
+    }
   }
+
   // Backfill view_token for any pre-existing orders lacking one
   const missingTokens = db.prepare("SELECT order_code FROM orders WHERE view_token IS NULL OR view_token = ''").all();
   if (missingTokens.length > 0) {
@@ -456,7 +597,25 @@ export function initDatabase() {
     `);
     for (const sh of DEFAULT_SHOWS) {
       insShow.run({ ...sh, created_at: now, updated_at: now });
+      const iso = extractIsoDateFromLabel(sh.date_label);
+      if (iso) db.prepare('UPDATE shows SET show_date = ? WHERE id = ?').run(iso, sh.id);
     }
+  }
+
+  // Seed default editable Vouchers into SQLite if vouchers table is empty
+  const voucherCount = db.prepare('SELECT COUNT(*) as c FROM vouchers').get().c;
+  if (voucherCount === 0) {
+    const now = new Date().toISOString();
+    const insV = db.prepare(`
+      INSERT INTO vouchers (
+        code, label, discount_type, discount_value, max_discount_amount, min_order_amount, min_seats,
+        show_ids_json, applicable_tiers_json, valid_from, valid_to, max_uses, used_count, max_uses_per_phone,
+        affiliate_user_id, active, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NULL, 1, ?, ?)
+    `);
+    insV.run('MOMANG10', 'Giảm 10% toàn bộ suất diễn (tối đa 200k)', 'percent', 10, 200000, 0, 1, '[]', '[]', null, null, 0, 0, now, now);
+    insV.run('TAMDAO50K', 'Giảm trực tiếp 50.000đ đơn từ 350k', 'fixed', 50000, null, 350000, 1, '[]', '[]', null, null, 0, 0, now, now);
+    insV.run('VVIP2026', 'Ưu đãi 15% riêng hạng VVIP & VIP', 'percent', 15, 350000, 0, 1, '[]', '["VVIP","VIP"]', null, null, 200, 2, now, now);
   }
 
   // Seed default hierarchical staff/agency accounts if users table is empty
@@ -546,27 +705,61 @@ export function initDatabase() {
   }
 }
 
-export function serializeShowRow(row) {
+export function getActivePricePhaseForShow(showId, ymd = getVietnamDateStr()) {
+  return (
+    db
+      .prepare(`
+        SELECT * FROM show_price_phases
+        WHERE show_id = ? AND active = 1 AND valid_from <= ? AND valid_to >= ?
+        ORDER BY id DESC LIMIT 1
+      `)
+      .get(showId, ymd, ymd) || null
+  );
+}
+
+export function serializeShowRow(row, { includePhases = false } = {}) {
   if (!row) return null;
-  return {
+  const activePhase = getActivePricePhaseForShow(row.id);
+  const baseTierPrices = {
+    VVIP: row.price_vvip,
+    VIP: row.price_vip,
+    Standard: row.price_standard,
+    Economy: row.price_economy,
+  };
+  const effectiveTierPrices = activePhase
+    ? {
+        VVIP: activePhase.price_vvip,
+        VIP: activePhase.price_vip,
+        Standard: activePhase.price_standard,
+        Economy: activePhase.price_economy,
+      }
+    : baseTierPrices;
+
+  const out = {
     id: row.id,
     slug: row.slug,
     title: row.title,
     artist: row.artist,
     subtitle: row.subtitle,
     dateLabel: row.date_label,
+    showDate: row.show_date || extractIsoDateFromLabel(row.date_label) || '',
     timeLabel: row.time_label,
     checkInLabel: row.check_in_label,
     venue: row.venue,
     hotline: row.hotline,
     isDemoData: false,
     posterImage: row.poster_image,
-    tierPrices: {
-      VVIP: row.price_vvip,
-      VIP: row.price_vip,
-      Standard: row.price_standard,
-      Economy: row.price_economy,
-    },
+    tierPrices: effectiveTierPrices,
+    baseTierPrices,
+    activePricePhase: activePhase
+      ? {
+          id: activePhase.id,
+          name: activePhase.name,
+          validFrom: activePhase.valid_from,
+          validTo: activePhase.valid_to,
+          tierPrices: effectiveTierPrices,
+        }
+      : null,
     soldSeedOffset: row.sold_seed_offset,
     accentColor: row.accent_color,
     artistInitials: row.artist_initials,
@@ -574,6 +767,50 @@ export function serializeShowRow(row) {
     description: row.description,
     status: row.status,
   };
+
+  if (includePhases) {
+    out.pricePhases = db
+      .prepare('SELECT * FROM show_price_phases WHERE show_id = ? ORDER BY valid_from ASC, id ASC')
+      .all(row.id)
+      .map((p) => ({
+        id: p.id,
+        showId: p.show_id,
+        name: p.name,
+        validFrom: p.valid_from,
+        validTo: p.valid_to,
+        tierPrices: {
+          VVIP: p.price_vvip,
+          VIP: p.price_vip,
+          Standard: p.price_standard,
+          Economy: p.price_economy,
+        },
+        active: Boolean(p.active),
+        createdAt: p.created_at,
+      }));
+  }
+
+  return out;
+}
+
+export function logAdminAudit({ actor, action, entityType, entityId = '', summary, details = {} }) {
+  try {
+    db.prepare(`
+      INSERT INTO admin_audit_logs (actor_user_id, actor_name, actor_role, action, entity_type, entity_id, summary, details_json, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      actor?.id ?? null,
+      actor?.full_name || actor?.fullName || actor?.username || 'System',
+      actor?.role || 'system',
+      String(action),
+      String(entityType),
+      String(entityId || ''),
+      String(summary),
+      JSON.stringify(details || {}),
+      new Date().toISOString()
+    );
+  } catch {
+    // non-fatal audit write failure
+  }
 }
 
 export function getSetting(key, fallback = '') {

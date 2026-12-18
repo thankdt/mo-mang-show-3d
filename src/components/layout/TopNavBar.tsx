@@ -15,6 +15,7 @@ import { MoMangLogo } from '@/components/ui/MoMangLogo';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
+import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 import { assetUrl } from '@/utils/assetUrl';
 import type { LightingMood, NavSection } from '@/types/venue';
 
@@ -40,6 +41,7 @@ export function TopNavBar() {
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
   const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
+  const showOverrides = useVenueStore((s) => s.seatOverridesByShow[s.selectedShowId]);
   const selectShow = useVenueStore((s) => s.selectShow);
   const lightingMood = useVenueStore((s) => s.lightingMood);
   const setLightingMood = useVenueStore((s) => s.setLightingMood);
@@ -73,7 +75,7 @@ export function TopNavBar() {
   const activeShow = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
   const cartTotal = cartSeatIds.reduce((sum, id) => {
     const s = SEATS_BY_ID[id];
-    return sum + (s ? activeShow.tierPrices[s.tier] : 0);
+    return sum + (s ? getEffectiveSeatPricing(activeShow, s, showOverrides).price : 0);
   }, 0);
 
   return (

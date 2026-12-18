@@ -11,6 +11,7 @@ import {
   releaseSeatHold,
   requestSeatHold,
 } from '@/services/bookingApi';
+import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 import type {
   BookingOrder,
   CameraMode,
@@ -20,6 +21,7 @@ import type {
   NavSection,
   PayOSPaymentInfo,
   RenderViewMode,
+  SeatOverrideRecord,
   SeatStatus,
   ShowEvent,
   TicketTier,
@@ -120,6 +122,7 @@ interface VenueState {
   activeRefCode: string | null;
   activeRefSeller: { fullName: string; role: string; refCode: string } | null;
   seatStatusesByShow: Record<string, Record<string, SeatStatus>>;
+  seatOverridesByShow: Record<string, Record<string, SeatOverrideRecord>>;
   activeSeatId: string | null;
   hoveredSeatId: string | null;
   hoveredZoneId: string | null;
@@ -142,6 +145,7 @@ interface VenueState {
   isBookingModalOpen: boolean;
   pendingCheckout: PendingCheckoutState | null;
   appliedVoucher: string | null;
+  appliedVoucherInfo: { code: string; label: string; discount: number; total: number } | null;
   orders: BookingOrder[];
 
   // Actions
@@ -201,6 +205,7 @@ interface VenueState {
   setBookingModalOpen: (open: boolean) => void;
   setPendingCheckout: (pending: PendingCheckoutState | null) => void;
   clearPendingCheckout: () => void;
+  setAppliedVoucherInfo: (info: { code: string; label: string; discount: number; total: number } | null) => void;
   applyVoucherCode: (code: string | null) => { ok: boolean; message: string };
   completeDemoCheckout: (customer: {
     name: string;
@@ -253,6 +258,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   activeRefCode: null,
   activeRefSeller: null,
   seatStatusesByShow: initialStatuses,
+  seatOverridesByShow: {},
   activeSeatId: null,
   hoveredSeatId: null,
   hoveredZoneId: null,
@@ -272,6 +278,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   isBookingModalOpen: false,
   pendingCheckout: loadPendingCheckout(),
   appliedVoucher: null,
+  appliedVoucherInfo: null,
   orders: loadSavedOrders(),
 
   setActiveNav: (nav) =>
@@ -405,6 +412,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       cartSeatIds: [],
       holdExpiresAt: null,
       appliedVoucher: null,
+      appliedVoucherInfo: null,
     });
     void get().syncServerShowState(showId);
   },
@@ -467,6 +475,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       cartSeatIds: [],
       holdExpiresAt: null,
       appliedVoucher: null,
+      appliedVoucherInfo: null,
       seatStatusesByShow: {
         ...state.seatStatusesByShow,
         [order.showId]: updatedShowStatuses,
@@ -479,11 +488,22 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   syncServerShowState: async (showId) => {
     const serverState = await fetchShowSeatStates(showId);
     if (!serverState) return;
+    const ovMap: Record<string, SeatOverrideRecord> = {};
+    if (Array.isArray(serverState.overrides)) {
+      for (const ov of serverState.overrides) {
+        const key = ov.seat_id;
+        if (key) ovMap[key] = ov;
+      }
+    }
     set((s) => ({
       backendConnected: true,
       seatStatusesByShow: {
         ...s.seatStatusesByShow,
         [showId]: { ...serverState.statuses },
+      },
+      seatOverridesByShow: {
+        ...s.seatOverridesByShow,
+        [showId]: ovMap,
       },
     }));
   },
@@ -635,7 +655,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     if (state.cartSeatIds.length > 0) {
       await releaseSeatHold(state.selectedShowId, state.cartSeatIds);
     }
-    set({ cartSeatIds: [], holdExpiresAt: null, appliedVoucher: null });
+    set({ cartSeatIds: [], holdExpiresAt: null, appliedVoucher: null, appliedVoucherInfo: null });
   },
 
   findAdjacentSeats: (count) => {
@@ -733,9 +753,15 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     set({ pendingCheckout: null });
   },
 
+  setAppliedVoucherInfo: (info) =>
+    set({
+      appliedVoucher: info ? info.code : null,
+      appliedVoucherInfo: info,
+    }),
+
   applyVoucherCode: (rawCode) => {
     if (!rawCode || !rawCode.trim()) {
-      set({ appliedVoucher: null });
+      set({ appliedVoucher: null, appliedVoucherInfo: null });
       return { ok: true, message: 'Đã gỡ mã ưu đãi.' };
     }
     const norm = rawCode.trim().toUpperCase();
@@ -746,24 +772,27 @@ export const useVenueStore = create<VenueState>((set, get) => ({
         message: 'Mã không hợp lệ. Thử mã mẫu: MOMANG10, TAMDAO50K hoặc VVIP2026.',
       };
     }
-    set({ appliedVoucher: found.code });
+    set({ appliedVoucher: found.code, appliedVoucherInfo: null });
     return { ok: true, message: `Áp dụng thành công: ${found.label}` };
   },
 
   completeDemoCheckout: async (customer) => {
     const state = get();
     const show = state.shows.find((x) => x.id === state.selectedShowId) ?? state.shows[0] ?? DEMO_SHOWS[0];
+    const overridesMap = state.seatOverridesByShow[show.id] ?? {};
     if (state.cartSeatIds.length === 0) {
       return { ok: false, error: 'Giỏ vé đang trống.' };
     }
 
     const subtotal = state.cartSeatIds.reduce((acc, id) => {
       const seat = SEATS_BY_ID[id];
-      return acc + (seat ? show.tierPrices[seat.tier] : 0);
+      return acc + (seat ? getEffectiveSeatPricing(show, seat, overridesMap).price : 0);
     }, 0);
 
     let discount = 0;
-    if (state.appliedVoucher && VOUCHERS[state.appliedVoucher]) {
+    if (state.appliedVoucherInfo && state.appliedVoucherInfo.code === state.appliedVoucher) {
+      discount = state.appliedVoucherInfo.discount;
+    } else if (state.appliedVoucher && VOUCHERS[state.appliedVoucher]) {
       const v = VOUCHERS[state.appliedVoucher];
       discount = v.type === 'percent' ? Math.round((subtotal * v.value) / 100) : v.value;
     }
@@ -790,6 +819,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     const nowIso = new Date().toISOString();
     const fallbackTickets: IssuedTicket[] = state.cartSeatIds.map((seatId) => {
       const seat = SEATS_BY_ID[seatId];
+      const eff = seat ? getEffectiveSeatPricing(show, seat, overridesMap) : null;
       const ticketCode = `TKT-${orderCode}-${seatId.replace('-', '')}`;
       return {
         ticketCode,
@@ -797,8 +827,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
         showId: show.id,
         seatId,
         zoneLabel: seat?.zoneLabel ?? seatId.split('-')[0],
-        tier: seat?.tier ?? 'Standard',
-        price: seat ? show.tierPrices[seat.tier] : 350000,
+        tier: eff?.tier ?? 'Standard',
+        price: eff?.price ?? 350000,
         customerName: customer.name,
         customerPhone: customer.phone,
         customerEmail: customer.email,

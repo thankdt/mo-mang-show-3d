@@ -2,40 +2,51 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   Armchair,
-  Calendar,
-  Check,
+  ArrowLeftRight,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   CreditCard,
   Download,
+  Edit3,
   ExternalLink,
   Eye,
-  Lock,
   Mail,
   Plus,
   QrCode,
   RefreshCw,
+  Save,
   Search,
   Send,
+  Tag,
   Ticket,
-  Unlock,
-  Users,
   X,
   XCircle,
 } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
-import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
+import { SEATS_BY_ID } from '@/data/seatsData';
+import { AdminSeatMap2D } from '@/features/admin/AdminSeatMap2D';
 import { adminApi } from '@/services/adminApi';
-import { fetchShowSeatStates } from '@/services/bookingApi';
-import type { AdminUser, BookingOrder, IssuedTicket, PayOSPaymentInfo, SeatStatus, ShowEvent } from '@/types/venue';
+import { fetchShowSeatStates, validateVoucherApi } from '@/services/bookingApi';
+import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import type {
+  AdminUser,
+  BookingOrder,
+  IssuedTicket,
+  PayOSPaymentInfo,
+  SeatOverrideRecord,
+  SeatStatus,
+  ShowEvent,
+} from '@/types/venue';
 
-type SubTab = 'orders' | 'shows' | 'seats' | 'customers';
+type SubTab = 'orders' | 'manual';
 
 function fmtVnd(n: number) {
   return `${Math.round(n || 0).toLocaleString('vi-VN')}đ`;
 }
 
-/** SEC-7 FIX: Neutralize Excel/Sheets CSV Formula Injection (=, +, -, @, TAB, CR) before quoting */
+/** Neutralize Excel/Sheets CSV Formula Injection (=, +, -, @, TAB, CR) before quoting */
 function csvSafeCell(value: unknown): string {
   let str = String(value ?? '');
   if (/^[=+\-@\t\r]/.test(str)) {
@@ -101,7 +112,7 @@ function AdminSeatQrCard({ ticket }: { ticket: IssuedTicket }) {
             setCopied(true);
             setTimeout(() => setCopied(false), 1800);
           }}
-          className="py-1.5 px-2.5 rounded-lg bg-white/8 hover:bg-white/18 text-[10.5px] text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+          className="px-2.5 py-1.5 rounded-lg bg-white/8 hover:bg-white/18 text-[10.5px] text-[#F9DE91] flex items-center gap-1 cursor-pointer"
         >
           <Copy className="w-3 h-3" /> {copied ? 'Đã copy' : 'Copy'}
         </button>
@@ -123,248 +134,371 @@ export function TicketingTab({
 }) {
   const isAdmin = user.role === 'admin';
   const [subTab, setSubTab] = useState<SubTab>('orders');
-  const [orders, setOrders] = useState<BookingOrder[]>([]);
-  const [customers, setCustomers] = useState<
-    Array<{ id: number; full_name: string; phone: string; email: string; total_orders: number; total_spent: number; last_order_at: string }>
-  >([]);
-  const [filterShowId, setFilterShowId] = useState('ALL');
-  const [filterStatus, setFilterStatus] = useState('ALL');
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [toast, setToast] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [inspectOrder, setInspectOrder] = useState<BookingOrder | null>(null);
-  const [agentPayosModal, setAgentPayosModal] = useState<{
-    order: BookingOrder;
-    payment: PayOSPaymentInfo;
-  } | null>(null);
 
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedQuery(query), 300);
-    return () => clearTimeout(t);
-  }, [query]);
+  // Orders Paginated State
+  const [orders, setOrders] = useState<BookingOrder[]>([]);
+  const [agents, setAgents] = useState<AdminUser[]>([]);
+  const [filterShow, setFilterShow] = useState('ALL');
+  const [filterStatus, setFilterStatus] = useState('ALL');
+  const [filterSeller, setFilterSeller] = useState('ALL');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, pageSize: 20, total: 0, totalPages: 1 });
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
 
-  // Show edit / create state
-  const [editingShow, setEditingShow] = useState<(ShowEvent & { status?: string }) | null>(null);
-  const [newShowOpen, setNewShowOpen] = useState(false);
-  const [showForm, setShowForm] = useState({
-    title: '',
-    artist: '',
-    subtitle: '',
-    dateLabel: '',
-    timeLabel: '20:00 – 22:30',
-    genre: 'Live Acoustic',
-    priceVvip: 650000,
-    priceVip: 520000,
-    priceStandard: 390000,
-    priceEconomy: 280000,
-    status: 'open',
-  });
+  // Order Detail Modal + Inline Edit Customer + Atomic Seat Swap
+  const [selectedOrder, setSelectedOrder] = useState<BookingOrder | null>(null);
+  const [editingCustomer, setEditingCustomer] = useState(false);
+  const [editCustForm, setEditCustForm] = useState({ name: '', phone: '', email: '', notes: '' });
+  const [swapModalOpen, setSwapModalOpen] = useState(false);
+  const [swapStatuses, setSwapStatuses] = useState<Record<string, SeatStatus>>({});
+  const [swapOverrides, setSwapOverrides] = useState<Record<string, SeatOverrideRecord>>({});
+  const [swapNewSeats, setSwapNewSeats] = useState<string[]>([]);
+  const [swapping, setSwapping] = useState(false);
 
-  // Admin seat map / manual booking state
-  const [seatShowId, setSeatShowId] = useState(shows[0]?.id || '');
+  // Manual Booking on 2D Map State
+  const [seatShowId, setSeatShowId] = useState<string>(shows[0]?.id || '6b1285f4293eb55cec12f656');
   const [seatStatuses, setSeatStatuses] = useState<Record<string, SeatStatus>>({});
+  const [seatOverrides, setSeatOverrides] = useState<Record<string, SeatOverrideRecord>>({});
   const [pickedSeats, setPickedSeats] = useState<string[]>([]);
-  const [seatZoneFilter, setSeatZoneFilter] = useState('A1');
-  const [manualCustomer, setManualCustomer] = useState({ name: '', phone: '', email: '', notes: '' });
+  const [manualVoucher, setManualVoucher] = useState('');
+  const [manualVoucherInfo, setManualVoucherInfo] = useState<{
+    code: string;
+    label: string;
+    discount: number;
+  } | null>(null);
+  const [manualVoucherErr, setManualVoucherErr] = useState<string | null>(null);
+  const [manualPaymentMethod, setManualPaymentMethod] = useState<
+    'cash_counter' | 'bank_transfer' | 'complimentary_vip' | 'payos'
+  >(isAdmin ? 'cash_counter' : 'payos');
+  const [manualSellerId, setManualSellerId] = useState<string>('');
+  const [manualCust, setManualCust] = useState({ name: '', phone: '', email: '', note: '' });
+  const [creatingManual, setCreatingManual] = useState(false);
+  const [manualPayosModal, setManualPayosModal] = useState<{ order: BookingOrder; payment: PayOSPaymentInfo } | null>(
+    null
+  );
 
   const flash = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 4000);
   };
 
-  const loadOrders = useCallback(async () => {
-    setLoading(true);
-    const res = await adminApi.getOrders({ showId: filterShowId, status: filterStatus, q: debouncedQuery });
-    if (res.ok) setOrders(res.orders);
-    setLoading(false);
-  }, [filterShowId, filterStatus, debouncedQuery]);
-
-  const loadCustomers = useCallback(async () => {
-    const res = await adminApi.getCustomers(debouncedQuery);
-    if (res.ok) setCustomers(res.customers);
-  }, [debouncedQuery]);
-
-  const loadSeatStatuses = useCallback(async () => {
-    if (!seatShowId) return;
-    const res = await fetchShowSeatStates(seatShowId);
-    if (res?.statuses) setSeatStatuses(res.statuses);
-  }, [seatShowId]);
-
-  useEffect(() => {
-    if (subTab === 'orders') void loadOrders();
-    else if (subTab === 'customers') void loadCustomers();
-    else if (subTab === 'seats') void loadSeatStatuses();
-  }, [subTab, loadOrders, loadCustomers, loadSeatStatuses, liveTick]);
-
   useEffect(() => {
     if (!seatShowId && shows[0]?.id) setSeatShowId(shows[0].id);
   }, [shows, seatShowId]);
 
-  const handleSaveShow = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const payload = {
-      title: showForm.title,
-      artist: showForm.artist,
-      subtitle: showForm.subtitle,
-      dateLabel: showForm.dateLabel,
-      timeLabel: showForm.timeLabel,
-      genre: showForm.genre,
-      status: showForm.status,
-      tierPrices: {
-        VVIP: Number(showForm.priceVvip),
-        VIP: Number(showForm.priceVip),
-        Standard: Number(showForm.priceStandard),
-        Economy: Number(showForm.priceEconomy),
-      },
-    };
-    const res = editingShow
-      ? await adminApi.updateShow(editingShow.id, payload)
-      : await adminApi.createShow(payload);
-    if (res.ok) {
-      flash(editingShow ? 'Đã cập nhật suất diễn & giá vé thành công!' : 'Đã thêm suất diễn mới!');
-      setEditingShow(null);
-      setNewShowOpen(false);
-      onShowsChanged();
-    } else {
-      flash(`Lỗi: ${res.error}`);
-    }
-  };
-
-  const handleSeatOverride = async (status: 'unavailable' | 'available') => {
-    if (pickedSeats.length === 0) return;
-    const res = await adminApi.updateSeatOverrides(seatShowId, {
-      seatIds: pickedSeats,
-      status,
-      note: status === 'unavailable' ? 'Khóa ghế nội bộ từ Admin' : '',
+  const loadOrders = useCallback(async () => {
+    setLoadingOrders(true);
+    const res = await adminApi.getOrders({
+      showId: filterShow,
+      status: filterStatus,
+      sellerId: filterSeller !== 'ALL' ? filterSeller : undefined,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+      q: search.trim() || undefined,
+      page,
+      pageSize: 20,
     });
     if (res.ok) {
-      flash(
-        status === 'unavailable'
-          ? `Đã khóa ${pickedSeats.length} ghế (${pickedSeats.join(', ')}) trên toàn hệ thống 2D/3D!`
-          : `Đã mở lại ${pickedSeats.length} ghế thành trống!`
-      );
-      setPickedSeats([]);
-      void loadSeatStatuses();
+      setOrders(res.orders);
+      setPagination({
+        page: res.page || 1,
+        pageSize: res.pageSize || 20,
+        total: res.totalCount || 0,
+        totalPages: res.totalPages || 1,
+      });
+    }
+    setLoadingOrders(false);
+  }, [filterShow, filterStatus, filterSeller, fromDate, toDate, search, page]);
+
+  useEffect(() => {
+    if (subTab === 'orders') void loadOrders();
+  }, [subTab, loadOrders, liveTick]);
+
+  useEffect(() => {
+    if (user.role === 'admin' || user.role === 'agency') {
+      void adminApi.getAgents().then((r) => {
+        if (r.ok) setAgents(r.agents);
+      });
+    }
+  }, [user.role]);
+
+  const loadSeatMap = useCallback(async () => {
+    if (!seatShowId) return;
+    const res = await fetchShowSeatStates(seatShowId);
+    if (res) {
+      setSeatStatuses(res.statuses || {});
+      const ovMap: Record<string, SeatOverrideRecord> = {};
+      for (const ov of res.overrides || []) {
+        const key = ov.seat_id;
+        if (key) ovMap[key] = ov;
+      }
+      setSeatOverrides(ovMap);
+    }
+  }, [seatShowId]);
+
+  useEffect(() => {
+    if (subTab === 'manual') void loadSeatMap();
+  }, [subTab, loadSeatMap, liveTick]);
+
+  const openOrderDetail = (ord: BookingOrder) => {
+    setEditingCustomer(false);
+    setSelectedOrder(ord);
+    setEditCustForm({
+      name: ord.customerName,
+      phone: ord.customerPhone,
+      email: ord.customerEmail || '',
+      notes: ord.notes || '',
+    });
+  };
+
+  const handleSaveCustomerInfo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedOrder) return;
+    const res = await adminApi.updateOrderCustomer(selectedOrder.orderCode, {
+      customerName: editCustForm.name.trim(),
+      customerPhone: editCustForm.phone.trim(),
+      customerEmail: editCustForm.email.trim(),
+      notes: editCustForm.notes.trim(),
+    });
+    if (res.ok && res.order) {
+      setSelectedOrder(res.order);
+      setEditingCustomer(false);
+      flash('Đã cập nhật thông tin khách hàng cho đơn và tất cả vé!');
+      void loadOrders();
     } else {
       flash(`Lỗi: ${res.error}`);
     }
   };
 
-  const handleManualOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (pickedSeats.length === 0) {
-      flash('Hãy chọn ít nhất 1 ghế trống trên lưới ghế bên trái.');
+  const handleOpenSeatSwap = async () => {
+    if (!selectedOrder) return;
+    const st = await fetchShowSeatStates(selectedOrder.showId);
+    if (st) {
+      setSwapStatuses(st.statuses || {});
+      const ovMap: Record<string, SeatOverrideRecord> = {};
+      for (const ov of st.overrides || []) {
+        const key = ov.seat_id;
+        if (key) ovMap[key] = ov;
+      }
+      setSwapOverrides(ovMap);
+    }
+    setSwapNewSeats([]);
+    setSwapModalOpen(true);
+  };
+
+  const handleConfirmSeatSwap = async () => {
+    if (!selectedOrder) return;
+    if (swapNewSeats.length !== selectedOrder.seatIds.length) {
+      flash(`Vui lòng chọn đúng ${selectedOrder.seatIds.length} ghế mới để đổi ngang.`);
       return;
     }
+    setSwapping(true);
+    const res = await adminApi.changeOrderSeats(selectedOrder.orderCode, swapNewSeats);
+    setSwapping(false);
+    if (res.ok && res.order) {
+      setSelectedOrder(res.order);
+      setSwapModalOpen(false);
+      flash(`Đã đổi ghế thành công sang ${swapNewSeats.join(', ')} và tái phát hành mã QR mới!`);
+      void loadOrders();
+      onShowsChanged();
+    } else {
+      flash(`Lỗi đổi ghế: ${res.error}`);
+    }
+  };
+
+  const handleExportOrdersCsv = async () => {
+    setExportingCsv(true);
+    const res = await adminApi.getOrders({
+      showId: filterShow,
+      status: filterStatus,
+      sellerId: filterSeller !== 'ALL' ? filterSeller : undefined,
+      fromDate: fromDate || undefined,
+      toDate: toDate || undefined,
+      q: search.trim() || undefined,
+      exportAll: true,
+    });
+    setExportingCsv(false);
+    const rowsToExport = res.ok ? res.orders : orders;
+    const headers = [
+      'Mã đơn',
+      'Trạng thái',
+      'Suất diễn',
+      'Khách hàng',
+      'SĐT',
+      'Email',
+      'Ghế',
+      'Số vé',
+      'Tạm tính',
+      'Mã Voucher',
+      'Giảm giá',
+      'Thanh toán',
+      'HH Trực tiếp',
+      'HH Override ĐL',
+      'Tổng Hoa hồng',
+      'Người bán',
+      'Phương thức',
+      'Thời gian tạo',
+    ];
+    const rows = rowsToExport.map((o) => [
+      o.orderCode,
+      o.paymentStatus,
+      o.showTitle,
+      o.customerName,
+      o.customerPhone,
+      o.customerEmail,
+      o.seatIds.join(' | '),
+      o.seatIds.length,
+      o.subtotal,
+      o.voucherCode || '',
+      o.discount,
+      o.total,
+      o.sellerCommissionAmount ?? 0,
+      o.agencyOverrideAmount ?? 0,
+      o.commissionAmount ?? 0,
+      o.seller?.fullName || 'Khách trực tiếp',
+      o.paymentMethod || 'payos',
+      o.createdAt,
+    ]);
+    const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map(csvSafeCell).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `don-hang-mo-mang-v2-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    flash(`Đã xuất đầy đủ ${rowsToExport.length} đơn hàng ra file CSV!`);
+  };
+
+  const selectedSeatShow = useMemo(
+    () => shows.find((s) => s.id === seatShowId) ?? shows[0],
+    [shows, seatShowId]
+  );
+
+  const pickedSubtotal = useMemo(() => {
+    if (!selectedSeatShow) return 0;
+    return pickedSeats.reduce((sum, id) => {
+      const seat = SEATS_BY_ID[id];
+      return sum + (seat ? getEffectiveSeatPricing(selectedSeatShow, seat, seatOverrides).price : 0);
+    }, 0);
+  }, [pickedSeats, selectedSeatShow, seatOverrides]);
+
+  const handleValidateManualVoucher = async () => {
+    setManualVoucherErr(null);
+    if (!manualVoucher.trim()) {
+      setManualVoucherInfo(null);
+      return;
+    }
+    if (pickedSeats.length === 0) {
+      setManualVoucherErr('Vui lòng chọn ghế trước khi áp mã.');
+      return;
+    }
+    const res = await validateVoucherApi({
+      showId: seatShowId,
+      seatIds: pickedSeats,
+      voucherCode: manualVoucher.trim().toUpperCase(),
+      customerPhone: manualCust.phone.trim(),
+    });
+    if (res.ok && res.valid && res.voucherCode) {
+      setManualVoucherInfo({
+        code: res.voucherCode,
+        label: res.voucherLabel || res.voucherCode,
+        discount: res.discount || 0,
+      });
+    } else {
+      setManualVoucherInfo(null);
+      setManualVoucherErr(res.error || 'Mã giảm giá không hợp lệ.');
+    }
+  };
+
+  const handleManualBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pickedSeats.length === 0) {
+      flash('Vui lòng chọn ít nhất 1 ghế trống trên sơ đồ 2D.');
+      return;
+    }
+    setCreatingManual(true);
+    const issueNow = isAdmin && manualPaymentMethod !== 'payos';
     const res = await adminApi.createManualOrder({
       showId: seatShowId,
       seatIds: pickedSeats,
-      customerName: manualCustomer.name,
-      customerPhone: manualCustomer.phone,
-      customerEmail: manualCustomer.email,
-      notes: manualCustomer.notes,
-      markAsPaid: isAdmin,
+      customerName: manualCust.name.trim(),
+      customerPhone: manualCust.phone.trim(),
+      customerEmail: manualCust.email.trim(),
+      voucherCode: manualVoucherInfo?.code || null,
+      paymentMethod: manualPaymentMethod,
+      sellerUserId: isAdmin && manualSellerId ? Number(manualSellerId) : null,
+      notes: manualCust.note.trim(),
+      markAsPaid: issueNow,
     });
+    setCreatingManual(false);
+
     if (res.ok && res.order) {
-      if (res.pendingPaymentRequired && res.payment) {
-        setAgentPayosModal({ order: res.order, payment: res.payment });
-        flash(`Đã giữ ${pickedSeats.length} ghế & tạo mã VietQR PayOS cho đơn ${res.order.orderCode}!`);
-      } else {
-        flash(
-          `Đã xuất đơn ${res.order.orderCode} (${res.order.tickets?.length || pickedSeats.length} vé QR riêng) + kích hoạt gửi Gmail/Zalo OA!`
-        );
-      }
       setPickedSeats([]);
-      setManualCustomer({ name: '', phone: '', email: '', notes: '' });
-      void loadSeatStatuses();
+      setManualCust({ name: '', phone: '', email: '', note: '' });
+      setManualVoucher('');
+      setManualVoucherInfo(null);
+      void loadSeatMap();
       void loadOrders();
+      onShowsChanged();
+
+      if (res.payment) {
+        setManualPayosModal({ order: res.order, payment: res.payment });
+        flash(`Đã tạo đơn giữ chỗ PayOS ${res.order.orderCode} — Gửi mã VietQR cho khách thanh toán!`);
+      } else {
+        flash(`Đã xuất vé thành công cho đơn ${res.order.orderCode} (${res.order.tickets?.length} mã QR)!`);
+        setSelectedOrder(res.order);
+      }
     } else {
       flash(`Lỗi đặt vé hộ: ${res.error}`);
     }
   };
 
-  const exportOrdersCsv = () => {
-    const header = [
-      'MaDon',
-      'SuatDien',
-      'KhachHang',
-      'SDT',
-      'Email',
-      'Ghe',
-      'SoVe',
-      'TongTien',
-      'TrangThai',
-      'NguoiBan',
-      'MaRef',
-      'NgayTao',
-    ];
-    const rows = orders.map((o) => [
-      csvSafeCell(o.orderCode),
-      csvSafeCell(o.showTitle || ''),
-      csvSafeCell(o.customerName || ''),
-      csvSafeCell(o.customerPhone ? `'${o.customerPhone}` : ''),
-      csvSafeCell(o.customerEmail || ''),
-      csvSafeCell(o.seatIds.join(' ')),
-      o.seatIds.length,
-      o.total,
-      csvSafeCell(o.paymentStatus || ''),
-      csvSafeCell(o.seller?.fullName || 'Khách trực tiếp'),
-      csvSafeCell(o.refCode || ''),
-      csvSafeCell(o.createdAt),
-    ]);
-    const csv = '\uFEFF' + [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `momang-don-hang-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-  };
+  const manualFinalTotal =
+    manualPaymentMethod === 'complimentary_vip'
+      ? 0
+      : Math.max(0, pickedSubtotal - (manualVoucherInfo?.discount ?? 0));
 
-  const zoneNames = Array.from(new Set(ALL_SEATS.map((s) => s.zoneLabel)));
-  const zoneSeats = ALL_SEATS.filter((s) => s.zoneLabel === seatZoneFilter);
-  const selectedSeatShow = shows.find((sh) => sh.id === seatShowId) ?? shows[0];
-  const manualEstimatedTotal = useMemo(() => {
-    if (!selectedSeatShow) return 0;
-    return pickedSeats.reduce((sum, id) => {
-      const seat = SEATS_BY_ID[id];
-      return sum + (seat ? selectedSeatShow.tierPrices[seat.tier] : 0);
-    }, 0);
-  }, [pickedSeats, selectedSeatShow]);
+  const swapShowObj = useMemo(
+    () => shows.find((s) => s.id === selectedOrder?.showId) ?? shows[0],
+    [shows, selectedOrder?.showId]
+  );
 
   return (
     <div className="space-y-4">
+      {/* Header & Sub-Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#F9DE91]">03. Quản trị bán vé, suất diễn &amp; sơ đồ ghế</h2>
-          <p className="text-xs text-white/60">
-            Quản lý đơn hàng, khách hàng, đặt vé hộ ghi nhận doanh số người bán, điều chỉnh suất diễn/giá vé &amp; khóa ghế nội bộ.
+          <h2 className="text-xl font-bold text-[#F9DE91]">Quản trị Đơn hàng &amp; Đặt vé hộ</h2>
+          <p className="text-xs text-white/60 mt-0.5">
+            Quản lý toàn bộ đơn đặt vé, phân trang &amp; xuất CSV đầy đủ, sửa thông tin khách, đổi ghế tái cấp QR và đặt vé trực quan trên sơ đồ 2D.
           </p>
         </div>
-
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-[#0D1522] border border-white/10">
+        <div className="flex flex-wrap gap-1.5">
           {(
             [
-              { id: 'orders', label: 'Đơn đặt vé', icon: Ticket },
-              { id: 'seats', label: 'Sơ đồ ghế & Đặt hộ', icon: Armchair },
-              ...(isAdmin ? [{ id: 'shows' as SubTab, label: 'Suất diễn & Giá', icon: Calendar }] : []),
-              { id: 'customers', label: 'Khách hàng', icon: Users },
-            ] as Array<{ id: SubTab; label: string; icon: typeof Ticket }>
-          ).map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSubTab(t.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition ${
-                  subTab === t.id ? 'bg-[#E8B951] text-[#141008]' : 'text-white/70 hover:text-white'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" /> {t.label}
-              </button>
-            );
-          })}
+              ['orders', `Danh sách Đơn hàng (${pagination.total})`, Ticket],
+              ['manual', 'Đặt vé hộ trên Sơ đồ 2D', Armchair],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setSubTab(id)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                subTab === id
+                  ? 'bg-[#E8B951] text-[#141008]'
+                  : 'bg-white/[0.05] text-white/75 hover:bg-white/10 border border-white/10'
+              }`}
+            >
+              <Icon className="w-4 h-4" /> {label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -374,760 +508,773 @@ export function TicketingTab({
         </div>
       )}
 
-      {/* SUB-TAB 1: ORDERS LIST */}
+      {/* =====================================================================
+          SUB-TAB 1: PAGINATED ORDERS TABLE + FULL CSV EXPORT
+         ===================================================================== */}
       {subTab === 'orders' && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Multi-Filter Bar */}
+          <div className="p-3 rounded-2xl bg-[#0D1522] border border-white/10 flex flex-wrap items-center gap-2 text-xs">
             <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-3.5 h-3.5 text-white/45 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm mã đơn, tên khách, SĐT, mã ghế, mã Ref..."
-                className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#0D1522] border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Tìm mã đơn, tên khách, SĐT, mã ghế..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white focus:border-[#E8B951] outline-none"
               />
             </div>
+
             <select
-              value={filterShowId}
-              onChange={(e) => setFilterShowId(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-[#0D1522] border border-white/15 text-xs text-white outline-none"
+              value={filterShow}
+              onChange={(e) => {
+                setFilterShow(e.target.value);
+                setPage(1);
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
             >
-              <option value="ALL">Mọi suất diễn</option>
-              {shows.map((sh) => (
-                <option key={sh.id} value={sh.id}>
-                  {sh.artist}
+              <option value="ALL">Tất cả suất diễn</option>
+              {shows.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.artist} ({s.dateLabel})
                 </option>
               ))}
             </select>
+
             <select
               value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-[#0D1522] border border-white/15 text-xs text-white outline-none"
+              onChange={(e) => {
+                setFilterStatus(e.target.value);
+                setPage(1);
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
             >
               <option value="ALL">Mọi trạng thái</option>
               <option value="paid">Đã thanh toán</option>
-              <option value="pending">Chờ thanh toán</option>
-              <option value="cancelled">Đã hủy</option>
-              <option value="expired">Hết hạn giữ ghế</option>
+              <option value="pending">Chờ PayOS</option>
+              <option value="cancelled">Đã hủy / Hết hạn</option>
             </select>
+
+            {(user.role === 'admin' || user.role === 'agency') && agents.length > 0 && (
+              <select
+                value={filterSeller}
+                onChange={(e) => {
+                  setFilterSeller(e.target.value);
+                  setPage(1);
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
+              >
+                <option value="ALL">Tất cả người bán</option>
+                {agents
+                  .filter((a) => a.role !== 'checkin')
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.fullName} ({a.refCode})
+                    </option>
+                  ))}
+              </select>
+            )}
+
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => {
+                setFromDate(e.target.value);
+                setPage(1);
+              }}
+              className="px-2 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
+            />
+            <span className="text-white/40">→</span>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => {
+                setToDate(e.target.value);
+                setPage(1);
+              }}
+              className="px-2 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
+            />
+
             <button
               type="button"
               onClick={() => void loadOrders()}
-              className="px-3 py-2 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-[#F9DE91] cursor-pointer"
+              title="Làm mới"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Tải lại
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingOrders ? 'animate-spin' : ''}`} />
             </button>
+
             <button
               type="button"
-              onClick={exportOrdersCsv}
-              className="px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-semibold text-emerald-300 flex items-center gap-1 cursor-pointer"
+              disabled={exportingCsv}
+              onClick={() => void handleExportOrdersCsv()}
+              className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
             >
-              <Download className="w-3.5 h-3.5" /> Xuất Excel (CSV)
+              <Download className="w-3.5 h-3.5" /> {exportingCsv ? 'Đang xuất...' : 'Xuất Full CSV'}
             </button>
           </div>
 
-          <div className="rounded-2xl bg-[#0D1522] border border-white/10 overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-black/30 text-white/60 uppercase text-[10px]">
-                <tr>
-                  <th className="px-3.5 py-2.5">Mã đơn / Thời gian</th>
-                  <th className="px-3 py-2.5">Khách hàng</th>
-                  <th className="px-3 py-2.5">Suất diễn &amp; Vé QR riêng</th>
-                  <th className="px-3 py-2.5">Người bán / Đại lý</th>
-                  <th className="px-3 py-2.5 text-right">Tổng tiền</th>
-                  <th className="px-3 py-2.5 text-center">Trạng thái</th>
-                  <th className="px-3 py-2.5 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/5">
-                {orders.length === 0 ? (
+          {/* Orders Table */}
+          <div className="rounded-2xl bg-[#0D1522] border border-white/10 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-black/30 text-white/60 uppercase text-[10px]">
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-white/45">
-                      Chưa có đơn hàng nào khớp bộ lọc. Hãy thử đặt 1 đơn ở trang chủ hoặc sang tab &quot;Sơ đồ ghế &amp; Đặt hộ&quot;!
-                    </td>
+                    <th className="px-3.5 py-2.5">Mã đơn &amp; Thời gian</th>
+                    <th className="px-3 py-2.5">Khách hàng</th>
+                    <th className="px-3 py-2.5">Suất diễn &amp; Ghế</th>
+                    <th className="px-3 py-2.5 text-right">Thanh toán</th>
+                    <th className="px-3 py-2.5 text-right">Hoa hồng</th>
+                    <th className="px-3 py-2.5">Người bán</th>
+                    <th className="px-3 py-2.5 text-center">Trạng thái</th>
+                    <th className="px-3.5 py-2.5 text-right">Thao tác</th>
                   </tr>
-                ) : (
-                  orders.map((o) => (
-                    <tr key={o.orderCode} className="hover:bg-white/[0.03] align-top">
-                      <td className="px-3.5 py-2.5">
-                        <div className="font-mono font-bold text-[#F9DE91]">{o.orderCode}</div>
-                        <div className="text-[10px] text-white/45">
-                          {new Date(o.createdAt).toLocaleString('vi-VN')}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <div className="font-semibold text-white">{o.customerName}</div>
-                        <div className="text-[10.5px] text-white/65">{o.customerPhone}</div>
-                        {o.customerEmail && <div className="text-[10px] text-white/45">{o.customerEmail}</div>}
-                      </td>
-                      <td className="px-3 py-2.5 max-w-[260px]">
-                        <div className="font-medium text-white truncate">{o.showTitle}</div>
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {(o.tickets && o.tickets.length > 0 ? o.tickets : o.seatIds.map((id) => ({ seatId: id, ticketCode: '', status: 'valid' as const }))).map(
-                            (t) => (
-                              <span
-                                key={`${o.orderCode}-${t.seatId}`}
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-mono border ${
-                                  t.status === 'checked_in'
-                                    ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
-                                    : 'bg-white/[0.06] border-white/15 text-[#F9DE91]'
-                                }`}
-                                title={t.ticketCode || t.seatId}
-                              >
-                                {t.seatId}
-                                {t.status === 'checked_in' ? ' ✓' : ''}
-                              </span>
-                            )
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2.5">
-                        {o.seller ? (
-                          <div>
-                            <div className="text-white font-medium">{o.seller.fullName}</div>
-                            <div className="text-[10px] text-[#F9DE91]">
-                              Ref: {o.refCode || o.seller.refCode}
-                              {o.commissionAmount ? ` • HH: ${fmtVnd(o.commissionAmount)}` : ''}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-white/45">Khách mua trực tiếp</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-[#F9DE91]">{fmtVnd(o.total)}</td>
-                      <td className="px-3 py-2.5 text-center">
-                        <span
-                          className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            o.paymentStatus === 'paid'
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : o.paymentStatus === 'pending'
-                                ? 'bg-amber-500/20 text-amber-300'
-                                : 'bg-red-500/20 text-red-300'
-                          }`}
-                        >
-                          {o.paymentStatus === 'paid'
-                            ? 'Đã thanh toán'
-                            : o.paymentStatus === 'pending'
-                              ? 'Chờ PayOS'
-                              : o.paymentStatus === 'cancelled'
-                                ? 'Đã hủy'
-                                : 'Hết hạn'}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-right">
-                        <div className="flex items-center justify-end gap-1 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => setInspectOrder(o)}
-                            title="Xem chi tiết đơn & mã QR từng ghế"
-                            className="p-1.5 rounded-lg bg-[#E8B951]/20 hover:bg-[#E8B951]/35 text-[#F9DE91] cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
-                          {isAdmin && o.paymentStatus === 'pending' && (
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                const r = await adminApi.markOrderPaid(o.orderCode);
-                                flash(r.ok ? `Đã xác nhận thu tiền & phát hành QR cho đơn ${o.orderCode}` : `Lỗi: ${r.error}`);
-                                void loadOrders();
-                              }}
-                              title="Xác nhận đã thanh toán & xuất QR"
-                              className="p-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 cursor-pointer"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          {o.paymentStatus === 'paid' && (
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                const r = await adminApi.resendTickets(o.orderCode, null);
-                                flash(r.ok ? `Đã kích hoạt gửi lại vé Gmail & Zalo OA cho đơn ${o.orderCode}!` : `Lỗi: ${r.error}`);
-                              }}
-                              title="Gửi lại vé qua Gmail & Zalo OA"
-                              className="p-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-300 cursor-pointer"
-                            >
-                              <Send className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          {isAdmin && o.paymentStatus !== 'cancelled' && (
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                if (!window.confirm(`Hủy đơn ${o.orderCode} và mở lại các ghế này?`)) return;
-                                const r = await adminApi.cancelOrder(o.orderCode);
-                                flash(r.ok ? `Đã hủy đơn ${o.orderCode} & trả lại ghế trống.` : `Lỗi: ${r.error}`);
-                                void loadOrders();
-                              }}
-                              title="Hủy đơn & hoàn ghế"
-                              className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 cursor-pointer"
-                            >
-                              <XCircle className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {orders.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="p-8 text-center text-white/45">
+                        Chưa có đơn hàng nào khớp bộ lọc.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    orders.map((o) => (
+                      <tr key={o.orderCode} className="hover:bg-white/[0.03]">
+                        <td className="px-3.5 py-2.5">
+                          <div className="font-mono font-bold text-[#F9DE91]">{o.orderCode}</div>
+                          <div className="text-[10px] text-white/45">
+                            {new Date(o.createdAt).toLocaleString('vi-VN')}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="font-semibold text-white">{o.customerName}</div>
+                          <div className="text-[10.5px] text-white/55">{o.customerPhone}</div>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="text-white/90 font-medium truncate max-w-[190px]">{o.showTitle}</div>
+                          <div className="text-[10.5px] text-[#F9DE91] font-mono">
+                            {o.seatIds.join(', ')} ({o.seatIds.length} ghế)
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <div className="font-bold text-[#F9DE91]">{fmtVnd(o.total)}</div>
+                          {o.discount > 0 && (
+                            <div className="text-[10px] text-pink-300">
+                              {o.voucherCode} (-{fmtVnd(o.discount)})
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 text-right">
+                          <div className="text-emerald-300 font-semibold">{fmtVnd(o.commissionAmount ?? 0)}</div>
+                          {(o.agencyOverrideAmount ?? 0) > 0 && (
+                            <div className="text-[9.5px] text-purple-300">
+                              TT {fmtVnd(o.sellerCommissionAmount ?? 0)} + ĐL {fmtVnd(o.agencyOverrideAmount ?? 0)}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <div className="text-white/85">{o.seller?.fullName || 'Khách trực tiếp'}</div>
+                          {o.refCode && <div className="text-[10px] font-mono text-[#F9DE91]">{o.refCode}</div>}
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              o.paymentStatus === 'paid'
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : o.paymentStatus === 'pending'
+                                  ? 'bg-amber-500/20 text-amber-300'
+                                  : 'bg-red-500/20 text-red-300'
+                            }`}
+                          >
+                            {o.paymentStatus === 'paid'
+                              ? 'Đã thu'
+                              : o.paymentStatus === 'pending'
+                                ? 'Chờ PayOS'
+                                : 'Đã hủy'}
+                          </span>
+                        </td>
+                        <td className="px-3.5 py-2.5 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openOrderDetail(o)}
+                              className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[#F9DE91] text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3" /> QR
+                            </button>
+                            {isAdmin && o.paymentStatus === 'pending' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (!window.confirm(`Xác nhận đã nhận tiền cho đơn ${o.orderCode} và phát hành QR?`))
+                                    return;
+                                  const r = await adminApi.markOrderPaid(o.orderCode);
+                                  if (r.ok) {
+                                    flash(`Đã xác nhận thanh toán & phát hành vé cho đơn ${o.orderCode}!`);
+                                    void loadOrders();
+                                  } else flash(`Lỗi: ${r.error}`);
+                                }}
+                                className="p-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 cursor-pointer"
+                                title="Xác nhận đã thu tiền"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {isAdmin && o.paymentStatus !== 'cancelled' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (!window.confirm(`Hủy đơn ${o.orderCode} và mở bán lại các ghế ${o.seatIds.join(', ')}?`))
+                                    return;
+                                  const r = await adminApi.cancelOrder(o.orderCode);
+                                  if (r.ok) {
+                                    flash(`Đã hủy đơn ${o.orderCode} và trả ghế về sơ đồ.`);
+                                    void loadOrders();
+                                    onShowsChanged();
+                                  } else flash(`Lỗi: ${r.error}`);
+                                }}
+                                className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 cursor-pointer"
+                                title="Hủy đơn & giải phóng ghế"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Footer */}
+            <div className="px-4 py-2.5 bg-black/25 border-t border-white/10 flex items-center justify-between text-xs">
+              <span className="text-white/55">
+                Trang <strong className="text-white">{pagination.page}</strong> / {pagination.totalPages} (Tổng{' '}
+                <strong className="text-[#F9DE91]">{pagination.total}</strong> đơn)
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 disabled:opacity-35 text-white flex items-center gap-1 cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" /> Trước
+                </button>
+                <button
+                  type="button"
+                  disabled={page >= pagination.totalPages}
+                  onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                  className="px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 disabled:opacity-35 text-white flex items-center gap-1 cursor-pointer"
+                >
+                  Sau <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* SUB-TAB 2: SEAT MAP MANAGEMENT & AGENT MANUAL BOOKING */}
-      {subTab === 'seats' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 rounded-2xl p-4 bg-[#0D1522] border border-white/10 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <select
-                value={seatShowId}
-                onChange={(e) => {
-                  setSeatShowId(e.target.value);
-                  setPickedSeats([]);
-                }}
-                className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white outline-none"
-              >
-                {shows.map((sh) => (
-                  <option key={sh.id} value={sh.id}>
-                    {sh.artist} — {sh.dateLabel}
-                  </option>
-                ))}
-              </select>
-
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {isAdmin && (
-                  <>
-                    <button
-                      type="button"
-                      disabled={pickedSeats.length === 0}
-                      onClick={() => void handleSeatOverride('unavailable')}
-                      className="px-2.5 py-1.5 rounded-lg bg-red-500/20 border border-red-400/40 text-[11px] font-semibold text-red-200 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
-                    >
-                      <Lock className="w-3 h-3" /> Khóa ghế ({pickedSeats.length})
-                    </button>
-                    <button
-                      type="button"
-                      disabled={pickedSeats.length === 0}
-                      onClick={() => void handleSeatOverride('available')}
-                      className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-semibold text-emerald-200 disabled:opacity-40 flex items-center gap-1 cursor-pointer"
-                    >
-                      <Unlock className="w-3 h-3" /> Mở khóa
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Zone Tabs */}
-            <div className="flex flex-wrap gap-1.5">
-              {zoneNames.map((z) => (
-                <button
-                  key={z}
-                  type="button"
-                  onClick={() => setSeatZoneFilter(z)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer ${
-                    seatZoneFilter === z
-                      ? 'bg-[#E8B951] text-[#141008] border-[#F9DE91]'
-                      : 'bg-white/[0.05] text-white/75 border-white/10'
-                  }`}
+      {/* =====================================================================
+          SUB-TAB 2: MANUAL BOOKING ON VISUAL 2D SEAT MAP + VOUCHER + VIP 0Đ
+         ===================================================================== */}
+      {subTab === 'manual' && selectedSeatShow && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <div className="xl:col-span-8 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-[#0D1522] border border-white/10 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="text-white/60 font-semibold">Suất diễn:</span>
+                <select
+                  value={seatShowId}
+                  onChange={(e) => {
+                    setSeatShowId(e.target.value);
+                    setPickedSeats([]);
+                    setManualVoucherInfo(null);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
                 >
-                  {z}
-                </button>
-              ))}
+                  {shows.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.artist} — {s.dateLabel}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadSeatMap()}
+                className="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Cập nhật ghế trống
+              </button>
             </div>
 
-            {/* Interactive Seat Grid */}
-            <div className="grid grid-cols-6 sm:grid-cols-9 md:grid-cols-12 gap-1.5 max-h-[360px] overflow-y-auto p-2 rounded-xl bg-black/35 border border-white/10">
-              {zoneSeats.map((s) => {
-                const st = seatStatuses[s.id] ?? 'available';
-                const selected = pickedSeats.includes(s.id);
-                const disabled = st === 'sold';
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() =>
-                      setPickedSeats((prev) =>
-                        prev.includes(s.id) ? prev.filter((x) => x !== s.id) : [...prev, s.id]
-                      )
-                    }
-                    className={`py-1.5 px-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
-                      selected
-                        ? 'bg-[#E8B951] text-[#141008] border-white ring-2 ring-[#F9DE91]/60'
-                        : st === 'sold'
-                          ? 'bg-slate-800 text-slate-500 border-slate-700 cursor-not-allowed line-through'
-                          : st === 'unavailable'
-                            ? 'bg-red-950/80 text-red-300 border-red-500/50'
-                            : st === 'reserved'
-                              ? 'bg-amber-900/60 text-amber-200 border-amber-500/50'
-                              : 'bg-white/[0.06] text-white border-white/15 hover:border-[#E8B951]'
-                    }`}
-                    title={`${s.id} (${s.tier}) — ${st}`}
-                  >
-                    {s.id}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 text-[10.5px] text-white/60">
-              <span>🟡 Đang chọn</span>
-              <span>⬜ Trống</span>
-              <span className="text-red-300">🟥 Admin khóa nội bộ</span>
-              <span className="text-amber-300">🟧 Đang giữ chỗ PayOS</span>
-              <span className="text-slate-400">⬛ Đã bán</span>
-            </div>
+            <AdminSeatMap2D
+              show={selectedSeatShow}
+              statuses={seatStatuses}
+              overrides={seatOverrides}
+              selectedSeatIds={pickedSeats}
+              onToggleSeat={(id) => {
+                setPickedSeats((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+                setManualVoucherInfo(null);
+              }}
+              onReplaceSelection={(ids) => {
+                setPickedSeats(ids);
+                setManualVoucherInfo(null);
+              }}
+              mode="booking"
+              maxSelected={20}
+            />
           </div>
 
-          {/* Right: Quick Manual / Agent Booking Form */}
+          {/* Right Checkout Form */}
           <form
-            onSubmit={handleManualOrder}
-            className="rounded-2xl p-4 bg-[#0D1522] border border-[#E8B951]/35 space-y-3 h-fit"
+            onSubmit={handleManualBooking}
+            className="xl:col-span-4 rounded-2xl p-4 bg-[#0D1522] border border-[#E8B951]/35 space-y-3 text-xs h-fit"
           >
-            <div>
-              <h3 className="text-sm font-bold text-[#F9DE91]">Đặt vé hộ khách / Xuất vé tại quầy</h3>
-              <p className="text-[11px] text-white/55 mt-0.5">
-                Đơn sẽ tự ghi nhận doanh số cho: <strong className="text-white">{user.fullName}</strong> ({user.refCode}).
-              </p>
+            <div className="text-sm font-bold text-[#F9DE91] flex items-center gap-1.5">
+              <Plus className="w-4 h-4" /> Tạo đơn đặt vé hộ ({pickedSeats.length} ghế)
             </div>
-            <div className="p-2.5 rounded-xl bg-black/40 border border-white/10 text-xs space-y-1">
-              <div className="flex items-center justify-between text-[10.5px]">
-                <span className="text-white/55">Ghế đã chọn ({pickedSeats.length}):</span>
-                <span className="font-bold text-emerald-300">Tạm tính: {fmtVnd(manualEstimatedTotal)}</span>
+
+            {pickedSeats.length === 0 ? (
+              <div className="p-4 rounded-xl bg-black/30 border border-dashed border-white/15 text-center text-white/45">
+                Click vào các ghế còn trống trên sơ đồ 2D bên trái để chọn ghế cho khách.
               </div>
-              <div className="font-mono font-bold text-[#F9DE91]">
-                {pickedSeats.length > 0 ? pickedSeats.join(', ') : 'Chưa chọn ghế nào bên trái'}
-              </div>
-            </div>
-            <input
-              required
-              value={manualCustomer.name}
-              onChange={(e) => setManualCustomer((c) => ({ ...c, name: e.target.value }))}
-              placeholder="Họ tên khách hàng *"
-              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white outline-none focus:border-[#E8B951]"
-            />
-            <input
-              required
-              value={manualCustomer.phone}
-              onChange={(e) => setManualCustomer((c) => ({ ...c, phone: e.target.value }))}
-              placeholder="Số điện thoại (nhận Zalo OA) *"
-              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white outline-none focus:border-[#E8B951]"
-            />
-            <input
-              type="email"
-              value={manualCustomer.email}
-              onChange={(e) => setManualCustomer((c) => ({ ...c, email: e.target.value }))}
-              placeholder="Email Gmail nhận vé QR"
-              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white outline-none focus:border-[#E8B951]"
-            />
-            <input
-              value={manualCustomer.notes}
-              onChange={(e) => setManualCustomer((c) => ({ ...c, notes: e.target.value }))}
-              placeholder="Ghi chú (VD: Đã CK trực tiếp, khách VIP...)"
-              className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white outline-none focus:border-[#E8B951]"
-            />
-            <button
-              type="submit"
-              disabled={pickedSeats.length === 0}
-              className="gold-cta w-full py-2.5 rounded-xl text-xs font-bold disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5"
-            >
-              {isAdmin ? (
-                <>
-                  <Check className="w-4 h-4" /> Xuất vé QR ngay ({fmtVnd(manualEstimatedTotal)})
-                </>
-              ) : (
-                <>
-                  <CreditCard className="w-4 h-4" /> Tạo đơn &amp; Lấy VietQR PayOS ({fmtVnd(manualEstimatedTotal)})
-                </>
-              )}
-            </button>
-            {!isAdmin && (
-              <div className="text-[10.5px] text-white/55 leading-relaxed">
-                Đại lý/Sales/CTV đặt hộ sẽ tạo mã VietQR PayOS giữ ghế 10 phút gửi khách thanh toán — hệ thống tự xuất vé QR &amp; ghi nhận hoa hồng ngay khi tiền về!
+            ) : (
+              <div className="max-h-28 overflow-y-auto p-2 rounded-xl bg-black/35 border border-white/10 space-y-1">
+                {pickedSeats.map((id) => {
+                  const s = SEATS_BY_ID[id];
+                  const eff = s ? getEffectiveSeatPricing(selectedSeatShow, s, seatOverrides) : null;
+                  return (
+                    <div key={id} className="flex items-center justify-between text-[11px]">
+                      <span className="font-mono font-bold text-white">
+                        {id} <span className="text-white/50 font-sans">({eff?.tier})</span>
+                      </span>
+                      <span className="text-[#F9DE91] font-semibold">{fmtVnd(eff?.price || 0)}</span>
+                    </div>
+                  );
+                })}
               </div>
             )}
+
+            {/* Voucher code */}
+            <div className="space-y-1">
+              <label className="text-[10.5px] text-white/60 flex items-center gap-1">
+                <Tag className="w-3 h-3 text-[#E8B951]" /> Mã giảm giá (tùy chọn)
+              </label>
+              <div className="flex gap-1.5">
+                <input
+                  value={manualVoucher}
+                  onChange={(e) => setManualVoucher(e.target.value.toUpperCase())}
+                  placeholder="Nhập mã Voucher..."
+                  className="flex-1 px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-[#F9DE91] font-mono"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleValidateManualVoucher()}
+                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#F9DE91] font-semibold cursor-pointer"
+                >
+                  Áp mã
+                </button>
+              </div>
+              {manualVoucherInfo && (
+                <div className="text-[10.5px] text-emerald-300">
+                  ✓ {manualVoucherInfo.code}: giảm {fmtVnd(manualVoucherInfo.discount)}
+                </div>
+              )}
+              {manualVoucherErr && <div className="text-[10.5px] text-red-300">{manualVoucherErr}</div>}
+            </div>
+
+            {/* Customer Info */}
+            <div className="space-y-2">
+              <input
+                required
+                value={manualCust.name}
+                onChange={(e) => setManualCust((c) => ({ ...c, name: e.target.value }))}
+                placeholder="Họ tên khách hàng *"
+                className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+              />
+              <input
+                required
+                value={manualCust.phone}
+                onChange={(e) => setManualCust((c) => ({ ...c, phone: e.target.value }))}
+                placeholder="Số điện thoại (Zalo OA) *"
+                className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+              />
+              <input
+                type="email"
+                value={manualCust.email}
+                onChange={(e) => setManualCust((c) => ({ ...c, email: e.target.value }))}
+                placeholder="Email nhận vé QR (Gmail)"
+                className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+              />
+              <input
+                value={manualCust.note}
+                onChange={(e) => setManualCust((c) => ({ ...c, note: e.target.value }))}
+                placeholder="Ghi chú đơn (VD: Khách đặt qua hotline)"
+                className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+              />
+            </div>
+
+            {/* Payment Method & Seller Attribution */}
+            <div className="space-y-2 pt-1 border-t border-white/10">
+              <div>
+                <label className="text-[10.5px] text-white/60 block mb-1">Hình thức thanh toán</label>
+                <select
+                  value={manualPaymentMethod}
+                  onChange={(e) =>
+                    setManualPaymentMethod(
+                      e.target.value as 'cash_counter' | 'bank_transfer' | 'complimentary_vip' | 'payos'
+                    )
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                >
+                  {isAdmin && <option value="cash_counter">Thu tiền mặt tại quầy (Xuất QR ngay)</option>}
+                  {isAdmin && <option value="bank_transfer">Chuyển khoản trực tiếp (Xuất QR ngay)</option>}
+                  {isAdmin && <option value="complimentary_vip">Vé mời ngoại giao / VIP 0đ (Xuất QR ngay)</option>}
+                  <option value="payos">Tạo mã VietQR PayOS (Gửi khách chuyển khoản)</option>
+                </select>
+              </div>
+
+              {isAdmin && agents.length > 0 && (
+                <div>
+                  <label className="text-[10.5px] text-white/60 block mb-1">Ghi nhận doanh số cho Đại lý / CTV (tùy chọn)</label>
+                  <select
+                    value={manualSellerId}
+                    onChange={(e) => setManualSellerId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                  >
+                    <option value="">Đơn trực tiếp của Admin</option>
+                    {agents
+                      .filter((a) => a.role !== 'checkin')
+                      .map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.fullName} ({a.refCode})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {/* Totals */}
+            <div className="p-3 rounded-xl bg-black/35 border border-white/10 space-y-1">
+              <div className="flex justify-between text-white/60">
+                <span>Tạm tính:</span>
+                <span>{fmtVnd(pickedSubtotal)}</span>
+              </div>
+              {manualVoucherInfo && manualPaymentMethod !== 'complimentary_vip' && (
+                <div className="flex justify-between text-emerald-300">
+                  <span>Voucher ({manualVoucherInfo.code}):</span>
+                  <span>-{fmtVnd(manualVoucherInfo.discount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm font-bold text-[#F9DE91] pt-1 border-t border-white/10">
+                <span>Tổng cộng:</span>
+                <span>{fmtVnd(manualFinalTotal)}</span>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={creatingManual || pickedSeats.length === 0}
+              className="gold-cta w-full py-2.5 rounded-xl font-bold disabled:opacity-45 cursor-pointer"
+            >
+              {creatingManual
+                ? 'Đang xử lý...'
+                : manualPaymentMethod === 'payos'
+                  ? 'Tạo mã VietQR PayOS cho khách'
+                  : 'Xuất vé QR ngay lập tức'}
+            </button>
           </form>
         </div>
       )}
 
-      {/* SUB-TAB 3: SHOWS & TIER PRICING CRUD (ADMIN ONLY) */}
-      {subTab === 'shows' && isAdmin && (
-        <div className="space-y-3">
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                setEditingShow(null);
-                setShowForm({
-                  title: '',
-                  artist: '',
-                  subtitle: '',
-                  dateLabel: '',
-                  timeLabel: '20:00 – 22:30',
-                  genre: 'Live Acoustic',
-                  priceVvip: 650000,
-                  priceVip: 520000,
-                  priceStandard: 390000,
-                  priceEconomy: 280000,
-                  status: 'open',
-                });
-                setNewShowOpen(true);
-              }}
-              className="gold-cta px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" /> Thêm suất diễn mới
-            </button>
-          </div>
-
-          {(newShowOpen || editingShow) && (
-            <form
-              onSubmit={handleSaveShow}
-              className="rounded-2xl p-4 bg-[#0D1522] border border-[#E8B951]/45 space-y-3"
-            >
-              <div className="text-sm font-bold text-[#F9DE91]">
-                {editingShow ? `Chỉnh sửa suất diễn: ${editingShow.title}` : 'Tạo suất diễn mới'}
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
-                <input
-                  required
-                  value={showForm.title}
-                  onChange={(e) => setShowForm((f) => ({ ...f, title: e.target.value }))}
-                  placeholder="Tên chương trình *"
-                  className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white"
-                />
-                <input
-                  required
-                  value={showForm.artist}
-                  onChange={(e) => setShowForm((f) => ({ ...f, artist: e.target.value }))}
-                  placeholder="Ca sĩ / Nghệ sĩ *"
-                  className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white"
-                />
-                <input
-                  required
-                  value={showForm.dateLabel}
-                  onChange={(e) => setShowForm((f) => ({ ...f, dateLabel: e.target.value }))}
-                  placeholder="Ngày diễn (VD: Thứ Bảy, 20/03/2027) *"
-                  className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white"
-                />
-                <input
-                  value={showForm.timeLabel}
-                  onChange={(e) => setShowForm((f) => ({ ...f, timeLabel: e.target.value }))}
-                  placeholder="Khung giờ"
-                  className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white"
-                />
-                <input
-                  value={showForm.subtitle}
-                  onChange={(e) => setShowForm((f) => ({ ...f, subtitle: e.target.value }))}
-                  placeholder="Mô tả ngắn"
-                  className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white"
-                />
-                <select
-                  value={showForm.status}
-                  onChange={(e) => setShowForm((f) => ({ ...f, status: e.target.value }))}
-                  className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white"
-                >
-                  <option value="open">Đang mở bán</option>
-                  <option value="paused">Tạm dừng bán</option>
-                  <option value="ended">Đã kết thúc</option>
-                </select>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 text-xs">
-                {(
-                  [
-                    ['priceVvip', 'Giá VVIP', TIER_META.VVIP.color],
-                    ['priceVip', 'Giá VIP', TIER_META.VIP.color],
-                    ['priceStandard', 'Giá Standard', TIER_META.Standard.color],
-                    ['priceEconomy', 'Giá Economy', TIER_META.Economy.color],
-                  ] as const
-                ).map(([key, label, color]) => (
-                  <label key={key} className="space-y-1">
-                    <span className="flex items-center gap-1.5 text-[11px] text-white/75">
-                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} /> {label}
-                    </span>
-                    <input
-                      type="number"
-                      step={10000}
-                      value={showForm[key]}
-                      onChange={(e) => setShowForm((f) => ({ ...f, [key]: Number(e.target.value) }))}
-                      className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-[#F9DE91] font-bold"
-                    />
-                  </label>
-                ))}
-              </div>
-              <div className="flex items-center gap-2 justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingShow(null);
-                    setNewShowOpen(false);
-                  }}
-                  className="px-3.5 py-2 rounded-xl bg-white/10 text-xs text-white cursor-pointer"
-                >
-                  Hủy
-                </button>
-                <button type="submit" className="gold-cta px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
-                  Lưu suất diễn
-                </button>
-              </div>
-            </form>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {shows.map((sh) => (
-              <div key={sh.id} className="rounded-2xl p-4 bg-[#0D1522] border border-white/10 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-bold text-white text-sm">{sh.title}</div>
-                    <div className="text-xs text-[#F9DE91]">
-                      {sh.dateLabel} • {sh.timeLabel}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingShow(sh);
-                      setNewShowOpen(false);
-                      setShowForm({
-                        title: sh.title,
-                        artist: sh.artist,
-                        subtitle: sh.subtitle,
-                        dateLabel: sh.dateLabel,
-                        timeLabel: sh.timeLabel,
-                        genre: sh.genre,
-                        priceVvip: sh.tierPrices.VVIP,
-                        priceVip: sh.tierPrices.VIP,
-                        priceStandard: sh.tierPrices.Standard,
-                        priceEconomy: sh.tierPrices.Economy,
-                        status: sh.status || 'open',
-                      });
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-[#F9DE91] cursor-pointer"
-                  >
-                    Sửa giá / lịch
-                  </button>
-                </div>
-                <div className="grid grid-cols-4 gap-1.5 text-[10.5px]">
-                  {(['VVIP', 'VIP', 'Standard', 'Economy'] as const).map((tier) => (
-                    <div key={tier} className="p-2 rounded-xl bg-black/35 border border-white/10">
-                      <div className="text-white/55">{tier}</div>
-                      <div className="font-bold text-[#F9DE91]">{fmtVnd(sh.tierPrices[tier])}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* SUB-TAB 4: CUSTOMERS CRM */}
-      {subTab === 'customers' && (
-        <div className="rounded-2xl bg-[#0D1522] border border-white/10 overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-black/30 text-white/60 uppercase text-[10px]">
-              <tr>
-                <th className="px-4 py-2.5">Khách hàng</th>
-                <th className="px-3 py-2.5">Số điện thoại</th>
-                <th className="px-3 py-2.5">Email</th>
-                <th className="px-3 py-2.5 text-right">Số đơn</th>
-                <th className="px-3 py-2.5 text-right">Tổng chi tiêu</th>
-                <th className="px-4 py-2.5 text-right">Đặt gần nhất</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {customers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-white/45">
-                    Chưa có dữ liệu khách hàng.
-                  </td>
-                </tr>
-              ) : (
-                customers.map((c) => (
-                  <tr key={c.id} className="hover:bg-white/[0.03]">
-                    <td className="px-4 py-2.5 font-semibold text-white">{c.full_name}</td>
-                    <td className="px-3 py-2.5 font-mono text-[#F9DE91]">{c.phone}</td>
-                    <td className="px-3 py-2.5 text-white/70 flex items-center gap-1">
-                      <Mail className="w-3 h-3 text-white/40" /> {c.email || '—'}
-                    </td>
-                    <td className="px-3 py-2.5 text-right text-white font-semibold">{c.total_orders}</td>
-                    <td className="px-3 py-2.5 text-right text-emerald-300 font-bold">{fmtVnd(c.total_spent)}</td>
-                    <td className="px-4 py-2.5 text-right text-white/50">
-                      {c.last_order_at ? new Date(c.last_order_at).toLocaleString('vi-VN') : '—'}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* UX-5 MODAL 1: Order Detail & Per-Seat Individual QR Preview */}
-      {inspectOrder && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-3xl max-h-[90vh] rounded-2xl bg-[#0B121D] border border-[#E8B951]/45 shadow-2xl flex flex-col overflow-hidden">
-            <div className="px-4 py-3 bg-[#080E18] border-b border-white/10 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <QrCode className="w-4 h-4 text-[#E8B951]" />
-                <span className="text-sm font-bold text-[#F9DE91]">
-                  Chi tiết đơn {inspectOrder.orderCode} • {inspectOrder.seatIds.length} ghế
-                </span>
+      {/* =====================================================================
+          ORDER DETAIL MODAL (QR CARDS + EDIT CUSTOMER + ATOMIC SEAT SWAP!)
+         ===================================================================== */}
+      {selectedOrder && (
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-3xl rounded-2xl bg-[#0D1522] border border-[#E8B951]/45 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-5 py-3.5 bg-[#080E18] border-b border-white/10 flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-[#F9DE91] flex items-center gap-2">
+                  <QrCode className="w-4 h-4" /> Chi tiết đơn {selectedOrder.orderCode}
+                </h3>
+                <p className="text-[11px] text-white/55">
+                  {selectedOrder.showTitle} • {selectedOrder.showDateLabel}
+                </p>
               </div>
               <button
                 type="button"
-                onClick={() => setInspectOrder(null)}
-                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                onClick={() => setSelectedOrder(null)}
+                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-4 overflow-y-auto space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
-                  <div className="text-[10px] text-white/50">Khách hàng</div>
-                  <div className="font-bold text-white mt-0.5">{inspectOrder.customerName}</div>
-                  <div className="text-white/70 font-mono">{inspectOrder.customerPhone}</div>
-                  {inspectOrder.customerEmail && <div className="text-white/55 truncate">{inspectOrder.customerEmail}</div>}
-                </div>
-                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
-                  <div className="text-[10px] text-white/50">Suất diễn &amp; Thanh toán</div>
-                  <div className="font-bold text-white mt-0.5">{inspectOrder.showTitle}</div>
-                  <div className="text-[#F9DE91] font-bold">{fmtVnd(inspectOrder.total)}</div>
-                  <div className="text-white/60 uppercase text-[10px]">
-                    {inspectOrder.paymentStatus} • {inspectOrder.paymentMethod || 'payos'}
-                  </div>
-                </div>
-                <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10">
-                  <div className="text-[10px] text-white/50">Ghi nhận bán hàng</div>
-                  <div className="font-bold text-white mt-0.5">
-                    {inspectOrder.seller?.fullName || 'Khách mua trực tiếp'}
-                  </div>
-                  {inspectOrder.refCode && <div className="font-mono text-[#F9DE91]">Ref: {inspectOrder.refCode}</div>}
-                  {Boolean(inspectOrder.commissionAmount) && (
-                    <div className="text-emerald-300">Hoa hồng: {fmtVnd(inspectOrder.commissionAmount || 0)}</div>
-                  )}
-                </div>
-              </div>
 
-              {inspectOrder.tickets && inspectOrder.tickets.length > 0 ? (
-                <div className="space-y-2">
-                  <div className="text-xs font-bold text-[#F9DE91]">
-                    Danh sách mã QR điện tử riêng từng ghế ({inspectOrder.tickets.length} vé):
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+                  {/* Customer Info + Post-Sale Actions */}
+                  <div className="rounded-xl p-3.5 bg-black/35 border border-white/10 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold text-white">Thông tin khách hàng &amp; Giao dịch</span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => setEditingCustomer((v) => !v)}
+                            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit3 className="w-3 h-3" /> {editingCustomer ? 'Đóng sửa' : 'Sửa thông tin khách'}
+                          </button>
+                        )}
+                        {isAdmin && selectedOrder.paymentStatus === 'paid' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleOpenSeatSwap()}
+                            className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-[11px] text-sky-200 font-semibold flex items-center gap-1 cursor-pointer"
+                          >
+                            <ArrowLeftRight className="w-3 h-3" /> Đổi ghế (Tái cấp QR)
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {editingCustomer ? (
+                      <form onSubmit={handleSaveCustomerInfo} className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                        <input
+                          required
+                          value={editCustForm.name}
+                          onChange={(e) => setEditCustForm((f) => ({ ...f, name: e.target.value }))}
+                          placeholder="Họ tên"
+                          className="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-white"
+                        />
+                        <input
+                          required
+                          value={editCustForm.phone}
+                          onChange={(e) => setEditCustForm((f) => ({ ...f, phone: e.target.value }))}
+                          placeholder="Số điện thoại"
+                          className="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-white"
+                        />
+                        <input
+                          type="email"
+                          value={editCustForm.email}
+                          onChange={(e) => setEditCustForm((f) => ({ ...f, email: e.target.value }))}
+                          placeholder="Email"
+                          className="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-white"
+                        />
+                        <input
+                          value={editCustForm.notes}
+                          onChange={(e) => setEditCustForm((f) => ({ ...f, notes: e.target.value }))}
+                          placeholder="Ghi chú"
+                          className="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-white"
+                        />
+                        <div className="sm:col-span-2 flex justify-end">
+                          <button
+                            type="submit"
+                            className="gold-cta px-4 py-1.5 rounded-lg font-bold flex items-center gap-1 cursor-pointer"
+                          >
+                            <Save className="w-3.5 h-3.5" /> Lưu thông tin khách
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-white/80">
+                        <div>
+                          Khách: <strong className="text-white">{selectedOrder.customerName}</strong>
+                        </div>
+                        <div>
+                          SĐT: <strong className="font-mono text-white">{selectedOrder.customerPhone}</strong>
+                        </div>
+                        <div>
+                          Email: <strong className="text-white">{selectedOrder.customerEmail || '—'}</strong>
+                        </div>
+                        <div>
+                          Tổng thanh toán:{' '}
+                          <strong className="text-[#F9DE91]">
+                            {fmtVnd(selectedOrder.total)}
+                            {selectedOrder.voucherCode ? ` (Mã ${selectedOrder.voucherCode})` : ''}
+                          </strong>
+                        </div>
+                        <div>
+                          Người bán: <strong className="text-white">{selectedOrder.seller?.fullName || 'Khách trực tiếp'}</strong>
+                        </div>
+                        <div>
+                          Hoa hồng:{' '}
+                          <strong className="text-emerald-300">
+                            {fmtVnd(selectedOrder.sellerCommissionAmount ?? selectedOrder.commissionAmount ?? 0)}
+                          </strong>
+                          {(selectedOrder.agencyOverrideAmount ?? 0) > 0 && (
+                            <span className="text-purple-300 ml-1">
+                              (+ Override ĐL {fmtVnd(selectedOrder.agencyOverrideAmount ?? 0)})
+                            </span>
+                          )}
+                        </div>
+                        {selectedOrder.commissionRuleSummary && (
+                          <div className="sm:col-span-2 text-[10.5px] text-white/55">
+                            Chính sách HH: {selectedOrder.commissionRuleSummary}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
+
+                  {/* Resend Buttons */}
+                  {selectedOrder.paymentStatus === 'paid' && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const r = await adminApi.resendTickets(selectedOrder.orderCode, null);
+                          flash(r.ok ? 'Đã gửi lại vé QR qua Gmail & Zalo OA!' : `Lỗi: ${r.error}`);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#E8B951]/20 hover:bg-[#E8B951]/30 border border-[#E8B951]/45 text-[#F9DE91] font-bold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Send className="w-3.5 h-3.5" /> Gửi lại vé Gmail &amp; Zalo OA
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const r = await adminApi.resendTickets(selectedOrder.orderCode, 'gmail');
+                          flash(r.ok ? 'Đã gửi lại vé qua Gmail!' : `Lỗi: ${r.error}`);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Mail className="w-3.5 h-3.5 text-sky-400" /> Chỉ gửi lại Gmail
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Individual Per-Seat QR Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                    {inspectOrder.tickets.map((t) => (
+                    {(selectedOrder.tickets || []).map((t) => (
                       <AdminSeatQrCard key={t.ticketCode} ticket={t} />
                     ))}
                   </div>
-                </div>
-              ) : (
-                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-400/30 text-amber-200 text-center">
-                  Đơn này chưa phát hành mã QR (trạng thái hiện tại: <b>{inspectOrder.paymentStatus}</b>).
-                </div>
-              )}
-
-              {inspectOrder.notifications && inspectOrder.notifications.length > 0 && (
-                <div className="space-y-1.5">
-                  <div className="text-xs font-bold text-white">Lịch sử gửi Gmail &amp; Zalo OA:</div>
-                  <div className="space-y-1">
-                    {inspectOrder.notifications.map((n) => (
-                      <div
-                        key={n.id}
-                        className="px-3 py-2 rounded-lg bg-black/40 border border-white/10 flex items-center justify-between gap-2 text-[11px]"
-                      >
-                        <span>
-                          <strong className="uppercase text-[#F9DE91]">{n.channel}</strong> → {n.recipient}
-                        </span>
-                        <span
-                          className={
-                            n.status === 'sent'
-                              ? 'text-emerald-300 font-bold'
-                              : n.status === 'simulated'
-                                ? 'text-amber-300 font-bold'
-                                : 'text-red-300 font-bold'
-                          }
-                        >
-                          {n.status === 'sent' ? 'Đã gửi thật' : n.status === 'simulated' ? 'Sandbox OK' : 'Lỗi gửi'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* AGENT MANUAL BOOKING -> PAYOS VIETQR SHARE MODAL (SEC-4 RBAC compliant!) */}
-      {agentPayosModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#0B121D] border border-[#E8B951]/50 shadow-2xl overflow-hidden">
-            <div className="px-4 py-3 bg-[#080E18] border-b border-white/10 flex items-center justify-between">
-              <span className="text-sm font-bold text-[#F9DE91] flex items-center gap-1.5">
-                <CreditCard className="w-4 h-4" /> Gửi mã VietQR PayOS cho khách
-              </span>
+      {/* =====================================================================
+          ATOMIC SEAT SWAP MODAL (2D MAP PICKER)
+         ===================================================================== */}
+      {swapModalOpen && selectedOrder && swapShowObj && (
+        <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-4xl rounded-2xl bg-[#0D1522] border border-sky-400/50 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div className="px-5 py-3.5 bg-[#080E18] border-b border-white/10 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-sky-300 flex items-center gap-1.5">
+                  <ArrowLeftRight className="w-4 h-4" /> Đổi ghế cho đơn {selectedOrder.orderCode}
+                </h3>
+                <p className="text-[11px] text-white/60">
+                  Ghế hiện tại: <strong className="text-white">{selectedOrder.seatIds.join(', ')}</strong> — Vui lòng chọn đúng{' '}
+                  <strong className="text-[#F9DE91]">{selectedOrder.seatIds.length} ghế trống mới</strong> bên dưới.
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setAgentPayosModal(null)}
-                className="p-1.5 rounded-lg bg-white/10 text-white cursor-pointer"
+                onClick={() => setSwapModalOpen(false)}
+                className="p-1.5 rounded-full bg-white/10 text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-4 space-y-3 text-xs text-center">
-              <div className="text-white/75">
-                Đơn <strong className="font-mono text-[#F9DE91]">{agentPayosModal.order.orderCode}</strong> (
-                {agentPayosModal.order.seatIds.join(', ')}) đã giữ ghế 10 phút. Gửi ảnh VietQR hoặc link PayOS dưới đây cho khách chuyển khoản:
+
+            <div className="p-4 overflow-y-auto space-y-3">
+              <AdminSeatMap2D
+                show={swapShowObj}
+                statuses={swapStatuses}
+                overrides={swapOverrides}
+                selectedSeatIds={swapNewSeats}
+                onToggleSeat={(id) =>
+                  setSwapNewSeats((prev) =>
+                    prev.includes(id)
+                      ? prev.filter((x) => x !== id)
+                      : prev.length < selectedOrder.seatIds.length
+                        ? [...prev, id]
+                        : prev
+                  )
+                }
+                onReplaceSelection={setSwapNewSeats}
+                mode="booking"
+                maxSelected={selectedOrder.seatIds.length}
+              />
+            </div>
+
+            <div className="px-5 py-3 bg-[#080E18] border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                Đã chọn ghế mới ({swapNewSeats.length}/{selectedOrder.seatIds.length}):{' '}
+                <strong className="font-mono text-[#F9DE91]">{swapNewSeats.join(', ') || 'Chưa chọn'}</strong>
               </div>
-              <div className="inline-block p-3 rounded-2xl bg-white">
-                <img
-                  src={agentPayosModal.payment.qrImageUrl}
-                  alt={`VietQR ${agentPayosModal.order.orderCode}`}
-                  className="w-52 h-auto"
-                />
-              </div>
-              <div className="p-2.5 rounded-xl bg-black/40 border border-white/10 text-left space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-white/55">Số tiền:</span>
-                  <span className="font-bold text-emerald-300">{fmtVnd(agentPayosModal.order.total)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-white/55">Nội dung CK:</span>
-                  <span className="font-mono font-bold text-[#F9DE91]">
-                    {agentPayosModal.payment.bankInfo.transferContent}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {agentPayosModal.payment.checkoutUrl && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(agentPayosModal.payment.checkoutUrl);
-                      flash('Đã copy link thanh toán PayOS gửi cho khách!');
-                    }}
-                    className="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Copy className="w-3.5 h-3.5 text-[#F9DE91]" /> Copy Link PayOS
-                  </button>
-                )}
-                {agentPayosModal.payment.checkoutUrl && (
-                  <a
-                    href={agentPayosModal.payment.checkoutUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="py-2 px-3 rounded-xl bg-[#E8B951]/20 text-[#F9DE91] font-semibold flex items-center gap-1"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" /> Mở
-                  </a>
-                )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSwapModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-white/10 text-white cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  disabled={swapping || swapNewSeats.length !== selectedOrder.seatIds.length}
+                  onClick={() => void handleConfirmSeatSwap()}
+                  className="gold-cta px-5 py-2 rounded-xl font-bold disabled:opacity-40 cursor-pointer"
+                >
+                  {swapping ? 'Đang đổi ghế & cấp QR mới...' : 'Xác nhận đổi ghế'}
+                </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          PAYOS VIETQR MODAL FOR AGENT / STAFF MANUAL BOOKING
+         ===================================================================== */}
+      {manualPayosModal && (
+        <div className="fixed inset-0 z-[65] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-[#0D1522] border border-[#E8B951]/45 p-5 space-y-3 text-xs shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#F9DE91] flex items-center gap-1.5">
+                <CreditCard className="w-4 h-4" /> Mã VietQR PayOS — {manualPayosModal.order.orderCode}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setManualPayosModal(null)}
+                className="p-1.5 rounded-full bg-white/10 text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="rounded-xl p-3 bg-white text-center">
+              <img src={manualPayosModal.payment.qrImageUrl} alt="VietQR PayOS" className="w-52 mx-auto" />
+            </div>
+            <div className="p-3 rounded-xl bg-black/35 border border-white/10 space-y-1">
+              <div>
+                Số tiền: <strong className="text-emerald-300">{fmtVnd(manualPayosModal.payment.bankInfo.amount)}</strong>
+              </div>
+              <div>
+                Nội dung CK:{' '}
+                <strong className="font-mono text-[#F9DE91]">{manualPayosModal.payment.bankInfo.transferContent}</strong>
+              </div>
+            </div>
+            {manualPayosModal.payment.checkoutUrl && (
+              <a
+                href={manualPayosModal.payment.checkoutUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-[#F9DE91]" /> Mở link thanh toán PayOS
+              </a>
+            )}
           </div>
         </div>
       )}

@@ -44,7 +44,109 @@ export interface AdminUser {
   ticketsSold?: number;
   revenue?: number;
   directRevenue?: number;
+  directCommission?: number;
+  overrideCommission?: number;
   commission?: number;
+  paidOut?: number;
+  balanceDue?: number;
+}
+
+export interface VoucherRecord {
+  id: number;
+  code: string;
+  label: string;
+  discountType: 'percent' | 'fixed';
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  minOrderAmount: number;
+  minSeats: number;
+  showIds: string[];
+  applicableTiers: TicketTier[];
+  validFrom: string | null;
+  validTo: string | null;
+  maxUses: number;
+  usedCount: number;
+  maxUsesPerPhone: number;
+  affiliateUserId: number | null;
+  affiliateName?: string | null;
+  affiliateRefCode?: string | null;
+  active: boolean;
+  paidOrdersCount?: number;
+  totalDiscountGiven?: number;
+  totalRevenueDriven?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CommissionRuleRecord {
+  id: number;
+  name: string;
+  targetRole: 'all' | 'agency' | 'sales' | 'ctv';
+  targetUserId: number | null;
+  targetUserName?: string | null;
+  targetUserRef?: string | null;
+  targetUserRole?: UserRole | null;
+  showId: string;
+  showArtist?: string | null;
+  showDateLabel?: string | null;
+  tier: 'ALL' | TicketTier;
+  ratePercent: number;
+  validFrom: string | null;
+  validTo: string | null;
+  priority: number;
+  active: boolean;
+  notes: string;
+  createdAt: string;
+}
+
+export interface CommissionPayoutRecord {
+  id: number;
+  userId: number;
+  userName: string;
+  userRole: UserRole;
+  userRef: string;
+  showId: string;
+  showArtist?: string | null;
+  periodLabel: string;
+  amount: number;
+  method: string;
+  referenceCode: string;
+  notes: string;
+  status: 'paid' | 'pending';
+  paidByName: string;
+  paidAt: string;
+}
+
+export interface ShowPricePhase {
+  id: number;
+  showId: string;
+  name: string;
+  validFrom: string;
+  validTo: string;
+  tierPrices: Record<TicketTier, number>;
+  active: boolean;
+  createdAt?: string;
+}
+
+export interface SeatOverrideRecord {
+  seat_id: string;
+  status: 'unavailable' | 'available';
+  tier_override: TicketTier | null;
+  price_override: number | null;
+  note?: string;
+}
+
+export interface AdminAuditLog {
+  id: number;
+  actor_user_id: number | null;
+  actor_name: string;
+  actor_role: string;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  summary: string;
+  details_json: string;
+  created_at: string;
 }
 
 export interface IssuedTicket {
@@ -162,6 +264,7 @@ export interface ShowEvent {
   artist: string;
   subtitle: string;
   dateLabel: string;
+  showDate?: string;
   timeLabel: string;
   checkInLabel: string;
   venue: string;
@@ -169,8 +272,21 @@ export interface ShowEvent {
   isDemoData: boolean;
   /** Official poster path relative to public/ */
   posterImage: string;
-  /** Reference tier pricing in VND (includes 01 drink per official show policy) */
+  /** Effective tier pricing in VND (reflects active price phase if scheduled) */
   tierPrices: Record<TicketTier, number>;
+  /** Base tier pricing configured directly on show */
+  baseTierPrices?: Record<TicketTier, number>;
+  activePricePhase?: {
+    id: number;
+    name: string;
+    validFrom: string;
+    validTo: string;
+    tierPrices: Record<TicketTier, number>;
+  } | null;
+  pricePhases?: ShowPricePhase[];
+  overrideCount?: number;
+  soldCount?: number;
+  status?: 'open' | 'paused' | 'ended';
   /** Initial deterministic availability seed for preview */
   soldSeedOffset: number;
   accentColor: string;
@@ -212,6 +328,12 @@ export interface BookingOrder {
   paidAt?: string | null;
   refCode?: string | null;
   commissionAmount?: number;
+  sellerCommissionAmount?: number;
+  agencyOverrideAmount?: number;
+  commissionRateApplied?: number;
+  agencyRateApplied?: number;
+  commissionRuleSummary?: string;
+  notes?: string;
   seller?: { id: number; username: string; fullName: string; role: UserRole; refCode: string } | null;
   agency?: { id: number; username: string; fullName: string; role: UserRole; refCode: string } | null;
   createdAt: string;
