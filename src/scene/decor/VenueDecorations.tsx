@@ -424,15 +424,15 @@ export const VenueDecorations = memo(function VenueDecorations() {
   // === 2. INSTANCED WOVEN BAMBOO / WARM GLASS PENDANT LANTERNS ANCHORED DIRECTLY TO BLACK STEEL FRONT TRUSSES ===
   const hangingLanterns = useMemo(() => {
     const list: Array<{ pos: [number, number, number]; wireLen: number; scale: number }> = [];
-    // Anchored directly beneath Zone D raised front black steel Warren truss (x = 8.02, bottom chord y = 10.10)
+    // Anchored directly beneath Zone D unified front black steel Warren truss (x = 8.02, bottom chord y = 10.30)
     for (let i = 0; i < 8; i++) {
       const z = -12.8 + (i / 7) * 12.6;
-      list.push({ pos: [8.02, 9.76, z], wireLen: 0.34, scale: 0.92 + (i % 2) * 0.1 });
+      list.push({ pos: [8.02, 9.96, z], wireLen: 0.34, scale: 0.92 + (i % 2) * 0.1 });
     }
-    // Anchored directly beneath Left Wing E7–E12 raised front black steel Warren truss (x = -13.52, bottom chord y = 10.65)
+    // Anchored directly beneath Left Wing E7–E12 unified front black steel Warren truss (x = -13.52, bottom chord y = 10.31)
     for (let i = 0; i < 6; i++) {
       const z = 0.4 + (i / 5) * 8.6;
-      list.push({ pos: [-13.52, 10.3, z], wireLen: 0.35, scale: 0.9 + (i % 2) * 0.1 });
+      list.push({ pos: [-13.52, 9.96, z], wireLen: 0.35, scale: 0.9 + (i % 2) * 0.1 });
     }
     // Cozy warm lanterns tucked along Zone E0 front balcony eave (alternating with star ornaments — curved white LED canopy above E1–E5 stays clean & unobstructed!)
     for (let i = 0; i < 7; i++) {

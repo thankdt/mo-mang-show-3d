@@ -722,9 +722,9 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
 
     // Zone E0 front eave garland lights (curved white LED canopy above E1–E5 has its own continuous LED arch rim!)
     addGarlandFairyWrap([-9.45, 5.25], [10.05, 5.25], 4.86, 98, 0.16);
-    // Zone D front balcony eave + Zone D raised front black steel Warren truss fairy lights (y = 10.20)
+    // Zone D front balcony eave + Zone D unified front black steel Warren truss fairy lights (y = 10.40)
     addGarlandFairyWrap([7.86, -13.8], [7.86, 2.35], 3.94, 88, 0.16);
-    addGarlandFairyWrap([8.02, -13.75], [8.02, 0.58], 10.2, 42, 0.12);
+    addGarlandFairyWrap([8.02, -13.75], [8.02, 0.58], 10.4, 42, 0.12);
     // Left Bar / A4–A5 roof edge + Left Wing E7–E12 eave garland lights
     addGarlandFairyWrap([-12.68, -0.11], [-5.88, -0.11], 2.38, 48, 0.15);
     addGarlandFairyWrap([-13.46, -2.5], [-13.46, 9.6], 5.97, 56, 0.15);

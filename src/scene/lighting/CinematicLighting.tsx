@@ -679,10 +679,10 @@ export const CinematicLighting = memo(function CinematicLighting() {
         distance={24}
         decay={1.5}
       />
-      {/* 7. Center Upper Grandstand E0–E5 Under-Canopy Even Warm Champagne-Gold Pool (positioned cleanly under the lifted curved white LED canopy!) */}
+      {/* 7. Center Upper Grandstand E0–E5 Under-Canopy Even Warm Champagne-Gold Pool (positioned cleanly under the unified 10.22–10.92m curved white LED canopy!) */}
       <pointLight
         ref={upperZoneEWarmRef}
-        position={[0.3, 8.85, 8.8]}
+        position={[0.3, 9.65, 8.8]}
         color="#FFB44A"
         intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 8.0}
         distance={30}
