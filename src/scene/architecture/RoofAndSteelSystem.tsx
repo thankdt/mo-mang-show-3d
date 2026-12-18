@@ -179,11 +179,11 @@ function buildCurvedWhiteLedCanopyGeometry() {
   const totalWidth = 19.2; // x = -9.3..+9.9 centered around x = 0.3
   const xStart = -9.3;
   const bayW = totalWidth / bayCount;
-  const zFront = 6.72; // Starts cleanly behind E0 orange front row (z = 5.95 stays open-air!)
-  const zRear = 12.62; // Covers all white-chair rows E1–E5 cleanly!
-  const yFrontSpring = 8.48;
-  const yRearSpring = 9.72;
-  const archRise = 0.56;
+  const zFront = 6.62; // Starts cleanly behind E0 orange front row (z = 5.95 stays open-air!)
+  const zRear = 12.66; // Covers all white-chair rows E1–E5 cleanly!
+  const yFrontSpring = 8.45;
+  const yRearSpring = 9.98;
+  const archRise = 0.58;
 
   const membraneParts: THREE.BufferGeometry[] = [];
   const steelParts: THREE.BufferGeometry[] = [];
@@ -222,49 +222,65 @@ function buildCurvedWhiteLedCanopyGeometry() {
         ribPts.push(new THREE.Vector3(bx0 + u * bayW, ryBase + Math.sin(u * Math.PI) * archRise - 0.025, rz));
       }
       const curve = new THREE.CatmullRomCurve3(ribPts);
-      steelParts.push(new THREE.TubeGeometry(curve, 18, vRib === 0 || vRib === 1 ? 0.036 : 0.024, 6, false));
+      steelParts.push(new THREE.TubeGeometry(curve, 18, vRib === 0 || vRib === 1 ? 0.04 : 0.026, 6, false));
 
-      // Continuous glowing warm-white LED tube tracing the sweeping front arch lip (tour_video_01 & 05!)
+      // Continuous glowing warm-white LED tube tracing the sweeping front arch lip (tour_video_01, 05 & gallery-07!)
       if (vRib === 0.0) {
-        const ledPts = ribPts.map((p) => new THREE.Vector3(p.x, p.y - 0.028, p.z - 0.025));
-        ledParts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ledPts), 22, 0.026, 6, false));
+        const ledPts = ribPts.map((p) => new THREE.Vector3(p.x, p.y - 0.028, p.z - 0.028));
+        ledParts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ledPts), 22, 0.028, 6, false));
       }
     }
 
     // 3. Longitudinal valley purlin beams along bay gutters
-    pushBeam3D(steelParts, [bx0, yFrontSpring - 0.03, zFront], [bx0, yRearSpring - 0.03, zRear], 0.075, 0.09);
+    pushBeam3D(steelParts, [bx0, yFrontSpring - 0.03, zFront], [bx0, yRearSpring - 0.03, zRear], 0.085, 0.1);
     if (b === bayCount - 1) {
-      pushBeam3D(steelParts, [bx1, yFrontSpring - 0.03, zFront], [bx1, yRearSpring - 0.03, zRear], 0.075, 0.09);
+      pushBeam3D(steelParts, [bx1, yFrontSpring - 0.03, zFront], [bx1, yRearSpring - 0.03, zRear], 0.085, 0.1);
     }
 
-    // 4. Mid-bay curved arch tie rod & subtle longitudinal steel ridge rail
+    // 4. Mid-bay curved arch ridge purlin & front spring tension tie chord
     pushBeam3D(
       steelParts,
       [bxMid, yFrontSpring + archRise - 0.03, zFront],
       [bxMid, yRearSpring + archRise - 0.03, zRear],
-      0.04,
-      0.045
+      0.044,
+      0.048
     );
-    // Horizontal steel tension tie chord at front arch spring
-    pushBeam3D(steelParts, [bx0, yFrontSpring - 0.04, zFront + 0.04], [bx1, yFrontSpring - 0.04, zFront + 0.04], 0.032, 0.032);
+    pushBeam3D(steelParts, [bx0, yFrontSpring - 0.04, zFront + 0.04], [bx1, yFrontSpring - 0.04, zFront + 0.04], 0.036, 0.036);
   }
 
-  // 5. Slim black steel columns supporting the white canopy valleys (rear parapet + outer flanks + discreet back-aisle stanchions -> 0 sightline block!)
+  // 5. Integrated perimeter black steel Warren trusses carrying THIS SINGLE curved white arched canopy cleanly
+  //    (Rear longitudinal Warren truss along E5 back wall + Left & Right flank sloped trusses -> ONE unified structure!)
+  pushSteelWarrenTruss(steelParts, [xStart, yRearSpring - 0.18, zRear - 0.06], [xStart + totalWidth, yRearSpring - 0.18, zRear - 0.06], {
+    depth: 0.34,
+    chordSize: 0.064,
+    webSize: 0.034,
+    bayLength: 1.0,
+  });
+  for (const fx of [xStart, xStart + totalWidth]) {
+    pushSteelWarrenTruss(steelParts, [fx, yFrontSpring - 0.16, zFront + 0.06], [fx, yRearSpring - 0.16, zRear - 0.06], {
+      depth: 0.3,
+      chordSize: 0.056,
+      webSize: 0.032,
+      bayLength: 0.96,
+    });
+  }
+
+  // 6. Black steel support columns grounded on E5 rear wall, outer E0–E5 flanks & discreet aisle seams (zero sightline block!)
   for (let i = 0; i <= bayCount; i++) {
     const cx = xStart + i * bayW;
-    // Rear column anchored solidly onto E5 rear parapet wall (y = 7.40 -> yRearSpring 9.72)
-    pushBeam3D(steelParts, [cx, 7.38, zRear - 0.06], [cx, yRearSpring, zRear - 0.06], 0.085, 0.085);
-    // Front valley stanchions ONLY on outer East/West flanks & behind E1/E2 aisle transitions (keeps E0-E5 panoramic!)
+    // Rear column anchored solidly onto E5 rear parapet wall (y = 7.40 -> yRearSpring 9.98)
+    pushBeam3D(steelParts, [cx, 7.38, zRear - 0.06], [cx, yRearSpring + 0.04, zRear - 0.06], 0.11, 0.11);
     if (i === 0 || i === bayCount) {
-      pushBeam3D(steelParts, [cx, 4.92, zFront + 0.06], [cx, yFrontSpring, zFront + 0.06], 0.1, 0.1);
-      // Angled knee brace up into gutter beam
-      pushBeam3D(steelParts, [cx, yFrontSpring - 0.85, zFront + 0.06], [cx, yFrontSpring + 0.16, zFront + 1.05], 0.05, 0.05);
+      // Heavy outer-flank corner columns grounded cleanly onto Floor 2 E0–E5 cheek wall
+      pushBeam3D(steelParts, [cx, 4.92, zFront + 0.06], [cx, yFrontSpring + 0.04, zFront + 0.06], 0.12, 0.12);
+      // Angled structural knee brace into flank truss
+      pushBeam3D(steelParts, [cx, yFrontSpring - 1.05, zFront + 0.06], [cx, yFrontSpring + 0.08, zFront + 1.18], 0.058, 0.058);
     } else if (i === 2 || i === 3) {
-      // Discreet slim stanchions tucked in the natural seat-aisle seam at z = 9.40 (between E3/E4 aisles)
-      const midY = THREE.MathUtils.lerp(yFrontSpring, yRearSpring, (9.4 - zFront) / (zRear - zFront));
-      pushBeam3D(steelParts, [cx, 6.32, 9.4], [cx, midY, 9.4], 0.075, 0.075);
+      // Discreet slim stanchions tucked in the natural seat-aisle seam at z = 9.45 (between E3/E4 aisles)
+      const midY = THREE.MathUtils.lerp(yFrontSpring, yRearSpring, (9.45 - zFront) / (zRear - zFront));
+      pushBeam3D(steelParts, [cx, 6.32, 9.45], [cx, midY, 9.45], 0.08, 0.08);
       // Angled cantilever strut reaching cleanly forward to carry front arch valley without blocking E0/E1!
-      pushBeam3D(steelParts, [cx, midY - 0.82, 9.4], [cx, yFrontSpring - 0.04, zFront + 0.35], 0.048, 0.048);
+      pushBeam3D(steelParts, [cx, midY - 0.86, 9.45], [cx, yFrontSpring - 0.04, zFront + 0.35], 0.05, 0.05);
     }
   }
 
@@ -496,53 +512,12 @@ export const RoofAndSteelSystem = memo(function RoofAndSteelSystem() {
     }
 
     // -----------------------------------------------------------------------
-    // B. ZONE E0–E5 (CENTER UPPER GRANDSTAND) — HIGH BLACK STEEL WARREN TRUSS GANTRY
-    //    Above the curved white LED canopy (matching tour_video_05_26s.jpg & survey_video_12/13/14!)
+    // B. ZONE E0–E5 (CENTER UPPER GRANDSTAND)
+    //    ONE SINGLE UNIFIED ROOF SYSTEM: the 5-Bay Curved White Arched LED Canopy
+    //    with integrated black steel columns, perimeter Warren trusses & curved steel arch ribs
+    //    (built cleanly in `CurvedWhiteLedCanopyE1E5` — ZERO stacked/duplicate second orange roof above it,
+    //    100% matching tour_video_01_3s.jpg, tour_video_05_26s.jpg & gallery-07-audience-3tier.jpg!).
     // -----------------------------------------------------------------------
-    const eLeftX = -9.46;
-    const eRightX = 10.02;
-    const eFrontZ = 6.32;
-    const eRearZ = 12.66;
-    const eFrontY = 10.55;
-    const eRearY = 12.15;
-
-    // Tall outer-flank & rear black steel gantry columns (grounded on E0–E5 side & rear retaining walls!)
-    for (const cx of [eLeftX, eRightX]) {
-      pushBeam3D(steel, [cx, 4.92, eFrontZ], [cx, eFrontY + 0.18, eFrontZ], 0.13, 0.13);
-      pushBeam3D(steel, [cx, 7.4, eRearZ], [cx, eRearY + 0.18, eRearZ], 0.13, 0.13);
-      // Angled corner knee brace
-      pushBeam3D(steel, [cx, eFrontY - 1.15, eFrontZ], [cx, eFrontY + 0.28, eFrontZ + 1.35], 0.06, 0.06);
-    }
-    for (const cx of [-4.6, 0.3, 5.2]) {
-      pushBeam3D(steel, [cx, 7.4, eRearZ], [cx, eRearY + 0.18, eRearZ], 0.12, 0.12);
-    }
-
-    // 19.5m Front & Rear exposed black steel Warren lattice box trusses spanning E0–E5 (tour_video_05!)
-    pushSteelWarrenTruss(steel, [eLeftX, eFrontY, eFrontZ], [eRightX, eFrontY, eFrontZ], {
-      depth: 0.38,
-      chordSize: 0.068,
-      webSize: 0.036,
-      bayLength: 1.02,
-    });
-    pushSteelWarrenTruss(steel, [eLeftX, eRearY, eRearZ], [eRightX, eRearY, eRearZ], {
-      depth: 0.36,
-      chordSize: 0.064,
-      webSize: 0.035,
-      bayLength: 1.02,
-    });
-    // 3 Transverse sloped black steel Warren trusses dividing E0–E5 upper gantry cleanly into 2 bays!
-    for (const tx of [eLeftX, 0.3, eRightX]) {
-      pushSteelWarrenTruss(steel, [tx, eFrontY, eFrontZ], [tx, eRearY, eRearZ], {
-        depth: 0.32,
-        chordSize: 0.056,
-        webSize: 0.032,
-        bayLength: 0.96,
-      });
-    }
-    // Steel wire tracks for the upper retractable orange awning bays over E0–E5
-    for (const wx of [-7.0, -4.6, -2.2, 2.7, 5.1, 7.5]) {
-      pushBeam3D(cables, [wx, eFrontY + 0.02, eFrontZ], [wx, eRearY + 0.02, eRearZ], 0.01, 0.01);
-    }
 
     // -----------------------------------------------------------------------
     // C. ZONE E7–E12 (LEFT FLOOR 3 GRANDSTAND) — EXPOSED BLACK STEEL GANTRY & TRUSSES
@@ -716,27 +691,8 @@ export const RoofAndSteelSystem = memo(function RoofAndSteelSystem() {
     });
     parts.push(placeGeo(dBaySouth, [12.78, 7.8, -2.69]));
 
-    // 2. Zone E0–E5 Upper Gantry: TWO COMPACT PARKED / PARTIALLY-RETRACTED ORANGE AWNING BAYS tucked cleanly along the rear steel truss
-    //    (matching tour_video_05_26s.jpg & tour_video_02_9s.jpg — exposes the soaring black steel Warren truss, wire tracks & showcases all 5 curved white LED canopies below!)
-    const eUpperBayW = createRetractableOrangeBayGeometry({
-      width: 2.05,
-      length: 8.85,
-      slopeRise: 0.54,
-      pleatCount: 14,
-      valanceDrop: 0.22,
-    });
-    parts.push(placeGeo(eUpperBayW, [-4.58, 11.64, 11.54], [0, -Math.PI / 2, 0]));
-
-    const eUpperBayE = createRetractableOrangeBayGeometry({
-      width: 2.05,
-      length: 8.85,
-      slopeRise: 0.54,
-      pleatCount: 14,
-      valanceDrop: 0.22,
-    });
-    parts.push(placeGeo(eUpperBayE, [5.18, 11.64, 11.54], [0, -Math.PI / 2, 0]));
-
-    // 3. Zone E7–E12 Left High Grandstand: TWO SEGMENTED RETRACTABLE BAYS split at z = 4.86, leaving front black steel Warren truss & cables clearly visible (tour_video_02 & survey_video_14!)
+    // 2. Zone E7–E12 Left High Grandstand: TWO SEGMENTED RETRACTABLE BAYS split at z = 4.86, leaving front black steel Warren truss & cables clearly visible (tour_video_02 & survey_video_14!)
+    //    (Note: Zone E1–E5 uses ONLY its single unified 5-Bay Curved White Arched LED Canopy — zero duplicate orange roof stacked above it!)
     const wBayNorth = createRetractableOrangeBayGeometry({
       width: 5.75,
       length: 4.68,

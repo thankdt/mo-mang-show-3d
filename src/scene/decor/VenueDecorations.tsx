@@ -434,12 +434,7 @@ export const VenueDecorations = memo(function VenueDecorations() {
       const z = 0.4 + (i / 5) * 8.6;
       list.push({ pos: [-13.52, 8.76, z], wireLen: 0.35, scale: 0.9 + (i % 2) * 0.1 });
     }
-    // Anchored directly beneath Center Upper Grandstand E0–E5 soaring front black steel Warren truss (z = 6.32, bottom chord y = 10.36, clear of curved white LED canopy below!)
-    for (let i = 0; i < 8; i++) {
-      const x = -8.4 + (i / 7) * 17.4;
-      list.push({ pos: [x, 9.88, 6.32], wireLen: 0.48, scale: 0.9 + (i % 2) * 0.1 });
-    }
-    // Cozy warm lanterns tucked along Zone E0 front balcony eave (alternating with star ornaments)
+    // Cozy warm lanterns tucked along Zone E0 front balcony eave (alternating with star ornaments — curved white LED canopy above E1–E5 stays clean & unobstructed!)
     for (let i = 0; i < 7; i++) {
       const x = -7.8 + (i / 6) * 16.0;
       list.push({ pos: [x, 4.42, 5.18], wireLen: 0.42, scale: 0.72 });

@@ -447,12 +447,10 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
       }
     };
 
-    // Zone E0 front eave (Floor 2 center balcony edge above Zone B) + E0–E5 upper pleated awning front beam
+    // Zone E0 front eave (Floor 2 center balcony edge above Zone B — curved white LED canopy above E1–E5 stays completely clean!)
     addEavePineGarland([-9.45, 5.26], [10.05, 5.26], 4.86, 0.36, 0.36);
-    addEavePineGarland([-9.45, 5.34], [10.05, 5.34], 9.17, 0.56, 0.28);
-    // Zone D front eave (Right balcony edge above A7–A9 / Mơ Màng Coffee) + upper awning front beam (trimmed cleanly at z = -13.80!)
+    // Zone D front balcony eave (Right balcony edge above A7–A9 / Mơ Màng Coffee — upper steel truss stays crisp & unobstructed!)
     addEavePineGarland([7.88, -13.8], [7.88, 2.35], 3.94, 0.36, 0.36);
-    addEavePineGarland([7.82, -13.8], [7.82, 0.4], 9.4, 0.52, 0.3);
     // Left Bar / A4–A5 roof edge (B5–B6 balcony front eave above Bar) + Left Wing E7–E12 front & North rim
     addEavePineGarland([-12.68, -0.1], [-5.88, -0.1], 2.38, 0.34, 0.34);
     addEavePineGarland([-13.48, -2.6], [-13.48, 9.65], 5.97, 0.36, 0.36);
@@ -722,12 +720,11 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
       }
     };
 
-    // Zone E0 front eave + E0–E5 upper pleated awning front beam garland lights
+    // Zone E0 front eave garland lights (curved white LED canopy above E1–E5 has its own continuous LED arch rim!)
     addGarlandFairyWrap([-9.45, 5.25], [10.05, 5.25], 4.86, 98, 0.16);
-    addGarlandFairyWrap([-9.45, 5.32], [10.05, 5.32], 9.17, 52, 0.14);
-    // Zone D front balcony eave + Zone D upper pleated awning front eave garland lights
+    // Zone D front balcony eave + Zone D front black steel Warren truss fairy lights (y = 7.62)
     addGarlandFairyWrap([7.86, -13.8], [7.86, 2.35], 3.94, 88, 0.16);
-    addGarlandFairyWrap([7.8, -13.8], [7.8, 0.4], 9.4, 44, 0.14);
+    addGarlandFairyWrap([8.02, -13.75], [8.02, 0.58], 7.62, 42, 0.12);
     // Left Bar / A4–A5 roof edge + Left Wing E7–E12 eave garland lights
     addGarlandFairyWrap([-12.68, -0.11], [-5.88, -0.11], 2.38, 48, 0.15);
     addGarlandFairyWrap([-13.46, -2.5], [-13.46, 9.6], 5.97, 56, 0.15);
