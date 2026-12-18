@@ -450,9 +450,9 @@ export const VenueDecorations = memo(function VenueDecorations() {
       { pos: [7.86, 2.78, -5.85] as [number, number, number], rotY: -Math.PI / 2, s: 1.05 },
       { pos: [8.06, 2.75, -2.35] as [number, number, number], rotY: -Math.PI / 2, s: 1.0 },
       { pos: [8.06, 2.75, -0.42] as [number, number, number], rotY: -Math.PI / 2, s: 1.0 },
-      // Mounted on Left Bar eave support columns & Zone B front columns (clear of turquoise medallion sign!)
-      { pos: [-12.55, 1.9, -1.35] as [number, number, number], rotY: Math.PI, s: 0.88 },
-      { pos: [-9.45, 1.9, -1.35] as [number, number, number], rotY: Math.PI, s: 0.88 },
+      // Mounted cleanly on outer Left & Right Bar eave support columns (100% clear of the Bar interior counter & espresso station!)
+      { pos: [-12.55, 1.92, -1.48] as [number, number, number], rotY: Math.PI, s: 0.82 },
+      { pos: [-6.35, 1.92, -1.48] as [number, number, number], rotY: Math.PI, s: 0.82 },
       { pos: [-8.85, 3.25, 5.34] as [number, number, number], rotY: Math.PI, s: 0.95 },
       { pos: [8.85, 3.25, 5.34] as [number, number, number], rotY: Math.PI, s: 0.95 },
     ],

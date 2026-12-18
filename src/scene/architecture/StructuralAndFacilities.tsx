@@ -17,6 +17,7 @@ import {
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
+import { ProfessionalBarInterior } from '@/scene/architecture/ProfessionalBarInterior';
 
 /**
  * Procedural high-resolution glowing turquoise-cyan circular medallion lightbox texture:
@@ -923,7 +924,7 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
             </group>
           ))}
           {/* ICONIC GLOWING TURQUOISE-CYAN CIRCULAR "Mơ Màng Coffee & Acoustic" MEDALLION SIGN + TWIN RED RIBBONS (Photo 7!) */}
-          <CircularCafeMedallionSign position={[2.82, 2.26, -2.84]} rotationY={-0.36} isDay={isDay} />
+          <CircularCafeMedallionSign position={[3.04, 2.24, -2.84]} rotationY={-0.32} isDay={isDay} />
         </group>
 
         {/* Slatted-Timber Side Framing Screens giving the Bar Pavilion true Alpine Cabin Enclosure */}
@@ -952,13 +953,14 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
             roughness={0.7}
           />
         </mesh>
-        <mesh position={[0, 1.15, -0.88]} castShadow>
+        <mesh position={[0, 1.15, -0.88]} castShadow receiveShadow>
           <boxGeometry args={[6.0, 0.08, 0.9]} />
           <meshStandardMaterial
             map={textures.woodMap}
             roughnessMap={textures.woodRoughness}
-            color="#8F6540"
-            roughness={0.34}
+            color="#7E5534"
+            roughness={0.28}
+            metalness={0.04}
           />
         </mesh>
         <mesh position={[0, 1.08, -1.28]}>
@@ -973,104 +975,14 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
 
         {/* 7 Bar Counter Base Ferns are batched directly into the global allPlanters InstancedMeshes! */}
 
-        {/* Cozy Dark-Timber & Recessed Warm Glass Alpine Bar Back Wall */}
+        {/* Structural Timber Back Wall Backing Shell behind the High-Craft Bar Interior */}
         <mesh position={[0, 1.18, 1.08]} castShadow>
-          <boxGeometry args={[5.8, 2.26, 0.22]} />
-          <meshStandardMaterial
-            map={textures.cafeInteriorMap}
-            emissiveMap={textures.cafeInteriorMap}
-            emissive={isDay ? '#000000' : '#FFAD4A'}
-            emissiveIntensity={isDay ? 0 : 0.48}
-            roughness={0.48}
-          />
+          <boxGeometry args={[5.96, 2.26, 0.22]} />
+          <meshStandardMaterial color="#251A13" roughness={0.74} />
         </mesh>
-        {/* Hanging Warm Vintage Glass Globe Pendants along Bar Front (Photo 8!) */}
-        {[-1.95, -0.65, 0.65, 1.95].map((px, i) => (
-          <group key={`bar-lamp-${i}`} position={[px, 1.98, -0.92]}>
-            <mesh position={[0, 0.14, 0]}>
-              <cylinderGeometry args={[0.004, 0.004, 0.28, 4]} />
-              <meshBasicMaterial color="#181B20" />
-            </mesh>
-            <mesh>
-              <sphereGeometry args={[0.068, 10, 10]} />
-              <meshStandardMaterial
-                color="#FFF8E2"
-                emissive={isDay ? '#000000' : '#FFCC66'}
-                emissiveIntensity={isDay ? 0 : 2.35}
-                toneMapped={isDay}
-              />
-            </mesh>
-          </group>
-        ))}
-        {[0.92, 1.54, 2.1].map((sy, idx) => (
-          <group key={idx} position={[0, sy, 0.85]}>
-            <mesh>
-              <boxGeometry args={[5.3, 0.045, 0.32]} />
-              <meshStandardMaterial color="#6D492B" roughness={0.56} />
-            </mesh>
-            <mesh position={[0, 0.042, 0.12]}>
-              <boxGeometry args={[5.1, 0.018, 0.018]} />
-              <meshStandardMaterial
-                color="#FFE5AE"
-                emissive="#FFB84A"
-                emissiveIntensity={cfg.ledStripIntensity * 0.78}
-                toneMapped={isDay}
-              />
-            </mesh>
-          </group>
-        ))}
-        {Array.from({ length: 14 }).map((_, i) => (
-          <mesh key={i} position={[-2.1 + i * 0.32, 1.72 + (i % 2) * 0.03, 0.82]}>
-            <cylinderGeometry args={[0.032, 0.04, 0.26 + (i % 3) * 0.04, 8]} />
-            <meshStandardMaterial
-              color={i % 3 === 0 ? '#B45309' : i % 3 === 1 ? '#166534' : '#D97706'}
-              roughness={0.22}
-              metalness={0.18}
-              emissive="#D97706"
-              emissiveIntensity={isDay ? 0.0 : 0.22}
-            />
-          </mesh>
-        ))}
-        {/* Detailed Commercial Dark-Steel & Brushed-Chrome Espresso Machine + Ceramic Cups (replaces plain grey cube!) */}
-        <group position={[-1.45, 1.19, -0.82]}>
-          {/* Matte Dark Charcoal Chassis */}
-          <mesh position={[0, 0.22, 0.04]} castShadow>
-            <boxGeometry args={[0.72, 0.42, 0.38]} />
-            <meshStandardMaterial color="#1A1E26" roughness={0.38} metalness={0.68} />
-          </mesh>
-          {/* Brushed Stainless Front Brew Fascia & Cup Warmer Top */}
-          <mesh position={[0, 0.34, -0.155]}>
-            <boxGeometry args={[0.68, 0.16, 0.04]} />
-            <meshStandardMaterial color="#C8D0DA" roughness={0.24} metalness={0.86} />
-          </mesh>
-          <mesh position={[0, 0.03, -0.17]}>
-            <boxGeometry args={[0.68, 0.05, 0.12]} />
-            <meshStandardMaterial color="#AAB4C0" roughness={0.28} metalness={0.84} />
-          </mesh>
-          {/* Dual Chrome Espresso Groupheads */}
-          {[-0.18, 0.18].map((gx, gIdx) => (
-            <mesh key={gIdx} position={[gx, 0.24, -0.18]}>
-              <cylinderGeometry args={[0.038, 0.032, 0.07, 10]} />
-              <meshStandardMaterial color="#D6DCE4" roughness={0.2} metalness={0.9} />
-            </mesh>
-          ))}
-          {/* Warm Amber Machine Status Indicator + Stacked White Espresso Cups on Top */}
-          <mesh position={[0.28, 0.36, -0.178]}>
-            <sphereGeometry args={[0.01, 6, 6]} />
-            <meshStandardMaterial
-              color="#FFD984"
-              emissive={isDay ? '#000000' : '#FFA938'}
-              emissiveIntensity={isDay ? 0 : 1.8}
-              toneMapped={isDay}
-            />
-          </mesh>
-          {[-0.22, -0.1, 0.02, 0.14].map((cx, cIdx) => (
-            <mesh key={cIdx} position={[cx, 0.47, 0.04]}>
-              <cylinderGeometry args={[0.036, 0.028, 0.075, 10]} />
-              <meshStandardMaterial color="#EDE8DC" roughness={0.36} metalness={0.05} />
-            </mesh>
-          ))}
-        </group>
+
+        {/* HIGH-CRAFT PROFESSIONAL COCKTAIL & ESPRESSO BAR INTERIOR (Back-bar tile, LED liquor library, menu boards, stemware rack, espresso station, mixology mat, pastry showcase & POS!) */}
+        <ProfessionalBarInterior />
         <BarAcousticSign3D isDay={isDay} />
       </group>
 

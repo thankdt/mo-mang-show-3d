@@ -316,7 +316,7 @@ export function BarAcousticSign3D({ isDay }: { isDay: boolean }) {
 
   return (
     <Suspense fallback={null}>
-      <group position={[0, 2.12, -1.32]} rotation={[0, Math.PI, 0]} name="BarAcousticSign3D">
+      <group position={[0, 2.08, -1.46]} rotation={[0, Math.PI, 0]} name="BarAcousticSign3D">
         <CrispSdfLine
           text="Mơ Màng Coffee & Acoustic"
           font={SIGN_FONTS.calligraphyItalic}

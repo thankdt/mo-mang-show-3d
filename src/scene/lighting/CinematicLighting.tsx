@@ -671,13 +671,14 @@ export const CinematicLighting = memo(function CinematicLighting() {
         decay={1.45}
       />
       {/* 6. Left Bar Pavilion, Hanging Sign & A4-A5 Timber Ceiling Cozy Warm Pool */}
+      {/* 6. Left Bar Interior & Promenade Boutique Golden Pool (illuminates espresso bar, liquor library, stemware & pastry showcase!) */}
       <pointLight
         ref={leftBarWarmRef}
-        position={[-9.6, 3.85, -1.4]}
-        color="#FFAE45"
-        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 9.0}
-        distance={24}
-        decay={1.5}
+        position={[-9.6, 1.98, 1.05]}
+        color="#FFBE62"
+        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 10.5}
+        distance={22}
+        decay={1.42}
       />
       {/* 7. Center Upper Grandstand E0–E5 Under-Canopy Even Warm Champagne-Gold Pool (positioned cleanly under the unified 10.22–10.92m curved white LED canopy!) */}
       <pointLight

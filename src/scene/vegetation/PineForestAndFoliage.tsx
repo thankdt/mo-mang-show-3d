@@ -188,24 +188,18 @@ function buildHeroPineBranches(
       }
     }
   } else {
-    // 14 organic sprawling tapering limbs from world y = 1.60m (hFrac 0.305) up to y = 9.8m (hFrac 0.955)!
-    // Lower limbs (1..6) reach out West & North-West over the misty cliff chasm (100% clear of stage, sign & A3 sightlines!).
-    // Upper limbs (7..14) rise high above y = 5.1m to arch gracefully over the misty chasm & upper-left skylight rim!
+    // 9 light, airy high tapering limbs starting cleanly ABOVE y = 5.2m (hFrac 0.56..0.95)
+    // Pruned low heavy limbs so trunk rises slim & unobstructed past the "TAM ĐẢO" sign, A3 hammock & A4–A5 seats!
     configs.push(
-      { hFrac: 0.425, dx: -4.4, dy: 0.95, dz: -0.95, r: 0.068, archLift: 0.68 }, // raised cleanly above A6 sightlines!
-      { hFrac: 0.465, dx: -4.85, dy: 1.05, dz: 0.62, r: 0.065, archLift: 0.68 },
-      { hFrac: 0.495, dx: -3.85, dy: 1.15, dz: -2.45, r: 0.063, archLift: 0.7 },
-      { hFrac: 0.455, dx: -5.45, dy: 1.25, dz: -0.18, r: 0.064, archLift: 0.7 }, // world y ~ 3.37m -> 4.5m
-      { hFrac: 0.505, dx: -4.35, dy: 1.32, dz: 1.32, r: 0.06, archLift: 0.72 }, // world y ~ 3.96m -> 5.2m
-      { hFrac: 0.555, dx: -3.45, dy: 1.35, dz: -2.95, r: 0.058, archLift: 0.7 }, // world y ~ 4.55m -> 5.8m
-      { hFrac: 0.605, dx: 2.15, dy: 1.48, dz: -1.15, r: 0.055, archLift: 0.76 }, // world y ~ 5.14m -> 6.5m (clears glass rim!)
-      { hFrac: 0.655, dx: -5.05, dy: 1.45, dz: 0.62, r: 0.053, archLift: 0.74 }, // world y ~ 5.73m -> 7.1m
-      { hFrac: 0.705, dx: 3.05, dy: 1.56, dz: 0.52, r: 0.05, archLift: 0.78 }, // world y ~ 6.32m -> 7.8m (frames skylight left!)
-      { hFrac: 0.755, dx: -4.05, dy: 1.48, dz: -2.35, r: 0.047, archLift: 0.75 }, // world y ~ 6.91m -> 8.3m
-      { hFrac: 0.805, dx: -3.55, dy: 1.42, dz: 1.68, r: 0.044, archLift: 0.74 }, // world y ~ 7.50m -> 8.8m
-      { hFrac: 0.855, dx: 2.55, dy: 1.35, dz: -1.48, r: 0.041, archLift: 0.76 }, // world y ~ 8.09m -> 9.3m
-      { hFrac: 0.905, dx: -2.65, dy: 1.12, dz: -0.55, r: 0.036, archLift: 0.74 }, // world y ~ 8.68m -> 9.7m
-      { hFrac: 0.955, dx: 1.85, dy: 0.85, dz: 0.78, r: 0.032, archLift: 0.72 } // world y ~ 9.27m -> 10.0m
+      { hFrac: 0.565, dx: -3.25, dy: 1.15, dz: -1.15, r: 0.056, archLift: 0.72 }, // world y ~ 5.32m -> 6.4m (clears TAM ĐẢO & A3-A5!)
+      { hFrac: 0.615, dx: -2.85, dy: 1.25, dz: 0.45, r: 0.052, archLift: 0.72 }, // world y ~ 5.95m -> 7.1m
+      { hFrac: 0.665, dx: 1.95, dy: 1.35, dz: -1.05, r: 0.048, archLift: 0.76 }, // world y ~ 6.58m -> 7.8m
+      { hFrac: 0.715, dx: -3.35, dy: 1.32, dz: -1.95, r: 0.046, archLift: 0.74 }, // world y ~ 7.21m -> 8.4m
+      { hFrac: 0.765, dx: 2.35, dy: 1.36, dz: 0.48, r: 0.044, archLift: 0.76 }, // world y ~ 7.84m -> 9.1m
+      { hFrac: 0.815, dx: -2.95, dy: 1.28, dz: 1.15, r: 0.04, archLift: 0.74 }, // world y ~ 8.47m -> 9.6m
+      { hFrac: 0.865, dx: 2.05, dy: 1.18, dz: -1.2, r: 0.036, archLift: 0.75 }, // world y ~ 9.10m -> 10.2m
+      { hFrac: 0.91, dx: -2.25, dy: 0.98, dz: -0.45, r: 0.032, archLift: 0.74 }, // world y ~ 9.66m -> 10.5m
+      { hFrac: 0.955, dx: 1.55, dy: 0.76, dz: 0.62, r: 0.028, archLift: 0.72 } // world y ~ 10.23m -> 10.9m
     );
   }
 
@@ -323,13 +317,16 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
     for (const tree of heroTreeData) {
       if (tree.spec.isStageTree) {
         const isCenter = tree.spec.id === 'pine-stage-hero';
-        const perBranch = graphicsQuality === 'MOBILE' ? 9 : isCenter ? 12 : 11;
+        // Left cliffside pine (`pine-stage-left-arch`) uses lighter, airy sparse canopy (6 per branch, 0.72x scale) so stage/A3-A5/Bar views stay crisp!
+        const perBranch = graphicsQuality === 'MOBILE' ? (isCenter ? 8 : 4) : isCenter ? 11 : 6;
+        const spreadJitter = isCenter ? 0.74 : 0.48;
+        const sizeMul = isCenter ? 0.96 : 0.72;
         for (const br of tree.branches) {
           for (let k = 0; k < perBranch; k++) {
-            const u = 0.2 + (k / Math.max(1, perBranch - 1)) * 0.84;
+            const u = 0.24 + (k / Math.max(1, perBranch - 1)) * 0.78;
             const center = br.curveWorld.getPoint(Math.min(1, u));
             // Keep center hero pine foliage cleanly ABOVE the Ø9.3m circular glass roof (y = 5.05m) inside skylight radius!
-            let py = center.y + (rnd() - 0.3) * 0.48;
+            let py = center.y + (rnd() - 0.3) * (isCenter ? 0.44 : 0.3);
             const canopyY = VENUE_CONFIG.stageCanopyHeight;
             const canopyClearR = VENUE_CONFIG.stageCanopyRadius + 0.18;
             if (isCenter && Math.hypot(center.x, center.z - VENUE_CONFIG.stageCenter.z) < canopyClearR) {
@@ -337,31 +334,31 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
             }
             list.push({
               pos: new THREE.Vector3(
-                center.x + (rnd() - 0.5) * 0.82,
+                center.x + (rnd() - 0.5) * spreadJitter,
                 py,
-                center.z + (rnd() - 0.5) * 0.82
+                center.z + (rnd() - 0.5) * spreadJitter
               ),
-              scale: (0.7 + Math.sin(Math.min(1, u) * Math.PI) * 0.46) * (0.86 + rnd() * 0.3),
+              scale: (0.68 + Math.sin(Math.min(1, u) * Math.PI) * 0.42) * (0.86 + rnd() * 0.28) * sizeMul,
               yaw: rnd() * Math.PI * 2,
-              pitch: (rnd() - 0.5) * 0.42,
+              pitch: (rnd() - 0.5) * 0.4,
               tint: pineTints[idx++ % pineTints.length],
             });
           }
         }
         // Organic conifer crown cluster capping upper trunk so top never pokes out like a bare pole
-        const crownClusters = graphicsQuality === 'MOBILE' ? 8 : 10;
+        const crownClusters = graphicsQuality === 'MOBILE' ? (isCenter ? 7 : 4) : isCenter ? 9 : 5;
         for (let c = 0; c < crownClusters; c++) {
-          const hFrac = 0.7 + (c / crownClusters) * 0.3;
+          const hFrac = 0.74 + (c / crownClusters) * 0.26;
           const pt = tree.trunkCurve.getPoint(Math.min(0.99, hFrac));
           const ang = c * 1.9;
-          const spread = (1 - (hFrac - 0.7) / 0.32) * 0.95;
+          const spread = (1 - (hFrac - 0.74) / 0.28) * (isCenter ? 0.9 : 0.62);
           list.push({
             pos: new THREE.Vector3(
               tree.spec.x + pt.x + Math.cos(ang) * spread,
               tree.spec.y + pt.y,
               tree.spec.z + pt.z + Math.sin(ang) * spread
             ),
-            scale: 0.76 + rnd() * 0.38,
+            scale: (0.72 + rnd() * 0.34) * sizeMul,
             yaw: ang,
             pitch: (rnd() - 0.5) * 0.25,
             tint: pineTints[idx++ % pineTints.length],
