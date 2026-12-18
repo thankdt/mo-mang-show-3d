@@ -1404,18 +1404,30 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
           center
           style={{ pointerEvents: 'none' }}
         >
-          <div className="glass-panel rounded-lg px-2.5 py-1.5 text-[11px] whitespace-nowrap shadow-glass border border-[#E8B951]/45">
-            <div className="flex items-center gap-1.5 font-semibold text-[#F9DE91]">
+          <div className="bg-white/95 backdrop-blur-md rounded-xl px-3 py-1.5 text-[11px] whitespace-nowrap shadow-lg border border-slate-200 text-slate-900">
+            <div className="flex items-center gap-1.5 font-semibold text-slate-900">
               <span
                 className="inline-block w-2 h-2 rounded-full"
                 style={{ backgroundColor: TIER_META[hoveredSeat.tier].color }}
               />
               <span>Ghế {hoveredSeat.id}</span>
-              <span className="text-[#A1A8B3] font-normal">• {hoveredSeat.tier}</span>
+              <span className="text-slate-500 font-normal">• {hoveredSeat.tier}</span>
             </div>
-            <div className="flex items-center justify-between gap-3 text-[10px] text-[#E5E7EB] mt-0.5">
-              <span>{activeShow.tierPrices[hoveredSeat.tier].toLocaleString('vi-VN')}đ</span>
-              <span className="text-[#A1A8B3]">
+            <div className="flex items-center justify-between gap-3 text-[10.5px] text-slate-700 mt-0.5 tabular-nums">
+              <span className="font-semibold text-slate-900">
+                {activeShow.tierPrices[hoveredSeat.tier].toLocaleString('vi-VN')}đ
+              </span>
+              <span
+                className={
+                  cartSet.has(hoveredSeat.id)
+                    ? 'text-emerald-700 font-semibold'
+                    : (statuses[hoveredSeat.id] ?? 'available') === 'available'
+                      ? 'text-emerald-700 font-medium'
+                      : statuses[hoveredSeat.id] === 'sold'
+                        ? 'text-slate-500'
+                        : 'text-amber-700 font-medium'
+                }
+              >
                 {cartSet.has(hoveredSeat.id)
                   ? 'Trong giỏ'
                   : (statuses[hoveredSeat.id] ?? 'available') === 'available'

@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   Armchair,
   ArrowLeftRight,
+  Box,
   Check,
   Compass,
   Eye,
@@ -9,22 +10,27 @@ import {
   Plus,
   Ruler,
   ShieldCheck,
-  Sparkles,
   Umbrella,
   Users,
   X,
 } from 'lucide-react';
-import { TIER_META } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
-import type { SeatModelType, SeatRecord, SeatStatus } from '@/types/venue';
+import type { SeatModelType, SeatRecord, SeatStatus, TicketTier } from '@/types/venue';
 
 export interface SeatInspectorPanelProps {
   variant?: 'desktop' | 'mobile';
   onDismiss?: () => void;
 }
+
+const TIER_BADGE_COLOR: Record<TicketTier, string> = {
+  VVIP: '#C0267D',
+  VIP: '#DC2626',
+  Standard: '#2563EB',
+  Economy: '#B45309',
+};
 
 const SHELTER_LABEL: Record<SeatRecord['shelter'], string> = {
   covered: 'Có mái che / Trong nhà',
@@ -78,34 +84,34 @@ function getStatusBadge(status: SeatStatus, inCart: boolean) {
   if (inCart) {
     return {
       text: 'Trong giỏ vé',
-      className: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45',
+      className: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     };
   }
   switch (status) {
     case 'available':
       return {
         text: 'Còn trống',
-        className: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35',
+        className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
       };
     case 'reserved':
       return {
         text: 'Đang giữ chỗ',
-        className: 'bg-amber-500/18 text-amber-300 border-amber-400/40',
+        className: 'bg-amber-50 text-amber-800 border-amber-200',
       };
     case 'sold':
       return {
         text: 'Đã bán',
-        className: 'bg-slate-500/25 text-slate-300 border-slate-400/35',
+        className: 'bg-slate-100 text-slate-600 border-slate-200',
       };
     case 'unavailable':
       return {
         text: 'Tạm khóa',
-        className: 'bg-slate-600/25 text-slate-300 border-slate-500/35',
+        className: 'bg-slate-100 text-slate-600 border-slate-200',
       };
     default:
       return {
         text: 'Đang chọn',
-        className: 'bg-[#E8A849]/20 text-[#F9DE91] border-[#E8A849]/45',
+        className: 'bg-amber-50 text-amber-800 border-amber-200',
       };
   }
 }
@@ -132,28 +138,29 @@ export function SeatInspectorPanel({ variant = 'desktop', onDismiss }: SeatInspe
     const inCart = cartSeatIds.includes(activeSeat.id);
     const isDisabled = seatStatus !== 'available' && !inCart;
     const price = show.tierPrices[activeSeat.tier];
+    const tierColor = TIER_BADGE_COLOR[activeSeat.tier];
 
     return (
-      <div className="pointer-events-auto rounded-2xl bg-[#081020]/96 backdrop-blur-xl border border-[#E8B951]/45 shadow-[0_16px_40px_rgba(0,0,0,0.7)] px-3 py-2.5 space-y-2">
+      <div className="pointer-events-auto surface-card rounded-2xl px-3 py-2.5 space-y-2.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span
                 className="w-2.5 h-2.5 rounded-[3px] shrink-0"
-                style={{ backgroundColor: TIER_META[activeSeat.tier].color }}
+                style={{ backgroundColor: tierColor }}
               />
-              <span className="text-xs font-extrabold text-[#F6F1E7]">Ghế {activeSeat.id}</span>
+              <span className="text-xs font-bold text-[#0F172A]">Ghế {activeSeat.id}</span>
               <span
-                className="px-1.5 py-0.5 rounded-md text-[9.5px] font-bold text-white"
-                style={{ backgroundColor: TIER_META[activeSeat.tier].color }}
+                className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold text-white"
+                style={{ backgroundColor: tierColor }}
               >
                 {activeSeat.tier}
               </span>
-              <span className="text-xs font-extrabold text-[#F9DE91]">
+              <span className="text-xs font-bold text-[#0F172A] tabular-nums">
                 {price.toLocaleString('vi-VN')}đ
               </span>
             </div>
-            <div className="text-[10.5px] text-white/65 truncate mt-0.5">
+            <div className="text-[11px] text-slate-600 truncate mt-0.5 tabular-nums">
               Khu {activeSeat.zoneLabel} • ~{activeSeat.distanceToStage}m •{' '}
               {SHELTER_SHORT[activeSeat.shelter]} • {SEAT_TYPE_LABEL[activeSeat.seatType]}
             </div>
@@ -164,10 +171,10 @@ export function SeatInspectorPanel({ variant = 'desktop', onDismiss }: SeatInspe
               focusSeat(null);
               onDismiss?.();
             }}
-            className="p-1.5 rounded-full bg-white/10 text-white/75 active:scale-95 shrink-0"
+            className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center active:scale-95 shrink-0"
             aria-label="Đóng thông tin ghế"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -175,18 +182,18 @@ export function SeatInspectorPanel({ variant = 'desktop', onDismiss }: SeatInspe
           <button
             type="button"
             onClick={() => enterSeatView(activeSeat.id)}
-            className="flex-1 min-h-[36px] px-2.5 rounded-xl bg-[#E8B951]/16 border border-[#E8B951]/45 text-[11px] font-bold text-[#F9DE91] flex items-center justify-center gap-1 active:scale-[0.98] transition whitespace-nowrap"
+            className="flex-1 min-h-[38px] px-2.5 rounded-xl btn-secondary text-[11.5px] font-semibold flex items-center justify-center gap-1 active:scale-[0.98] whitespace-nowrap"
           >
-            <Eye className="w-3.5 h-3.5 shrink-0" />
+            <Eye className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
             <span>Ngồi thử 360°</span>
           </button>
 
           <button
             type="button"
             onClick={() => openCompareModal(activeSeat.id)}
-            className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.08] border border-white/12 text-[11px] font-semibold text-[#F6F1E7] flex items-center justify-center gap-1 active:scale-[0.98] transition shrink-0"
+            className="min-h-[38px] px-2.5 rounded-xl btn-secondary text-[11.5px] font-semibold flex items-center justify-center gap-1 active:scale-[0.98] shrink-0"
           >
-            <ArrowLeftRight className="w-3.5 h-3.5 text-[#E8B951]" />
+            <ArrowLeftRight className="w-3.5 h-3.5 text-[#B45309]" />
             <span>So sánh</span>
           </button>
 
@@ -194,12 +201,12 @@ export function SeatInspectorPanel({ variant = 'desktop', onDismiss }: SeatInspe
             type="button"
             disabled={isDisabled}
             onClick={() => void toggleSeatInCart(activeSeat.id)}
-            className={`flex-1 min-h-[36px] px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 active:scale-[0.98] transition whitespace-nowrap ${
+            className={`flex-1 min-h-[38px] px-2.5 rounded-xl text-[11.5px] font-semibold flex items-center justify-center gap-1 active:scale-[0.98] transition whitespace-nowrap ${
               inCart
-                ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
                 : isDisabled
-                  ? 'bg-white/8 text-white/35 border border-white/10 cursor-not-allowed'
-                  : 'gold-cta'
+                  ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                  : 'btn-primary'
             }`}
           >
             {inCart ? (
@@ -225,11 +232,11 @@ export function SeatInspectorPanel({ variant = 'desktop', onDismiss }: SeatInspe
     );
   }
 
-  // Desktop (>= 1024px) — Empty State Concierge Card with 3D Venue Preview Banner
+  // Desktop (>= 1024px) — Empty State Concierge Card
   if (!activeSeat) {
     return (
-      <div className="rounded-2xl overflow-hidden bg-[#0A1426]/95 border border-[#E8B951]/25 shadow-lg">
-        <div className="relative h-28 w-full overflow-hidden">
+      <div className="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm">
+        <div className="relative h-24 w-full overflow-hidden bg-slate-100">
           <img
             src={assetUrl('images/presets/overview.webp')}
             alt="Toàn cảnh Mơ Màng Show Tam Đảo"
@@ -237,46 +244,47 @@ export function SeatInspectorPanel({ variant = 'desktop', onDismiss }: SeatInspe
             loading="eager"
             decoding="async"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0A1426] via-[#0A1426]/35 to-transparent" />
           <button
             type="button"
             onClick={() => setExperienceMode('3d')}
-            className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-[#E8B951]/55 text-[10.5px] font-bold text-[#F9DE91] flex items-center gap-1 transition cursor-pointer"
+            className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-white/95 hover:bg-white border border-slate-200 shadow-sm text-[11px] font-semibold text-[#0F172A] flex items-center gap-1 transition cursor-pointer"
           >
-            <Sparkles className="w-3 h-3 text-[#E8B951]" />
+            <Box className="w-3 h-3 text-[#B45309]" />
             <span>Mở không gian 3D</span>
           </button>
-          <div className="absolute bottom-2 left-3 right-3">
-            <div className="text-[10px] uppercase tracking-[0.18em] text-[#F9DE91] font-bold">
+        </div>
+
+        <div className="p-3.5 space-y-2.5">
+          <div>
+            <div className="text-[10.5px] uppercase tracking-[0.14em] text-[#B45309] font-semibold">
               Sân khấu giữa rừng thông
             </div>
-            <h3 className="text-sm font-bold text-white leading-snug">
+            <h3 className="text-sm font-semibold text-[#0F172A] leading-snug mt-0.5">
               Chạm chọn ghế trên sơ đồ 2D
             </h3>
           </div>
-        </div>
 
-        <div className="p-3 space-y-2.5">
-          <p className="text-[11px] text-white/65 leading-relaxed">
-            Nhấp vào ghế để giữ chỗ & xem chi tiết khoảng cách, mái che, hoặc{' '}
-            <strong className="text-[#F9DE91]">nhấp đúp</strong> để ngồi thử góc nhìn thực tế 360°.
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Nhấp vào ghế để giữ chỗ &amp; xem chi tiết khoảng cách, mái che, hoặc{' '}
+            <strong className="text-[#0F172A] font-semibold">nhấp đúp</strong> để ngồi thử góc nhìn
+            thực tế 360°.
           </p>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 pt-0.5">
             <button
               type="button"
               onClick={() => enterSeatView('A1-10')}
-              className="py-2 px-2.5 rounded-xl bg-[#E8B951]/16 hover:bg-[#E8B951]/26 border border-[#E8B951]/45 text-[11px] font-bold text-[#F9DE91] flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="py-2 px-2.5 rounded-xl btn-secondary text-[11.5px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <Eye className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
               <span>Ngồi thử 360°</span>
             </button>
             <button
               type="button"
               onClick={() => void findAdjacentSeats(2)}
-              className="py-2 px-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/12 text-[11px] font-semibold text-[#F6F1E7] flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="py-2 px-2.5 rounded-xl btn-accent-outline text-[11.5px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Users className="w-3.5 h-3.5 text-[#E8B951] shrink-0" />
+              <Users className="w-3.5 h-3.5 shrink-0" />
               <span>Gợi ý 2 ghế liền</span>
             </button>
           </div>
@@ -291,98 +299,98 @@ export function SeatInspectorPanel({ variant = 'desktop', onDismiss }: SeatInspe
   const price = show.tierPrices[activeSeat.tier];
   const badge = getStatusBadge(status, inCart);
   const zonePreviewImg = getZonePreviewImage(activeSeat);
+  const tierColor = TIER_BADGE_COLOR[activeSeat.tier];
 
   return (
-    <div className="rounded-2xl overflow-hidden bg-[#0A1426]/95 border border-[#E8B951]/45 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
-      {/* Zone 3D View Preview Header */}
-      <div className="relative h-24 w-full overflow-hidden">
+    <div className="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm">
+      {/* Zone 3D View Preview Header (clean photo + crisp white 360° pill) */}
+      <div className="relative h-24 w-full overflow-hidden bg-slate-100">
         <img
           src={assetUrl(zonePreviewImg)}
           alt={`Khu ${activeSeat.zoneLabel}`}
           className="w-full h-full object-cover"
           decoding="async"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A1426] via-[#0A1426]/45 to-black/20" />
         <button
           type="button"
           onClick={() => enterSeatView(activeSeat.id)}
-          className="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-[#091224]/85 hover:bg-[#10203D] backdrop-blur-md border border-[#E8B951]/65 text-[10.5px] font-bold text-[#F9DE91] flex items-center gap-1 shadow-md transition cursor-pointer"
+          className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full bg-white/95 hover:bg-white border border-slate-200 shadow-sm text-[11px] font-semibold text-[#0F172A] flex items-center gap-1 transition cursor-pointer"
         >
-          <Eye className="w-3 h-3 text-[#E8B951]" />
+          <Eye className="w-3 h-3 text-[#B45309]" />
           <span>Ngồi thử 360°</span>
         </button>
+      </div>
 
-        <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between gap-2">
+      {/* Clean White Inspector Body */}
+      <div className="p-3.5 space-y-3">
+        <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-base font-extrabold text-white tracking-tight">
+              <span className="text-base font-bold text-[#0F172A] tracking-tight">
                 Ghế {activeSeat.id}
               </span>
               <span
-                className="px-2 py-0.5 rounded-md text-[10px] font-bold text-white shadow-sm"
-                style={{ backgroundColor: TIER_META[activeSeat.tier].color }}
+                className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold text-white"
+                style={{ backgroundColor: tierColor }}
               >
                 {activeSeat.tier}
               </span>
               <span
-                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${badge.className}`}
+                className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold border ${badge.className}`}
               >
                 {badge.text}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 text-[11.5px] text-slate-600 mt-1">
+              <MapPin className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
+              <span className="truncate">
+                Khu {activeSeat.zoneLabel} • Nhóm {activeSeat.groupCode}
               </span>
             </div>
           </div>
 
           <div className="text-right shrink-0">
-            <div className="text-base font-extrabold text-[#F9DE91] leading-none">
+            <div className="text-base font-bold text-[#0F172A] leading-none tabular-nums">
               {price.toLocaleString('vi-VN')}đ
             </div>
-            <div className="text-[9.5px] text-white/60 mt-0.5">Gồm 01 đồ uống</div>
+            <div className="text-[10.5px] text-slate-500 mt-1">Gồm 01 đồ uống</div>
           </div>
-        </div>
-      </div>
-
-      <div className="p-3 space-y-2.5">
-        <div className="flex items-center gap-1.5 text-[11px] text-white/70">
-          <MapPin className="w-3.5 h-3.5 text-[#E8B951] shrink-0" />
-          <span>
-            Khu {activeSeat.zoneLabel} • Nhóm {activeSeat.groupCode}
-          </span>
         </div>
 
         {/* Attributes 2x2 Grid */}
-        <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-          <div className="rounded-xl bg-white/[0.035] border border-white/[0.08] px-2.5 py-1.5">
-            <div className="text-[9.5px] text-white/50 flex items-center gap-1">
-              <Ruler className="w-3 h-3 text-[#E8B951]" /> Khoảng cách
+        <div className="grid grid-cols-2 gap-1.5 text-[11.5px]">
+          <div className="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-2">
+            <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
+              <Ruler className="w-3 h-3 text-[#B45309]" /> Khoảng cách
             </div>
-            <div className="font-semibold text-[#F6F1E7] mt-0.5">
+            <div className="font-semibold text-[#0F172A] mt-0.5 tabular-nums">
               ~{activeSeat.distanceToStage}m • Góc {activeSeat.viewAngleOffsetDeg}°
             </div>
           </div>
 
-          <div className="rounded-xl bg-white/[0.035] border border-white/[0.08] px-2.5 py-1.5">
-            <div className="text-[9.5px] text-white/50 flex items-center gap-1">
-              <Armchair className="w-3 h-3 text-[#E8B951]" /> Loại ghế
+          <div className="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-2">
+            <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
+              <Armchair className="w-3 h-3 text-[#B45309]" /> Loại ghế
             </div>
-            <div className="font-semibold text-[#F6F1E7] mt-0.5 truncate">
+            <div className="font-semibold text-[#0F172A] mt-0.5 truncate">
               {SEAT_TYPE_LABEL[activeSeat.seatType]}
             </div>
           </div>
 
-          <div className="rounded-xl bg-white/[0.035] border border-white/[0.08] px-2.5 py-1.5">
-            <div className="text-[9.5px] text-white/50 flex items-center gap-1">
-              <Umbrella className="w-3 h-3 text-[#E8B951]" /> Không gian
+          <div className="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-2">
+            <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
+              <Umbrella className="w-3 h-3 text-[#B45309]" /> Không gian
             </div>
-            <div className="font-semibold text-[#F6F1E7] mt-0.5 truncate">
+            <div className="font-semibold text-[#0F172A] mt-0.5 truncate">
               {SHELTER_LABEL[activeSeat.shelter]}
             </div>
           </div>
 
-          <div className="rounded-xl bg-white/[0.035] border border-white/[0.08] px-2.5 py-1.5">
-            <div className="text-[9.5px] text-white/50 flex items-center gap-1">
-              <Compass className="w-3 h-3 text-[#E8B951]" /> Vị trí hàng
+          <div className="rounded-xl bg-slate-50 border border-slate-200 px-2.5 py-2">
+            <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
+              <Compass className="w-3 h-3 text-[#B45309]" /> Vị trí hàng
             </div>
-            <div className="font-semibold text-[#F6F1E7] mt-0.5">
+            <div className="font-semibold text-[#0F172A] mt-0.5">
               {AISLE_LABEL[activeSeat.aisleProximity]}
             </div>
           </div>
@@ -390,13 +398,13 @@ export function SeatInspectorPanel({ variant = 'desktop', onDismiss }: SeatInspe
 
         {/* Sightline Note */}
         {activeSeat.obstructionNote ? (
-          <div className="flex items-start gap-2 rounded-xl px-2.5 py-1.5 bg-amber-500/12 border border-amber-400/35 text-[10.5px] text-amber-200">
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 rounded-xl px-2.5 py-2 bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
             <span>{activeSeat.obstructionNote}</span>
           </div>
         ) : (
-          <div className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 bg-emerald-500/10 border border-emerald-400/25 text-[10.5px] text-emerald-200">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+          <div className="flex items-center gap-2 rounded-xl px-2.5 py-2 bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span>Tầm nhìn thoáng hướng trực diện sân khấu.</span>
           </div>
         )}
@@ -407,18 +415,18 @@ export function SeatInspectorPanel({ variant = 'desktop', onDismiss }: SeatInspe
             <button
               type="button"
               onClick={() => enterSeatView(activeSeat.id)}
-              className="py-2 px-2.5 rounded-xl bg-[#E8B951]/16 hover:bg-[#E8B951]/26 border border-[#E8B951]/45 text-xs font-bold text-[#F9DE91] flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="py-2 px-2.5 rounded-xl btn-secondary text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <Eye className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
               <span>Ngồi thử 360°</span>
             </button>
 
             <button
               type="button"
               onClick={() => openCompareModal(activeSeat.id)}
-              className="py-2 px-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/14 text-xs font-semibold text-[#F6F1E7] flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="py-2 px-2.5 rounded-xl btn-secondary text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <ArrowLeftRight className="w-3.5 h-3.5 text-[#E8B951] shrink-0" />
+              <ArrowLeftRight className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
               <span>So sánh 2 ghế</span>
             </button>
           </div>
@@ -427,12 +435,12 @@ export function SeatInspectorPanel({ variant = 'desktop', onDismiss }: SeatInspe
             type="button"
             disabled={isDisabled}
             onClick={() => void toggleSeatInCart(activeSeat.id)}
-            className={`w-full py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition ${
+            className={`w-full py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
               inCart
-                ? 'bg-emerald-500/20 hover:bg-emerald-500/28 text-emerald-200 border border-emerald-400/45 cursor-pointer'
+                ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-pointer'
                 : isDisabled
-                  ? 'bg-white/[0.05] text-white/35 border border-white/10 cursor-not-allowed'
-                  : 'gold-cta cursor-pointer'
+                  ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
+                  : 'btn-primary cursor-pointer'
             }`}
           >
             {inCart ? (

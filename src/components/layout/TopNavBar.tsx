@@ -32,8 +32,8 @@ const MOOD_ITEMS: Array<{ id: LightingMood; label: string; icon: typeof Moon }> 
 ];
 
 /**
- * V4.0 Floating Transparent Spatial Header:
- * Zero opaque black bar cutting the 3D scene — delicate liquid-glass pills floating over the sky!
+ * Floating Light-First Spatial Header (Desktop 3D):
+ * Crisp `.surface-hud` white pills floating cleanly over the 3D scene with high AA+ contrast across all sky moods.
  */
 export function TopNavBar() {
   const activeNav = useVenueStore((s) => s.activeNav);
@@ -74,47 +74,51 @@ export function TopNavBar() {
   }, 0);
 
   return (
-    <header className="pointer-events-none hidden lg:flex fixed top-0 inset-x-0 z-30 px-6 pt-3.5 pb-2 items-center justify-between gap-3">
-      {/* Left: Brand Cloud Logo + Inline Official Show Switcher Pill */}
-      <div className="pointer-events-auto flex items-center gap-2.5 min-w-0">
+    <header className="pointer-events-none hidden lg:flex fixed top-0 inset-x-0 z-30 px-3.5 xl:px-5 2xl:px-6 pt-3 pb-2 items-center justify-between gap-2 2xl:gap-3">
+      {/* Left: Brand Logo Pill + Inline Official Show Switcher Pill */}
+      <div className="pointer-events-auto flex items-center gap-1.5 2xl:gap-2 min-w-0 shrink">
         <button
           type="button"
           onClick={() => {
             setActiveNav('seats');
             resetCamera();
           }}
-          className="flex items-center hover:opacity-95 transition shrink-0 drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
+          className="flex items-center bg-white/95 backdrop-blur-md px-2.5 2xl:px-3 py-1 rounded-full border border-slate-200 shadow-sm hover:bg-white transition shrink-0 cursor-pointer"
           title="Mơ Màng Show — Về toàn cảnh 3D"
         >
-          <MoMangLogo compact={false} />
+          <MoMangLogo compact tone="dark" />
         </button>
 
-        {/* Inline 5-Show Switcher Pill (Desktop/Tablet) */}
-        <div ref={dropdownRef} className="relative hidden sm:block">
+        {/* Inline 5-Show Switcher Pill (Desktop) */}
+        <div ref={dropdownRef} className="relative hidden sm:block min-w-0 shrink">
           <button
             type="button"
             onClick={() => setShowDropdownOpen(!showDropdownOpen)}
-            className="glass-pill hover:border-[#E8B951]/50 rounded-full pl-1.5 pr-3 py-1 flex items-center gap-2 transition cursor-pointer max-w-[235px]"
+            className="surface-hud hover:border-slate-400 rounded-full pl-1.5 pr-2.5 2xl:pr-3 py-1 flex items-center gap-1.5 2xl:gap-2 transition cursor-pointer w-full max-w-[128px] xl:max-w-[160px] 2xl:max-w-[210px] min-w-0"
           >
             <img
               src={assetUrl(activeShow.posterImage)}
               alt={activeShow.artist}
-              className="w-7 h-7 rounded-full object-cover border border-[#E8B951]/50 shrink-0"
+              className="w-7 h-7 rounded-full object-cover border border-slate-200 shrink-0"
             />
-            <div className="text-left min-w-0 leading-tight">
-              <div className="text-[11px] font-semibold text-white truncate">{activeShow.artist}</div>
-              <div className="text-[10px] text-[#F9DE91]/90 truncate">{activeShow.dateLabel}</div>
+            <div className="text-left min-w-0 flex-1 leading-tight">
+              <div className="text-[11px] font-semibold text-slate-900 truncate">
+                {activeShow.artist}
+              </div>
+              <div className="text-[10px] font-medium text-amber-800 truncate">
+                {activeShow.dateLabel}
+              </div>
             </div>
             <ChevronDown
-              className={`w-3.5 h-3.5 text-[#A1A8B3] shrink-0 transition-transform ${
-                showDropdownOpen ? 'rotate-180 text-[#F9DE91]' : ''
+              className={`w-3.5 h-3.5 text-slate-500 shrink-0 transition-transform ${
+                showDropdownOpen ? 'rotate-180 text-slate-900' : ''
               }`}
             />
           </button>
 
           {showDropdownOpen && (
-            <div className="absolute left-0 top-full mt-2 w-[340px] spatial-glass rounded-2xl p-2 space-y-1 z-50">
-              <div className="flex items-center justify-between px-2.5 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#E8B951] font-semibold">
+            <div className="absolute left-0 top-full mt-2 w-[348px] bg-white border border-slate-200 shadow-xl rounded-2xl p-2 space-y-1 z-50">
+              <div className="flex items-center justify-between px-2.5 py-1.5 text-[10.5px] uppercase tracking-[0.14em] text-amber-800 font-semibold">
                 <span>5 Đêm nhạc sắp diễn ra</span>
                 <button
                   type="button"
@@ -122,7 +126,7 @@ export function TopNavBar() {
                     setShowDropdownOpen(false);
                     setActiveNav('schedule');
                   }}
-                  className="text-white/70 hover:text-[#F9DE91] normal-case tracking-normal font-medium"
+                  className="text-slate-600 hover:text-slate-900 normal-case tracking-normal font-medium cursor-pointer"
                 >
                   Xem lịch →
                 </button>
@@ -137,25 +141,27 @@ export function TopNavBar() {
                       selectShow(sh.id);
                       setShowDropdownOpen(false);
                     }}
-                    className={`w-full text-left p-1.5 rounded-xl flex items-center gap-2.5 transition ${
+                    className={`w-full text-left p-2 rounded-xl flex items-center gap-2.5 transition cursor-pointer ${
                       selected
-                        ? 'bg-[#E8B951]/18 border border-[#E8B951]/45'
-                        : 'hover:bg-white/[0.07] border border-transparent'
+                        ? 'bg-amber-50 border border-amber-500/70'
+                        : 'hover:bg-slate-50 border border-transparent'
                     }`}
                   >
                     <img
                       src={assetUrl(sh.posterImage)}
                       alt={sh.artist}
-                      className="w-14 h-9 rounded-lg object-cover shrink-0 border border-white/15"
+                      className="w-14 h-9 rounded-lg object-cover shrink-0 border border-slate-200"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-semibold text-white truncate">{sh.artist}</div>
-                      <div className="flex items-center gap-1 text-[10px] text-[#F9DE91] truncate">
-                        <Calendar className="w-2.5 h-2.5 shrink-0" />
+                      <div className="text-xs font-semibold text-slate-900 truncate">
+                        {sh.artist}
+                      </div>
+                      <div className="flex items-center gap-1 text-[10.5px] text-amber-800 font-medium truncate">
+                        <Calendar className="w-3 h-3 shrink-0" />
                         <span>{sh.dateLabel}</span>
                       </div>
                     </div>
-                    {selected && <Check className="w-4 h-4 text-[#F9DE91] shrink-0 mr-1" />}
+                    {selected && <Check className="w-4 h-4 text-amber-700 shrink-0 mr-1" />}
                   </button>
                 );
               })}
@@ -165,7 +171,7 @@ export function TopNavBar() {
       </div>
 
       {/* Center: Floating Minimal Navigation Pill */}
-      <nav className="pointer-events-auto hidden md:flex items-center gap-0.5 p-1 rounded-full glass-pill">
+      <nav className="pointer-events-auto hidden md:flex items-center gap-0.5 p-1 rounded-full surface-hud shrink-0">
         {NAV_ITEMS.map((item) => {
           const active = activeNav === item.id;
           return (
@@ -173,17 +179,17 @@ export function TopNavBar() {
               key={item.id}
               type="button"
               onClick={() => setActiveNav(item.id)}
-              className={`relative px-4 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all cursor-pointer ${
+              className={`relative px-2.5 2xl:px-3.5 py-1.5 rounded-full text-[11px] 2xl:text-xs transition-all cursor-pointer whitespace-nowrap ${
                 active
-                  ? 'bg-[#E8B951] text-[#141008] font-semibold shadow-[0_2px_14px_rgba(232,185,81,0.45)]'
-                  : 'text-white/80 hover:text-white hover:bg-white/[0.08]'
+                  ? 'bg-slate-900 text-white font-semibold shadow-sm'
+                  : 'text-slate-600 font-medium hover:text-slate-900 hover:bg-slate-100/80'
               }`}
             >
               <span>{item.label}</span>
               {item.id === 'my-tickets' && ordersCount > 0 && (
                 <span
-                  className={`ml-1.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold ${
-                    active ? 'bg-[#141008]/20 text-[#141008]' : 'bg-[#E8B951] text-[#141008]'
+                  className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                    active ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'
                   }`}
                 >
                   {ordersCount}
@@ -194,11 +200,11 @@ export function TopNavBar() {
         })}
       </nav>
 
-      {/* Right: Sleek Lighting Mood Segmented Pill + Floating 2D Map Toggle + Live Cart CTA */}
-      <div className="pointer-events-auto flex items-center gap-2 shrink-0">
+      {/* Right: Lighting Mood Segmented Pill + Return to 2D + 2D Map Drawer Toggle + Live Cart CTA */}
+      <div className="pointer-events-auto flex items-center gap-1.5 2xl:gap-2 shrink-0">
         {/* Compact 3-Icon Lighting Mood Capsule (Night / Sunset / Day) */}
         <div
-          className="hidden sm:flex items-center p-1 rounded-full glass-pill"
+          className="hidden sm:flex items-center p-0.5 2xl:p-1 rounded-full surface-hud"
           title="Chuyển ánh sáng Đêm / Hoàng hôn / Ban ngày"
         >
           {MOOD_ITEMS.map((m) => {
@@ -210,14 +216,15 @@ export function TopNavBar() {
                 type="button"
                 onClick={() => setLightingMood(m.id)}
                 title={`Chế độ ${m.label}`}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
+                aria-label={`Chế độ ánh sáng ${m.label}`}
+                className={`flex items-center gap-1 px-2 2xl:px-2.5 py-1 rounded-full text-[11px] transition-all cursor-pointer ${
                   active
-                    ? 'bg-[#E8B951]/25 text-[#F9DE91] border border-[#E8B951]/55'
-                    : 'text-white/65 hover:text-white border border-transparent'
+                    ? 'bg-[#FFFBEB] text-[#B45309] border border-amber-400 font-semibold shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 font-medium border border-transparent'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
-                <span className="hidden xl:inline">{m.label}</span>
+                <span className="hidden 2xl:inline">{m.label}</span>
               </button>
             );
           })}
@@ -227,10 +234,10 @@ export function TopNavBar() {
         <button
           type="button"
           onClick={() => setExperienceMode('2d')}
-          className="hidden lg:flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#E8B951]/18 hover:bg-[#E8B951]/30 border border-[#E8B951]/55 text-xs font-bold text-[#F9DE91] transition-all cursor-pointer shrink-0"
+          className="hidden lg:flex btn-secondary items-center gap-1.5 px-2.5 2xl:px-3.5 py-1.5 2xl:py-2 rounded-full text-[11px] 2xl:text-xs font-semibold shadow-sm cursor-pointer shrink-0 whitespace-nowrap"
           title="Quay lại giao diện chọn vé Sơ đồ 2D"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-3.5 h-3.5 text-slate-700" />
           <span>Về Sơ đồ 2D</span>
         </button>
 
@@ -241,10 +248,10 @@ export function TopNavBar() {
             if (activeNav !== 'seats') setActiveNav('seats');
             toggleMapPanel();
           }}
-          className={`hidden lg:flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+          className={`hidden lg:flex items-center gap-1.5 px-2.5 2xl:px-3.5 py-1.5 2xl:py-2 rounded-full text-[11px] 2xl:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             isMapPanelOpen
-              ? 'bg-[#E8B951] text-[#141008] shadow-[0_4px_20px_rgba(232,185,81,0.45)]'
-              : 'glass-pill text-white hover:border-[#E8B951]/60 hover:text-[#F9DE91]'
+              ? 'bg-slate-900 text-white shadow-md'
+              : 'surface-hud text-slate-900 hover:bg-white'
           }`}
         >
           {isMapPanelOpen ? (
@@ -254,18 +261,18 @@ export function TopNavBar() {
             </>
           ) : (
             <>
-              <MapIcon className="w-3.5 h-3.5 text-[#F9DE91]" />
+              <MapIcon className="w-3.5 h-3.5 text-amber-700" />
               <span>Sơ đồ 2D</span>
             </>
           )}
         </button>
 
-        {/* Gleaming Golden Cart Pill (Only appears when user has picked >= 1 seat!) */}
+        {/* Cart CTA Pill (Only appears when user has picked >= 1 seat) */}
         {cartSeatIds.length > 0 && (
           <button
             type="button"
             onClick={() => setBookingModalOpen(true)}
-            className="gold-cta px-3.5 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+            className="btn-primary px-2.5 2xl:px-3.5 py-1.5 2xl:py-2 rounded-full text-[11px] 2xl:text-xs font-semibold flex items-center gap-1.5 cursor-pointer tabular-nums whitespace-nowrap shadow-md"
           >
             <Ticket className="w-3.5 h-3.5" />
             <span>

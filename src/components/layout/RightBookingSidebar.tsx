@@ -26,10 +26,9 @@ function formatCountdown(msRemaining: number): string {
 }
 
 /**
- * V4.0 FLOATING LIQUID-GLASS 2D SEAT MAP & BOOKING PANEL:
- * - On Desktop: Floats gracefully as a rounded glass card on the right ONLY when user opens "Sơ đồ 2D"
- *   (so initial entry is 100% Full-Bleed 3D without any heavy permanent wall!).
- * - On Mobile: Renders cleanly inside the slide-over drawer.
+ * Floating Light-First 2D Seat Map & Booking Panel (3D Mode):
+ * - On Desktop: Floats as a clean `.surface-hud` card on the right when "Sơ đồ 2D" is opened.
+ * - On Mobile: Renders cleanly inside the white slide-over bottom sheet.
  */
 export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }) {
   const sidebarTab = useVenueStore((s) => s.sidebarTab);
@@ -115,20 +114,20 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
     <aside
       className={
         isDrawer
-          ? 'w-full h-full flex flex-col bg-[#080D16] overflow-hidden'
-          : 'pointer-events-auto hidden lg:flex fixed top-[72px] right-5 bottom-[78px] w-[368px] rounded-3xl spatial-glass flex-col z-30 overflow-hidden'
+          ? 'w-full h-full flex flex-col bg-white text-slate-900 overflow-hidden'
+          : 'pointer-events-auto hidden lg:flex fixed top-[72px] right-5 bottom-[78px] w-[368px] rounded-2xl surface-hud text-slate-900 flex-col z-30 overflow-hidden'
       }
     >
-      {/* Sleek Floating Panel Header + Segmented Tabs */}
-      <div className="p-3.5 pb-2.5 shrink-0 flex items-center gap-2 border-b border-white/10">
-        <div className="flex-1 grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/35 border border-white/10">
+      {/* Panel Header + Segmented Tabs */}
+      <div className="p-3.5 pb-2.5 shrink-0 flex items-center gap-2 border-b border-slate-200">
+        <div className="flex-1 grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">
           <button
             type="button"
             onClick={() => setSidebarTab('map')}
-            className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
               sidebarTab === 'map'
-                ? 'bg-[#E8B951]/22 text-[#F9DE91] border border-[#E8B951]/50'
-                : 'text-white/65 hover:text-white border border-transparent'
+                ? 'bg-white text-slate-900 font-semibold shadow-sm'
+                : 'text-slate-600 font-medium hover:text-slate-900'
             }`}
           >
             <MapIcon className="w-3.5 h-3.5" /> Sơ đồ 2D
@@ -136,10 +135,10 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
           <button
             type="button"
             onClick={() => setSidebarTab('list')}
-            className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
               sidebarTab === 'list'
-                ? 'bg-[#E8B951]/22 text-[#F9DE91] border border-[#E8B951]/50'
-                : 'text-white/65 hover:text-white border border-transparent'
+                ? 'bg-white text-slate-900 font-semibold shadow-sm'
+                : 'text-slate-600 font-medium hover:text-slate-900'
             }`}
           >
             <List className="w-3.5 h-3.5" /> Danh sách
@@ -150,7 +149,7 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
           <button
             type="button"
             onClick={() => setMapPanelOpen(false)}
-            className="p-2 rounded-xl bg-white/[0.06] hover:bg-white/15 text-white/70 hover:text-white transition cursor-pointer"
+            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition cursor-pointer"
             aria-label="Đóng sơ đồ 2D"
           >
             <X className="w-4 h-4" />
@@ -164,7 +163,7 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
         <div className="space-y-2">
           <div className="flex items-center gap-1.5">
             <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 text-white/45 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 id={isDrawer ? 'seat-search-drawer' : 'seat-search-desktop'}
                 name="seatSearch"
@@ -173,30 +172,30 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm mã ghế (VD: A1-10, D5-10)..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-black/35 border border-white/12 text-xs text-white placeholder:text-white/40 focus:border-[#E8B951]/60 outline-none"
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white outline-none transition"
               />
             </div>
             <button
               type="button"
               onClick={() => findAdjacentSeats(2)}
               title="Tự động chọn 2 ghế liền nhau còn trống"
-              className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#E8B951]/15 hover:bg-[#E8B951]/25 border border-[#E8B951]/35 text-[11px] font-semibold text-[#F9DE91] transition cursor-pointer"
+              className="btn-accent-outline shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer"
             >
               <Users className="w-3.5 h-3.5" /> 2 ghế liền
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-1 text-[10px]">
+          <div className="flex items-center justify-between gap-1 text-[10.5px]">
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
               {(['ALL', 'VVIP', 'VIP', 'Standard', 'Economy'] as Array<TicketTier | 'ALL'>).map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setFilterTier(t)}
-                  className={`px-2 py-0.5 rounded-full font-semibold transition shrink-0 cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-full font-semibold transition shrink-0 cursor-pointer border ${
                     filterTier === t
-                      ? 'bg-[#E8B951]/25 text-[#F9DE91] border border-[#E8B951]/55'
-                      : 'bg-white/[0.06] text-white/65 hover:text-white border border-transparent'
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-slate-100 text-slate-700 border-transparent hover:bg-slate-200'
                   }`}
                 >
                   {t === 'ALL' ? 'Tất cả' : t}
@@ -206,10 +205,10 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
             <button
               type="button"
               onClick={() => setOnlyAvailable(!onlyAvailable)}
-              className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border transition cursor-pointer shrink-0 ${
+              className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border transition cursor-pointer shrink-0 ${
                 onlyAvailable
-                  ? 'bg-[#E8B951]/25 text-[#F9DE91] border-[#E8B951]/55'
-                  : 'bg-white/[0.06] text-white/70 border-white/12'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-400'
+                  : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100'
               }`}
             >
               {onlyAvailable ? '✓ Trống' : 'Trống'}
@@ -221,7 +220,7 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
         {sidebarTab === 'map' ? (
           <InteractiveSeatMap2D compact />
         ) : (
-          <div className="rounded-2xl bg-black/35 border border-white/10 max-h-[290px] overflow-y-auto divide-y divide-white/5">
+          <div className="rounded-2xl bg-white border border-slate-200 max-h-[290px] overflow-y-auto divide-y divide-slate-100">
             {filteredSeats.slice(0, 120).map((seat) => {
               const st = statuses[seat.id] ?? 'available';
               const inCart = cartSeatIds.includes(seat.id);
@@ -231,19 +230,21 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
                   key={seat.id}
                   onClick={() => focusSeat(seat.id, true)}
                   className={`px-3 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer transition ${
-                    activeSeatId === seat.id ? 'bg-[#E8B951]/15' : 'hover:bg-white/[0.05]'
+                    activeSeatId === seat.id ? 'bg-amber-50/75' : 'hover:bg-slate-50'
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-semibold text-white">
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: TIER_META[seat.tier].color }}
                       />
                       <span>{seat.id}</span>
-                      <span className="text-[10px] text-white/50 font-normal">• {seat.zoneLabel}</span>
+                      <span className="text-[10.5px] text-slate-500 font-normal">
+                        • {seat.zoneLabel}
+                      </span>
                     </div>
-                    <div className="text-[10px] text-white/55">
+                    <div className="text-[10.5px] text-slate-600 tabular-nums">
                       ~{seat.distanceToStage}m • {price.toLocaleString('vi-VN')}đ
                     </div>
                   </div>
@@ -256,7 +257,7 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
                         if (isDrawer) setMobileDrawerOpen(false);
                       }}
                       title="Ngồi thử 360°"
-                      className="p-1.5 rounded-lg bg-white/8 hover:bg-white/18 text-[#F9DE91] transition"
+                      className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                     </button>
@@ -267,12 +268,12 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
                         e.stopPropagation();
                         void toggleSeatInCart(seat.id);
                       }}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${
+                      className={`px-2.5 py-1 rounded-lg text-[10.5px] font-semibold transition cursor-pointer ${
                         inCart
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
                           : st === 'available'
-                            ? 'bg-[#E8B951]/20 hover:bg-[#E8B951]/35 text-[#F9DE91]'
-                            : 'bg-white/5 text-white/30 cursor-not-allowed'
+                            ? 'bg-slate-900 hover:bg-slate-800 text-white'
+                            : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                       }`}
                     >
                       {inCart ? 'Đã chọn' : st === 'available' ? 'Chọn' : st === 'sold' ? 'Hết' : 'Giữ'}
@@ -282,22 +283,22 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
               );
             })}
             {filteredSeats.length > 120 && (
-              <div className="py-2 text-center text-[10px] text-white/50">
+              <div className="py-2 text-center text-[10.5px] text-slate-500 tabular-nums">
                 Hiện 120/{filteredSeats.length} ghế — gõ mã ghế để tìm nhanh.
               </div>
             )}
           </div>
         )}
 
-        {/* Quick 1-Tap Zone Chips (fills empty drawer space cleanly & lets mobile users highlight/filter any zone in 1 tap!) */}
+        {/* Quick 1-Tap Zone Chips */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[10px] text-white/55 px-0.5">
-            <span className="uppercase tracking-[0.14em] font-semibold">Lọc nhanh theo khu vực</span>
+          <div className="flex items-center justify-between text-[10.5px] text-slate-600 px-0.5">
+            <span className="uppercase tracking-[0.12em] font-semibold">Lọc nhanh theo khu vực</span>
             {filterZone !== 'ALL' && (
               <button
                 type="button"
                 onClick={() => setFilterZone('ALL')}
-                className="text-[#F9DE91] font-semibold"
+                className="text-amber-800 hover:text-amber-900 font-semibold cursor-pointer"
               >
                 Hiện tất cả
               </button>
@@ -307,10 +308,10 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
             <button
               type="button"
               onClick={() => setFilterZone('ALL')}
-              className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition cursor-pointer ${
+              className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition cursor-pointer tabular-nums ${
                 filterZone === 'ALL'
-                  ? 'bg-[#E8B951] text-[#141008] border-[#F9DE91]'
-                  : 'bg-white/[0.05] text-white/75 border-white/12 hover:text-white'
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
               }`}
             >
               Tất cả ({ALL_SEATS.length})
@@ -322,25 +323,25 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
                   key={z.label}
                   type="button"
                   onClick={() => setFilterZone(active ? 'ALL' : z.label)}
-                  className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium border transition cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-full text-[10.5px] border transition cursor-pointer tabular-nums ${
                     active
-                      ? 'bg-[#E8B951]/25 text-[#F9DE91] border-[#E8B951]/60 font-semibold'
-                      : 'bg-white/[0.05] text-white/75 border-white/10 hover:text-white'
+                      ? 'bg-amber-50 text-amber-900 border-amber-500 font-semibold'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 font-medium'
                   }`}
                 >
-                  {z.label} <span className="opacity-60">({z.count})</span>
+                  {z.label} <span className="text-slate-500">({z.count})</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Focused Seat Quick Actions (only when a seat is focused!) */}
+        {/* Focused Seat Quick Actions */}
         {activeSeat && (
-          <div className="rounded-2xl p-3 bg-white/[0.05] border border-[#E8B951]/30 space-y-2">
+          <div className="rounded-2xl p-3 bg-slate-50 border border-slate-200 space-y-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white">{activeSeat.id}</span>
+                <span className="text-sm font-bold text-slate-900">{activeSeat.id}</span>
                 <span
                   className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
                   style={{ backgroundColor: TIER_META[activeSeat.tier].color }}
@@ -348,7 +349,7 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
                   {activeSeat.tier}
                 </span>
               </div>
-              <span className="text-sm font-bold text-[#F9DE91]">
+              <span className="text-sm font-bold text-slate-900 tabular-nums">
                 {show.tierPrices[activeSeat.tier].toLocaleString('vi-VN')}đ
               </span>
             </div>
@@ -359,16 +360,16 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
                   enterSeatView(activeSeat.id);
                   if (isDrawer) setMobileDrawerOpen(false);
                 }}
-                className="flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/18 border border-[#E8B951]/40 text-[11px] font-semibold text-[#F9DE91] transition cursor-pointer"
+                className="btn-secondary flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer"
               >
-                <Eye className="w-3.5 h-3.5" /> Ngồi thử 360°
+                <Eye className="w-3.5 h-3.5 text-amber-700" /> Ngồi thử 360°
               </button>
               <button
                 type="button"
                 onClick={() => openCompareModal(activeSeat.id)}
-                className="flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-medium text-white transition cursor-pointer"
+                className="btn-secondary flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-[11px] font-medium cursor-pointer"
               >
-                <ArrowLeftRight className="w-3.5 h-3.5 text-[#E8B951]" /> So sánh 2 ghế
+                <ArrowLeftRight className="w-3.5 h-3.5 text-slate-700" /> So sánh 2 ghế
               </button>
             </div>
           </div>
@@ -376,13 +377,13 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
 
         {/* Active Cart Chips + Hold Countdown */}
         {cartSeatIds.length > 0 && (
-          <div className="rounded-2xl p-2.5 bg-[#E8B951]/10 border border-[#E8B951]/35 space-y-1.5">
+          <div className="rounded-2xl p-2.5 bg-amber-50 border border-amber-300 space-y-1.5">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="font-semibold text-[#F9DE91] flex items-center gap-1">
+              <span className="font-semibold text-amber-900 flex items-center gap-1 tabular-nums">
                 <Armchair className="w-3.5 h-3.5" /> Đang giữ ({cartSeatIds.length} ghế)
               </span>
               {holdExpiresAt && (
-                <span className="font-mono font-bold text-amber-300">
+                <span className="font-mono font-bold text-amber-800 tabular-nums">
                   ⏱ {formatCountdown(holdExpiresAt - now)}
                 </span>
               )}
@@ -393,20 +394,20 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
                 return (
                   <span
                     key={id}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-black/45 text-[#F9DE91] border border-[#E8B951]/45"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-white text-slate-900 border border-amber-300"
                   >
                     <span
                       className="w-1.5 h-1.5 rounded-full"
-                      style={{ backgroundColor: s ? TIER_META[s.tier].color : '#E8B951' }}
+                      style={{ backgroundColor: s ? TIER_META[s.tier].color : '#B45309' }}
                     />
                     {id}
                     <button
                       type="button"
                       onClick={() => void removeSeatFromCart(id)}
-                      className="hover:text-red-300 ml-0.5"
+                      className="text-slate-400 hover:text-red-600 ml-0.5 cursor-pointer"
                       aria-label={`Bỏ ghế ${id}`}
                     >
-                      <Trash2 className="w-2.5 h-2.5" />
+                      <Trash2 className="w-3 h-3" />
                     </button>
                   </span>
                 );
@@ -417,22 +418,22 @@ export function RightBookingSidebar({ isDrawer = false }: { isDrawer?: boolean }
       </div>
 
       {/* Bottom Sticky Booking CTA */}
-      <div className={`p-3.5 pt-2.5 border-t border-white/10 bg-black/35 shrink-0 space-y-2 ${isDrawer ? 'pb-safe' : ''}`}>
+      <div className={`p-3.5 pt-2.5 border-t border-slate-200 bg-white shrink-0 space-y-2 ${isDrawer ? 'pb-safe' : ''}`}>
         <div className="flex items-center justify-between text-xs px-0.5">
-          <span className="text-white/60">
+          <span className="text-slate-600 tabular-nums">
             {cartSeatIds.length > 0 ? `Tạm tính (${cartSeatIds.length} ghế)` : 'Chạm ghế trên sơ đồ • Giá từ'}
           </span>
-          <span className="text-base font-bold text-[#F9DE91]">
+          <span className="text-base font-bold text-slate-900 tabular-nums">
             {displayPrice.toLocaleString('vi-VN')}đ
           </span>
         </div>
         <button
           type="button"
           onClick={() => void handleBookNow()}
-          className="gold-cta w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
+          className="btn-primary w-full py-2.5 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 active:scale-[0.99] cursor-pointer"
         >
           <Ticket className="w-4 h-4" />
-          <span>
+          <span className="tabular-nums">
             {cartSeatIds.length > 0
               ? `Tiến hành đặt vé (${cartSeatIds.length} ghế)`
               : 'Tự động gợi ý ghế đẹp & Đặt vé'}

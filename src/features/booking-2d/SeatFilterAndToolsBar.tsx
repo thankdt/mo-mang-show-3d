@@ -9,7 +9,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, MACRO_ZONES } from '@/data/seatsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { SeatStatusFilter, TicketTier } from '@/types/venue';
@@ -23,6 +22,13 @@ export interface SeatFilterAndToolsBarProps {
 }
 
 const TIER_OPTIONS: Array<TicketTier | 'ALL'> = ['ALL', 'VVIP', 'VIP', 'Standard', 'Economy'];
+
+const TIER_DOT_COLOR: Record<TicketTier, string> = {
+  VVIP: '#C0267D',
+  VIP: '#DC2626',
+  Standard: '#2563EB',
+  Economy: '#B45309',
+};
 
 const STATUS_OPTIONS: Array<{ id: SeatStatusFilter; label: string }> = [
   { id: 'ALL', label: 'Tất cả' },
@@ -88,11 +94,11 @@ export function SeatFilterAndToolsBar({
 
   if (variant === 'mobile') {
     return (
-      <div className="shrink-0 px-2.5 pt-1.5 pb-1.5 space-y-1.5 bg-[#050912]">
+      <div className="shrink-0 px-2.5 py-2 space-y-2 bg-white border-b border-slate-200">
         {/* Compact Row 1: Search + Filter Drawer Button + Quick 2 Adjacent + Map/List Toggle */}
         <div className="flex items-center gap-1.5">
           <div className="relative flex-1 min-w-0">
-            <Search className="w-3.5 h-3.5 text-[#E8B951]/70 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               id="mobile-seat-search"
               name="seatSearch"
@@ -101,13 +107,13 @@ export function SeatFilterAndToolsBar({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm ghế (A1-10, C-04)..."
               aria-label="Tìm mã ghế hoặc khu vực"
-              className="w-full h-8.5 py-1.5 pl-8 pr-7 rounded-xl bg-[#0B1324] border border-white/12 text-xs text-[#F6F1E7] placeholder:text-white/40 focus:border-[#E8B951]/70 outline-none"
+              className="w-full h-9 py-1.5 pl-8 pr-7 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white outline-none transition"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-white/50 hover:text-white"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                 aria-label="Xóa từ khóa tìm kiếm"
               >
                 <X className="w-3.5 h-3.5" />
@@ -118,16 +124,16 @@ export function SeatFilterAndToolsBar({
           <button
             type="button"
             onClick={() => setMobileFiltersOpen((v) => !v)}
-            className={`relative h-8.5 py-1.5 px-2.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1 shrink-0 transition active:scale-95 ${
+            className={`relative h-9 px-2.5 rounded-lg text-[11.5px] font-semibold flex items-center gap-1 shrink-0 transition active:scale-95 ${
               mobileFiltersOpen || activeFilterCount > 0
-                ? 'bg-[#E8B951]/20 border-[#E8B951]/65 text-[#F9DE91]'
-                : 'bg-[#0B1324] border-white/12 text-white/85'
+                ? 'btn-accent-outline'
+                : 'btn-secondary'
             }`}
           >
             <Filter className="w-3.5 h-3.5" />
-            <span>Bộ lọc</span>
+            <span>Lọc</span>
             {activeFilterCount > 0 && (
-              <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#E8B951] text-[#141008] text-[9.5px] font-bold flex items-center justify-center">
+              <span className="min-w-[16px] h-4 px-1 rounded-full bg-[#B45309] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                 {activeFilterCount}
               </span>
             )}
@@ -137,7 +143,7 @@ export function SeatFilterAndToolsBar({
             type="button"
             disabled={findingCount !== null}
             onClick={() => void handleFindAdjacent(2)}
-            className="h-8.5 py-1.5 px-2.5 rounded-xl bg-[#E8B951]/16 border border-[#E8B951]/45 text-[11px] font-bold text-[#F9DE91] flex items-center gap-1 shrink-0 active:scale-95 transition disabled:opacity-50"
+            className="h-9 px-2.5 rounded-lg btn-accent-outline text-[11.5px] font-semibold flex items-center gap-1 shrink-0 active:scale-95 transition disabled:opacity-50"
           >
             <Users className="w-3.5 h-3.5" />
             <span>{findingCount === 2 ? '...' : '2 ghế liền'}</span>
@@ -146,17 +152,17 @@ export function SeatFilterAndToolsBar({
           <button
             type="button"
             onClick={() => onChangeViewMode(viewMode === 'map' ? 'list' : 'map')}
-            className="h-8.5 py-1.5 px-2.5 rounded-xl bg-[#0B1324] border border-white/12 text-[11px] font-semibold text-white/90 flex items-center gap-1 shrink-0 active:scale-95 transition"
+            className="h-9 px-2.5 rounded-lg btn-secondary text-[11.5px] font-semibold flex items-center gap-1 shrink-0 active:scale-95 transition"
             aria-label={viewMode === 'map' ? 'Chuyển sang danh sách ghế' : 'Chuyển sang sơ đồ 2D'}
           >
             {viewMode === 'map' ? (
               <>
-                <List className="w-3.5 h-3.5 text-[#E8B951]" />
+                <List className="w-3.5 h-3.5 text-[#0F172A]" />
                 <span className="hidden sm:inline">Danh sách</span>
               </>
             ) : (
               <>
-                <MapIcon className="w-3.5 h-3.5 text-[#E8B951]" />
+                <MapIcon className="w-3.5 h-3.5 text-[#0F172A]" />
                 <span className="hidden sm:inline">Sơ đồ</span>
               </>
             )}
@@ -165,11 +171,11 @@ export function SeatFilterAndToolsBar({
 
         {/* Collapsible Mobile Filter Panel */}
         {mobileFiltersOpen && (
-          <div className="panel-2d rounded-2xl p-2.5 space-y-2.5 text-[11px]">
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[10px] text-white/55 font-semibold uppercase tracking-wider">
+          <div className="surface-card rounded-xl p-3 space-y-3 text-xs">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[10.5px] text-slate-500 font-semibold uppercase tracking-wider">
                 <span>Hạng vé</span>
-                <span>
+                <span className="tabular-nums text-slate-700">
                   Hiển thị {filteredCount}/{totalCount} ghế
                 </span>
               </div>
@@ -181,16 +187,16 @@ export function SeatFilterAndToolsBar({
                       key={t}
                       type="button"
                       onClick={() => setFilterTier(t)}
-                      className={`shrink-0 px-2.5 py-1 rounded-full font-semibold border flex items-center gap-1.5 transition ${
+                      className={`shrink-0 min-h-[34px] px-3 py-1 rounded-full font-semibold border flex items-center gap-1.5 transition ${
                         active
-                          ? 'bg-[#E8B951]/22 border-[#E8B951] text-[#F9DE91]'
-                          : 'bg-white/[0.05] border-white/10 text-white/75'
+                          ? 'bg-slate-900 border-slate-900 text-white'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                       }`}
                     >
                       {t !== 'ALL' && (
                         <span
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{ backgroundColor: TIER_META[t].color }}
+                          className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/60"
+                          style={{ backgroundColor: TIER_DOT_COLOR[t] }}
                         />
                       )}
                       <span>{t === 'ALL' ? 'Tất cả hạng' : t}</span>
@@ -200,11 +206,11 @@ export function SeatFilterAndToolsBar({
               </div>
             </div>
 
-            <div className="space-y-1">
-              <div className="text-[10px] text-white/55 font-semibold uppercase tracking-wider">
+            <div className="space-y-1.5">
+              <div className="text-[10.5px] text-slate-500 font-semibold uppercase tracking-wider">
                 Trạng thái ghế
               </div>
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
                 {STATUS_OPTIONS.map((st) => {
                   const active = filterStatus === st.id;
                   return (
@@ -212,10 +218,10 @@ export function SeatFilterAndToolsBar({
                       key={st.id}
                       type="button"
                       onClick={() => setFilterStatus(st.id)}
-                      className={`py-1.5 px-1 rounded-xl font-semibold border text-center transition ${
+                      className={`min-h-[32px] py-1 px-1 rounded-lg text-[11px] font-semibold text-center transition ${
                         active
-                          ? 'bg-[#E8B951]/22 border-[#E8B951] text-[#F9DE91]'
-                          : 'bg-white/[0.05] border-white/10 text-white/70'
+                          ? 'bg-white text-[#0F172A] shadow-sm'
+                          : 'text-slate-600 hover:text-slate-900'
                       }`}
                     >
                       {st.label}
@@ -225,18 +231,18 @@ export function SeatFilterAndToolsBar({
               </div>
             </div>
 
-            <div className="space-y-1">
-              <div className="text-[10px] text-white/55 font-semibold uppercase tracking-wider">
+            <div className="space-y-1.5">
+              <div className="text-[10.5px] text-slate-500 font-semibold uppercase tracking-wider">
                 Khu vực khán đài
               </div>
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 <button
                   type="button"
                   onClick={() => handleZoneChange('ALL')}
-                  className={`shrink-0 px-2.5 py-1 rounded-full font-semibold border transition ${
+                  className={`shrink-0 min-h-[32px] px-3 py-1 rounded-full font-semibold border transition ${
                     filterZone === 'ALL'
-                      ? 'bg-[#E8B951] text-[#141008] border-[#F9DE91]'
-                      : 'bg-white/[0.05] border-white/10 text-white/75'
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-700'
                   }`}
                 >
                   Tất cả khu
@@ -248,10 +254,10 @@ export function SeatFilterAndToolsBar({
                       key={z.label}
                       type="button"
                       onClick={() => handleZoneChange(active ? 'ALL' : z.label)}
-                      className={`shrink-0 px-2.5 py-1 rounded-full font-medium border transition ${
+                      className={`shrink-0 min-h-[32px] px-3 py-1 rounded-full font-medium border transition ${
                         active
-                          ? 'bg-[#E8B951]/22 border-[#E8B951] text-[#F9DE91] font-semibold'
-                          : 'bg-white/[0.05] border-white/10 text-white/75'
+                          ? 'bg-slate-900 border-slate-900 text-white font-semibold'
+                          : 'bg-slate-50 border-slate-200 text-slate-700'
                       }`}
                     >
                       {z.label}
@@ -261,15 +267,15 @@ export function SeatFilterAndToolsBar({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-white/10">
-              <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+              <div className="flex items-center gap-1.5">
                 {[2, 3, 4].map((n) => (
                   <button
                     key={n}
                     type="button"
                     disabled={findingCount !== null}
                     onClick={() => void handleFindAdjacent(n)}
-                    className="px-2 py-1 rounded-lg bg-[#E8B951]/15 border border-[#E8B951]/35 text-[#F9DE91] font-semibold text-[10.5px] disabled:opacity-50"
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg btn-accent-outline font-semibold text-[11px] disabled:opacity-50"
                   >
                     {findingCount === n ? '...' : `${n} ghế liền`}
                   </button>
@@ -280,17 +286,17 @@ export function SeatFilterAndToolsBar({
                 <button
                   type="button"
                   onClick={() => openCompareModal(activeSeatId ?? undefined)}
-                  className="px-2.5 py-1 rounded-lg bg-white/8 border border-white/12 text-white/90 font-semibold flex items-center gap-1 text-[10.5px]"
+                  className="min-h-[34px] px-2.5 py-1 rounded-lg btn-secondary font-semibold flex items-center gap-1 text-[11px]"
                 >
-                  <ArrowLeftRight className="w-3 h-3 text-[#E8B951]" /> So sánh
+                  <ArrowLeftRight className="w-3.5 h-3.5 text-[#B45309]" /> So sánh
                 </button>
                 {activeFilterCount > 0 && (
                   <button
                     type="button"
                     onClick={handleResetFilters}
-                    className="px-2.5 py-1 rounded-lg bg-white/8 border border-white/12 text-[#F9DE91] font-semibold flex items-center gap-1 text-[10.5px]"
+                    className="min-h-[34px] px-2.5 py-1 rounded-lg btn-accent-outline font-semibold flex items-center gap-1 text-[11px]"
                   >
-                    <RotateCcw className="w-3 h-3" /> Đặt lại
+                    <RotateCcw className="w-3.5 h-3.5" /> Đặt lại
                   </button>
                 )}
               </div>
@@ -301,27 +307,27 @@ export function SeatFilterAndToolsBar({
     );
   }
 
-  // Desktop (>= 1024px) — Sleek Single-Row Studio Command Bar (maximizes vertical height for 2D Map!)
+  // Desktop (>= 1024px) — Clean White Studio Command Bar (Single-row fit at 1440×900)
   return (
-    <div className="shrink-0 panel-2d rounded-2xl px-3 py-2 flex flex-wrap items-center gap-2">
+    <div className="shrink-0 surface-card rounded-xl px-2.5 py-2 flex flex-wrap items-center gap-1 2xl:gap-1.5">
       {/* Search */}
-      <div className="relative flex-1 min-w-[180px] max-w-[300px]">
-        <Search className="w-3.5 h-3.5 text-[#E8B951]/75 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <div className="relative flex-1 min-w-[110px] max-w-[140px] 2xl:max-w-[210px]">
+        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           id="desktop-seat-search"
           name="seatSearch"
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Tìm ghế / khu (VD: A1-10, LV-04, Khu C)..."
+          placeholder="Tìm ghế / khu..."
           aria-label="Tìm mã ghế hoặc khu vực"
-          className="w-full h-8.5 py-1.5 pl-8 pr-7 rounded-xl bg-[#050A14]/90 border border-white/12 text-xs text-[#F6F1E7] placeholder:text-white/40 focus:border-[#E8B951]/75 outline-none transition"
+          className="w-full h-9 py-1.5 pl-7 pr-6 rounded-lg bg-slate-50 border border-slate-300 text-[11.5px] text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white outline-none transition"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-white/45 hover:text-white cursor-pointer"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
             aria-label="Xóa tìm kiếm"
           >
             <X className="w-3.5 h-3.5" />
@@ -334,7 +340,7 @@ export function SeatFilterAndToolsBar({
         aria-label="Chọn khu vực ghế"
         value={filterZone}
         onChange={(e) => handleZoneChange(e.target.value)}
-        className="h-8.5 py-1.5 px-2.5 rounded-xl bg-[#050A14]/90 border border-white/12 text-xs font-medium text-[#F6F1E7] focus:border-[#E8B951]/75 outline-none cursor-pointer"
+        className="h-9 max-w-[132px] 2xl:max-w-[164px] py-1.5 px-1.5 2xl:px-2 rounded-lg bg-slate-50 border border-slate-300 text-[11.5px] font-medium text-slate-900 focus:border-slate-900 focus:bg-white outline-none cursor-pointer tabular-nums"
       >
         <option value="ALL">Tất cả khu ({ALL_SEATS.length} ghế)</option>
         {MACRO_ZONES.map((z) => (
@@ -345,7 +351,7 @@ export function SeatFilterAndToolsBar({
       </select>
 
       {/* Inline Status Segmented Filter */}
-      <div className="hidden xl:flex items-center p-0.5 rounded-xl bg-[#050A14]/90 border border-white/10">
+      <div className="hidden xl:flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
         {STATUS_OPTIONS.map((st) => {
           const active = filterStatus === st.id;
           return (
@@ -353,10 +359,10 @@ export function SeatFilterAndToolsBar({
               key={st.id}
               type="button"
               onClick={() => setFilterStatus(st.id)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+              className={`px-1.5 2xl:px-2 py-1 rounded-md text-[11px] font-medium transition cursor-pointer whitespace-nowrap ${
                 active
-                  ? 'bg-[#E8B951]/22 text-[#F9DE91] border border-[#E8B951]/55'
-                  : 'text-white/65 hover:text-white border border-transparent'
+                  ? 'bg-white text-[#0F172A] shadow-sm font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               {st.label}
@@ -366,9 +372,9 @@ export function SeatFilterAndToolsBar({
       </div>
 
       {/* Adjacent Seat Quick Finder (2 / 3 / 4) */}
-      <div className="flex items-center gap-1 px-2 py-1 rounded-xl bg-[#050A14]/90 border border-white/10">
-        <span className="text-[11px] text-white/60 flex items-center gap-1 pr-0.5 whitespace-nowrap">
-          <Users className="w-3.5 h-3.5 text-[#E8B951]" />
+      <div className="flex items-center gap-0.5 2xl:gap-1 px-1 2xl:px-1.5 py-1 rounded-lg bg-slate-50 border border-slate-200">
+        <span className="text-[11px] text-slate-600 flex items-center gap-1 pr-0.5 whitespace-nowrap font-medium">
+          <Users className="w-3.5 h-3.5 text-[#B45309]" />
           <span className="hidden 2xl:inline">Ghế liền:</span>
         </span>
         {[2, 3, 4].map((count) => (
@@ -378,7 +384,7 @@ export function SeatFilterAndToolsBar({
             disabled={findingCount !== null}
             onClick={() => void handleFindAdjacent(count)}
             title={`Tự động tìm và chọn ${count} ghế liền nhau còn trống`}
-            className="px-2 py-0.5 rounded-lg bg-[#E8B951]/16 hover:bg-[#E8B951]/30 border border-[#E8B951]/40 text-[11px] font-bold text-[#F9DE91] transition cursor-pointer disabled:opacity-50 whitespace-nowrap"
+            className="px-1.5 py-0.5 rounded-md btn-accent-outline text-[10.5px] 2xl:text-[11px] font-semibold transition cursor-pointer disabled:opacity-50 whitespace-nowrap tabular-nums"
           >
             {findingCount === count ? '...' : `${count} ghế`}
           </button>
@@ -389,9 +395,9 @@ export function SeatFilterAndToolsBar({
       <button
         type="button"
         onClick={() => openCompareModal(activeSeatId ?? undefined)}
-        className="py-1.5 px-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/12 text-[11.5px] font-semibold text-[#F6F1E7] flex items-center gap-1.5 transition cursor-pointer shrink-0"
+        className="py-1.5 px-2 rounded-lg btn-secondary text-[11px] font-semibold flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
       >
-        <ArrowLeftRight className="w-3.5 h-3.5 text-[#E8B951]" />
+        <ArrowLeftRight className="w-3.5 h-3.5 text-[#B45309]" />
         <span>So sánh</span>
       </button>
 
@@ -400,7 +406,7 @@ export function SeatFilterAndToolsBar({
         <button
           type="button"
           onClick={handleResetFilters}
-          className="py-1.5 px-2.5 rounded-xl bg-[#E8B951]/14 hover:bg-[#E8B951]/24 border border-[#E8B951]/45 text-[11.5px] font-semibold text-[#F9DE91] flex items-center gap-1 transition cursor-pointer shrink-0"
+          className="py-1.5 px-2 rounded-lg btn-accent-outline text-[11px] font-semibold flex items-center gap-1 cursor-pointer shrink-0 tabular-nums whitespace-nowrap"
         >
           <RotateCcw className="w-3 h-3" />
           <span>Đặt lại ({activeFilterCount})</span>
@@ -408,14 +414,14 @@ export function SeatFilterAndToolsBar({
       )}
 
       {/* Map / List Segmented Switch */}
-      <div className="ml-auto flex items-center p-0.5 rounded-xl bg-[#050A14]/90 border border-white/12 shrink-0">
+      <div className="ml-auto flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 shrink-0">
         <button
           type="button"
           onClick={() => onChangeViewMode('map')}
-          className={`px-2.5 py-1 rounded-lg text-[11.5px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
+          className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer whitespace-nowrap ${
             viewMode === 'map'
-              ? 'bg-gradient-to-b from-[#FCE7A8] to-[#E8B951] text-[#141008] shadow-sm'
-              : 'text-white/70 hover:text-white'
+              ? 'bg-[#0F172A] text-white shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           <MapIcon className="w-3.5 h-3.5" />
@@ -424,10 +430,10 @@ export function SeatFilterAndToolsBar({
         <button
           type="button"
           onClick={() => onChangeViewMode('list')}
-          className={`px-2.5 py-1 rounded-lg text-[11.5px] font-bold flex items-center gap-1.5 transition cursor-pointer ${
+          className={`px-2 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer tabular-nums whitespace-nowrap ${
             viewMode === 'list'
-              ? 'bg-gradient-to-b from-[#FCE7A8] to-[#E8B951] text-[#141008] shadow-sm'
-              : 'text-white/70 hover:text-white'
+              ? 'bg-[#0F172A] text-white shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           <List className="w-3.5 h-3.5" />

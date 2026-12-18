@@ -16,13 +16,11 @@ import {
   MapPin,
   Menu,
   ShoppingBag,
-  Sparkles,
   Ticket,
   Trash2,
   X,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
-import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { SeatFilterAndToolsBar } from '@/features/booking-2d/SeatFilterAndToolsBar';
@@ -31,7 +29,7 @@ import { ShowSwitcherBar } from '@/features/booking-2d/ShowSwitcherBar';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
-import type { NavSection, SeatRecord } from '@/types/venue';
+import type { NavSection, SeatRecord, TicketTier } from '@/types/venue';
 
 function formatCountdown(msRemaining: number): string {
   const sec = Math.max(0, Math.floor(msRemaining / 1000));
@@ -44,6 +42,13 @@ const SHELTER_BADGE: Record<SeatRecord['shelter'], string> = {
   covered: 'Mái che',
   'semi-covered': 'Bán ngoài trời',
   'open-air': 'Ngoài trời',
+};
+
+const TIER_DOT_COLOR: Record<TicketTier, string> = {
+  VVIP: '#C0267D',
+  VIP: '#DC2626',
+  Standard: '#2563EB',
+  Economy: '#B45309',
 };
 
 const DESKTOP_NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
@@ -191,28 +196,28 @@ export function Workspace2D() {
   };
 
   const renderSeatList = () => (
-    <div className="flex-1 min-h-0 panel-2d rounded-2xl overflow-hidden flex flex-col">
-      <div className="px-3.5 py-2 border-b border-white/10 flex items-center justify-between text-xs bg-[#070E1A]/80 shrink-0">
-        <span className="font-semibold text-[#F9DE91]">
+    <div className="flex-1 min-h-0 surface-card rounded-2xl overflow-hidden flex flex-col">
+      <div className="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between text-xs bg-white shrink-0">
+        <span className="font-semibold text-[#0F172A] tabular-nums">
           Danh sách ghế ({filteredSeats.length}/{ALL_SEATS.length})
         </span>
-        <span className="text-[11px] text-white/55">
+        <span className="text-[11px] text-slate-500 hidden sm:inline">
           Chạm vào dòng để xem chi tiết • Ngồi thử 360° bất kỳ ghế nào
         </span>
       </div>
 
       {filteredSeats.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2">
-          <Compass className="w-8 h-8 text-[#E8A849]/70" />
-          <div className="text-sm font-semibold text-[#F6F1E7]">
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2 bg-slate-50/50">
+          <Compass className="w-8 h-8 text-slate-400" />
+          <div className="text-sm font-semibold text-[#0F172A]">
             Không tìm thấy ghế phù hợp bộ lọc
           </div>
-          <p className="text-xs text-white/55 max-w-sm">
+          <p className="text-xs text-slate-600 max-w-sm">
             Hãy thử xóa từ khóa tìm kiếm hoặc chuyển bộ lọc trạng thái về &ldquo;Tất cả&rdquo;.
           </p>
         </div>
       ) : (
-        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-white/[0.06]">
+        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-200 bg-white">
           {filteredSeats.slice(0, listLimit).map((seat) => {
             const st = statuses[seat.id] ?? 'available';
             const inCart = cartSeatIds.includes(seat.id);
@@ -224,27 +229,27 @@ export function Workspace2D() {
                 key={seat.id}
                 onClick={() => focusSeat(seat.id, false)}
                 className={`px-3.5 py-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition ${
-                  isSelected ? 'bg-[#E8A849]/14' : 'hover:bg-white/[0.04]'
+                  isSelected ? 'bg-amber-50/75' : 'hover:bg-slate-50'
                 }`}
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span
                       className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: TIER_META[seat.tier].color }}
+                      style={{ backgroundColor: TIER_DOT_COLOR[seat.tier] }}
                     />
-                    <span className="text-xs font-bold text-[#F6F1E7]">{seat.id}</span>
-                    <span className="text-[10.5px] px-1.5 py-0.5 rounded bg-white/[0.06] text-white/75">
+                    <span className="text-xs font-bold text-[#0F172A]">{seat.id}</span>
+                    <span className="text-[10.5px] font-medium px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700">
                       {seat.tier}
                     </span>
-                    <span className="text-[11px] text-white/60 truncate">Khu {seat.zoneLabel}</span>
+                    <span className="text-[11px] text-slate-600 truncate">Khu {seat.zoneLabel}</span>
                   </div>
-                  <div className="text-[11px] text-white/55 mt-0.5 flex items-center gap-2 flex-wrap">
+                  <div className="text-[11.5px] text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap tabular-nums">
                     <span>~{seat.distanceToStage}m</span>
-                    <span>•</span>
+                    <span className="text-slate-300">•</span>
                     <span>{SHELTER_BADGE[seat.shelter]}</span>
-                    <span>•</span>
-                    <span className="font-semibold text-[#F9DE91]">
+                    <span className="text-slate-300">•</span>
+                    <span className="font-semibold text-[#0F172A]">
                       {price.toLocaleString('vi-VN')}đ
                     </span>
                   </div>
@@ -257,10 +262,10 @@ export function Workspace2D() {
                       e.stopPropagation();
                       enterSeatView(seat.id);
                     }}
-                    className="px-2.5 py-1.5 rounded-xl bg-[#E8A849]/14 hover:bg-[#E8A849]/25 border border-[#E8A849]/40 text-[11px] font-semibold text-[#F9DE91] flex items-center gap-1 transition cursor-pointer"
+                    className="min-h-[34px] px-2.5 py-1.5 rounded-xl btn-secondary text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                     title="Ngồi thử góc nhìn 360° tại ghế này"
                   >
-                    <Eye className="w-3.5 h-3.5 shrink-0" />
+                    <Eye className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
                     <span className="hidden sm:inline">Ngồi thử 360°</span>
                   </button>
 
@@ -271,12 +276,12 @@ export function Workspace2D() {
                       e.stopPropagation();
                       void toggleSeatInCart(seat.id);
                     }}
-                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${
+                    className={`min-h-[34px] px-3 py-1.5 rounded-xl text-[11px] font-semibold transition ${
                       inCart
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/45 cursor-pointer'
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-300 cursor-pointer'
                         : st === 'available'
-                          ? 'gold-cta cursor-pointer'
-                          : 'bg-white/[0.05] text-white/35 border border-white/8 cursor-not-allowed'
+                          ? 'btn-primary cursor-pointer'
+                          : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
                     }`}
                   >
                     {inCart
@@ -299,7 +304,7 @@ export function Workspace2D() {
               <button
                 type="button"
                 onClick={() => setListLimit((n) => n + 150)}
-                className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/12 text-xs font-semibold text-[#F9DE91] cursor-pointer"
+                className="px-4 py-2 rounded-xl btn-secondary text-xs font-semibold cursor-pointer tabular-nums"
               >
                 Hiển thị thêm ({filteredSeats.length - listLimit} ghế còn lại)
               </button>
@@ -317,19 +322,15 @@ export function Workspace2D() {
     if (!hasPickedShow) {
       return (
         <div
-          style={{
-            background:
-              'radial-gradient(ellipse 100% 45% at 50% 0%, rgba(232,185,81,0.14) 0%, rgba(16,22,40,0.96) 46%, #050912 100%)',
-          }}
-          className="w-full h-[100dvh] flex flex-col text-[#F6F1E7] overflow-hidden"
+          className="w-full h-[100dvh] flex flex-col bg-[#F5F6F8] text-[#0F172A] overflow-hidden overflow-x-hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Chọn đêm nhạc Mơ Màng Show Tam Đảo"
         >
-          {/* Sticky Editorial Brand Header */}
-          <header className="shrink-0 px-4 pt-safe pb-3 border-b border-[#E8B951]/20 bg-[#070D1B]/88 backdrop-blur-xl">
-            <div className="flex items-center justify-between gap-2 pt-1.5">
-              <MoMangLogo compact />
+          {/* Sticky Light Brand Header */}
+          <header className="shrink-0 px-4 pt-safe pb-3 border-b border-slate-200 bg-white">
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <MoMangLogo compact tone="dark" />
               {orders.length > 0 ? (
                 <button
                   type="button"
@@ -337,34 +338,34 @@ export function Workspace2D() {
                     selectShow(selectedShowId);
                     setActiveNav('my-tickets');
                   }}
-                  className="px-3 py-1.5 rounded-full bg-[#E8B951]/16 border border-[#E8B951]/50 text-[11px] font-bold text-[#F9DE91] active:scale-95 transition flex items-center gap-1.5"
+                  className="min-h-[36px] px-3 py-1.5 rounded-full btn-accent-outline text-[11.5px] font-semibold active:scale-95 transition flex items-center gap-1.5 tabular-nums"
                 >
                   <Ticket className="w-3.5 h-3.5" />
                   <span>Vé của tôi ({orders.length})</span>
                 </button>
               ) : (
-                <span className="px-2.5 py-1 rounded-full bg-white/[0.06] border border-[#E8B951]/30 text-[10.5px] font-semibold text-[#F9DE91] flex items-center gap-1">
-                  <Sparkles className="w-3 h-3 text-[#E8B951]" />
-                  <span>{DEMO_SHOWS.length} đêm nhạc mở bán</span>
+                <span className="px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700 tabular-nums">
+                  {DEMO_SHOWS.length} đêm nhạc mở bán
                 </span>
               )}
             </div>
 
             <div className="mt-3">
-              <div className="text-[10px] uppercase tracking-[0.22em] text-[#E8B951] font-bold">
+              <div className="text-[11px] uppercase tracking-[0.16em] text-[#B45309] font-semibold">
                 Tam Đảo • Live in the Mist
               </div>
-              <h1 className="font-editorial text-[26px] leading-[1.12] font-semibold text-white mt-0.5">
+              <h1 className="font-editorial text-[24px] leading-[1.15] font-semibold tracking-tight text-[#0F172A] mt-0.5">
                 Chọn đêm nhạc của bạn
               </h1>
-              <p className="text-[12px] text-white/65 mt-1 leading-relaxed">
-                Chọn 1 trong {DEMO_SHOWS.length} minishow sắp diễn ra để xem sơ đồ ghế 2D &amp; đặt vé trực tiếp.
+              <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                Chọn 1 trong {DEMO_SHOWS.length} minishow sắp diễn ra để xem sơ đồ ghế 2D &amp; đặt
+                vé trực tiếp.
               </p>
             </div>
           </header>
 
-          {/* Scrollable 5-Show Editorial Poster Cards */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3.5 space-y-3.5 pb-safe">
+          {/* Scrollable 5-Show Bright Cards */}
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3.5 py-3.5 space-y-3.5 pb-safe">
             {DEMO_SHOWS.map((sh, idx) => {
               const availableCount = availableByShow[sh.id] ?? ALL_SEATS.length;
               const isFeatured = idx === 0;
@@ -377,20 +378,14 @@ export function Workspace2D() {
                     setActiveNav('seats');
                     setToast(`Đang xem sơ đồ ghế đêm nhạc ${sh.artist}`);
                   }}
-                  className={`w-full text-left rounded-[22px] overflow-hidden border transition active:scale-[0.985] shadow-[0_14px_34px_rgba(0,0,0,0.48)] ${
-                    isFeatured
-                      ? 'bg-gradient-to-b from-[#1A1610]/96 to-[#0B111E]/96 border-[#E8B951]/65'
-                      : 'bg-[#0B1221]/94 border-white/12'
+                  className={`w-full text-left rounded-2xl overflow-hidden bg-white border transition active:scale-[0.985] shadow-sm ${
+                    isFeatured ? 'border-amber-500 ring-1 ring-amber-500/20' : 'border-slate-200'
                   }`}
                 >
-                  {/* 16:9 Show Poster Hero */}
-                  <div
-                    className="relative w-full aspect-[16/9] overflow-hidden"
-                    style={{
-                      background:
-                        'linear-gradient(135deg, #24192B 0%, #15182B 52%, #0A0F1C 100%)',
-                    }}
-                  >
+                  {isFeatured && <div className="h-1 w-full bg-[#B45309]" />}
+
+                  {/* 16:9 Show Poster */}
+                  <div className="relative w-full aspect-[16/9] overflow-hidden bg-slate-100">
                     <img
                       src={assetUrl(sh.posterImage)}
                       alt={sh.title}
@@ -401,67 +396,58 @@ export function Workspace2D() {
                       decoding="async"
                       {...({ fetchpriority: idx < 3 ? 'high' : 'auto' } as Record<string, string>)}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A101D] via-[#0A101D]/25 to-black/25" />
 
-                    {/* Top Badges */}
+                    {/* Subtle Top Pills Only */}
                     <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-2">
                       <span
-                        className="px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-md border"
-                        style={{
-                          backgroundColor: isFeatured
-                            ? 'rgba(232,185,81,0.94)'
-                            : 'rgba(9,14,26,0.76)',
-                          color: isFeatured ? '#141008' : '#F9DE91',
-                          borderColor: isFeatured
-                            ? 'rgba(252,231,168,0.85)'
-                            : 'rgba(232,185,81,0.38)',
-                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border shadow-sm ${
+                          isFeatured
+                            ? 'bg-amber-50/95 text-[#92400E] border-amber-300'
+                            : 'bg-white/95 text-[#0F172A] border-slate-200'
+                        }`}
                       >
-                        {isFeatured ? '★ Sắp diễn ra' : sh.genre}
+                        {isFeatured ? 'Sắp diễn ra' : sh.genre}
                       </span>
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-black/70 backdrop-blur-md border border-white/15 text-emerald-300">
+                      <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50/95 border border-emerald-200 text-emerald-800 shadow-sm tabular-nums">
                         Còn {availableCount}/{ALL_SEATS.length} ghế
                       </span>
                     </div>
-
-                    {/* Artist & Subtitle */}
-                    <div className="absolute bottom-2.5 inset-x-3">
-                      <div className="font-editorial text-[22px] leading-tight font-semibold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.88)]">
-                        {sh.artist}
-                      </div>
-                      <div className="text-[11px] text-white/80 line-clamp-1 mt-0.5">
-                        {sh.subtitle}
-                      </div>
-                    </div>
                   </div>
 
-                  {/* Show Meta + Gold Primary CTA */}
-                  <div className="px-3.5 py-3 space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-white/80">
-                      <span className="inline-flex items-center gap-1.5 text-[#F9DE91] font-semibold">
-                        <Calendar className="w-3.5 h-3.5 shrink-0 text-[#E8B951]" />
+                  {/* Crisp White Metadata Body Below Poster */}
+                  <div className="p-3.5 space-y-2.5">
+                    <div>
+                      <div className="font-editorial text-[22px] leading-tight font-semibold text-[#0F172A]">
+                        {sh.artist}
+                      </div>
+                      <div className="text-xs text-slate-600 line-clamp-1 mt-0.5">{sh.subtitle}</div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-700">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                        <Calendar className="w-3.5 h-3.5 shrink-0 text-[#B45309]" />
                         <span>{sh.dateLabel}</span>
                       </span>
-                      <span className="inline-flex items-center gap-1 text-white/70">
-                        <Clock className="w-3.5 h-3.5 shrink-0 text-[#E8B951]/85" />
+                      <span className="inline-flex items-center gap-1 text-slate-600 tabular-nums">
+                        <Clock className="w-3.5 h-3.5 shrink-0 text-[#B45309]" />
                         <span>{sh.timeLabel}</span>
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-[10.5px] text-white/55">
-                      <MapPin className="w-3 h-3 shrink-0 text-[#E8B951]/80" />
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                      <MapPin className="w-3.5 h-3.5 shrink-0 text-[#B45309]" />
                       <span className="truncate">{sh.venue}</span>
                     </div>
 
-                    <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
-                      <div>
-                        <div className="text-[10px] text-white/50">Giá vé (gồm 01 đồ uống)</div>
-                        <div className="text-[13px] font-extrabold text-[#F9DE91]">
+                    <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[10.5px] text-slate-500">Giá vé (gồm 01 đồ uống)</div>
+                        <div className="text-[13px] font-bold text-[#0F172A] tabular-nums">
                           {sh.tierPrices.Economy.toLocaleString('vi-VN')}đ –{' '}
                           {sh.tierPrices.VVIP.toLocaleString('vi-VN')}đ
                         </div>
                       </div>
-                      <span className="gold-cta shrink-0 px-3.5 py-2 rounded-xl text-[11.5px] font-extrabold flex items-center gap-1">
+                      <span className="btn-primary shrink-0 min-h-[38px] px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1">
                         <span>Chọn show này</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
@@ -477,9 +463,9 @@ export function Workspace2D() {
     }
 
     return (
-      <div className="w-full h-[100dvh] flex flex-col bg-[#050912] text-[#F6F1E7] overflow-hidden">
+      <div className="w-full h-[100dvh] flex flex-col bg-[#F5F6F8] text-[#0F172A] overflow-hidden overflow-x-hidden">
         {/* Compact Safe-Area Header */}
-        <header className="shrink-0 pt-safe px-3 pb-2 bg-[#070C17] border-b border-white/10 flex items-center justify-between gap-2">
+        <header className="shrink-0 pt-safe px-3 pb-2 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -487,27 +473,27 @@ export function Workspace2D() {
               className="shrink-0 active:scale-95 transition"
               aria-label="Mơ Màng Show — Đặt vé 2D"
             >
-              <MoMangLogo compact />
+              <MoMangLogo compact tone="dark" />
             </button>
 
             <button
               type="button"
               onClick={() => setShowSheetOpen(true)}
-              className="min-w-0 max-w-[155px] sm:max-w-[230px] rounded-full bg-white/[0.06] border border-white/14 pl-1.5 pr-2 py-1 flex items-center gap-1.5 active:scale-[0.98] transition"
+              className="min-w-0 max-w-[155px] sm:max-w-[230px] rounded-full bg-slate-100 border border-slate-200 pl-1.5 pr-2 py-1 flex items-center gap-1.5 active:scale-[0.98] transition"
               aria-label="Xem tất cả 5 show"
             >
               <img
                 src={assetUrl(activeShow.posterImage)}
                 alt={activeShow.artist}
-                className="w-6 h-6 rounded-full object-cover border border-[#E8A849]/55 shrink-0"
+                className="w-6 h-6 rounded-full object-cover border border-slate-300 shrink-0"
               />
               <div className="text-left min-w-0 leading-tight">
-                <div className="text-[11px] font-bold text-[#F6F1E7] truncate">
+                <div className="text-[11px] font-semibold text-[#0F172A] truncate">
                   {activeShow.artist}
                 </div>
-                <div className="text-[9.5px] text-[#F9DE91]/85 truncate">{activeShow.dateLabel}</div>
+                <div className="text-[10px] text-slate-500 truncate">{activeShow.dateLabel}</div>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-[#E8A849] shrink-0" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
             </button>
           </div>
 
@@ -515,7 +501,7 @@ export function Workspace2D() {
             <button
               type="button"
               onClick={() => setExperienceMode('3d')}
-              className="h-9 px-3 rounded-full bg-gradient-to-r from-[#E8A849]/25 to-[#C9922A]/25 border border-[#E8A849]/65 text-[11.5px] font-extrabold text-[#F9DE91] flex items-center gap-1 active:scale-95 transition shadow-[0_0_16px_rgba(232,168,73,0.22)]"
+              className="h-9 px-3 rounded-full btn-primary text-xs font-semibold flex items-center gap-1 active:scale-95 transition"
               aria-label="Chuyển sang trải nghiệm 3D"
             >
               <Box className="w-3.5 h-3.5 shrink-0" />
@@ -525,12 +511,12 @@ export function Workspace2D() {
             <button
               type="button"
               onClick={() => setMenuSheetOpen(true)}
-              className="relative w-9 h-9 rounded-full bg-white/[0.06] border border-white/14 flex items-center justify-center text-[#F6F1E7] active:scale-95 transition"
+              className="relative w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-[#0F172A] active:scale-95 transition"
               aria-label="Mở menu"
             >
-              <Menu className="w-4 h-4 text-[#E8A849]" />
+              <Menu className="w-4 h-4 text-[#0F172A]" />
               {orders.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E8A849] text-[#141008] text-[9px] font-bold flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#B45309] text-white text-[9.5px] font-bold flex items-center justify-center tabular-nums">
                   {orders.length}
                 </span>
               )}
@@ -551,7 +537,7 @@ export function Workspace2D() {
         />
 
         {/* Hero 2D Interactive Map / Seat List */}
-        <main className="flex-1 min-h-0 relative flex flex-col px-2.5 pb-2">
+        <main className="flex-1 min-h-0 relative flex flex-col p-2">
           {viewMode === 'map' ? (
             <InteractiveSeatMap2D variant="hero" />
           ) : (
@@ -560,50 +546,50 @@ export function Workspace2D() {
 
           {/* Floating Mobile Seat Action Card (sits cleanly above sticky cart dock) */}
           {activeSeat && (
-            <div className="pointer-events-none absolute bottom-3 inset-x-3.5 z-20">
+            <div className="pointer-events-none absolute bottom-3 inset-x-3 z-20">
               <SeatInspectorPanel variant="mobile" />
             </div>
           )}
         </main>
 
         {/* Sticky Mobile Cart & Checkout Dock */}
-        <footer className="shrink-0 pb-safe px-3 pt-2 bg-[#080F1D]/96 border-t border-[#E8A849]/30 flex items-center justify-between gap-2.5">
+        <footer className="shrink-0 pb-safe px-3 pt-2 bg-white border-t border-slate-200 flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={() => setCartSheetOpen(true)}
             className="flex-1 min-w-0 text-left flex items-center gap-2.5 py-1 active:opacity-80 transition"
           >
-            <div className="relative w-9 h-9 rounded-xl bg-[#E8A849]/15 border border-[#E8A849]/40 flex items-center justify-center shrink-0">
-              <ShoppingBag className="w-4 h-4 text-[#E8A849]" />
+            <div className="relative w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+              <ShoppingBag className="w-4 h-4 text-[#0F172A]" />
               {cartSeatIds.length > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#E8A849] text-[#141008] text-[10px] font-extrabold flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B45309] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                   {cartSeatIds.length}
                 </span>
               )}
             </div>
 
             <div className="min-w-0 flex-1 leading-tight">
-              <div className="flex items-center gap-1.5 text-[10.5px] text-white/65">
-                <span className="truncate">
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
+                <span className="truncate tabular-nums">
                   {cartSeatIds.length > 0
                     ? `${cartSeatIds.length} ghế đang giữ`
                     : 'Chưa chọn ghế • Giá từ'}
                 </span>
                 {holdExpiresAt !== null && cartSeatIds.length > 0 && (
-                  <span className="font-mono font-bold text-amber-300 shrink-0">
+                  <span className="font-mono font-semibold text-[#B45309] shrink-0 tabular-nums">
                     ⏱ {formatCountdown(holdExpiresAt - now)}
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-1 mt-0.5">
-                <span className="text-sm font-extrabold text-[#F9DE91] truncate">
+                <span className="text-sm font-bold text-[#0F172A] truncate tabular-nums">
                   {(cartSeatIds.length > 0 ? cartTotal : activeShow.tierPrices.Economy).toLocaleString(
                     'vi-VN'
                   )}
                   đ
                 </span>
                 {cartSeatIds.length > 0 && (
-                  <ChevronUp className="w-3.5 h-3.5 text-white/55 shrink-0" />
+                  <ChevronUp className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 )}
               </div>
             </div>
@@ -612,7 +598,7 @@ export function Workspace2D() {
           <button
             type="button"
             onClick={() => void handleProceedCheckout()}
-            className="gold-cta px-4 min-h-[42px] rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 active:scale-[0.97] transition"
+            className="btn-primary px-4 min-h-[42px] rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 active:scale-[0.97] tabular-nums"
           >
             <Ticket className="w-4 h-4" />
             <span>{cartSeatIds.length > 0 ? `Đặt vé (${cartSeatIds.length})` : 'Đặt vé'}</span>
@@ -622,29 +608,29 @@ export function Workspace2D() {
         {/* Mobile 5-Show Full-Poster Bottom Sheet */}
         {showSheetOpen && (
           <div
-            className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex flex-col justify-end"
+            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] flex flex-col justify-end"
             onClick={() => setShowSheetOpen(false)}
           >
             <div
-              className="mobile-sheet-glass w-full max-h-[82dvh] rounded-t-[28px] flex flex-col overflow-hidden pb-safe"
+              className="surface-sheet w-full max-h-[86dvh] rounded-t-3xl flex flex-col overflow-hidden pb-safe"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="pt-2.5 pb-1 flex justify-center shrink-0">
-                <div className="w-10 h-1 rounded-full bg-white/25" />
+                <div className="w-10 h-1 rounded-full bg-slate-300" />
               </div>
-              <div className="flex items-center justify-between px-4 pb-3 border-b border-white/10">
+              <div className="flex items-center justify-between px-4 pb-3 border-b border-slate-200">
                 <div>
-                  <div className="text-[10px] uppercase tracking-[0.2em] text-[#E8A849] font-semibold">
+                  <div className="text-[10.5px] uppercase tracking-[0.16em] text-[#B45309] font-semibold">
                     Mơ Màng Show Tam Đảo
                   </div>
-                  <h3 className="text-sm font-bold text-[#F6F1E7]">
+                  <h3 className="text-sm font-semibold text-[#0F172A]">
                     Chọn đêm nhạc ({DEMO_SHOWS.length} show)
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowSheetOpen(false)}
-                  className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center"
+                  className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
                   aria-label="Đóng danh sách show"
                 >
                   <X className="w-4 h-4" />
@@ -662,33 +648,33 @@ export function Workspace2D() {
                         selectShow(sh.id);
                         setShowSheetOpen(false);
                       }}
-                      className={`w-full text-left p-2.5 rounded-2xl flex items-center gap-3 transition active:scale-[0.99] ${
+                      className={`w-full text-left p-2.5 rounded-2xl flex items-center gap-3 border transition active:scale-[0.99] ${
                         selected
-                          ? 'bg-[#E8A849]/18 border border-[#E8A849]'
-                          : 'bg-white/[0.04] border border-white/10'
+                          ? 'bg-amber-50/70 border-amber-600 ring-1 ring-amber-600/20'
+                          : 'bg-slate-50/70 border-slate-200'
                       }`}
                     >
                       <img
                         src={assetUrl(sh.posterImage)}
                         alt={sh.title}
-                        className="w-20 h-14 rounded-xl object-cover shrink-0 border border-white/15"
+                        className="w-20 h-14 rounded-xl object-cover shrink-0 border border-slate-200"
                       />
                       <div className="flex-1 min-w-0">
-                        <div className="text-xs font-bold text-[#F6F1E7] truncate">{sh.artist}</div>
-                        <div className="flex items-center gap-1 text-[10.5px] text-[#F9DE91] mt-0.5">
-                          <Calendar className="w-3 h-3 shrink-0" />
+                        <div className="text-xs font-semibold text-[#0F172A] truncate">{sh.artist}</div>
+                        <div className="flex items-center gap-1 text-[11px] text-slate-600 mt-0.5">
+                          <Calendar className="w-3 h-3 text-[#B45309] shrink-0" />
                           <span className="truncate">
                             {sh.dateLabel} • {sh.timeLabel}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between gap-2 text-[10px] mt-1">
-                          <span className="text-emerald-300 font-semibold">Còn {avail} ghế</span>
-                          <span className="text-white/75">
+                        <div className="flex items-center justify-between gap-2 text-[11px] mt-1 tabular-nums">
+                          <span className="text-emerald-700 font-semibold">Còn {avail} ghế</span>
+                          <span className="text-[#0F172A] font-semibold">
                             Từ {sh.tierPrices.Economy.toLocaleString('vi-VN')}đ
                           </span>
                         </div>
                       </div>
-                      {selected && <Check className="w-4 h-4 text-[#E8A849] shrink-0" />}
+                      {selected && <Check className="w-4 h-4 text-[#B45309] shrink-0" />}
                     </button>
                   );
                 })}
@@ -700,29 +686,29 @@ export function Workspace2D() {
         {/* Mobile Cart Details Bottom Sheet */}
         {cartSheetOpen && (
           <div
-            className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex flex-col justify-end"
+            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] flex flex-col justify-end"
             onClick={() => setCartSheetOpen(false)}
           >
             <div
-              className="mobile-sheet-glass w-full max-h-[78dvh] rounded-t-[28px] flex flex-col overflow-hidden pb-safe"
+              className="surface-sheet w-full max-h-[84dvh] rounded-t-3xl flex flex-col overflow-hidden pb-safe"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="pt-2.5 pb-1 flex justify-center shrink-0">
-                <div className="w-10 h-1 rounded-full bg-white/25" />
+                <div className="w-10 h-1 rounded-full bg-slate-300" />
               </div>
-              <div className="flex items-center justify-between px-4 pb-3 border-b border-white/10">
+              <div className="flex items-center justify-between px-4 pb-3 border-b border-slate-200">
                 <div>
-                  <h3 className="text-sm font-bold text-[#F9DE91]">
+                  <h3 className="text-sm font-semibold text-[#0F172A] tabular-nums">
                     Giỏ vé của tôi ({cartSeatIds.length}/8 ghế)
                   </h3>
-                  <p className="text-[10.5px] text-white/60">
+                  <p className="text-[11px] text-slate-500">
                     {activeShow.artist} • {activeShow.dateLabel}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCartSheetOpen(false)}
-                  className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center"
+                  className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
                   aria-label="Đóng giỏ vé"
                 >
                   <X className="w-4 h-4" />
@@ -731,21 +717,21 @@ export function Workspace2D() {
 
               <div className="p-4 space-y-3 overflow-y-auto">
                 {holdExpiresAt !== null && cartSeatIds.length > 0 && (
-                  <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-400/35 text-xs">
-                    <span className="text-amber-200 flex items-center gap-1.5 font-medium">
-                      <Clock className="w-3.5 h-3.5 text-amber-400" /> Thời gian giữ chỗ
+                  <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs">
+                    <span className="text-amber-900 flex items-center gap-1.5 font-medium">
+                      <Clock className="w-3.5 h-3.5 text-[#B45309]" /> Thời gian giữ chỗ
                     </span>
-                    <span className="font-mono font-bold text-[#F9DE91]">
+                    <span className="font-mono font-bold text-[#92400E] tabular-nums">
                       {formatCountdown(holdExpiresAt - now)}
                     </span>
                   </div>
                 )}
 
                 {cartSeatIds.length === 0 ? (
-                  <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4 text-center space-y-1.5">
-                    <Armchair className="w-6 h-6 text-[#E8A849]/70 mx-auto" />
-                    <div className="text-xs font-semibold text-[#F6F1E7]">Giỏ vé đang trống</div>
-                    <p className="text-[11px] text-white/60">
+                  <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 text-center space-y-1.5">
+                    <Armchair className="w-6 h-6 text-slate-400 mx-auto" />
+                    <div className="text-xs font-semibold text-[#0F172A]">Giỏ vé đang trống</div>
+                    <p className="text-[11.5px] text-slate-600">
                       Chạm vào các ghế còn trống trên sơ đồ 2D hoặc bấm &ldquo;2 ghế liền&rdquo; để
                       chọn chỗ nhanh.
                     </p>
@@ -758,30 +744,30 @@ export function Workspace2D() {
                       return (
                         <div
                           key={id}
-                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs"
+                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl ticket-stub text-xs"
                         >
                           <div className="flex items-center gap-2 min-w-0">
                             <span
                               className="w-2.5 h-2.5 rounded-full shrink-0"
-                              style={{ backgroundColor: TIER_META[seat.tier].color }}
+                              style={{ backgroundColor: TIER_DOT_COLOR[seat.tier] }}
                             />
                             <div className="min-w-0">
-                              <div className="font-bold text-[#F6F1E7]">
+                              <div className="font-semibold text-[#0F172A]">
                                 Ghế {seat.id} • {seat.tier}
                               </div>
-                              <div className="text-[10.5px] text-white/55 truncate">
+                              <div className="text-[11px] text-slate-500 truncate tabular-nums">
                                 Khu {seat.zoneLabel} • ~{seat.distanceToStage}m
                               </div>
                             </div>
                           </div>
                           <div className="flex items-center gap-2.5 shrink-0">
-                            <span className="font-bold text-[#F9DE91]">
+                            <span className="font-bold text-[#0F172A] tabular-nums">
                               {activeShow.tierPrices[seat.tier].toLocaleString('vi-VN')}đ
                             </span>
                             <button
                               type="button"
                               onClick={() => void removeSeatFromCart(id)}
-                              className="p-1.5 rounded-lg bg-white/[0.06] text-white/65 hover:text-red-300"
+                              className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-red-600 flex items-center justify-center"
                               aria-label={`Xóa ghế ${id}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -795,7 +781,7 @@ export function Workspace2D() {
                       <button
                         type="button"
                         onClick={() => void clearCart()}
-                        className="text-xs text-red-300/90 font-semibold flex items-center gap-1"
+                        className="min-h-[36px] px-2 text-xs text-red-600 font-semibold flex items-center gap-1"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Xóa hết giỏ vé
                       </button>
@@ -805,7 +791,7 @@ export function Workspace2D() {
                           setCartSheetOpen(false);
                           openCompareModal(cartSeatIds[0], cartSeatIds[1]);
                         }}
-                        className="text-xs text-[#F9DE91] font-semibold flex items-center gap-1"
+                        className="min-h-[36px] px-2 text-xs text-[#B45309] font-semibold flex items-center gap-1"
                       >
                         <ArrowLeftRight className="w-3.5 h-3.5" /> So sánh ghế
                       </button>
@@ -822,7 +808,7 @@ export function Workspace2D() {
                       setCartSheetOpen(false);
                     }
                   }}
-                  className="gold-cta w-full py-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5"
+                  className="btn-primary w-full min-h-[44px] py-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 tabular-nums"
                 >
                   <Ticket className="w-4 h-4" />
                   <span>
@@ -839,22 +825,22 @@ export function Workspace2D() {
         {/* Mobile Menu Bottom Sheet */}
         {menuSheetOpen && (
           <div
-            className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex flex-col justify-end"
+            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[2px] flex flex-col justify-end"
             onClick={() => setMenuSheetOpen(false)}
           >
             <div
-              className="mobile-sheet-glass w-full max-h-[80dvh] rounded-t-[28px] flex flex-col overflow-hidden pb-safe"
+              className="surface-sheet w-full max-h-[84dvh] rounded-t-3xl flex flex-col overflow-hidden pb-safe"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="pt-2.5 pb-1 flex justify-center shrink-0">
-                <div className="w-10 h-1 rounded-full bg-white/25" />
+                <div className="w-10 h-1 rounded-full bg-slate-300" />
               </div>
-              <div className="flex items-center justify-between px-4 pb-3 border-b border-white/10">
-                <span className="text-sm font-bold text-[#F9DE91]">Menu Mơ Màng Show</span>
+              <div className="flex items-center justify-between px-4 pb-3 border-b border-slate-200">
+                <span className="text-sm font-semibold text-[#0F172A]">Menu Mơ Màng Show</span>
                 <button
                   type="button"
                   onClick={() => setMenuSheetOpen(false)}
-                  className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center"
+                  className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"
                   aria-label="Đóng menu"
                 >
                   <X className="w-4 h-4" />
@@ -879,10 +865,10 @@ export function Workspace2D() {
                           setActiveNav(item.id);
                           setMenuSheetOpen(false);
                         }}
-                        className={`p-3 rounded-2xl flex items-center justify-between gap-2 text-xs font-semibold transition ${
+                        className={`min-h-[44px] p-3 rounded-xl flex items-center justify-between gap-2 text-xs font-semibold transition ${
                           active
-                            ? 'bg-[#E8A849] text-[#141008]'
-                            : 'bg-white/[0.06] text-[#F6F1E7] border border-white/10'
+                            ? 'btn-primary'
+                            : 'bg-slate-50 text-[#0F172A] border border-slate-200'
                         }`}
                       >
                         <span className="flex items-center gap-2">
@@ -891,8 +877,8 @@ export function Workspace2D() {
                         </span>
                         {item.id === 'my-tickets' && orders.length > 0 && (
                           <span
-                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                              active ? 'bg-[#141008]/20 text-[#141008]' : 'bg-[#E8A849] text-[#141008]'
+                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                              active ? 'bg-white/20 text-white' : 'bg-[#B45309] text-white'
                             }`}
                           >
                             {orders.length}
@@ -903,9 +889,9 @@ export function Workspace2D() {
                   })}
                 </div>
 
-                <div className="pt-2 border-t border-white/10 space-y-2">
-                  <div className="text-[10px] uppercase tracking-[0.18em] text-white/50 font-semibold">
-                    Trải nghiệm không gian & Tiện ích
+                <div className="pt-2.5 border-t border-slate-200 space-y-2">
+                  <div className="text-[10.5px] uppercase tracking-[0.14em] text-slate-500 font-semibold">
+                    Trải nghiệm không gian &amp; Tiện ích
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -914,7 +900,7 @@ export function Workspace2D() {
                         setMenuSheetOpen(false);
                         setExperienceMode('3d');
                       }}
-                      className="p-3 rounded-2xl bg-[#E8A849]/16 border border-[#E8A849]/45 text-xs font-bold text-[#F9DE91] flex items-center justify-center gap-1.5"
+                      className="min-h-[44px] p-3 rounded-xl btn-primary text-xs font-semibold flex items-center justify-center gap-1.5"
                     >
                       <Box className="w-4 h-4" />
                       <span>Trải nghiệm 3D</span>
@@ -926,9 +912,9 @@ export function Workspace2D() {
                         setMenuSheetOpen(false);
                         enterSeatView(seatViewTargetId);
                       }}
-                      className="p-3 rounded-2xl bg-white/[0.06] border border-white/12 text-xs font-semibold text-[#F6F1E7] flex items-center justify-center gap-1.5"
+                      className="min-h-[44px] p-3 rounded-xl btn-secondary text-xs font-semibold flex items-center justify-center gap-1.5"
                     >
-                      <Eye className="w-4 h-4 text-[#E8A849]" />
+                      <Eye className="w-4 h-4 text-[#B45309]" />
                       <span>Ngồi thử 360°</span>
                     </button>
 
@@ -938,9 +924,9 @@ export function Workspace2D() {
                         setMenuSheetOpen(false);
                         openCompareModal(activeSeatId ?? undefined);
                       }}
-                      className="col-span-2 p-3 rounded-2xl bg-white/[0.06] border border-white/12 text-xs font-semibold text-[#F6F1E7] flex items-center justify-center gap-1.5"
+                      className="col-span-2 min-h-[44px] p-3 rounded-xl btn-secondary text-xs font-semibold flex items-center justify-center gap-1.5"
                     >
-                      <ArrowLeftRight className="w-4 h-4 text-[#E8A849]" />
+                      <ArrowLeftRight className="w-4 h-4 text-[#B45309]" />
                       <span>So sánh 2 ghế bất kỳ</span>
                     </button>
                   </div>
@@ -954,39 +940,33 @@ export function Workspace2D() {
   }
 
   /* ==========================================================================
-     DESKTOP WORKSPACE (>= 1024px) — Flagship 2D-First Ticketing Studio
+     DESKTOP WORKSPACE (>= 1024px) — Flagship Light-First 2D Ticketing Studio
      ========================================================================== */
   return (
-    <div
-      style={{
-        background:
-          'radial-gradient(ellipse 80% 50% at 50% 0%, rgba(232,185,81,0.08) 0%, rgba(9,16,32,0.96) 45%, #040812 100%)',
-      }}
-      className="w-full h-[100dvh] flex flex-col text-[#F6F1E7] overflow-hidden"
-    >
-      {/* Top Bar */}
-      <header className="shrink-0 h-[56px] px-4 xl:px-5 bg-[#060B16]/95 border-b border-white/[0.08] flex items-center justify-between gap-3">
+    <div className="w-full h-[100dvh] flex flex-col bg-[#F5F6F8] text-[#0F172A] overflow-hidden">
+      {/* Top Bar (56px) */}
+      <header className="shrink-0 h-[56px] px-4 xl:px-5 bg-white border-b border-slate-200 flex items-center justify-between gap-3">
         {/* Left: Brand Logo + Venue Pill */}
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={() => setActiveNav('seats')}
-            className="flex items-center hover:opacity-95 transition shrink-0 cursor-pointer"
+            className="flex items-center hover:opacity-90 transition shrink-0 cursor-pointer"
             title="Mơ Màng Show — Đặt vé 2D"
           >
-            <MoMangLogo compact={false} />
+            <MoMangLogo compact={false} tone="dark" />
           </button>
 
-          <div className="hidden xl:flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] border border-[#E8B951]/20 text-[11px] text-[#F9DE91]/85 truncate">
-            <MapPin className="w-3.5 h-3.5 text-[#E8B951] shrink-0" />
-            <span className="truncate">Tam Đảo • Hát Ca Bồng Bềnh Giữa Sương Mờ</span>
+          <div className="hidden xl:flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-700 truncate">
+            <MapPin className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
+            <span className="truncate">Tam Đảo • Live in the Mist</span>
           </div>
         </div>
 
         {/* Center: Navigation */}
         <nav
           aria-label="Điều hướng chính"
-          className="flex items-center gap-1 p-1 rounded-full bg-[#0B1324]/90 border border-white/10 shadow-inner"
+          className="flex items-center gap-1 p-1 rounded-full bg-slate-100 border border-slate-200"
         >
           {DESKTOP_NAV_ITEMS.map((item) => {
             const active = activeNav === item.id;
@@ -995,19 +975,15 @@ export function Workspace2D() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveNav(item.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs transition cursor-pointer flex items-center gap-1.5 ${
                   active
-                    ? 'bg-gradient-to-b from-[#FCE7A8] to-[#E8B951] text-[#141008] shadow-[0_2px_14px_rgba(232,185,81,0.38)]'
-                    : 'text-white/75 hover:text-white hover:bg-white/[0.06]'
+                    ? 'bg-white text-[#0F172A] shadow-sm font-semibold'
+                    : 'text-slate-600 hover:text-[#0F172A] font-medium'
                 }`}
               >
                 <span>{item.label}</span>
                 {item.id === 'my-tickets' && orders.length > 0 && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
-                      active ? 'bg-[#141008]/20 text-[#141008]' : 'bg-[#E8B951] text-[#141008]'
-                    }`}
-                  >
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B45309] text-white tabular-nums">
                     {orders.length}
                   </span>
                 )}
@@ -1022,7 +998,7 @@ export function Workspace2D() {
             <button
               type="button"
               onClick={() => setBookingModalOpen(true)}
-              className="px-3 py-1.5 rounded-full bg-[#E8B951]/16 hover:bg-[#E8B951]/25 border border-[#E8B951]/55 text-xs font-bold text-[#F9DE91] flex items-center gap-1.5 transition cursor-pointer"
+              className="px-3 py-1.5 rounded-full btn-accent-outline text-xs font-semibold flex items-center gap-1.5 cursor-pointer tabular-nums"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span>
@@ -1034,19 +1010,19 @@ export function Workspace2D() {
           <button
             type="button"
             onClick={() => enterSeatView(seatViewTargetId)}
-            className="px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.13] border border-white/15 text-xs font-semibold text-[#F6F1E7] flex items-center gap-1.5 transition cursor-pointer"
+            className="px-3.5 py-1.5 rounded-full btn-secondary text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             title={`Ngồi thử góc nhìn 360° tại ghế ${seatViewTargetId}`}
           >
-            <Eye className="w-3.5 h-3.5 text-[#E8B951]" />
+            <Eye className="w-3.5 h-3.5 text-[#B45309]" />
             <span>Ngồi thử 360°</span>
           </button>
 
           <button
             type="button"
             onClick={() => setExperienceMode('3d')}
-            className="gold-cta px-4 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer"
+            className="btn-primary px-4 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Box className="w-3.5 h-3.5" />
             <span>Trải nghiệm 3D</span>
           </button>
         </div>
@@ -1072,28 +1048,28 @@ export function Workspace2D() {
           </div>
         </main>
 
-        {/* Right Inspector & Perforated Ticket Wallet Rail */}
-        <aside className="w-[348px] xl:w-[376px] shrink-0 flex flex-col panel-2d rounded-2xl overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
+        {/* Right Inspector & Ticket Wallet Rail */}
+        <aside className="w-[348px] xl:w-[376px] shrink-0 flex flex-col surface-card rounded-2xl overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 bg-slate-50/50">
             {/* Active Seat Inspector */}
             <SeatInspectorPanel variant="desktop" />
 
             {/* My Cart Section */}
             <section
               aria-label="Giỏ vé của tôi"
-              className="rounded-2xl p-3 bg-[#091223]/92 border border-white/10 space-y-2.5"
+              className="rounded-2xl p-3 bg-white border border-slate-200 space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Ticket className="w-4 h-4 text-[#E8B951]" />
-                  <h3 className="text-xs font-extrabold text-[#F6F1E7] tracking-wide">
+                  <Ticket className="w-4 h-4 text-[#B45309]" />
+                  <h3 className="text-xs font-semibold text-[#0F172A] tracking-tight tabular-nums">
                     Vé đang chọn ({cartSeatIds.length}/8)
                   </h3>
                 </div>
 
                 <div className="flex items-center gap-2">
                   {holdExpiresAt !== null && cartSeatIds.length > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 font-mono text-[11px] font-bold text-amber-300">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 font-mono text-[11px] font-bold text-[#92400E] tabular-nums">
                       ⏱ {formatCountdown(holdExpiresAt - now)}
                     </span>
                   )}
@@ -1101,7 +1077,7 @@ export function Workspace2D() {
                     <button
                       type="button"
                       onClick={() => void clearCart()}
-                      className="text-[11px] text-white/55 hover:text-red-300 font-medium cursor-pointer"
+                      className="text-[11px] text-slate-500 hover:text-red-600 font-medium cursor-pointer"
                     >
                       Xóa hết
                     </button>
@@ -1110,14 +1086,14 @@ export function Workspace2D() {
               </div>
 
               {cartSeatIds.length === 0 ? (
-                <div className="rounded-xl bg-white/[0.025] border border-dashed border-white/12 p-3 text-center space-y-1">
-                  <div className="text-[11.5px] font-semibold text-white/80">
+                <div className="rounded-xl bg-slate-50 border border-dashed border-slate-300 p-3 text-center space-y-1">
+                  <div className="text-xs font-semibold text-[#0F172A]">
                     Chưa có vé nào trong giỏ
                   </div>
-                  <p className="text-[10.5px] text-white/50 leading-relaxed">
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
                     Chạm trực tiếp vào ghế trên sơ đồ 2D hoặc bấm{' '}
-                    <strong className="text-[#F9DE91]">2/3/4 ghế</strong> để giữ chỗ liền nhau trong
-                    10 phút.
+                    <strong className="text-[#0F172A] font-semibold">2/3/4 ghế</strong> để giữ chỗ
+                    liền nhau trong 10 phút.
                   </p>
                 </div>
               ) : (
@@ -1132,31 +1108,31 @@ export function Workspace2D() {
                         onClick={() => focusSeat(id, false)}
                         className={`relative overflow-hidden pl-3 pr-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-xs cursor-pointer transition ${
                           activeSeatId === id
-                            ? 'ticket-stub-2d border-[#E8B951]/60'
-                            : 'bg-white/[0.035] border border-white/10 hover:bg-white/[0.07]'
+                            ? 'ticket-stub border-amber-500 bg-amber-50/40'
+                            : 'ticket-stub hover:bg-white'
                         }`}
                       >
                         <span
                           className="absolute left-0 inset-y-0 w-1"
-                          style={{ backgroundColor: TIER_META[seat.tier].color }}
+                          style={{ backgroundColor: TIER_DOT_COLOR[seat.tier] }}
                         />
                         <div className="min-w-0">
-                          <div className="font-extrabold text-[#F6F1E7] truncate flex items-center gap-1.5">
+                          <div className="font-semibold text-[#0F172A] truncate flex items-center gap-1.5">
                             <span>Ghế {seat.id}</span>
                             <span
-                              className="px-1.5 py-[1px] rounded text-[9.5px] font-bold text-white"
-                              style={{ backgroundColor: TIER_META[seat.tier].color }}
+                              className="px-1.5 py-[1px] rounded text-[9.5px] font-semibold text-white"
+                              style={{ backgroundColor: TIER_DOT_COLOR[seat.tier] }}
                             >
                               {seat.tier}
                             </span>
                           </div>
-                          <div className="text-[10px] text-white/55 truncate mt-0.5">
+                          <div className="text-[10.5px] text-slate-500 truncate mt-0.5 tabular-nums">
                             Khu {seat.zoneLabel} • ~{seat.distanceToStage}m
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0 pl-2 border-l border-dashed border-white/15">
-                          <span className="font-extrabold text-[#F9DE91]">
+                        <div className="flex items-center gap-2 shrink-0 pl-2 border-l border-dashed border-slate-300">
+                          <span className="font-bold text-[#0F172A] tabular-nums">
                             {price.toLocaleString('vi-VN')}đ
                           </span>
                           <button
@@ -1165,7 +1141,7 @@ export function Workspace2D() {
                               e.stopPropagation();
                               void removeSeatFromCart(id);
                             }}
-                            className="p-1 rounded-lg text-white/50 hover:text-red-300 hover:bg-white/10 transition cursor-pointer"
+                            className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-slate-100 transition cursor-pointer"
                             aria-label={`Xóa ghế ${id}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1180,19 +1156,19 @@ export function Workspace2D() {
           </div>
 
           {/* Sticky Checkout Footer */}
-          <div className="shrink-0 p-3 border-t border-[#E8B951]/20 bg-[#060C18]/98 space-y-2">
+          <div className="shrink-0 p-3 border-t border-slate-200 bg-white space-y-2">
             <div className="flex items-end justify-between gap-2">
               <div>
-                <div className="text-xs font-semibold text-white/75">
+                <div className="text-xs font-semibold text-slate-700 tabular-nums">
                   {cartSeatIds.length > 0
                     ? `Tạm tính (${cartSeatIds.length} vé)`
                     : 'Giá vé đêm nhạc từ'}
                 </div>
-                <div className="text-[10px] text-white/45">
+                <div className="text-[10.5px] text-slate-500">
                   Đã gồm 01 đồ uống • Mã ưu đãi MOMANG10
                 </div>
               </div>
-              <div className="text-lg font-extrabold text-[#F9DE91]">
+              <div className="text-lg font-bold text-[#0F172A] tabular-nums">
                 {(cartSeatIds.length > 0 ? cartTotal : activeShow.tierPrices.Economy).toLocaleString(
                   'vi-VN'
                 )}
@@ -1203,7 +1179,7 @@ export function Workspace2D() {
             <button
               type="button"
               onClick={() => void handleProceedCheckout()}
-              className="gold-cta w-full py-2.5 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
+              className="btn-primary w-full py-2.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer tabular-nums"
             >
               <Ticket className="w-4 h-4" />
               <span>
@@ -1215,6 +1191,34 @@ export function Workspace2D() {
           </div>
         </aside>
       </div>
+
+      {/* Slim Restrained Production Footer (32px) */}
+      <footer className="shrink-0 h-[32px] bg-white border-t border-slate-200 px-5 flex items-center justify-between gap-4 text-[11px] text-slate-500">
+        <div className="flex items-center gap-2 truncate">
+          <span className="font-medium text-slate-700">Mơ Màng Coffee &amp; Show — Thôn 2, Xã Tam Đảo</span>
+          <span className="text-slate-300">•</span>
+          <span className="tabular-nums">Hotline: 092 900 9999</span>
+          <span className="hidden xl:inline text-slate-300">•</span>
+          <span className="hidden xl:inline">Giá vé đã bao gồm 01 đồ uống • Chế độ Demo</span>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveNav('schedule')}
+            className="hover:text-[#0F172A] font-medium transition cursor-pointer"
+          >
+            Lịch diễn
+          </button>
+          <span className="text-slate-300">•</span>
+          <button
+            type="button"
+            onClick={() => setActiveNav('about')}
+            className="hover:text-[#0F172A] font-medium transition cursor-pointer"
+          >
+            Giới thiệu
+          </button>
+        </div>
+      </footer>
     </div>
   );
 }

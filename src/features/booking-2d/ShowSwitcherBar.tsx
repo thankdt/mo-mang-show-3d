@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Calendar, Check, Sparkles } from 'lucide-react';
+import { Calendar, Check } from 'lucide-react';
 import { ALL_SEATS } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
@@ -34,7 +34,7 @@ export function ShowSwitcherBar({ variant = 'desktop' }: ShowSwitcherBarProps) {
     return (
       <section
         aria-label="Chọn đêm nhạc"
-        className="shrink-0 bg-[#060C18]/95 border-b border-white/[0.08] px-2.5 py-1.5"
+        className="shrink-0 bg-white border-b border-slate-200 px-2.5 py-2"
       >
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory">
           {DEMO_SHOWS.map((sh) => {
@@ -47,33 +47,35 @@ export function ShowSwitcherBar({ variant = 'desktop' }: ShowSwitcherBarProps) {
                 type="button"
                 onClick={() => selectShow(sh.id)}
                 aria-pressed={isSelected}
-                className={`relative overflow-hidden shrink-0 snap-start rounded-xl p-1.5 pr-2.5 flex items-center gap-2 border transition active:scale-[0.98] cursor-pointer max-w-[234px] ${
+                className={`relative overflow-hidden shrink-0 snap-start rounded-xl p-1.5 pr-2.5 flex items-center gap-2 border transition active:scale-[0.98] cursor-pointer max-w-[236px] ${
                   isSelected
-                    ? 'bg-gradient-to-r from-[#E8B951]/20 via-[#E8A849]/10 to-[#0B1528] border-[#E8B951] shadow-[0_0_18px_rgba(232,185,81,0.22)]'
-                    : 'bg-[#0A1324]/85 border-white/10 hover:border-white/25'
+                    ? 'bg-amber-50/75 border-amber-600 ring-1 ring-amber-600/20'
+                    : 'bg-slate-50/80 border-slate-200 hover:bg-white hover:border-slate-300'
                 }`}
               >
                 <img
                   src={assetUrl(sh.posterImage)}
                   alt={sh.artist}
-                  className="w-9 h-9 rounded-lg object-cover shrink-0 border border-white/15"
+                  className="w-9 h-9 rounded-lg object-cover shrink-0 border border-slate-200"
                   loading="eager"
                   decoding="async"
                 />
                 <div className="text-left min-w-0 leading-tight">
                   <div className="flex items-center gap-1">
                     <span
-                      className={`text-[11.5px] font-bold truncate ${
-                        isSelected ? 'text-[#F9DE91]' : 'text-[#F6F1E7]'
+                      className={`text-[11.5px] font-semibold truncate ${
+                        isSelected ? 'text-[#0F172A]' : 'text-slate-800'
                       }`}
                     >
                       {sh.artist}
                     </span>
-                    {isSelected && <Check className="w-3 h-3 text-[#E8A849] shrink-0" />}
+                    {isSelected && <Check className="w-3 h-3 text-[#B45309] shrink-0" />}
                   </div>
-                  <div className="text-[9.5px] text-white/65 truncate mt-0.5">{sh.dateLabel}</div>
-                  <div className="text-[9.5px] text-emerald-300/95 font-semibold truncate mt-0.5">
-                    Còn {avail} ghế • Từ {Math.round(minPrice / 1000)}k
+                  <div className="text-[10px] text-slate-500 truncate mt-0.5">{sh.dateLabel}</div>
+                  <div className="text-[10px] font-semibold truncate mt-0.5 tabular-nums flex items-center gap-1">
+                    <span className="text-emerald-700">Còn {avail} ghế</span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-slate-900">Từ {Math.round(minPrice / 1000)}k</span>
                   </div>
                 </div>
               </button>
@@ -87,10 +89,10 @@ export function ShowSwitcherBar({ variant = 'desktop' }: ShowSwitcherBarProps) {
   return (
     <section
       aria-label="Danh sách 5 đêm nhạc Mơ Màng Show"
-      className="shrink-0 bg-[#060B16]/95 border-b border-white/[0.08] px-3 xl:px-5 py-2"
+      className="shrink-0 bg-white border-b border-slate-200 px-4 xl:px-5 py-2"
     >
-      <div className="grid grid-cols-5 gap-2">
-        {DEMO_SHOWS.map((sh, idx) => {
+      <div className="grid grid-cols-5 gap-2.5">
+        {DEMO_SHOWS.map((sh) => {
           const isSelected = sh.id === selectedShowId;
           const avail = availableByShow[sh.id] ?? ALL_SEATS.length;
           const minPrice = sh.tierPrices.Economy;
@@ -103,16 +105,16 @@ export function ShowSwitcherBar({ variant = 'desktop' }: ShowSwitcherBarProps) {
               aria-pressed={isSelected}
               className={`group relative overflow-hidden text-left rounded-xl p-1.5 pr-2.5 flex items-center gap-2.5 border transition-all cursor-pointer min-w-0 ${
                 isSelected
-                  ? 'bg-gradient-to-r from-[#241C10]/95 via-[#131D33]/95 to-[#0B1324]/95 border-[#E8B951] shadow-[0_6px_24px_rgba(232,185,81,0.2)]'
-                  : 'bg-[#0A1222]/85 border-white/[0.08] hover:border-[#E8B951]/45 hover:bg-[#0F1A30]'
+                  ? 'bg-amber-50/60 border-amber-600 ring-1 ring-amber-600/20 shadow-sm'
+                  : 'bg-slate-50/70 border-slate-200 hover:bg-white hover:border-slate-300'
               }`}
             >
-              {/* Left Champagne Gold Active Accent Bar */}
+              {/* Left Warm Tam Đảo Accent Bar */}
               {isSelected && (
-                <span className="absolute left-0 inset-y-1.5 w-[3px] rounded-r-full bg-gradient-to-b from-[#FCE7A8] via-[#E8B951] to-[#C9922A]" />
+                <span className="absolute left-0 inset-y-1.5 w-[3px] rounded-r-full bg-[#B45309]" />
               )}
 
-              <div className="relative w-12 h-12 rounded-lg overflow-hidden shrink-0 border border-white/15 bg-[#121A2A] shadow-sm">
+              <div className="relative w-11 h-11 rounded-lg overflow-hidden shrink-0 border border-slate-200 bg-slate-100">
                 <img
                   src={assetUrl(sh.posterImage)}
                   alt={sh.title}
@@ -120,39 +122,32 @@ export function ShowSwitcherBar({ variant = 'desktop' }: ShowSwitcherBarProps) {
                   loading="eager"
                   decoding="async"
                 />
-                {idx === 0 && (
-                  <span className="absolute top-0.5 left-0.5 px-1 py-[1px] rounded bg-[#E8B951] text-[#141008] text-[7.5px] font-extrabold leading-none flex items-center gap-0.5">
-                    <Sparkles className="w-2 h-2" /> HOT
-                  </span>
-                )}
               </div>
 
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-1">
                   <span
-                    className={`text-[11.5px] font-extrabold truncate ${
-                      isSelected ? 'text-[#F9DE91]' : 'text-[#F6F1E7] group-hover:text-white'
+                    className={`text-[12px] font-semibold truncate ${
+                      isSelected ? 'text-[#0F172A]' : 'text-slate-800 group-hover:text-[#0F172A]'
                     }`}
                   >
                     {sh.artist}
                   </span>
                   {isSelected && (
-                    <span className="shrink-0 w-3.5 h-3.5 rounded-full bg-[#E8B951] text-[#141008] flex items-center justify-center shadow-sm">
+                    <span className="shrink-0 w-4 h-4 rounded-full bg-[#B45309] text-white flex items-center justify-center">
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1 text-[10px] text-white/65 truncate mt-0.5">
-                  <Calendar className="w-2.5 h-2.5 text-[#E8B951] shrink-0" />
+                <div className="flex items-center gap-1 text-[10.5px] text-slate-500 truncate mt-0.5">
+                  <Calendar className="w-3 h-3 text-[#B45309] shrink-0" />
                   <span className="truncate">{sh.dateLabel}</span>
                 </div>
 
-                <div className="flex items-center justify-between gap-1.5 mt-0.5 text-[10px]">
-                  <span className="text-emerald-300/95 font-semibold truncate">
-                    Còn {avail} ghế
-                  </span>
-                  <span className="text-[#F9DE91]/95 font-bold shrink-0">
+                <div className="flex items-center justify-between gap-1.5 mt-0.5 text-[10.5px] tabular-nums">
+                  <span className="text-emerald-700 font-medium truncate">Còn {avail} ghế</span>
+                  <span className="text-slate-900 font-semibold shrink-0">
                     Từ {Math.round(minPrice / 1000)}k
                   </span>
                 </div>

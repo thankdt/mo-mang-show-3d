@@ -35,30 +35,30 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 4.5;
 const DRAG_THRESHOLD_PX = 6;
 
-/** Enhanced jewel-tone seat fills tuned for high contrast on dark architectural glass */
+/** Daylight high-contrast architectural tier palette (WCAG AA+ on white/alabaster decks) */
 const MAP_TIER_VISUAL: Record<
   TicketTier,
   { fill: string; backrest: string; border: string }
 > = {
   VVIP: {
-    fill: '#F0149A',
-    backrest: '#FF9AD5',
-    border: 'rgba(255, 196, 232, 0.45)',
+    fill: '#C0267D',
+    backrest: '#F472B6',
+    border: 'rgba(131, 24, 67, 0.42)',
   },
   VIP: {
-    fill: '#EB343C',
+    fill: '#DC2626',
     backrest: '#FCA5A5',
-    border: 'rgba(254, 202, 202, 0.42)',
+    border: 'rgba(153, 27, 27, 0.42)',
   },
   Standard: {
-    fill: '#346BFF',
+    fill: '#2563EB',
     backrest: '#93C5FD',
-    border: 'rgba(191, 219, 254, 0.42)',
+    border: 'rgba(30, 64, 175, 0.42)',
   },
   Economy: {
-    fill: '#F59E0B',
-    backrest: '#FDE68A',
-    border: 'rgba(254, 240, 138, 0.45)',
+    fill: '#B45309',
+    backrest: '#FCD34D',
+    border: 'rgba(120, 53, 15, 0.42)',
   },
 };
 
@@ -68,9 +68,9 @@ const QUICK_ZONE_PRESETS: Array<{
   zones: string[];
 }> = [
   { id: 'all', label: 'Toàn cảnh', zones: [] },
-  { id: 'vvip', label: 'VVIP A1–A2 & LV', zones: ['A1 - A2', 'Lưới võng trung tâm'] },
-  { id: 'cliff-a', label: 'Khu Lưới A3–A6', zones: ['A3 (Lưới)', 'A4 - A5', 'A6'] },
-  { id: 'zone-c', label: 'A7–A9 & Khu C', zones: ['A7 - A9', 'C (Trong nhà)'] },
+  { id: 'vvip', label: 'A1–A2 & LV', zones: ['A1 - A2', 'Lưới võng trung tâm'] },
+  { id: 'cliff-a', label: 'Lưới A3–A6', zones: ['A3 (Lưới)', 'A4 - A5', 'A6'] },
+  { id: 'zone-c', label: 'A7–A9 & C', zones: ['A7 - A9', 'C (Trong nhà)'] },
   { id: 'zone-b', label: 'Khu B', zones: ['B1 - B4', 'B5 - B6', 'B7 - B12'] },
   { id: 'zone-d', label: 'Khán đài D', zones: ['D1 - D2', 'D3 - D10'] },
   { id: 'zone-e', label: 'Tầng 2–3 (E)', zones: ['E0 - E5', 'E7 - E12'] },
@@ -621,19 +621,19 @@ export function InteractiveSeatMap2D({
 
   return (
     <div
-      className={`rounded-2xl overflow-hidden bg-gradient-to-b from-[#071329] via-[#061022] to-[#040A16] border border-[#E8B951]/24 shadow-[0_20px_50px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)] flex flex-col ${
+      className={`surface-card rounded-2xl overflow-hidden flex flex-col ${
         isCompact ? '' : 'flex-1 min-h-0 h-full'
       } ${className ?? ''}`}
     >
       {/* Top Studio Header + Quick-Zone Navigation */}
-      <div className="px-3 py-1.5 flex items-center justify-between gap-2 border-b border-white/[0.08] shrink-0 bg-[#060E1F]/90">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.08em] text-[#F9DE91] uppercase whitespace-nowrap">
-            <Sparkles className="w-3 h-3 text-[#E8B951] shrink-0" />
-            <span>SƠ ĐỒ SÂN KHẤU MƠ MÀNG</span>
+      <div className="px-2.5 xl:px-3 py-2 flex items-center justify-between gap-2 border-b border-slate-200 shrink-0 bg-white">
+        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+          <span className="inline-flex items-center gap-1.5 min-w-0 text-[10.5px] xl:text-[11px] font-bold tracking-[0.03em] text-[#0F172A] uppercase">
+            <Sparkles className="w-3.5 h-3.5 text-[#B45309] shrink-0" />
+            <span className="truncate">SƠ ĐỒ SÂN KHẤU MƠ MÀNG</span>
           </span>
           {!isCompact && (
-            <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/10 text-[10px] text-white/65 whitespace-nowrap">
+            <span className="hidden 2xl:inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[10.5px] font-medium text-slate-600 whitespace-nowrap tabular-nums shrink-0">
               876 ghế • 45 nhóm • Tam Đảo
             </span>
           )}
@@ -641,7 +641,7 @@ export function InteractiveSeatMap2D({
 
         {/* Center Quick-Zone Zoom Pills (Hero Desktop/Tablet) */}
         {!isCompact && (
-          <div className="hidden md:flex items-center gap-1 overflow-x-auto no-scrollbar mx-2">
+          <div className="hidden md:flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
             {QUICK_ZONE_PRESETS.map((pz) => {
               const isSelected = activeQuickPreset === pz.id;
               return (
@@ -649,10 +649,10 @@ export function InteractiveSeatMap2D({
                   key={pz.id}
                   type="button"
                   onClick={() => zoomToZones(pz.zones, pz.id)}
-                  className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold border whitespace-nowrap transition cursor-pointer ${
+                  className={`px-2 py-1 rounded-full text-[10.5px] font-semibold border whitespace-nowrap transition cursor-pointer shrink-0 ${
                     isSelected
-                      ? 'bg-[#E8B951]/22 border-[#E8B951]/70 text-[#F9DE91] shadow-[0_0_12px_rgba(232,185,81,0.2)]'
-                      : 'bg-white/[0.04] border-white/10 text-white/70 hover:text-white hover:border-white/25'
+                      ? 'bg-[#0F172A] border-[#0F172A] text-white'
+                      : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200/70 hover:text-[#0F172A]'
                   }`}
                 >
                   {pz.label}
@@ -663,10 +663,10 @@ export function InteractiveSeatMap2D({
         )}
 
         <div className="flex items-center gap-1 shrink-0">
-          <span className="text-[10.5px] font-semibold text-emerald-300/95 whitespace-nowrap mr-1">
+          <span className="text-[11px] font-semibold text-emerald-700 whitespace-nowrap mr-1 tabular-nums">
             {stats.available}/{stats.total} trống
           </span>
-          <span className="text-[10px] font-mono text-[#F9DE91] px-1.5 py-0.5 rounded-md bg-black/45 border border-[#E8B951]/30">
+          <span className="text-[11px] font-mono font-semibold text-slate-800 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 tabular-nums">
             {zoom.toFixed(1)}x
           </span>
           <button
@@ -675,7 +675,7 @@ export function InteractiveSeatMap2D({
             disabled={zoom >= MAX_ZOOM - 0.01}
             title="Phóng to sơ đồ 2D"
             aria-label="Phóng to sơ đồ 2D"
-            className="p-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.18] disabled:opacity-35 text-white border border-white/10 transition cursor-pointer"
+            className="p-1.5 rounded-lg bg-white hover:bg-slate-50 disabled:opacity-35 text-slate-700 border border-slate-200 transition cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
@@ -685,7 +685,7 @@ export function InteractiveSeatMap2D({
             disabled={zoom <= MIN_ZOOM + 0.01}
             title="Thu nhỏ sơ đồ 2D"
             aria-label="Thu nhỏ sơ đồ 2D"
-            className="p-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.18] disabled:opacity-35 text-white border border-white/10 transition cursor-pointer"
+            className="p-1.5 rounded-lg bg-white hover:bg-slate-50 disabled:opacity-35 text-slate-700 border border-slate-200 transition cursor-pointer"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -694,7 +694,7 @@ export function InteractiveSeatMap2D({
             onClick={resetView}
             title="Đặt lại góc nhìn toàn cảnh 1.0x"
             aria-label="Đặt lại sơ đồ 2D"
-            className="p-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.18] text-[#F9DE91] border border-white/10 transition cursor-pointer"
+            className="p-1.5 rounded-lg bg-white hover:bg-slate-50 text-[#B45309] border border-slate-200 transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -706,8 +706,7 @@ export function InteractiveSeatMap2D({
         ref={viewportRef}
         style={{
           touchAction: 'none',
-          background:
-            'radial-gradient(ellipse 68% 62% at 52% 28%, rgba(232,185,81,0.11) 0%, rgba(16,35,71,0.52) 48%, rgba(5,10,22,0.98) 100%)',
+          backgroundColor: '#F2F4F7',
         }}
         className={`touch-map-surface relative w-full overflow-hidden ${
           isCompact ? 'h-[245px]' : 'flex-1 min-h-0'
@@ -726,57 +725,57 @@ export function InteractiveSeatMap2D({
           preserveAspectRatio="xMidYMid meet"
         >
           <defs>
-            {/* Stage Ambient Golden Aura */}
+            {/* Soft Daylight Stage Warmth Aura */}
             <radialGradient id="stageAura2d" cx="50%" cy="46%" r="58%">
-              <stop offset="0%" stopColor="#F9DE91" stopOpacity="0.34" />
-              <stop offset="48%" stopColor="#E8A849" stopOpacity="0.12" />
-              <stop offset="100%" stopColor="#071329" stopOpacity="0" />
+              <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.14" />
+              <stop offset="52%" stopColor="#FDE68A" stopOpacity="0.06" />
+              <stop offset="100%" stopColor="#F2F4F7" stopOpacity="0" />
             </radialGradient>
 
             {/* Acoustic Spotlight Fan Toward Audience Bowl */}
             <linearGradient id="spotlightFanGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#F9DE91" stopOpacity="0.16" />
-              <stop offset="55%" stopColor="#E8B951" stopOpacity="0.045" />
-              <stop offset="100%" stopColor="#071329" stopOpacity="0" />
+              <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.08" />
+              <stop offset="55%" stopColor="#CBD5E1" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#F2F4F7" stopOpacity="0" />
             </linearGradient>
 
-            {/* Cedar Wood Stage Deck Gradient */}
+            {/* Warm Cedar Wood Stage Deck Gradient */}
             <linearGradient id="cedarStageGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#6D4728" />
-              <stop offset="52%" stopColor="#4D311B" />
-              <stop offset="100%" stopColor="#311E0F" />
+              <stop offset="0%" stopColor="#C88E58" />
+              <stop offset="55%" stopColor="#B87D4B" />
+              <stop offset="100%" stopColor="#A9703E" />
             </linearGradient>
 
-            {/* Architectural Zone Deck Dark Glass */}
+            {/* Clean Architectural White/Alabaster Zone Deck */}
             <linearGradient id="zoneDeckGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0F2143" stopOpacity="0.92" />
-              <stop offset="100%" stopColor="#08142B" stopOpacity="0.95" />
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#F8FAFC" />
             </linearGradient>
 
-            {/* VVIP Front Deck Accent */}
+            {/* VVIP Front Deck Subtle Rose-Tint Accent */}
             <linearGradient id="vvipDeckGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#1B163B" stopOpacity="0.94" />
-              <stop offset="50%" stopColor="#121E42" stopOpacity="0.94" />
-              <stop offset="100%" stopColor="#1D1435" stopOpacity="0.94" />
+              <stop offset="0%" stopColor="#FFF5FA" />
+              <stop offset="50%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#FDF2F8" />
             </linearGradient>
 
             {/* Indoor Glass Chalet Khu C */}
             <linearGradient id="chaletCabinGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#16325C" />
-              <stop offset="100%" stopColor="#0B1D3B" />
+              <stop offset="0%" stopColor="#F0F9FF" />
+              <stop offset="100%" stopColor="#E0F2FE" />
             </linearGradient>
 
-            {/* Slate & Sandstone Promenade Walkway */}
+            {/* Crisp Architectural Slate Walkway */}
             <linearGradient id="promenadeGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#1C2E4C" />
-              <stop offset="50%" stopColor="#243B61" />
-              <stop offset="100%" stopColor="#1B2C49" />
+              <stop offset="0%" stopColor="#E2E8F0" />
+              <stop offset="50%" stopColor="#E9EEF5" />
+              <stop offset="100%" stopColor="#E2E8F0" />
             </linearGradient>
 
-            {/* Warm Walnut Timber Stairs & Bar */}
+            {/* Warm Light Cedar Stairs & Bar */}
             <linearGradient id="walnutTimberGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#5C3D22" />
-              <stop offset="100%" stopColor="#382312" />
+              <stop offset="0%" stopColor="#D6A87C" />
+              <stop offset="100%" stopColor="#B98456" />
             </linearGradient>
 
             {/* Woven Rope Net Pattern for Khu Lưới A3 & Lưới Võng LV */}
@@ -787,9 +786,27 @@ export function InteractiveSeatMap2D({
               patternUnits="userSpaceOnUse"
               patternTransform="rotate(45)"
             >
-              <rect width="7" height="7" fill="#171A16" fillOpacity="0.72" />
-              <line x1="0" y1="0" x2="0" y2="7" stroke="#E8B951" strokeOpacity="0.18" strokeWidth="0.9" />
-              <line x1="0" y1="0" x2="7" y2="0" stroke="#E8B951" strokeOpacity="0.18" strokeWidth="0.9" />
+              <rect width="7" height="7" fill="#FFFBEB" />
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="7"
+                stroke="#D97706"
+                strokeOpacity="0.28"
+                strokeWidth="0.85"
+                strokeDasharray="2 1.5"
+              />
+              <line
+                x1="0"
+                y1="0"
+                x2="7"
+                y2="0"
+                stroke="#D97706"
+                strokeOpacity="0.28"
+                strokeWidth="0.85"
+                strokeDasharray="2 1.5"
+              />
             </pattern>
 
             {/* Cloud Stage Clip Path for Cedar Wood Planks */}
@@ -802,31 +819,30 @@ export function InteractiveSeatMap2D({
             transform={`translate(${CENTER_X + pan.x * zoom}, ${CENTER_Y + pan.y * zoom}) scale(${zoom}) translate(${-CENTER_X}, ${-CENTER_Y})`}
           >
             {/* ==============================================================
-                LAYER 0: TAM ĐẢO VALLEY TOPOGRAPHIC CONTOURS & FAIRY AMBIENCE
-                (Extends smoothly into widescreen flanks so zero boxy cutoff!)
+                LAYER 0: TAM ĐẢO VALLEY TOPOGRAPHIC CONTOURS (DAYLIGHT)
                 ============================================================== */}
             <g pointerEvents="none">
               {/* Topographic Mountain Contour Arcs */}
               <path
                 d="M -220 140 Q 90 12, 338 28 T 880 132"
                 fill="none"
-                stroke="#E8B951"
-                strokeOpacity="0.08"
+                stroke="#CBD5E1"
+                strokeOpacity="0.85"
                 strokeWidth="1"
               />
               <path
                 d="M -240 185 Q 100 44, 338 56 T 900 176"
                 fill="none"
-                stroke="#93C5FD"
-                strokeOpacity="0.06"
+                stroke="#CBD5E1"
+                strokeOpacity="0.7"
                 strokeWidth="0.9"
                 strokeDasharray="6 6"
               />
               <path
                 d="M -220 390 Q 90 486, 340 472 T 880 384"
                 fill="none"
-                stroke="#E8B951"
-                strokeOpacity="0.065"
+                stroke="#CBD5E1"
+                strokeOpacity="0.75"
                 strokeWidth="1"
               />
 
@@ -842,81 +858,81 @@ export function InteractiveSeatMap2D({
                 <g
                   key={idx}
                   transform={`translate(${tree.x}, ${tree.y}) scale(${tree.s})`}
-                  opacity="0.22"
+                  opacity="0.5"
                 >
-                  <polygon points="0,-16 -8,-3 8,-3" fill="#2A4858" />
-                  <polygon points="0,-10 -10,4 10,4" fill="#1F3847" />
-                  <rect x="-1.2" y="4" width="2.4" height="5" fill="#3C2A1A" />
+                  <polygon points="0,-16 -8,-3 8,-3" fill="#94A3B8" />
+                  <polygon points="0,-10 -10,4 10,4" fill="#CBD5E1" />
+                  <rect x="-1.2" y="4" width="2.4" height="5" fill="#94A3B8" />
                 </g>
               ))}
 
               {/* Widescreen Architectural Compass & Valley Elevation Watermarks */}
               {!isCompact && (
                 <>
-                  <g transform="translate(-82, 92)" opacity="0.48">
-                    <circle cx="0" cy="0" r="18" fill="none" stroke="#E8B951" strokeOpacity="0.32" strokeWidth="0.8" />
-                    <circle cx="0" cy="0" r="13" fill="none" stroke="#93C5FD" strokeOpacity="0.2" strokeWidth="0.6" strokeDasharray="2 2" />
-                    <polygon points="0,-15 -3,-3 0,-6 3,-3" fill="#E8B951" />
+                  <g transform="translate(-82, 92)" opacity="0.82">
+                    <circle cx="0" cy="0" r="18" fill="none" stroke="#CBD5E1" strokeWidth="0.9" />
+                    <circle cx="0" cy="0" r="13" fill="none" stroke="#94A3B8" strokeWidth="0.6" strokeDasharray="2 2" />
+                    <polygon points="0,-15 -3,-3 0,-6 3,-3" fill="#B45309" />
                     <polygon points="0,15 -2.5,3 0,6 2.5,3" fill="#64748B" />
-                    <text x="0" y="-22" textAnchor="middle" fill="#F9DE91" fontSize="6.5" fontWeight="800" letterSpacing="1.2">
+                    <text x="0" y="-22" textAnchor="middle" fill="#475569" fontSize="6.5" fontWeight="700" letterSpacing="1.2">
                       BẮC
                     </text>
-                    <text x="0" y="31" textAnchor="middle" fill="#94A3B8" fontSize="6" fontWeight="700" letterSpacing="1">
+                    <text x="0" y="31" textAnchor="middle" fill="#64748B" fontSize="6" fontWeight="700" letterSpacing="1">
                       THUNG LŨNG MÂY
                     </text>
-                    <text x="0" y="40" textAnchor="middle" fill="#E8B951" fontSize="5.6" fontWeight="600" letterSpacing="0.8">
+                    <text x="0" y="40" textAnchor="middle" fill="#B45309" fontSize="5.6" fontWeight="600" letterSpacing="0.8">
                       TAM ĐẢO • 980M
                     </text>
                   </g>
 
-                  <g transform="translate(724, 92)" opacity="0.45">
-                    <circle cx="0" cy="0" r="18" fill="none" stroke="#E8B951" strokeOpacity="0.28" strokeWidth="0.8" />
-                    <path d="M -8 4 Q 0 -10 8 4 M -12 8 Q 0 -14 12 8" fill="none" stroke="#F9DE91" strokeWidth="1" />
-                    <circle cx="0" cy="5" r="2" fill="#E8B951" />
-                    <text x="0" y="31" textAnchor="middle" fill="#94A3B8" fontSize="6" fontWeight="700" letterSpacing="1">
+                  <g transform="translate(724, 92)" opacity="0.8">
+                    <circle cx="0" cy="0" r="18" fill="none" stroke="#CBD5E1" strokeWidth="0.9" />
+                    <path d="M -8 4 Q 0 -10 8 4 M -12 8 Q 0 -14 12 8" fill="none" stroke="#64748B" strokeWidth="1" />
+                    <circle cx="0" cy="5" r="2" fill="#B45309" />
+                    <text x="0" y="31" textAnchor="middle" fill="#64748B" fontSize="6" fontWeight="700" letterSpacing="1">
                       L-ACOUSTICS
                     </text>
-                    <text x="0" y="40" textAnchor="middle" fill="#E8B951" fontSize="5.6" fontWeight="600" letterSpacing="0.8">
+                    <text x="0" y="40" textAnchor="middle" fill="#B45309" fontSize="5.6" fontWeight="600" letterSpacing="0.8">
                       TRỤC ÂM THANH
                     </text>
                   </g>
                 </>
               )}
 
-              {/* Soft Acoustic Spotlight Fan & Stage Golden Halo */}
+              {/* Soft Acoustic Spotlight Fan & Stage Warm Aura */}
               <polygon points="338,136 156,396 548,396" fill="url(#spotlightFanGrad)" />
               <ellipse cx="338" cy="128" rx="112" ry="74" fill="url(#stageAura2d)" />
 
-              {/* Overhead Warm Fairy-Light Catenary Strings */}
+              {/* Subtle Architectural Lighting String Guides */}
               <path
                 d="M 272 114 Q 162 78 52 118"
                 fill="none"
-                stroke="#F9DE91"
-                strokeOpacity="0.22"
+                stroke="#94A3B8"
+                strokeOpacity="0.45"
                 strokeWidth="0.75"
                 strokeDasharray="2 3"
               />
               <path
                 d="M 404 112 Q 470 86 534 44"
                 fill="none"
-                stroke="#F9DE91"
-                strokeOpacity="0.22"
+                stroke="#94A3B8"
+                strokeOpacity="0.45"
                 strokeWidth="0.75"
                 strokeDasharray="2 3"
               />
               <path
                 d="M 282 152 Q 238 192 186 234"
                 fill="none"
-                stroke="#F9DE91"
-                strokeOpacity="0.18"
+                stroke="#94A3B8"
+                strokeOpacity="0.4"
                 strokeWidth="0.7"
                 strokeDasharray="2 3"
               />
               <path
                 d="M 394 152 Q 438 190 482 218"
                 fill="none"
-                stroke="#F9DE91"
-                strokeOpacity="0.18"
+                stroke="#94A3B8"
+                strokeOpacity="0.4"
                 strokeWidth="0.7"
                 strokeDasharray="2 3"
               />
@@ -926,25 +942,25 @@ export function InteractiveSeatMap2D({
                   cx={b.x}
                   cy={b.y}
                   r={b.r}
-                  fill="#FCE7A8"
-                  opacity="0.58"
+                  fill="#D97706"
+                  opacity="0.42"
                 />
               ))}
             </g>
 
             {/* ==============================================================
-                LAYER 1: SCULPTED CLOUD-CREST WOODEN STAGE ("Mơ Màng SÂN KHẤU")
+                LAYER 1: SCULPTED CLOUD-CREST WARM CEDAR STAGE ("Mơ Màng SÂN KHẤU")
                 ============================================================== */}
             <g>
-              {/* Outer Circular Glass Canopy Rim */}
+              {/* Outer Circular Canopy Rim */}
               <ellipse
                 cx="338"
                 cy="126"
                 rx="78"
                 ry="52"
                 fill="none"
-                stroke="#F9DE91"
-                strokeOpacity="0.22"
+                stroke="#94A3B8"
+                strokeOpacity="0.5"
                 strokeWidth="0.9"
                 strokeDasharray="4 3"
               />
@@ -953,8 +969,8 @@ export function InteractiveSeatMap2D({
               <path
                 d="M 315 165 L 361 165 L 365 218 L 311 218 Z"
                 fill="url(#walnutTimberGrad)"
-                stroke="#E8B951"
-                strokeOpacity="0.75"
+                stroke="#784922"
+                strokeOpacity="0.65"
                 strokeWidth="1"
               />
               {[174, 183, 192, 201, 210].map((sy, idx) => (
@@ -962,8 +978,8 @@ export function InteractiveSeatMap2D({
                   key={sy}
                   d={`M ${314 - idx * 0.4} ${sy} Q 327 ${sy - 2.6}, 338 ${sy} T ${362 + idx * 0.4} ${sy}`}
                   fill="none"
-                  stroke="#FCE7A8"
-                  strokeOpacity="0.75"
+                  stroke="#FFFBEB"
+                  strokeOpacity="0.82"
                   strokeWidth="0.9"
                 />
               ))}
@@ -983,33 +999,32 @@ export function InteractiveSeatMap2D({
                     y1={py}
                     x2="418"
                     y2={py}
-                    stroke="#F9DE91"
-                    strokeOpacity="0.1"
+                    stroke="#784922"
+                    strokeOpacity="0.2"
                     strokeWidth="0.7"
                   />
                 ))}
-                {/* Warm Stage Footlight Glow */}
-                <ellipse cx="338" cy="120" rx="54" ry="30" fill="#F9DE91" opacity="0.08" />
+                <ellipse cx="338" cy="120" rx="54" ry="30" fill="#FEF3C7" opacity="0.16" />
               </g>
 
-              {/* Double Champagne-Gold LED Stage Rim */}
+              {/* Crisp Cedar Stage Rim */}
               <path
                 d="M 284 156 C 263 153, 259 126, 276 114 C 274 94, 296 82, 316 90 C 327 76, 349 76, 360 90 C 380 82, 402 94, 400 114 C 417 126, 413 153, 392 156 C 378 168, 298 168, 284 156 Z"
                 fill="none"
-                stroke="#E8B951"
-                strokeWidth="2.1"
+                stroke="#784922"
+                strokeWidth="1.8"
               />
 
               {/* Pastel Hydrangea Floral Garland Along Stage Front Lip */}
               {HYDRANGEA_DOTS.map((fl, i) => (
-                <circle key={i} cx={fl.x} cy={fl.y} r={fl.r} fill={fl.fill} opacity="0.88" />
+                <circle key={i} cx={fl.x} cy={fl.y} r={fl.r} fill={fl.fill} opacity="0.92" stroke="#FFFFFF" strokeWidth="0.4" />
               ))}
 
               {/* Living Stage Pine Crest Icon */}
               <g transform="translate(338, 95)" pointerEvents="none">
-                <polygon points="0,-8 -5,-1 5,-1" fill="#F9DE91" opacity="0.9" />
-                <polygon points="0,-4 -6.5,3.5 6.5,3.5" fill="#E8B951" opacity="0.9" />
-                <rect x="-0.9" y="3.5" width="1.8" height="3" fill="#FCE7A8" />
+                <polygon points="0,-8 -5,-1 5,-1" fill="#FFFBEB" opacity="0.95" />
+                <polygon points="0,-4 -6.5,3.5 6.5,3.5" fill="#FEF3C7" opacity="0.95" />
+                <rect x="-0.9" y="3.5" width="1.8" height="3" fill="#FFFBEB" />
               </g>
 
               {/* Editorial Stage Crest Typography */}
@@ -1017,7 +1032,7 @@ export function InteractiveSeatMap2D({
                 x="338"
                 y="123"
                 textAnchor="middle"
-                fill="#FCE7A8"
+                fill="#FFFFFF"
                 fontSize="18.5"
                 fontWeight="700"
                 fontStyle="italic"
@@ -1029,7 +1044,7 @@ export function InteractiveSeatMap2D({
                 x="338"
                 y="134"
                 textAnchor="middle"
-                fill="#E8B951"
+                fill="#FEF3C7"
                 fontSize="6.2"
                 fontWeight="700"
                 letterSpacing="2.4"
@@ -1042,9 +1057,9 @@ export function InteractiveSeatMap2D({
                 width="70"
                 height="13.5"
                 rx="6.75"
-                fill="#181109"
-                fillOpacity="0.78"
-                stroke="#F9DE91"
+                fill="#FFFFFF"
+                fillOpacity="0.94"
+                stroke="#784922"
                 strokeOpacity="0.65"
                 strokeWidth="0.8"
               />
@@ -1052,7 +1067,7 @@ export function InteractiveSeatMap2D({
                 x="338"
                 y="149.3"
                 textAnchor="middle"
-                fill="#FFFFFF"
+                fill="#784922"
                 fontSize="7.8"
                 fontWeight="800"
                 letterSpacing="1.6"
@@ -1062,8 +1077,7 @@ export function InteractiveSeatMap2D({
             </g>
 
             {/* ==============================================================
-                LAYER 2: CONNECTED ARCHITECTURAL STONE WALKWAYS & STAIRCASES
-                (Refined Slate-Sandstone Palette — Zero Collision With Seats!)
+                LAYER 2: CONNECTED ARCHITECTURAL SLATE WALKWAYS & STAIRCASES
                 ============================================================== */}
             <g pointerEvents="none">
               {/* Main Horizontal Promenade ("LỐI ĐI CHÍNH") */}
@@ -1074,9 +1088,8 @@ export function InteractiveSeatMap2D({
                 height="15"
                 rx="3.5"
                 fill="url(#promenadeGrad)"
-                stroke="#6482B4"
-                strokeOpacity="0.38"
-                strokeWidth="0.85"
+                stroke="#CBD5E1"
+                strokeWidth="0.9"
               />
               {/* Subtle Stepping Stone Paver Joints */}
               {[190, 226, 262, 298, 376, 412, 448, 484, 520, 556, 592].map((px) => (
@@ -1086,8 +1099,8 @@ export function InteractiveSeatMap2D({
                   y1="219.5"
                   x2={px}
                   y2="231.5"
-                  stroke="#93C5FD"
-                  strokeOpacity="0.12"
+                  stroke="#CBD5E1"
+                  strokeOpacity="0.8"
                   strokeWidth="0.7"
                 />
               ))}
@@ -1095,9 +1108,9 @@ export function InteractiveSeatMap2D({
                 x="244"
                 y="228"
                 textAnchor="middle"
-                fill="#CBD5E1"
+                fill="#475569"
                 fontSize="7.6"
-                fontWeight="800"
+                fontWeight="700"
                 letterSpacing="1.8"
               >
                 LỐI ĐI CHÍNH
@@ -1106,9 +1119,9 @@ export function InteractiveSeatMap2D({
                 x="466"
                 y="228"
                 textAnchor="middle"
-                fill="#CBD5E1"
+                fill="#475569"
                 fontSize="7.6"
-                fontWeight="800"
+                fontWeight="700"
                 letterSpacing="1.8"
               >
                 LỐI ĐI CHÍNH
@@ -1118,17 +1131,16 @@ export function InteractiveSeatMap2D({
               <path
                 d="M 80 237 L 168 237 L 168 333 L 154 333 L 154 249 L 80 249 Z"
                 fill="url(#promenadeGrad)"
-                stroke="#6482B4"
-                strokeOpacity="0.32"
-                strokeWidth="0.8"
+                stroke="#CBD5E1"
+                strokeWidth="0.85"
               />
               <text
                 x="118"
                 y="245.5"
                 textAnchor="middle"
-                fill="#94A3B8"
+                fill="#475569"
                 fontSize="6.4"
-                fontWeight="800"
+                fontWeight="700"
                 letterSpacing="1.2"
               >
                 LỐI ĐI
@@ -1142,17 +1154,16 @@ export function InteractiveSeatMap2D({
                 height="10"
                 rx="2.5"
                 fill="url(#promenadeGrad)"
-                stroke="#6482B4"
-                strokeOpacity="0.32"
-                strokeWidth="0.8"
+                stroke="#CBD5E1"
+                strokeWidth="0.85"
               />
               <text
                 x="232"
                 y="330.2"
                 textAnchor="middle"
-                fill="#94A3B8"
+                fill="#475569"
                 fontSize="6.2"
-                fontWeight="800"
+                fontWeight="700"
                 letterSpacing="1.4"
               >
                 LỐI ĐI
@@ -1161,9 +1172,9 @@ export function InteractiveSeatMap2D({
                 x="410"
                 y="330.2"
                 textAnchor="middle"
-                fill="#94A3B8"
+                fill="#475569"
                 fontSize="6.2"
-                fontWeight="800"
+                fontWeight="700"
                 letterSpacing="1.4"
               >
                 LỐI ĐI TẦNG GIỮA
@@ -1177,9 +1188,8 @@ export function InteractiveSeatMap2D({
                   width="52"
                   height="83"
                   rx="4"
-                  fill="url(#walnutTimberGrad)"
-                  stroke="#C9922A"
-                  strokeOpacity="0.55"
+                  fill="#F1E6D8"
+                  stroke="#C49B74"
                   strokeWidth="0.9"
                 />
                 {[246, 254, 262, 270, 278, 286, 294, 302, 310].map((ty) => (
@@ -1189,8 +1199,8 @@ export function InteractiveSeatMap2D({
                     y1={ty}
                     x2="613"
                     y2={ty}
-                    stroke="#F9DE91"
-                    strokeOpacity="0.22"
+                    stroke="#B98456"
+                    strokeOpacity="0.45"
                     strokeWidth="0.75"
                   />
                 ))}
@@ -1200,17 +1210,15 @@ export function InteractiveSeatMap2D({
                   width="40"
                   height="15"
                   rx="3"
-                  fill="#181109"
-                  fillOpacity="0.82"
-                  stroke="#E8B951"
-                  strokeOpacity="0.5"
-                  strokeWidth="0.6"
+                  fill="#FFFFFF"
+                  stroke="#B98456"
+                  strokeWidth="0.75"
                 />
                 <text
                   x="590"
                   y="280.8"
                   textAnchor="middle"
-                  fill="#F9DE91"
+                  fill="#784922"
                   fontSize="6.3"
                   fontWeight="800"
                   letterSpacing="0.7"
@@ -1225,9 +1233,8 @@ export function InteractiveSeatMap2D({
                   width="62"
                   height="27"
                   rx="4"
-                  fill="url(#walnutTimberGrad)"
-                  stroke="#C9922A"
-                  strokeOpacity="0.5"
+                  fill="#F1E6D8"
+                  stroke="#C49B74"
                   strokeWidth="0.85"
                 />
                 {[341, 347, 353, 359].map((ty) => (
@@ -1237,19 +1244,28 @@ export function InteractiveSeatMap2D({
                     y1={ty}
                     x2="623"
                     y2={ty}
-                    stroke="#F9DE91"
-                    strokeOpacity="0.18"
+                    stroke="#B98456"
+                    strokeOpacity="0.45"
                     strokeWidth="0.7"
                   />
                 ))}
+                <rect
+                  x="574"
+                  y="341.5"
+                  width="42"
+                  height="13"
+                  rx="2.5"
+                  fill="#FFFFFF"
+                  fillOpacity="0.92"
+                />
                 <text
                   x="595"
-                  y="350.8"
+                  y="350.2"
                   textAnchor="middle"
-                  fill="#FDE68A"
-                  fontSize="6.2"
+                  fill="#784922"
+                  fontSize="6.1"
                   fontWeight="800"
-                  letterSpacing="0.7"
+                  letterSpacing="0.6"
                 >
                   CẦU THANG
                 </text>
@@ -1257,7 +1273,7 @@ export function InteractiveSeatMap2D({
             </g>
 
             {/* ==============================================================
-                LAYER 3: ARCHITECTURAL ZONE DECKS & CLICKABLE ZONE HEADERS
+                LAYER 3: ARCHITECTURAL WHITE/ALABASTER ZONE DECKS & CLICKABLE HEADERS
                 ============================================================== */}
 
             {/* 1. LEFT WING: KHÁN ĐÀI B7 - B12 */}
@@ -1269,8 +1285,7 @@ export function InteractiveSeatMap2D({
                 height="154"
                 rx="6"
                 fill="url(#zoneDeckGrad)"
-                stroke="#4B6CA8"
-                strokeOpacity="0.5"
+                stroke="#CBD5E1"
                 strokeWidth="1"
               />
               <rect
@@ -1279,7 +1294,7 @@ export function InteractiveSeatMap2D({
                 width="64"
                 height="15"
                 rx="5"
-                fill="#132952"
+                fill="#0F172A"
                 className="cursor-pointer"
                 onClick={(e) => handleZoneHeaderClick(e, ['B7 - B12'])}
               />
@@ -1287,9 +1302,9 @@ export function InteractiveSeatMap2D({
                 x="43"
                 y="135"
                 textAnchor="middle"
-                fill="#BFDBFE"
+                fill="#FFFFFF"
                 fontSize="6.8"
-                fontWeight="800"
+                fontWeight="700"
                 letterSpacing="0.6"
                 pointerEvents="none"
               >
@@ -1306,8 +1321,7 @@ export function InteractiveSeatMap2D({
                 height="108"
                 rx="5"
                 fill="url(#zoneDeckGrad)"
-                stroke="#4B6CA8"
-                strokeOpacity="0.5"
+                stroke="#CBD5E1"
                 strokeWidth="1"
               />
               <rect
@@ -1316,7 +1330,7 @@ export function InteractiveSeatMap2D({
                 width="24"
                 height="15"
                 rx="4"
-                fill="#132952"
+                fill="#0F172A"
                 className="cursor-pointer"
                 onClick={(e) => handleZoneHeaderClick(e, ['A6'])}
               />
@@ -1324,9 +1338,9 @@ export function InteractiveSeatMap2D({
                 x="93"
                 y="135"
                 textAnchor="middle"
-                fill="#E2E8F0"
+                fill="#FFFFFF"
                 fontSize="7"
-                fontWeight="800"
+                fontWeight="700"
                 pointerEvents="none"
               >
                 A6
@@ -1342,8 +1356,8 @@ export function InteractiveSeatMap2D({
                 height="39"
                 rx="6"
                 fill="url(#wovenNetPattern)"
-                stroke="#E8A849"
-                strokeOpacity="0.72"
+                stroke="#D97706"
+                strokeOpacity="0.6"
                 strokeWidth="1.1"
               />
               <rect
@@ -1352,8 +1366,10 @@ export function InteractiveSeatMap2D({
                 width="150"
                 height="14"
                 rx="5"
-                fill="#261B0E"
-                fillOpacity="0.9"
+                fill="#FEF3C7"
+                stroke="#F59E0B"
+                strokeOpacity="0.55"
+                strokeWidth="0.6"
                 className="cursor-pointer"
                 onClick={(e) => handleZoneHeaderClick(e, ['A3 (Lưới)'])}
               />
@@ -1361,7 +1377,7 @@ export function InteractiveSeatMap2D({
                 x="186"
                 y="134.5"
                 textAnchor="middle"
-                fill="#F9DE91"
+                fill="#92400E"
                 fontSize="7.2"
                 fontWeight="800"
                 letterSpacing="1"
@@ -1380,15 +1396,14 @@ export function InteractiveSeatMap2D({
                 height="47"
                 rx="6"
                 fill="url(#zoneDeckGrad)"
-                stroke="#4B6CA8"
-                strokeOpacity="0.52"
+                stroke="#CBD5E1"
                 strokeWidth="1"
               />
               <text
                 x="117"
                 y="181"
                 textAnchor="middle"
-                fill="#FCA5A5"
+                fill="#DC2626"
                 fontSize="6.6"
                 fontWeight="800"
                 className="cursor-pointer"
@@ -1400,7 +1415,7 @@ export function InteractiveSeatMap2D({
                 x="117"
                 y="193"
                 textAnchor="middle"
-                fill="#FCA5A5"
+                fill="#DC2626"
                 fontSize="6.6"
                 fontWeight="800"
                 pointerEvents="none"
@@ -1411,7 +1426,7 @@ export function InteractiveSeatMap2D({
                 x="156"
                 y="206"
                 textAnchor="middle"
-                fill="#93C5FD"
+                fill="#2563EB"
                 fontSize="6.8"
                 fontWeight="800"
                 pointerEvents="none"
@@ -1425,8 +1440,7 @@ export function InteractiveSeatMap2D({
               <path
                 d="M 438 92 L 468 92 L 468 212 L 415 212 L 415 116 Z"
                 fill="url(#zoneDeckGrad)"
-                stroke="#E8A849"
-                strokeOpacity="0.48"
+                stroke="#CBD5E1"
                 strokeWidth="1"
               />
               <rect
@@ -1435,7 +1449,7 @@ export function InteractiveSeatMap2D({
                 width="45"
                 height="11.5"
                 rx="3.5"
-                fill="#192848"
+                fill="#0F172A"
                 className="cursor-pointer"
                 onClick={(e) => handleZoneHeaderClick(e, ['A7 - A9'])}
               />
@@ -1443,9 +1457,9 @@ export function InteractiveSeatMap2D({
                 x="441.5"
                 y="206.5"
                 textAnchor="middle"
-                fill="#FCA5A5"
+                fill="#FFFFFF"
                 fontSize="6.8"
-                fontWeight="800"
+                fontWeight="700"
                 letterSpacing="0.6"
                 pointerEvents="none"
               >
@@ -1462,14 +1476,15 @@ export function InteractiveSeatMap2D({
                 height="86"
                 rx="6"
                 fill="url(#chaletCabinGrad)"
-                stroke="#E8B951"
-                strokeWidth="1.3"
+                stroke="#0284C7"
+                strokeOpacity="0.48"
+                strokeWidth="1.2"
               />
               {/* Subtle Glass Sheen Diagonal */}
               <path
                 d="M 476 92 L 502 72 L 514 72 L 476 102 Z"
                 fill="#FFFFFF"
-                opacity="0.045"
+                opacity="0.65"
                 pointerEvents="none"
               />
               <rect
@@ -1478,7 +1493,7 @@ export function InteractiveSeatMap2D({
                 width="48"
                 height="16.5"
                 rx="5"
-                fill="#1D160B"
+                fill="#0F172A"
                 className="cursor-pointer"
                 onClick={(e) => handleZoneHeaderClick(e, ['C (Trong nhà)'])}
               />
@@ -1486,7 +1501,7 @@ export function InteractiveSeatMap2D({
                 x="498"
                 y="78.5"
                 textAnchor="middle"
-                fill="#F9DE91"
+                fill="#FFFFFF"
                 fontSize="6.5"
                 fontWeight="800"
                 letterSpacing="0.6"
@@ -1508,7 +1523,7 @@ export function InteractiveSeatMap2D({
               </text>
             </g>
 
-            {/* 7. ELEVATED SE VIP TERRACE: D1 - D2 (Cleanly above LỐI ĐI!) */}
+            {/* 7. ELEVATED SE VIP TERRACE: D1 - D2 */}
             <g>
               <rect
                 x="473"
@@ -1517,8 +1532,7 @@ export function InteractiveSeatMap2D({
                 height="46"
                 rx="5.5"
                 fill="url(#zoneDeckGrad)"
-                stroke="#F97316"
-                strokeOpacity="0.58"
+                stroke="#CBD5E1"
                 strokeWidth="1"
               />
               <rect
@@ -1527,7 +1541,7 @@ export function InteractiveSeatMap2D({
                 width="48"
                 height="13.5"
                 rx="4.5"
-                fill="#241815"
+                fill="#334155"
                 className="cursor-pointer"
                 onClick={(e) => handleZoneHeaderClick(e, ['D1 - D2'])}
               />
@@ -1535,9 +1549,9 @@ export function InteractiveSeatMap2D({
                 x="498"
                 y="172"
                 textAnchor="middle"
-                fill="#FDBA74"
+                fill="#FFFFFF"
                 fontSize="6.6"
-                fontWeight="800"
+                fontWeight="700"
                 letterSpacing="0.6"
                 pointerEvents="none"
               >
@@ -1554,9 +1568,8 @@ export function InteractiveSeatMap2D({
                 height="190"
                 rx="6.5"
                 fill="url(#zoneDeckGrad)"
-                stroke="#F97316"
-                strokeOpacity="0.6"
-                strokeWidth="1.1"
+                stroke="#CBD5E1"
+                strokeWidth="1.05"
               />
               <rect
                 x="529"
@@ -1564,7 +1577,7 @@ export function InteractiveSeatMap2D({
                 width="96"
                 height="13"
                 rx="5.5"
-                fill="#2B1810"
+                fill="#0F172A"
                 className="cursor-pointer"
                 onClick={(e) => handleZoneHeaderClick(e, ['D3 - D10'])}
               />
@@ -1572,16 +1585,16 @@ export function InteractiveSeatMap2D({
                 x="577"
                 y="34"
                 textAnchor="middle"
-                fill="#FDBA74"
+                fill="#FFFFFF"
                 fontSize="6.8"
-                fontWeight="800"
+                fontWeight="700"
                 letterSpacing="0.8"
                 pointerEvents="none"
               >
                 KHÁN ĐÀI D (D3–D10)
               </text>
 
-              {/* Center Aisle LỐI ĐI D (cleanly between seat 12 y=116.6 and seat 13 y=138.6) */}
+              {/* Center Aisle LỐI ĐI D */}
               <rect
                 x="531"
                 y="122.5"
@@ -1589,8 +1602,7 @@ export function InteractiveSeatMap2D({
                 height="10"
                 rx="2.5"
                 fill="url(#promenadeGrad)"
-                stroke="#6482B4"
-                strokeOpacity="0.35"
+                stroke="#CBD5E1"
                 strokeWidth="0.6"
                 pointerEvents="none"
               />
@@ -1598,9 +1610,9 @@ export function InteractiveSeatMap2D({
                 x="577"
                 y="129.6"
                 textAnchor="middle"
-                fill="#CBD5E1"
+                fill="#475569"
                 fontSize="6"
-                fontWeight="800"
+                fontWeight="700"
                 letterSpacing="1.2"
                 pointerEvents="none"
               >
@@ -1616,16 +1628,16 @@ export function InteractiveSeatMap2D({
                 width="94"
                 height="23"
                 rx="5"
-                fill="url(#walnutTimberGrad)"
-                stroke="#E8B951"
-                strokeOpacity="0.78"
+                fill="#FEF3C7"
+                stroke="#D97706"
+                strokeOpacity="0.65"
                 strokeWidth="1"
               />
               <text
                 x="219"
                 y="247.5"
                 textAnchor="middle"
-                fill="#FCE7A8"
+                fill="#78350F"
                 fontSize="6.7"
                 fontWeight="800"
                 letterSpacing="0.7"
@@ -1636,7 +1648,7 @@ export function InteractiveSeatMap2D({
                 x="219"
                 y="255.5"
                 textAnchor="middle"
-                fill="#E8B951"
+                fill="#B45309"
                 fontSize="5.2"
                 fontWeight="700"
                 letterSpacing="0.8"
@@ -1654,15 +1666,14 @@ export function InteractiveSeatMap2D({
                 height="26"
                 rx="5"
                 fill="url(#zoneDeckGrad)"
-                stroke="#4B6CA8"
-                strokeOpacity="0.5"
+                stroke="#CBD5E1"
                 strokeWidth="0.95"
               />
               <text
                 x="180"
                 y="273"
                 textAnchor="middle"
-                fill="#CBD5E1"
+                fill="#334155"
                 fontSize="6.4"
                 fontWeight="800"
                 className="cursor-pointer"
@@ -1674,7 +1685,7 @@ export function InteractiveSeatMap2D({
                 x="180"
                 y="284"
                 textAnchor="middle"
-                fill="#CBD5E1"
+                fill="#334155"
                 fontSize="6.4"
                 fontWeight="800"
                 pointerEvents="none"
@@ -1692,17 +1703,16 @@ export function InteractiveSeatMap2D({
                 height="29.5"
                 rx="5"
                 fill="url(#zoneDeckGrad)"
-                stroke="#4B6CA8"
-                strokeOpacity="0.5"
+                stroke="#CBD5E1"
                 strokeWidth="0.95"
               />
-              <text x="202" y="299" textAnchor="middle" fill="#FCA5A5" fontSize="6.2" fontWeight="800" pointerEvents="none">
+              <text x="202" y="299" textAnchor="middle" fill="#DC2626" fontSize="6.2" fontWeight="800" pointerEvents="none">
                 B1
               </text>
-              <text x="202" y="308.5" textAnchor="middle" fill="#93C5FD" fontSize="6.2" fontWeight="800" pointerEvents="none">
+              <text x="202" y="308.5" textAnchor="middle" fill="#2563EB" fontSize="6.2" fontWeight="800" pointerEvents="none">
                 B2
               </text>
-              <text x="202" y="318" textAnchor="middle" fill="#93C5FD" fontSize="6.2" fontWeight="800" pointerEvents="none">
+              <text x="202" y="318" textAnchor="middle" fill="#2563EB" fontSize="6.2" fontWeight="800" pointerEvents="none">
                 B3
               </text>
             </g>
@@ -1716,17 +1726,17 @@ export function InteractiveSeatMap2D({
                 height="37"
                 rx="6"
                 fill="url(#vvipDeckGrad)"
-                stroke="#EC008C"
-                strokeOpacity="0.72"
+                stroke="#C0267D"
+                strokeOpacity="0.48"
                 strokeWidth="1.15"
               />
-              <text x="279" y="247" textAnchor="middle" fill="#F9A8D4" fontSize="6.8" fontWeight="800" pointerEvents="none">
+              <text x="279" y="247" textAnchor="middle" fill="#9D174D" fontSize="6.8" fontWeight="800" pointerEvents="none">
                 A1
               </text>
-              <text x="279" y="258" textAnchor="middle" fill="#F9A8D4" fontSize="6.8" fontWeight="800" pointerEvents="none">
+              <text x="279" y="258" textAnchor="middle" fill="#9D174D" fontSize="6.8" fontWeight="800" pointerEvents="none">
                 A1
               </text>
-              <text x="279" y="269" textAnchor="middle" fill="#F9A8D4" fontSize="6.8" fontWeight="800" pointerEvents="none">
+              <text x="279" y="269" textAnchor="middle" fill="#9D174D" fontSize="6.8" fontWeight="800" pointerEvents="none">
                 A2
               </text>
               {/* Clickable VVIP Badge in open right pocket of A2 */}
@@ -1736,8 +1746,8 @@ export function InteractiveSeatMap2D({
                 width="79"
                 height="10.5"
                 rx="5.25"
-                fill="#2D0B24"
-                stroke="#EC008C"
+                fill="#FDF2F8"
+                stroke="#C0267D"
                 strokeOpacity="0.65"
                 strokeWidth="0.7"
                 className="cursor-pointer"
@@ -1747,7 +1757,7 @@ export function InteractiveSeatMap2D({
                 x="501.5"
                 y="268.6"
                 textAnchor="middle"
-                fill="#F9A8D4"
+                fill="#9D174D"
                 fontSize="5.7"
                 fontWeight="800"
                 letterSpacing="0.8"
@@ -1766,16 +1776,16 @@ export function InteractiveSeatMap2D({
                 height="14.5"
                 rx="4.5"
                 fill="url(#wovenNetPattern)"
-                stroke="#E8B951"
-                strokeOpacity="0.82"
+                stroke="#D97706"
+                strokeOpacity="0.65"
                 strokeWidth="1"
                 className="cursor-pointer"
                 onClick={(e) => handleZoneHeaderClick(e, ['Lưới võng trung tâm'])}
               />
-              <text x="279" y="285" textAnchor="middle" fill="#FDE047" fontSize="6.5" fontWeight="800" pointerEvents="none">
+              <text x="279" y="285" textAnchor="middle" fill="#92400E" fontSize="6.5" fontWeight="800" pointerEvents="none">
                 LV
               </text>
-              <text x="541" y="285" textAnchor="end" fill="#F9DE91" fontSize="6" fontWeight="800" letterSpacing="0.8" pointerEvents="none">
+              <text x="541" y="285" textAnchor="end" fill="#92400E" fontSize="6" fontWeight="800" letterSpacing="0.8" pointerEvents="none">
                 LƯỚI VÕNG
               </text>
             </g>
@@ -1789,26 +1799,25 @@ export function InteractiveSeatMap2D({
                 height="29.5"
                 rx="5.5"
                 fill="url(#zoneDeckGrad)"
-                stroke="#4B6CA8"
-                strokeOpacity="0.52"
+                stroke="#CBD5E1"
                 strokeWidth="1"
               />
-              <text x="279" y="299" textAnchor="middle" fill="#FCA5A5" fontSize="6.3" fontWeight="800" pointerEvents="none">
+              <text x="279" y="299" textAnchor="middle" fill="#DC2626" fontSize="6.3" fontWeight="800" pointerEvents="none">
                 B1
               </text>
-              <text x="279" y="308.5" textAnchor="middle" fill="#93C5FD" fontSize="6.3" fontWeight="800" pointerEvents="none">
+              <text x="279" y="308.5" textAnchor="middle" fill="#2563EB" fontSize="6.3" fontWeight="800" pointerEvents="none">
                 B2
               </text>
-              <text x="279" y="318" textAnchor="middle" fill="#93C5FD" fontSize="6.3" fontWeight="800" pointerEvents="none">
+              <text x="279" y="318" textAnchor="middle" fill="#2563EB" fontSize="6.3" fontWeight="800" pointerEvents="none">
                 B3
               </text>
-              <text x="540" y="299" textAnchor="middle" fill="#FCA5A5" fontSize="6.3" fontWeight="800" pointerEvents="none">
+              <text x="540" y="299" textAnchor="middle" fill="#DC2626" fontSize="6.3" fontWeight="800" pointerEvents="none">
                 B1
               </text>
-              <text x="540" y="308.5" textAnchor="middle" fill="#93C5FD" fontSize="6.3" fontWeight="800" pointerEvents="none">
+              <text x="540" y="308.5" textAnchor="middle" fill="#2563EB" fontSize="6.3" fontWeight="800" pointerEvents="none">
                 B2
               </text>
-              <text x="540" y="318" textAnchor="middle" fill="#93C5FD" fontSize="6.3" fontWeight="800" pointerEvents="none">
+              <text x="540" y="318" textAnchor="middle" fill="#2563EB" fontSize="6.3" fontWeight="800" pointerEvents="none">
                 B3
               </text>
             </g>
@@ -1822,15 +1831,14 @@ export function InteractiveSeatMap2D({
                 height="27"
                 rx="5.5"
                 fill="url(#zoneDeckGrad)"
-                stroke="#4B6CA8"
-                strokeOpacity="0.52"
+                stroke="#CBD5E1"
                 strokeWidth="1"
               />
               <text
                 x="279"
                 y="350.5"
                 textAnchor="middle"
-                fill="#E2E8F0"
+                fill="#0F172A"
                 fontSize="7"
                 fontWeight="800"
                 className="cursor-pointer"
@@ -1849,8 +1857,7 @@ export function InteractiveSeatMap2D({
                 height="78"
                 rx="6.5"
                 fill="url(#zoneDeckGrad)"
-                stroke="#E8A849"
-                strokeOpacity="0.55"
+                stroke="#CBD5E1"
                 strokeWidth="1.05"
               />
               {/* Subtle Riser Step Lines Between E0..E5 */}
@@ -1861,9 +1868,8 @@ export function InteractiveSeatMap2D({
                   y1={ry}
                   x2="552"
                   y2={ry}
-                  stroke="#93C5FD"
-                  strokeOpacity="0.08"
-                  strokeWidth="0.6"
+                  stroke="#E2E8F0"
+                  strokeWidth="0.7"
                   pointerEvents="none"
                 />
               ))}
@@ -1873,7 +1879,7 @@ export function InteractiveSeatMap2D({
                   x="181"
                   y={378 + idx * 11.5}
                   textAnchor="middle"
-                  fill={idx === 5 ? '#FDE68A' : '#FDBA74'}
+                  fill={idx === 5 ? '#B45309' : '#334155'}
                   fontSize="6.6"
                   fontWeight="800"
                   className="cursor-pointer"
@@ -1893,8 +1899,7 @@ export function InteractiveSeatMap2D({
                 height="158"
                 rx="6"
                 fill="url(#zoneDeckGrad)"
-                stroke="#E8A849"
-                strokeOpacity="0.55"
+                stroke="#CBD5E1"
                 strokeWidth="1.05"
               />
               <rect
@@ -1903,7 +1908,7 @@ export function InteractiveSeatMap2D({
                 width="68"
                 height="14.5"
                 rx="5"
-                fill="#241A12"
+                fill="#0F172A"
                 className="cursor-pointer"
                 onClick={(e) => handleZoneHeaderClick(e, ['E7 - E12'])}
               />
@@ -1911,9 +1916,9 @@ export function InteractiveSeatMap2D({
                 x="115"
                 y="296.5"
                 textAnchor="middle"
-                fill="#FDBA74"
+                fill="#FFFFFF"
                 fontSize="6.4"
-                fontWeight="800"
+                fontWeight="700"
                 letterSpacing="0.5"
                 pointerEvents="none"
               >
@@ -1941,29 +1946,29 @@ export function InteractiveSeatMap2D({
 
               const tv = MAP_TIER_VISUAL[seat.tier];
               const fill = isInCart
-                ? '#F9DE91'
+                ? '#047857'
                 : isSoldOrLocked
-                  ? '#19253A'
+                  ? '#E2E8F0'
                   : isReserved
-                    ? '#784815'
+                    ? '#FDE68A'
                     : tv.fill;
 
               const backrestFill = isInCart
-                ? '#FFF7D6'
+                ? '#A7F3D0'
                 : isSoldOrLocked
-                  ? '#283956'
+                  ? '#CBD5E1'
                   : isReserved
-                    ? '#B4691E'
+                    ? '#F59E0B'
                     : tv.backrest;
 
               const strokeColor = isInCart
-                ? '#141008'
+                ? '#064E3B'
                 : isActive || isHovered
-                  ? '#FFFFFF'
+                  ? '#0F172A'
                   : isSoldOrLocked
-                    ? 'rgba(148,163,184,0.22)'
+                    ? '#94A3B8'
                     : isReserved
-                      ? 'rgba(251,191,36,0.45)'
+                      ? '#B45309'
                       : tv.border;
 
               const cx = seat.map2D.x;
@@ -1980,7 +1985,7 @@ export function InteractiveSeatMap2D({
                 <g
                   key={seat.id}
                   className="cursor-pointer"
-                  opacity={matchesFilter ? (isSoldOrLocked ? 0.48 : 1) : 0.13}
+                  opacity={matchesFilter ? (isSoldOrLocked ? 0.82 : 1) : 0.16}
                   onMouseEnter={() => setHoveredSeat(seat.id)}
                   onMouseLeave={() => setHoveredSeat(null)}
                   onClick={(e) => {
@@ -2018,8 +2023,8 @@ export function InteractiveSeatMap2D({
                       height={h + 2.7}
                       rx={rx + 1.1}
                       fill="none"
-                      stroke={isInCart ? '#F9DE91' : '#FFFFFF'}
-                      strokeWidth="1.15"
+                      stroke={isInCart ? '#047857' : '#0F172A'}
+                      strokeWidth="1.2"
                     />
                   )}
 
@@ -2032,7 +2037,7 @@ export function InteractiveSeatMap2D({
                     rx={rx}
                     fill={fill}
                     stroke={strokeColor}
-                    strokeWidth={isInCart ? 0.75 : 0.45}
+                    strokeWidth={isInCart ? 0.8 : isActive || isHovered ? 0.75 : 0.45}
                   />
 
                   {/* Stage-Oriented Backrest / Plush Pillow Tuft Accent */}
@@ -2044,7 +2049,7 @@ export function InteractiveSeatMap2D({
                       height={h * 0.36}
                       rx={0.9}
                       fill={backrestFill}
-                      opacity="0.38"
+                      opacity="0.48"
                       pointerEvents="none"
                     />
                   ) : facing === 'up' ? (
@@ -2055,7 +2060,7 @@ export function InteractiveSeatMap2D({
                       height={0.9}
                       rx={0.45}
                       fill={backrestFill}
-                      opacity="0.55"
+                      opacity="0.65"
                       pointerEvents="none"
                     />
                   ) : facing === 'right' ? (
@@ -2066,7 +2071,7 @@ export function InteractiveSeatMap2D({
                       height={h * 0.68}
                       rx={0.45}
                       fill={backrestFill}
-                      opacity="0.55"
+                      opacity="0.65"
                       pointerEvents="none"
                     />
                   ) : (
@@ -2077,7 +2082,7 @@ export function InteractiveSeatMap2D({
                       height={h * 0.68}
                       rx={0.45}
                       fill={backrestFill}
-                      opacity="0.55"
+                      opacity="0.65"
                       pointerEvents="none"
                     />
                   )}
@@ -2087,7 +2092,7 @@ export function InteractiveSeatMap2D({
                     <path
                       d={`M ${cx - 1.25} ${cy + 0.05} L ${cx - 0.3} ${cy + 1.0} L ${cx + 1.4} ${cy - 0.85}`}
                       fill="none"
-                      stroke="#141008"
+                      stroke="#FFFFFF"
                       strokeWidth="0.95"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -2098,7 +2103,7 @@ export function InteractiveSeatMap2D({
                       x={cx}
                       y={cy + 0.75}
                       textAnchor="middle"
-                      fill="#FFFFFF"
+                      fill={isReserved ? '#0F172A' : '#FFFFFF'}
                       fontSize="2.2"
                       fontWeight="800"
                       pointerEvents="none"
@@ -2110,8 +2115,7 @@ export function InteractiveSeatMap2D({
                       cx={cx}
                       cy={cy}
                       r="0.65"
-                      fill="#64748B"
-                      opacity="0.65"
+                      fill="#94A3B8"
                       pointerEvents="none"
                     />
                   ) : null}
@@ -2121,52 +2125,53 @@ export function InteractiveSeatMap2D({
           </g>
         </svg>
 
-        {/* Floating Glass Hover Concierge Card (Desktop) */}
+        {/* Floating Daylight Hover Card (Desktop) */}
         {hoveredSeat && (
-          <div className="pointer-events-none hidden lg:block absolute top-3 left-3 z-20 w-[256px] rounded-2xl p-3 bg-[#060D1E]/92 backdrop-blur-xl border border-[#E8B951]/45 shadow-[0_16px_40px_rgba(0,0,0,0.65)] text-xs space-y-1.5">
+          <div className="pointer-events-none hidden lg:block absolute top-3 left-3 z-20 w-[260px] rounded-2xl p-3 bg-white/95 backdrop-blur-md border border-slate-200 shadow-hud text-xs space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="font-extrabold text-[#F6F1E7] text-sm">Ghế {hoveredSeat.id}</span>
+                <span className="font-bold text-[#0F172A] text-sm">Ghế {hoveredSeat.id}</span>
                 <span
-                  className="px-1.5 py-0.5 rounded-md text-[10px] font-bold text-white shrink-0"
+                  className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold text-white shrink-0"
                   style={{ backgroundColor: MAP_TIER_VISUAL[hoveredSeat.tier].fill }}
                 >
                   {TIER_META[hoveredSeat.tier].shortLabel}
                 </span>
               </div>
-              <span className="font-extrabold text-[#F9DE91] shrink-0">
+              <span className="font-bold text-[#0F172A] shrink-0 tabular-nums">
                 {currentShow.tierPrices[hoveredSeat.tier].toLocaleString('vi-VN')}đ
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-white/75">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-600 tabular-nums">
               <span>Khu {hoveredSeat.zoneLabel}</span>
-              <span>•</span>
-              <span className="inline-flex items-center gap-1 text-[#93C5FD]">
-                <Eye className="w-3 h-3" />~{hoveredSeat.distanceToStage}m tới sân khấu
+              <span className="text-slate-300">•</span>
+              <span className="inline-flex items-center gap-1 text-slate-700 font-medium">
+                <Eye className="w-3 h-3 text-[#B45309]" />~{hoveredSeat.distanceToStage}m tới sân
+                khấu
               </span>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.07] border border-white/10 text-white/85">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 font-medium">
                 {hoveredSeat.zoneLabel.includes('Trong nhà') ? (
-                  <Home className="w-3 h-3 text-[#F9DE91]" />
+                  <Home className="w-3 h-3 text-[#B45309]" />
                 ) : hoveredSeat.shelter === 'open-air' ? (
-                  <Sun className="w-3 h-3 text-amber-300" />
+                  <Sun className="w-3 h-3 text-amber-600" />
                 ) : (
-                  <Umbrella className="w-3 h-3 text-sky-300" />
+                  <Umbrella className="w-3 h-3 text-sky-600" />
                 )}
                 {getShelterLabel(hoveredSeat.shelter)}
               </span>
               <span
-                className={`px-2 py-0.5 rounded-md font-semibold ${
+                className={`px-2 py-0.5 rounded-md font-semibold border ${
                   hoveredInCart
-                    ? 'bg-[#E8B951]/25 text-[#F9DE91] border border-[#E8B951]/40'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                     : hoveredStatus === 'available'
-                      ? 'bg-emerald-500/20 text-emerald-300'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : hoveredStatus === 'reserved'
-                        ? 'bg-amber-500/20 text-amber-300'
-                        : 'bg-slate-500/25 text-slate-300'
+                        ? 'bg-amber-50 text-amber-800 border-amber-200'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}
               >
                 {getStatusLabel(hoveredStatus, hoveredInCart)}
@@ -2174,15 +2179,15 @@ export function InteractiveSeatMap2D({
             </div>
 
             {hoveredSeat.obstructionNote && (
-              <div className="flex items-start gap-1.5 text-[10px] text-amber-200 bg-amber-500/15 border border-amber-400/25 rounded-lg px-2 py-1">
-                <AlertTriangle className="w-3 h-3 shrink-0 mt-0.5 text-amber-300" />
+              <div className="flex items-start gap-1.5 text-[10.5px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                <AlertTriangle className="w-3 h-3 shrink-0 mt-0.5 text-amber-600" />
                 <span>{hoveredSeat.obstructionNote}</span>
               </div>
             )}
 
-            <div className="text-[10px] text-[#F9DE91]/75 pt-1 border-t border-white/10 flex items-center justify-between">
+            <div className="text-[10.5px] text-slate-500 pt-1 border-t border-slate-200 flex items-center justify-between">
               <span>Nhấp để chọn ghế</span>
-              <span>Nhấp đúp: 360°</span>
+              <span className="font-medium text-slate-700">Nhấp đúp: 360°</span>
             </div>
           </div>
         )}
@@ -2197,10 +2202,10 @@ export function InteractiveSeatMap2D({
                   key={pz.id}
                   type="button"
                   onClick={() => zoomToZones(pz.zones, pz.id)}
-                  className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-md border transition ${
+                  className={`shrink-0 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border shadow-sm transition ${
                     isSelected
-                      ? 'bg-[#E8B951] text-[#141008] border-[#FCE7A8]'
-                      : 'bg-[#071124]/80 text-white/80 border-white/15'
+                      ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                      : 'bg-white/95 text-slate-700 border-slate-200'
                   }`}
                 >
                   {pz.label}
@@ -2215,24 +2220,32 @@ export function InteractiveSeatMap2D({
           <button
             type="button"
             onClick={resetView}
-            className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[#071124]/90 hover:bg-[#0C1B38] border border-[#E8B951]/45 text-[10.5px] font-semibold text-[#F9DE91] flex items-center gap-1.5 shadow-lg cursor-pointer transition"
+            className="absolute bottom-2 right-2 md:bottom-2.5 md:right-2.5 px-2.5 md:px-3 py-1 rounded-full surface-hud text-[10.5px] md:text-[11px] font-semibold text-[#0F172A] flex items-center gap-1.5 cursor-pointer transition hover:bg-white tabular-nums max-w-[calc(100%-1rem)]"
           >
-            <Maximize2 className="w-3 h-3" />
-            <span>{zoom.toFixed(1)}x • Kéo để di chuyển • Đặt lại</span>
+            <Maximize2 className="w-3 h-3 text-[#B45309] shrink-0" />
+            <span className="truncate">
+              <span className="hidden md:inline">{zoom.toFixed(1)}x • Kéo để di chuyển • Đặt lại</span>
+              <span className="md:hidden">{zoom.toFixed(1)}x • Kéo để xem • Đặt lại</span>
+            </span>
           </button>
         ) : (
           !isCompact && (
-            <div className="pointer-events-none absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-[#060E1E]/80 backdrop-blur-md border border-white/10 text-[10px] text-white/65 flex items-center gap-1.5">
-              <Compass className="w-3 h-3 text-[#E8B951]" />
-              <span>Cuộn chuột / chạm tên khu để phóng to • Nhấp đúp ghế xem 360°</span>
+            <div className="pointer-events-none absolute bottom-2 right-2 md:bottom-2.5 md:right-2.5 px-2.5 md:px-3 py-1 rounded-full surface-hud text-[10px] md:text-[10.5px] text-slate-700 flex items-center gap-1.5 max-w-[calc(100%-1rem)]">
+              <Compass className="w-3 h-3 text-[#B45309] shrink-0" />
+              <span className="hidden md:inline">
+                Cuộn chuột / chạm tên khu để phóng to • Nhấp đúp ghế xem 360°
+              </span>
+              <span className="md:hidden truncate">
+                Chạm khu để phóng to • Chạm đúp ghế xem 360°
+              </span>
             </div>
           )
         )}
       </div>
 
       {/* Sleek Single-Row Interactive Tier & Status Legend */}
-      <div className="px-3 py-2 bg-[#060E1E]/95 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto">
+      <div className="px-3 py-2 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
           {(['VVIP', 'VIP', 'Standard', 'Economy'] as const).map((tier: TicketTier) => {
             const active = filterTier === tier;
             const tierPrice = currentShow.tierPrices[tier];
@@ -2246,24 +2259,32 @@ export function InteractiveSeatMap2D({
                     ? `Bỏ lọc hạng ${TIER_META[tier].shortLabel}`
                     : `Lọc nhanh hạng ${TIER_META[tier].shortLabel}`
                 }
-                className={`flex items-center justify-center sm:justify-start gap-1.5 min-w-0 px-2.5 py-1 rounded-xl border text-[10.5px] transition cursor-pointer ${
+                className={`flex items-center justify-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-lg border text-[11px] transition cursor-pointer tabular-nums whitespace-nowrap ${
                   active
-                    ? 'bg-[#E8B951]/22 border-[#E8B951] text-[#F9DE91] shadow-[0_0_14px_rgba(232,185,81,0.2)]'
-                    : 'bg-white/[0.035] border-white/10 hover:bg-white/[0.08] hover:border-white/20 text-[#F6F1E7]'
+                    ? 'bg-[#0F172A] border-[#0F172A] text-white font-semibold'
+                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-800'
                 }`}
               >
                 <span
-                  className="w-3 h-3 rounded-[4px] shrink-0 shadow-sm border border-white/30"
+                  className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-[3px] sm:rounded-[4px] shrink-0 border border-black/10"
                   style={{ backgroundColor: MAP_TIER_VISUAL[tier].fill }}
                 />
-                <span className="truncate font-bold">{TIER_META[tier].shortLabel}</span>
+                <span className="font-semibold">{TIER_META[tier].shortLabel}</span>
                 {!isCompact && (
-                  <span className="hidden xl:inline text-[10px] text-[#F9DE91]/85 font-semibold">
+                  <span
+                    className={`hidden xl:inline text-[10.5px] font-semibold ${
+                      active ? 'text-amber-300' : 'text-slate-700'
+                    }`}
+                  >
                     {Math.round(tierPrice / 1000)}k
                   </span>
                 )}
                 {!isCompact && (
-                  <span className="hidden 2xl:inline text-[9.5px] text-white/45">
+                  <span
+                    className={`hidden 2xl:inline text-[10px] ${
+                      active ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
                     ({stats.availByTier[tier]})
                   </span>
                 )}
@@ -2272,21 +2293,21 @@ export function InteractiveSeatMap2D({
           })}
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-3 text-[10px] text-white/70 w-full sm:w-auto">
+        <div className="flex items-center justify-between sm:justify-end gap-3 text-[11px] text-slate-600 w-full sm:w-auto">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#F0149A] border border-white/35" />
+            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#C0267D] border border-black/15" />
             <span>Còn trống</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#F9DE91] border border-[#141008]" />
-            <span className="text-[#F9DE91] font-semibold">Đang chọn</span>
+            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#047857] border border-[#064E3B]" />
+            <span className="text-emerald-800 font-semibold">Đang chọn</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#784815] border border-amber-400/50" />
+            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#FDE68A] border border-[#B45309]" />
             <span>Đang giữ</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#19253A] border border-slate-500/40" />
+            <span className="w-2.5 h-2.5 rounded-[3px] bg-[#E2E8F0] border border-[#94A3B8]" />
             <span>Đã bán</span>
           </span>
         </div>

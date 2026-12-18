@@ -115,7 +115,7 @@ export function App() {
   const is3DMode = experienceMode === '3d';
 
   return (
-    <div className="relative w-screen h-[100dvh] bg-[#050912] text-[#F5F5F5] overflow-hidden select-none">
+    <div className="relative w-screen h-[100dvh] bg-[#F5F6F8] text-[#0F172A] overflow-hidden select-none">
       {/* 1. ON-DEMAND FULL-BLEED 3D WORLD (Lazy-mounted on first 3D/360° entry; paused with frameloop="never" when in 2D) */}
       {hasActivated3D && !webglFailed && (
         <main
@@ -129,14 +129,6 @@ export function App() {
               <MoMangCanvas paused={!is3DMode} />
             </Suspense>
           </WebGLErrorBoundary>
-
-          {/* Delicate Top & Bottom Cinema Vignettes for effortless glass legibility in 3D */}
-          {is3DMode && !isZenFullscreen && (
-            <>
-              <div className="pointer-events-none fixed top-0 inset-x-0 h-28 spatial-vignette-top z-10" />
-              <div className="pointer-events-none fixed bottom-0 inset-x-0 h-24 spatial-vignette-bottom z-10" />
-            </>
-          )}
         </main>
       )}
 
@@ -166,9 +158,9 @@ export function App() {
             <button
               type="button"
               onClick={() => setZenFullscreen(false)}
-              className="pointer-events-auto fixed top-4 right-4 z-40 spatial-glass px-4 py-2 rounded-full text-xs font-semibold text-[#F9DE91] flex items-center gap-1.5 cursor-pointer"
+              className="pointer-events-auto fixed top-4 right-4 z-40 surface-hud px-4 py-2 rounded-full text-xs font-semibold text-[#0F172A] hover:bg-white transition flex items-center gap-1.5 cursor-pointer"
             >
-              <Minimize2 className="w-3.5 h-3.5" /> Hiện lại giao diện
+              <Minimize2 className="w-3.5 h-3.5 text-[#B45309]" /> Hiện lại giao diện
             </button>
           )}
         </>
@@ -176,8 +168,13 @@ export function App() {
 
       {/* Subtle Transient Toast Notification (Active in both 2D and 3D) */}
       {toastMessage && (
-        <div className="pointer-events-none fixed top-[74px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full spatial-glass border border-[#E8B951]/55 text-xs font-medium text-[#F9DE91] max-w-[92vw] text-center">
-          {toastMessage}
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed bottom-24 sm:bottom-10 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-5 z-30 px-4 py-2.5 rounded-2xl surface-hud text-xs font-medium text-[#0F172A] max-w-[calc(100vw-2rem)] sm:max-w-md text-left flex items-center gap-2"
+        >
+          <span className="w-2 h-2 rounded-full bg-[#B45309] shrink-0" aria-hidden="true" />
+          <span className="leading-snug">{toastMessage}</span>
         </div>
       )}
 
