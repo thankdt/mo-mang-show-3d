@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
-import { AlertTriangle, Minimize2 } from 'lucide-react';
+import { AlertTriangle, CreditCard, Minimize2 } from 'lucide-react';
 import { BottomPresetStrip } from '@/components/layout/BottomPresetStrip';
 import { MobileExperience } from '@/components/layout/MobileExperience';
 import { RightBookingSidebar } from '@/components/layout/RightBookingSidebar';
@@ -8,7 +8,7 @@ import { LoadingOverlay } from '@/components/ui/LoadingOverlay';
 import { ALL_SEATS } from '@/data/seatsData';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { SeatViewHud } from '@/features/seat-view/SeatViewHud';
-import { connectSeatSyncSocket } from '@/services/bookingApi';
+import { connectSeatSyncSocket, fetchOrderStatusApi } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 
 // Lazy-load the 1.4MB Three.js/R3F 3D engine so Mobile & Desktop UI + Show Posters paint instantaneously (< 0.2s)!
@@ -78,6 +78,9 @@ export function App() {
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
   const refreshShowsFromServer = useVenueStore((s) => s.refreshShowsFromServer);
   const captureReferralFromUrl = useVenueStore((s) => s.captureReferralFromUrl);
+  const recordPaidOrder = useVenueStore((s) => s.recordPaidOrder);
+  const pendingCheckout = useVenueStore((s) => s.pendingCheckout);
+  const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
   const isCompareOpen = useVenueStore((s) => s.isCompareOpen);
   const isBookingModalOpen = useVenueStore((s) => s.isBookingModalOpen);
   const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
@@ -109,13 +112,51 @@ export function App() {
   useEffect(() => {
     void refreshShowsFromServer();
     void captureReferralFromUrl();
-    if (
-      typeof window !== 'undefined' &&
-      (window.location.pathname === '/admin' || window.location.hash === '#admin')
-    ) {
+    if (typeof window === 'undefined') return;
+
+    if (window.location.pathname === '/admin' || window.location.hash === '#admin') {
       setActiveNav('admin');
+      return;
     }
-  }, [refreshShowsFromServer, captureReferralFromUrl, setActiveNav]);
+
+    // Deep-link handler for Gmail / Zalo OA (?ticketOrder=...&token=...) and PayOS return/cancel URLs (?order=...&payment=...)
+    const params = new URLSearchParams(window.location.search);
+    const deepOrderCode = (params.get('ticketOrder') || params.get('order') || '').trim().toUpperCase();
+    const deepToken = (params.get('token') || '').trim();
+    const paymentFlag = (params.get('payment') || '').trim().toLowerCase();
+
+    if (deepOrderCode) {
+      // Strip sensitive viewToken from visible browser URL right away
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('ticketOrder');
+      cleanUrl.searchParams.delete('order');
+      cleanUrl.searchParams.delete('token');
+      cleanUrl.searchParams.delete('payment');
+      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+
+      if (paymentFlag === 'cancel') {
+        setToast(`Bạn vừa quay lại từ cổng PayOS (đơn ${deepOrderCode}).`);
+        setBookingModalOpen(true);
+        return;
+      }
+
+      void fetchOrderStatusApi(deepOrderCode, deepToken || undefined).then((res) => {
+        if (res.ok && res.order) {
+          if (res.order.paymentStatus === 'paid') {
+            recordPaidOrder(res.order);
+            setActiveNav('my-tickets');
+          } else if (res.order.paymentStatus === 'pending') {
+            setToast(`Đơn ${deepOrderCode} đang chờ thanh toán PayOS.`);
+            setBookingModalOpen(true);
+          } else {
+            setToast(`Đơn ${deepOrderCode} đã ở trạng thái ${res.order.paymentStatus}.`);
+          }
+        } else {
+          setToast(res.error || `Không thể mở vé của đơn ${deepOrderCode}.`);
+        }
+      });
+    }
+  }, [refreshShowsFromServer, captureReferralFromUrl, setActiveNav, recordPaidOrder, setToast, setBookingModalOpen]);
 
   useEffect(() => {
     void syncServerShowState(selectedShowId);
@@ -195,6 +236,18 @@ export function App() {
           className="pointer-events-auto fixed top-4 right-4 z-40 spatial-glass px-4 py-2 rounded-full text-xs font-semibold text-[#F9DE91] flex items-center gap-1.5 cursor-pointer"
         >
           <Minimize2 className="w-3.5 h-3.5" /> Hiện lại giao diện
+        </button>
+      )}
+
+      {/* Resume Pending PayOS VietQR Pill (UX-2 FIX: never lose VietQR when closing modal!) */}
+      {pendingCheckout && !isBookingModalOpen && activeNav !== 'admin' && (
+        <button
+          type="button"
+          onClick={() => setBookingModalOpen(true)}
+          className="pointer-events-auto fixed bottom-20 lg:bottom-24 right-4 z-40 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-[#E8B951] to-[#F9DE91] text-[#141008] shadow-2xl border border-white/30 text-xs font-bold flex items-center gap-2 cursor-pointer animate-pulse hover:animate-none"
+        >
+          <CreditCard className="w-4 h-4 shrink-0" />
+          <span>Mở lại QR PayOS • {pendingCheckout.order.orderCode}</span>
         </button>
       )}
 

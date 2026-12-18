@@ -149,26 +149,46 @@ export async function createPayOSOrderApi(payload: {
 }
 
 export async function fetchOrderStatusApi(
-  orderCode: string
+  orderCode: string,
+  viewToken?: string
 ): Promise<{ ok: boolean; order?: BookingOrder; error?: string }> {
   if (isStaticDemoHost()) return { ok: false };
   try {
-    const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(orderCode)}`);
+    const qs = viewToken ? `?token=${encodeURIComponent(viewToken)}` : '';
+    const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(orderCode)}${qs}`);
     return await res.json();
   } catch {
     return { ok: false };
   }
 }
 
+export async function cancelPendingOrderApi(
+  orderCode: string,
+  viewToken: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (isStaticDemoHost()) return { ok: true };
+  try {
+    const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(orderCode)}/cancel-pending`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ viewToken }),
+    });
+    return await res.json();
+  } catch {
+    return { ok: false, error: 'Không kết nối được máy chủ để hủy giữ chỗ.' };
+  }
+}
+
 /** Sandbox simulator mimicking an instant PayOS webhook callback on demo environments */
 export async function simulatePayOSPaidApi(
-  orderCode: string
+  orderCode: string,
+  viewToken?: string
 ): Promise<{ ok: boolean; order?: BookingOrder; error?: string }> {
   if (isStaticDemoHost()) return { ok: false, error: 'Cần máy chủ backend đang chạy.' };
   const res = await fetch(`${API_BASE}/payments/payos/simulate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ orderCode }),
+    body: JSON.stringify({ orderCode, viewToken }),
   });
   return res.json();
 }
@@ -206,7 +226,8 @@ export function connectSeatSyncSocket(
     showId?: string;
     statuses?: Record<string, SeatStatus>;
     [key: string]: unknown;
-  }) => void
+  }) => void,
+  authToken?: string | null
 ): () => void {
   if (isStaticDemoHost()) {
     return () => {};
@@ -220,7 +241,8 @@ export function connectSeatSyncSocket(
     if (closed) return;
     try {
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      ws = new WebSocket(`${proto}//${window.location.host}/ws`);
+      const tokenQs = authToken ? `?token=${encodeURIComponent(authToken)}` : '';
+      ws = new WebSocket(`${proto}//${window.location.host}/ws${tokenQs}`);
       ws.onmessage = (ev) => {
         try {
           const parsed = JSON.parse(ev.data);

@@ -79,10 +79,31 @@ export function computeShowCheckinStats(showId) {
   };
 }
 
+function sanitizeScannedAt(raw) {
+  if (!raw) return new Date().toISOString();
+  const ms = Date.parse(String(raw));
+  const now = Date.now();
+  // Reject invalid dates or timestamps more than 5 minutes in the future / > 30 days old
+  if (!Number.isFinite(ms) || ms > now + 5 * 60_000 || ms < now - 30 * 86_400_000) {
+    return new Date(now).toISOString();
+  }
+  return new Date(ms).toISOString();
+}
+
 /**
  * Core cryptographic verification + optional atomic check-in.
  */
-function processTicketScan({ qrRaw, ticketCodeInput, expectedShowId, commitCheckin, staffUser, deviceId, gateName, scannedAt }) {
+function processTicketScan({
+  qrRaw,
+  ticketCodeInput,
+  expectedShowId,
+  commitCheckin,
+  staffUser,
+  deviceId,
+  gateName,
+  scannedAt,
+  suppressBroadcast = false,
+}) {
   const parsed = parseQrInput(qrRaw || ticketCodeInput);
   if (!parsed.ok) {
     if (commitCheckin) {
@@ -251,7 +272,7 @@ function processTicketScan({ qrRaw, ticketCodeInput, expectedShowId, commitCheck
   }
 
   // ATOMIC CHECK-IN (prevents 2 mobile devices scanning the same QR simultaneously in the same millisecond!)
-  const checkTime = scannedAt || new Date().toISOString();
+  const checkTime = sanitizeScannedAt(scannedAt);
   db.exec('BEGIN IMMEDIATE');
   let changes = 0;
   try {
@@ -316,19 +337,24 @@ function processTicketScan({ qrRaw, ticketCodeInput, expectedShowId, commitCheck
 
   const stats = computeShowCheckinStats(updatedTicket.showId);
 
-  // REAL-TIME SYNC: Instantly push to ALL connected Web Dashboards (05), Counter screens (09) & Mobile Apps!
-  broadcastEvent({
-    type: 'checkin_update',
-    action: 'checked_in',
-    showId: updatedTicket.showId,
-    ticket: updatedTicket,
-    stats: {
-      soldTickets: stats.soldTickets,
-      checkedInTickets: stats.checkedInTickets,
-      pendingCheckin: stats.pendingCheckin,
-      checkinRatePct: stats.checkinRatePct,
-    },
-  });
+  // REAL-TIME SYNC: Push to JWT-authenticated Staff Dashboards & Counters ONLY (audience='staff' — ZERO public PII leak!)
+  if (!suppressBroadcast) {
+    broadcastEvent(
+      {
+        type: 'checkin_update',
+        action: 'checked_in',
+        showId: updatedTicket.showId,
+        ticket: updatedTicket,
+        stats: {
+          soldTickets: stats.soldTickets,
+          checkedInTickets: stats.checkedInTickets,
+          pendingCheckin: stats.pendingCheckin,
+          checkinRatePct: stats.checkinRatePct,
+        },
+      },
+      'staff'
+    );
+  }
 
   return {
     httpStatus: 200,
@@ -393,12 +419,17 @@ export function createCheckinRouter() {
     res.status(out.httpStatus).json(out);
   });
 
-  /** Offline Batch Sync endpoint for Huy's Mobile App (when 4G signal drops in Tam Đảo!) */
+  /** Offline Batch Sync endpoint for Huy's Mobile App (capped at 200 scans, 1 consolidated WS broadcast -> zero WS storm!) */
   router.post('/mobile/tickets/checkin/batch', requireAuth(CHECKIN_ROLES), (req, res) => {
     const { scans, deviceId, gateName } = req.body || {};
     if (!Array.isArray(scans) || scans.length === 0) {
       return res.status(400).json({ ok: false, error: 'Danh sách scans trống.' });
     }
+    if (scans.length > 200) {
+      return res.status(400).json({ ok: false, error: 'Mỗi lượt đồng bộ batch tối đa 200 vé.' });
+    }
+
+    const touchedShows = new Set();
     const results = scans.map((item, index) => {
       const r = processTicketScan({
         qrRaw: item.qrRaw,
@@ -409,7 +440,9 @@ export function createCheckinRouter() {
         deviceId: item.deviceId || deviceId || 'mobile-app-huy-offline',
         gateName: item.gateName || gateName || 'Cổng Mobile',
         scannedAt: item.scannedAt || null,
+        suppressBroadcast: true,
       });
+      if (r.ok && r.ticket?.showId) touchedShows.add(r.ticket.showId);
       return {
         index,
         clientScanId: item.clientScanId || null,
@@ -420,6 +453,26 @@ export function createCheckinRouter() {
         seatId: r.ticket?.seatId || null,
       };
     });
+
+    // Emit ONE consolidated WebSocket update per affected show (eliminates N-request dashboard storms!)
+    for (const sid of touchedShows) {
+      const stats = computeShowCheckinStats(sid);
+      broadcastEvent(
+        {
+          type: 'checkin_update',
+          action: 'batch_synced',
+          showId: sid,
+          syncedCount: results.filter((r) => r.ok).length,
+          stats: {
+            soldTickets: stats.soldTickets,
+            checkedInTickets: stats.checkedInTickets,
+            pendingCheckin: stats.pendingCheckin,
+            checkinRatePct: stats.checkinRatePct,
+          },
+        },
+        'staff'
+      );
+    }
 
     const syncedCount = results.filter((r) => r.ok).length;
     res.json({
@@ -547,13 +600,16 @@ export function createCheckinRouter() {
     });
 
     const stats = computeShowCheckinStats(row.show_id);
-    broadcastEvent({
-      type: 'checkin_update',
-      action: 'undone',
-      showId: row.show_id,
-      ticketCode: code,
-      stats,
-    });
+    broadcastEvent(
+      {
+        type: 'checkin_update',
+        action: 'undone',
+        showId: row.show_id,
+        ticketCode: code,
+        stats,
+      },
+      'staff'
+    );
     res.json({ ok: true, stats });
   });
 

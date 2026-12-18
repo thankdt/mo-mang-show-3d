@@ -84,6 +84,7 @@ export function buildVietQrImageUrl({ bankBin, bankAccount, bankOwner, amount, d
 export async function createPayOSPayment({
   payosOrderCode,
   orderCode,
+  viewToken = '',
   amount,
   description,
   buyerName,
@@ -99,8 +100,9 @@ export async function createPayOSPayment({
     .trim()
     .slice(0, 25);
 
-  const returnUrl = `${cfg.publicBaseUrl}/?order=${encodeURIComponent(orderCode)}&payment=success`;
-  const cancelUrl = `${cfg.publicBaseUrl}/?order=${encodeURIComponent(orderCode)}&payment=cancel`;
+  const tokenQ = viewToken ? `&token=${encodeURIComponent(viewToken)}` : '';
+  const returnUrl = `${cfg.publicBaseUrl}/?order=${encodeURIComponent(orderCode)}${tokenQ}&payment=success`;
+  const cancelUrl = `${cfg.publicBaseUrl}/?order=${encodeURIComponent(orderCode)}${tokenQ}&payment=cancel`;
 
   if (cfg.isLive) {
     const signPayload = {
@@ -167,9 +169,20 @@ export async function createPayOSPayment({
           },
         };
       }
-      console.warn('[PayOS] Live API error, falling back to sandbox VietQR:', json);
+      console.error('[PayOS] Live API rejected payment request:', json);
+      // NEVER fall back to demo bank account when PayOS is LIVE (prevents lost customer money!)
+      return {
+        ok: false,
+        mode: 'live',
+        error: json?.desc || 'Cổng thanh toán PayOS đang bận hoặc khóa kết nối không hợp lệ. Vui lòng thử lại.',
+      };
     } catch (err) {
-      console.warn('[PayOS] Network error, falling back to sandbox VietQR:', err.message);
+      console.error('[PayOS] Live API network failure:', err.message);
+      return {
+        ok: false,
+        mode: 'live',
+        error: `Không thể kết nối tới cổng thanh toán PayOS (${err.message}). Vui lòng thử lại sau ít giây.`,
+      };
     }
   }
 

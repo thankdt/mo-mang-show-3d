@@ -1,7 +1,15 @@
 /**
  * Authenticated API Client for Admin Portal (03, 04, 05, 08, 09) & Counter Check-in
  */
-import type { AdminUser, BookingOrder, IssuedTicket, NotificationLogRecord, ShowEvent, UserRole } from '@/types/venue';
+import type {
+  AdminUser,
+  BookingOrder,
+  IssuedTicket,
+  NotificationLogRecord,
+  PayOSPaymentInfo,
+  ShowEvent,
+  UserRole,
+} from '@/types/venue';
 
 const TOKEN_KEY = 'momang_admin_jwt_v1';
 
@@ -40,6 +48,9 @@ async function apiFetch<T = Record<string, unknown>>(path: string, opts: Request
 }
 
 export const adminApi = {
+  getHealth: () =>
+    apiFetch<{ ok: boolean; payosMode?: string; env?: string; timestamp?: number }>('/api/health'),
+
   login: (username: string, password: string) =>
     apiFetch<{ ok: boolean; token?: string; user?: AdminUser; error?: string }>('/api/auth/login', {
       method: 'POST',
@@ -142,7 +153,13 @@ export const adminApi = {
     markAsPaid?: boolean;
     notes?: string;
   }) =>
-    apiFetch<{ ok: boolean; order?: BookingOrder; error?: string }>('/api/admin/orders/manual', {
+    apiFetch<{
+      ok: boolean;
+      order?: BookingOrder;
+      pendingPaymentRequired?: boolean;
+      payment?: PayOSPaymentInfo | null;
+      error?: string;
+    }>('/api/admin/orders/manual', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -234,7 +251,15 @@ export const adminApi = {
           allowSimulation: boolean;
         };
         gmail: { configured: boolean; gmailUser: string; hasAppPassword: boolean; fromName: string };
-        zaloOA: { configured: boolean; hasAccessToken: boolean; templateId: string; mode: string };
+        zaloOA: {
+          configured: boolean;
+          hasAccessToken: boolean;
+          hasRefreshToken?: boolean;
+          appId?: string;
+          hasAppSecret?: boolean;
+          templateId: string;
+          mode: string;
+        };
         publicBaseUrl: string;
       };
     }>('/api/admin/settings'),

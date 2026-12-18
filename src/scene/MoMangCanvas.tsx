@@ -58,13 +58,13 @@ export function MoMangCanvas() {
   const setWebglFailed = useVenueStore((s) => s.setWebglFailed);
   const setSceneLoaded = useVenueStore((s) => s.setSceneLoaded);
 
-  // Crisp supersampled DPR (guarantees >=1.5x SSAA on 100%-scaled 1080p Windows PCs + 2.0x on Retina/4K)
+  // Balanced DPR tiers: ULTRA keeps 1.5x–2.0x SSAA, HIGH optimizes for silky 50-60 FPS on iGPU laptops!
   const dpr: [number, number] =
     graphicsQuality === 'MOBILE'
-      ? [1, 2.0]
+      ? [1, 1.75]
       : graphicsQuality === 'ULTRA'
         ? [1.5, 2.0]
-        : [1.25, 2.0];
+        : [1, 1.5];
 
   return (
     <div className="relative w-full h-full">

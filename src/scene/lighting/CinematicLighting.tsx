@@ -473,14 +473,15 @@ export const CinematicLighting = memo(function CinematicLighting() {
   });
 
   const cfg = LIGHTING_CONFIGS[lightingMood];
-  const shadowMapSize = graphicsQuality === 'MOBILE' ? 512 : 2048;
+  const shadowMapSize = graphicsQuality === 'MOBILE' ? 512 : graphicsQuality === 'HIGH' ? 1024 : 2048;
 
-  // Enable genuine 4x WebGL2 Hardware MSAA on Windows/Linux/Desktop GPUs; keep 0 on Apple Metal/iOS to prevent TBDR HalfFloat blackout!
+  // 4x Hardware MSAA on ULTRA, 2x on HIGH (silky on Intel UHD/iGPU laptops!), 0 on Apple Metal/Mobile to prevent TBDR HalfFloat blackout
   const isApplePlatform = useMemo(() => {
     if (typeof navigator === 'undefined') return false;
     return /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
   }, []);
-  const composerMsaa = isApplePlatform || graphicsQuality === 'MOBILE' ? 0 : 4;
+  const composerMsaa =
+    isApplePlatform || graphicsQuality === 'MOBILE' ? 0 : graphicsQuality === 'ULTRA' ? 4 : 2;
 
   // Fullscreen GPU NaN/Infinity sanitizer running STRICTLY BEFORE MipmapBlur Bloom:
   // Eliminates Apple Silicon Metal / WebGL2 single-pixel NaN -> 512px+ black-tile Bloom blackouts ("chớp đen 1 nửa") forever!
@@ -741,7 +742,7 @@ export const CinematicLighting = memo(function CinematicLighting() {
           darkness={lightingMood === 'day' ? 0.12 : graphicsQuality === 'MOBILE' ? 0.14 : 0.24}
         />
         <SMAA
-          preset={graphicsQuality === 'MOBILE' ? SMAAPreset.HIGH : SMAAPreset.ULTRA}
+          preset={graphicsQuality === 'ULTRA' ? SMAAPreset.ULTRA : SMAAPreset.HIGH}
           edgeDetectionMode={EdgeDetectionMode.COLOR}
         />
       </EffectComposer>

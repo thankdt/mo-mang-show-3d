@@ -169,7 +169,7 @@ Khi mạng 4G trên Tam Đảo chập chờn, App lưu các lượt quét vào S
   ]
 }
 ```
-Server xử lý lần lượt từng vé, trả về kết quả chi tiết cho từng `clientScanId` và tự đẩy số liệu cập nhật lên toàn bộ Dashboard báo cáo.
+Server xử lý lần lượt tối đa **200 lượt quét/request** (nếu hàng đợi offline lớn hơn, App chia nhỏ từng gói 200 vé), trả về kết quả chi tiết cho từng `clientScanId`, chuẩn hóa mốc `scannedAt` chống sai lệch đồng hồ thiết bị, và chỉ phát **01 sự kiện đồng bộ tổng hợp** cho mỗi suất diễn lên Dashboard để tránh nghẽn mạng.
 
 ---
 
@@ -185,9 +185,11 @@ Trả về `soldTickets`, `checkedInTickets`, `pendingCheckin`, `checkinRatePct`
 
 ---
 
-## 4. Đồng bộ WebSocket thời gian thực (`/ws`)
+## 4. Đồng bộ WebSocket thời gian thực (`/ws?token=<JWT>`)
 
-Ngay khi App Huy gọi `POST /api/mobile/tickets/checkin` thành công, server tự phát sự kiện qua `wss://<domain>/ws`:
+> **Bảo mật WebSocket:** Kết nối WebSocket **bắt buộc** đính kèm JWT token lấy từ `POST /api/auth/login` qua query string `wss://<domain>/ws?token=<JWT_TOKEN>` để nhận sự kiện `checkin_update`. Các kết nối ẩn danh không có token chỉ nhận trạng thái ghế trống/đã bán và không nhận dữ liệu kiểm soát vé nội bộ.
+
+Ngay khi App Huy gọi `POST /api/mobile/tickets/checkin` (hoặc `checkin/batch`) thành công, server tự phát sự kiện qua `wss://<domain>/ws?token=<JWT_TOKEN>`:
 
 ```json
 {

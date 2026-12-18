@@ -1,13 +1,26 @@
 /**
- * Public Storefront, Authentication & PayOS Webhook Routes (Requirements 01, 02, 06, 07, 08)
+ * Public Storefront, Authentication & PayOS Webhook Routes (Production-Hardened P0 + P1)
+ * - Rate-limited login (non-blocking async scrypt!), hold & checkout endpoints
+ * - Atomic BEGIN IMMEDIATE lock BEFORE PayOS API call (eliminates check-then-act race condition!)
+ * - Canonical 876-seat validation + deduplication + max 10 seats/order
+ * - Protected GET /api/orders/:orderCode via viewToken or authorized staff JWT (eliminates IDOR!)
+ * - Locked demo-confirm strictly behind sandbox allowSimulation & non-production guard!
  */
 import express from 'express';
-import { db, serializeShowRow, upsertCustomer, verifyPassword } from '../db.mjs';
-import { extractBearerUser, requireAuth, sanitizeUser, signToken } from '../auth.mjs';
+import {
+  db,
+  normalizeAndValidateSeatIds,
+  serializeShowRow,
+  upsertCustomer,
+  verifyPasswordAsync,
+} from '../db.mjs';
+import { extractBearerUser, getVisibleSellerIds, requireAuth, sanitizeUser, signToken } from '../auth.mjs';
 import { createPayOSPayment, getPayOSConfig, verifyPayOSWebhookSignature } from '../payos.mjs';
+import { createRateLimiter } from '../security.mjs';
 import {
   broadcastShowSeats,
   calculateOrderPricing,
+  cancelOrderAndReleaseSeats,
   finalizePaidOrder,
   generateOrderCodes,
   getShowSeatStatuses,
@@ -22,6 +35,31 @@ const TOTAL_VENUE_SEATS = 876;
 export function createPublicRouter() {
   const router = express.Router();
 
+  // Production-grade IP rate limiters
+  const loginLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    keyPrefix: 'login',
+    message: 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng chờ vài phút.',
+  });
+  const holdLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 40,
+    keyPrefix: 'hold',
+    message: 'Thao tác giữ ghế quá nhanh. Vui lòng thử lại sau ít giây.',
+  });
+  const orderCreateLimiter = createRateLimiter({
+    windowMs: 10 * 60 * 1000,
+    max: 20,
+    keyPrefix: 'order_create',
+    message: 'Bạn đã tạo quá nhiều đơn trong 10 phút. Vui lòng hoàn tất đơn hiện tại.',
+  });
+  const orderLookupLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 60,
+    keyPrefix: 'order_lookup',
+  });
+
   // Health & system capabilities
   router.get('/health', (_req, res) => {
     const payos = getPayOSConfig();
@@ -29,14 +67,15 @@ export function createPublicRouter() {
       ok: true,
       service: 'mo-mang-show-platform',
       payosMode: payos.isLive ? 'live' : 'sandbox',
+      env: process.env.NODE_ENV || 'development',
       timestamp: Date.now(),
     });
   });
 
   // =========================================================================
-  // AUTHENTICATION (Shared across Admin Portal, Agencies/Sales/CTV & Huy's Mobile App)
+  // AUTHENTICATION (Async non-blocking scrypt + rate limited!)
   // =========================================================================
-  router.post('/auth/login', (req, res) => {
+  router.post('/auth/login', loginLimiter, async (req, res) => {
     const { username, password } = req.body || {};
     if (!username || !password) {
       return res.status(400).json({ ok: false, error: 'Vui lòng nhập tên đăng nhập và mật khẩu.' });
@@ -44,7 +83,8 @@ export function createPublicRouter() {
     const row = db
       .prepare('SELECT * FROM users WHERE LOWER(username) = LOWER(?)')
       .get(String(username).trim());
-    if (!row || !verifyPassword(password, row.password_hash)) {
+    const valid = row ? await verifyPasswordAsync(password, row.password_hash) : false;
+    if (!row || !valid) {
       return res.status(401).json({ ok: false, error: 'Sai tên đăng nhập hoặc mật khẩu.' });
     }
     if (!row.active) {
@@ -59,24 +99,36 @@ export function createPublicRouter() {
   });
 
   // =========================================================================
-  // PUBLIC SHOWS & REFERRAL LOOKUP
+  // PUBLIC SHOWS & REFERRAL LOOKUP (Single batched SQL counts — zero N+1!)
   // =========================================================================
   router.get('/shows', (_req, res) => {
     purgeExpiredLocksAndOrders();
     const rows = db.prepare('SELECT * FROM shows ORDER BY created_at ASC').all();
+    const soldRows = db
+      .prepare("SELECT show_id, COUNT(*) as c FROM tickets WHERE status != 'cancelled' GROUP BY show_id")
+      .all();
+    const lockRows = db
+      .prepare('SELECT show_id, COUNT(*) as c FROM seat_locks WHERE expires_at > ? GROUP BY show_id')
+      .all(Date.now());
+    const ovRows = db
+      .prepare("SELECT show_id, COUNT(*) as c FROM seat_overrides WHERE status = 'unavailable' GROUP BY show_id")
+      .all();
+
+    const soldMap = new Map(soldRows.map((r) => [r.show_id, Number(r.c)]));
+    const lockMap = new Map(lockRows.map((r) => [r.show_id, Number(r.c)]));
+    const ovMap = new Map(ovRows.map((r) => [r.show_id, Number(r.c)]));
+
     const shows = rows.map((row) => {
       const s = serializeShowRow(row);
-      const soldCount = db
-        .prepare("SELECT COUNT(*) as c FROM tickets WHERE show_id = ? AND status != 'cancelled'")
-        .get(row.id).c;
-      const lockedCount = db
-        .prepare('SELECT COUNT(*) as c FROM seat_locks WHERE show_id = ? AND expires_at > ?')
-        .get(row.id, Date.now()).c;
+      const soldCount = soldMap.get(row.id) || 0;
+      const lockedCount = lockMap.get(row.id) || 0;
+      const unavailableCount = ovMap.get(row.id) || 0;
       return {
         ...s,
         soldCount,
         lockedCount,
-        availableCount: Math.max(0, TOTAL_VENUE_SEATS - soldCount - lockedCount),
+        unavailableCount,
+        availableCount: Math.max(0, TOTAL_VENUE_SEATS - soldCount - lockedCount - unavailableCount),
       };
     });
     res.json({ ok: true, shows });
@@ -100,7 +152,7 @@ export function createPublicRouter() {
   });
 
   // =========================================================================
-  // LIVE SEAT AVAILABILITY & ATOMIC TEMPORARY SEAT HOLD
+  // LIVE SEAT AVAILABILITY & ATOMIC TEMPORARY SEAT HOLD (Conflict checks INSIDE BEGIN IMMEDIATE!)
   // =========================================================================
   router.get('/shows/:showId/seats', (req, res) => {
     const { showId } = req.params;
@@ -115,52 +167,60 @@ export function createPublicRouter() {
     });
   });
 
-  router.post('/shows/:showId/hold', (req, res) => {
+  router.post('/shows/:showId/hold', holdLimiter, (req, res) => {
     const { showId } = req.params;
-    const { clientId, seatIds } = req.body || {};
-    if (!clientId || !Array.isArray(seatIds)) {
+    const { clientId, seatIds: rawSeatIds } = req.body || {};
+    if (!clientId || !Array.isArray(rawSeatIds)) {
       return res.status(400).json({ ok: false, error: 'Thiếu clientId hoặc danh sách seatIds.' });
+    }
+
+    // Allow empty array to clear all holds for this client
+    let seatIds = [];
+    if (rawSeatIds.length > 0) {
+      const validated = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 10 });
+      if (!validated.ok) return res.status(400).json({ ok: false, error: validated.error });
+      seatIds = validated.seatIds;
     }
 
     purgeExpiredLocksAndOrders();
     const now = Date.now();
-    const conflicts = [];
-
-    for (const seatId of seatIds) {
-      const ov = db
-        .prepare('SELECT status FROM seat_overrides WHERE show_id = ? AND seat_id = ?')
-        .get(showId, seatId);
-      if (ov && ov.status === 'unavailable') {
-        conflicts.push(seatId);
-        continue;
-      }
-      const sold = db
-        .prepare("SELECT ticket_code FROM tickets WHERE show_id = ? AND seat_id = ? AND status != 'cancelled'")
-        .get(showId, seatId);
-      if (sold) {
-        conflicts.push(seatId);
-        continue;
-      }
-      const lock = db
-        .prepare('SELECT holder_id, expires_at FROM seat_locks WHERE show_id = ? AND seat_id = ?')
-        .get(showId, seatId);
-      if (lock && lock.expires_at > now && lock.holder_id !== clientId) {
-        conflicts.push(seatId);
-      }
-    }
-
-    if (conflicts.length > 0) {
-      return res.status(409).json({
-        ok: false,
-        conflictSeats: conflicts,
-        error: `Ghế ${conflicts.join(', ')} đã được khách khác giữ hoặc bán.`,
-      });
-    }
-
     const expiresAt = now + HOLD_TTL_MS;
+
     db.exec('BEGIN IMMEDIATE');
     try {
-      // Release old holds owned by this client for this show that aren't tied to an active pending order
+      const conflicts = [];
+      for (const seatId of seatIds) {
+        const ov = db
+          .prepare('SELECT status FROM seat_overrides WHERE show_id = ? AND seat_id = ?')
+          .get(showId, seatId);
+        if (ov && ov.status === 'unavailable') {
+          conflicts.push(seatId);
+          continue;
+        }
+        const sold = db
+          .prepare("SELECT ticket_code FROM tickets WHERE show_id = ? AND seat_id = ? AND status != 'cancelled'")
+          .get(showId, seatId);
+        if (sold) {
+          conflicts.push(seatId);
+          continue;
+        }
+        const lock = db
+          .prepare('SELECT holder_id, expires_at FROM seat_locks WHERE show_id = ? AND seat_id = ?')
+          .get(showId, seatId);
+        if (lock && lock.expires_at > now && lock.holder_id !== clientId) {
+          conflicts.push(seatId);
+        }
+      }
+
+      if (conflicts.length > 0) {
+        db.exec('ROLLBACK');
+        return res.status(409).json({
+          ok: false,
+          conflictSeats: conflicts,
+          error: `Ghế ${conflicts.join(', ')} đã được khách khác giữ hoặc bán.`,
+        });
+      }
+
       const prevLocks = db
         .prepare('SELECT seat_id FROM seat_locks WHERE show_id = ? AND holder_id = ? AND order_code IS NULL')
         .all(showId, clientId);
@@ -200,7 +260,7 @@ export function createPublicRouter() {
         'DELETE FROM seat_locks WHERE show_id = ? AND seat_id = ? AND holder_id = ? AND order_code IS NULL'
       );
       for (const id of seatIds) {
-        del.run(showId, id, clientId);
+        del.run(showId, String(id).trim().toUpperCase(), clientId);
       }
       broadcastShowSeats(showId);
     }
@@ -208,13 +268,13 @@ export function createPublicRouter() {
   });
 
   // =========================================================================
-  // CREATE ORDER + PAYOS AUTOMATIC VIETQR CHECKOUT (Requirement 06)
+  // CREATE ORDER + PAYOS VIETQR (Atomic pre-lock BEFORE calling PayOS API!)
   // =========================================================================
-  router.post('/orders', async (req, res) => {
+  router.post('/orders', orderCreateLimiter, async (req, res) => {
     const {
       showId,
       clientId,
-      seatIds,
+      seatIds: rawSeatIds,
       customerName,
       customerPhone,
       customerEmail,
@@ -227,102 +287,50 @@ export function createPublicRouter() {
     if (show.status !== 'open') {
       return res.status(400).json({ ok: false, error: 'Suất diễn này hiện đang tạm đóng bán vé.' });
     }
-    if (!Array.isArray(seatIds) || seatIds.length === 0) {
-      return res.status(400).json({ ok: false, error: 'Vui lòng chọn ít nhất 1 ghế.' });
-    }
-    if (!String(customerName || '').trim() || !String(customerPhone || '').trim()) {
-      return res.status(400).json({ ok: false, error: 'Vui lòng nhập họ tên và số điện thoại.' });
+    const seatCheck = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 10 });
+    if (!seatCheck.ok) return res.status(400).json({ ok: false, error: seatCheck.error });
+    const seatIds = seatCheck.seatIds;
+
+    const cleanName = String(customerName || '').trim();
+    const cleanPhone = String(customerPhone || '').trim();
+    const cleanEmail = String(customerEmail || '').trim();
+    if (cleanName.length < 2 || cleanPhone.replace(/\D/g, '').length < 9) {
+      return res.status(400).json({ ok: false, error: 'Vui lòng nhập họ tên và số điện thoại hợp lệ (tối thiểu 9 số).' });
     }
 
     purgeExpiredLocksAndOrders();
     const now = Date.now();
     const actorUser = extractBearerUser(req);
-
-    // Verify all seats are free or held by this client
-    for (const seatId of seatIds) {
-      const ov = db
-        .prepare('SELECT status FROM seat_overrides WHERE show_id = ? AND seat_id = ?')
-        .get(showId, seatId);
-      if (ov && ov.status === 'unavailable') {
-        return res.status(409).json({ ok: false, error: `Ghế ${seatId} hiện đang bị khóa nội bộ.` });
-      }
-      const sold = db
-        .prepare("SELECT ticket_code FROM tickets WHERE show_id = ? AND seat_id = ? AND status != 'cancelled'")
-        .get(showId, seatId);
-      if (sold) {
-        return res.status(409).json({ ok: false, error: `Ghế ${seatId} đã được bán. Vui lòng chọn ghế khác.` });
-      }
-      const lock = db
-        .prepare('SELECT holder_id, expires_at FROM seat_locks WHERE show_id = ? AND seat_id = ?')
-        .get(showId, seatId);
-      if (lock && lock.expires_at > now && clientId && lock.holder_id !== clientId) {
-        return res.status(409).json({ ok: false, error: `Ghế ${seatId} đang được khách khác giữ chỗ.` });
-      }
-    }
-
-    const pricing = calculateOrderPricing(show, seatIds, voucherCode);
-    const { orderCode, payosOrderCode } = generateOrderCodes();
+    const { orderCode, payosOrderCode, viewToken } = generateOrderCodes();
     const expiresAt = now + HOLD_TTL_MS;
-    const attribution = resolveSellerAttribution({ refCode, actorUser });
-    const commissionAmount = Math.round((pricing.total * attribution.commissionRate) / 100);
-    const customerId = upsertCustomer({
-      fullName: customerName,
-      phone: customerPhone,
-      email: customerEmail || '',
-    });
+    const lockOwner = clientId || orderCode;
 
-    // Generate PayOS v2 payment request / VietQR checkout
-    const payosPayment = await createPayOSPayment({
-      payosOrderCode,
-      orderCode,
-      amount: pricing.total,
-      description: `${orderCode} MOMANG`,
-      buyerName: customerName,
-      buyerEmail: customerEmail,
-      buyerPhone: customerPhone,
-      items: pricing.lineItems.map((it) => ({
-        name: `Ve ${it.seatId} (${it.tier})`,
-        quantity: 1,
-        price: it.price,
-      })),
-      expiredAtSec: Math.floor(expiresAt / 1000),
-    });
-
-    const createdAt = new Date().toISOString();
+    // PHASE 1: Atomically verify & reserve seats BEFORE async PayOS network request!
     db.exec('BEGIN IMMEDIATE');
     try {
-      db.prepare(`
-        INSERT INTO orders (
-          order_code, payos_order_code, show_id, customer_id,
-          customer_name, customer_phone, customer_email,
-          seat_ids_json, seat_count, voucher_code, subtotal, discount, total,
-          payment_status, payment_method, payos_checkout_url, payos_qr_code, payos_payment_link_id,
-          expires_at, seller_user_id, agency_user_id, ref_code, commission_amount, source, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'payos', ?, ?, ?, ?, ?, ?, ?, ?, 'web', ?)
-      `).run(
-        orderCode,
-        payosOrderCode,
-        showId,
-        customerId,
-        String(customerName).trim(),
-        String(customerPhone).trim(),
-        String(customerEmail || '').trim(),
-        JSON.stringify(seatIds),
-        seatIds.length,
-        pricing.voucherCode,
-        pricing.subtotal,
-        pricing.discount,
-        pricing.total,
-        payosPayment.checkoutUrl || '',
-        payosPayment.qrCode || '',
-        payosPayment.paymentLinkId || '',
-        expiresAt,
-        attribution.sellerUserId,
-        attribution.agencyUserId,
-        attribution.refCode,
-        commissionAmount,
-        createdAt
-      );
+      for (const seatId of seatIds) {
+        const ov = db
+          .prepare('SELECT status FROM seat_overrides WHERE show_id = ? AND seat_id = ?')
+          .get(showId, seatId);
+        if (ov && ov.status === 'unavailable') {
+          db.exec('ROLLBACK');
+          return res.status(409).json({ ok: false, error: `Ghế ${seatId} hiện đang bị khóa nội bộ.` });
+        }
+        const sold = db
+          .prepare("SELECT ticket_code FROM tickets WHERE show_id = ? AND seat_id = ? AND status != 'cancelled'")
+          .get(showId, seatId);
+        if (sold) {
+          db.exec('ROLLBACK');
+          return res.status(409).json({ ok: false, error: `Ghế ${seatId} đã được bán. Vui lòng chọn ghế khác.` });
+        }
+        const lock = db
+          .prepare('SELECT holder_id, order_code, expires_at FROM seat_locks WHERE show_id = ? AND seat_id = ?')
+          .get(showId, seatId);
+        if (lock && lock.expires_at > now && lock.holder_id !== lockOwner) {
+          db.exec('ROLLBACK');
+          return res.status(409).json({ ok: false, error: `Ghế ${seatId} đang được khách khác giữ chỗ.` });
+        }
+      }
 
       const lockStmt = db.prepare(`
         INSERT INTO seat_locks (show_id, seat_id, holder_id, order_code, expires_at)
@@ -330,7 +338,7 @@ export function createPublicRouter() {
         ON CONFLICT(show_id, seat_id) DO UPDATE SET holder_id = excluded.holder_id, order_code = excluded.order_code, expires_at = excluded.expires_at
       `);
       for (const seatId of seatIds) {
-        lockStmt.run(showId, seatId, clientId || orderCode, orderCode, expiresAt);
+        lockStmt.run(showId, seatId, lockOwner, orderCode, expiresAt);
       }
       db.exec('COMMIT');
     } catch (err) {
@@ -342,15 +350,80 @@ export function createPublicRouter() {
       return res.status(500).json({ ok: false, error: err.message });
     }
 
+    // PHASE 2: Compute server-authoritative pricing & call PayOS API v2
+    const pricing = calculateOrderPricing(show, seatIds, voucherCode);
+    const payosPayment = await createPayOSPayment({
+      payosOrderCode,
+      orderCode,
+      viewToken,
+      amount: pricing.total,
+      description: `${orderCode} MOMANG`,
+      buyerName: cleanName,
+      buyerEmail: cleanEmail,
+      buyerPhone: cleanPhone,
+      items: pricing.lineItems.map((it) => ({
+        name: `Ve ${it.seatId} (${it.tier})`,
+        quantity: 1,
+        price: it.price,
+      })),
+      expiredAtSec: Math.floor(expiresAt / 1000),
+    });
+
+    // Roll back our atomic pre-locks cleanly if Live PayOS rejected the request!
+    if (!payosPayment.ok) {
+      db.prepare('DELETE FROM seat_locks WHERE show_id = ? AND order_code = ?').run(showId, orderCode);
+      broadcastShowSeats(showId);
+      return res.status(502).json({ ok: false, error: payosPayment.error || 'Lỗi khởi tạo PayOS.' });
+    }
+
+    // PHASE 3: Persist order row
+    const attribution = resolveSellerAttribution({ refCode, actorUser });
+    const commissionAmount = Math.round((pricing.total * attribution.commissionRate) / 100);
+    const customerId = upsertCustomer({ fullName: cleanName, phone: cleanPhone, email: cleanEmail });
+
+    db.prepare(`
+      INSERT INTO orders (
+        order_code, payos_order_code, show_id, customer_id,
+        customer_name, customer_phone, customer_email,
+        seat_ids_json, seat_count, voucher_code, subtotal, discount, total,
+        payment_status, payment_method, payos_checkout_url, payos_qr_code, payos_payment_link_id,
+        expires_at, seller_user_id, agency_user_id, ref_code, commission_amount, source, view_token, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'payos', ?, ?, ?, ?, ?, ?, ?, ?, 'web', ?, ?)
+    `).run(
+      orderCode,
+      payosOrderCode,
+      showId,
+      customerId,
+      cleanName,
+      cleanPhone,
+      cleanEmail,
+      JSON.stringify(seatIds),
+      seatIds.length,
+      pricing.voucherCode,
+      pricing.subtotal,
+      pricing.discount,
+      pricing.total,
+      payosPayment.checkoutUrl || '',
+      payosPayment.qrCode || '',
+      payosPayment.paymentLinkId || '',
+      expiresAt,
+      attribution.sellerUserId,
+      attribution.agencyUserId,
+      attribution.refCode,
+      commissionAmount,
+      viewToken,
+      new Date().toISOString()
+    );
+
     broadcastShowSeats(showId);
     const orderRow = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
     return res.json({
       ok: true,
-      order: serializeOrderWithDetails(orderRow),
+      order: serializeOrderWithDetails(orderRow, { includeViewToken: true }),
       payment: {
         provider: 'payos',
         mode: payosPayment.mode,
-        allowSimulation: getPayOSConfig().allowSimulation,
+        allowSimulation: getPayOSConfig().allowSimulation && process.env.NODE_ENV !== 'production',
         checkoutUrl: payosPayment.checkoutUrl,
         qrCode: payosPayment.qrCode,
         qrImageUrl: payosPayment.qrImageUrl,
@@ -360,23 +433,57 @@ export function createPublicRouter() {
     });
   });
 
-  // Poll order status & retrieve individual per-seat QR tickets once PAID
-  router.get('/orders/:orderCode', (req, res) => {
+  // Protected Order Lookup (Requires opaque viewToken OR authenticated staff JWT — closes IDOR SEC-3!)
+  router.get('/orders/:orderCode', orderLookupLimiter, (req, res) => {
     purgeExpiredLocksAndOrders();
     const row = db
       .prepare('SELECT * FROM orders WHERE order_code = ?')
       .get(String(req.params.orderCode || '').trim().toUpperCase());
     if (!row) return res.status(404).json({ ok: false, error: 'Không tìm thấy đơn hàng.' });
-    return res.json({ ok: true, order: serializeOrderWithDetails(row) });
+
+    const providedToken = String(req.query.token || req.headers['x-order-token'] || '').trim();
+    const staffUser = extractBearerUser(req);
+    let authorized = Boolean(providedToken && row.view_token && providedToken === row.view_token);
+
+    if (!authorized && staffUser) {
+      const visible = getVisibleSellerIds(staffUser);
+      if (
+        visible === null ||
+        staffUser.role === 'checkin' ||
+        (row.seller_user_id && visible.includes(row.seller_user_id)) ||
+        (row.agency_user_id && visible.includes(row.agency_user_id))
+      ) {
+        authorized = true;
+      }
+    }
+
+    if (!authorized) {
+      return res.status(403).json({ ok: false, error: 'Thiếu mã xác thực đơn hàng hợp lệ.' });
+    }
+    return res.json({ ok: true, order: serializeOrderWithDetails(row, { includeViewToken: true }) });
+  });
+
+  // Customer cancels their own PENDING PayOS order to release held seats immediately
+  router.post('/orders/:orderCode/cancel-pending', orderLookupLimiter, (req, res) => {
+    const orderCode = String(req.params.orderCode || '').trim().toUpperCase();
+    const token = String(req.body?.viewToken || req.query.token || '').trim();
+    const row = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
+    if (!row) return res.status(404).json({ ok: false, error: 'Không tìm thấy đơn hàng.' });
+    if (!token || row.view_token !== token) {
+      return res.status(403).json({ ok: false, error: 'Mã xác thực đơn hàng không hợp lệ.' });
+    }
+    if (row.payment_status !== 'pending') {
+      return res.status(400).json({ ok: false, error: 'Chỉ có thể hủy đơn đang chờ thanh toán.' });
+    }
+    const out = cancelOrderAndReleaseSeats(orderCode, 'Khách chủ động hủy giữ chỗ');
+    return res.json(out);
   });
 
   // =========================================================================
-  // PAYOS WEBHOOK (REAL PRODUCTION AUTO-RECONCILIATION — Requirement 06)
-  // Configure URL in my.payos.vn: https://your-domain.vn/api/payments/payos/webhook
+  // PAYOS WEBHOOK (FAST < 20ms RESPONSE — Non-blocking Gmail/Zalo OA Queue!)
   // =========================================================================
   router.post('/payments/payos/webhook', async (req, res) => {
     const body = req.body || {};
-    // PayOS sends a verification ping when saving webhook URL in dashboard
     if (body?.data?.orderCode === 123 && body?.data?.description === 'Ma giao dich thu nghiem') {
       return res.json({ success: true, message: 'PayOS webhook verified' });
     }
@@ -393,14 +500,11 @@ export function createPublicRouter() {
       return res.json({ success: true, ignored: true });
     }
 
-    const order = db
-      .prepare('SELECT * FROM orders WHERE payos_order_code = ?')
-      .get(payosOrderCode);
+    const order = db.prepare('SELECT * FROM orders WHERE payos_order_code = ?').get(payosOrderCode);
     if (!order) {
       return res.status(404).json({ success: false, error: 'Không khớp đơn hàng với payosOrderCode.' });
     }
 
-    // Verify paid amount >= order total (anti-underpayment guard!)
     if (typeof data.amount === 'number' && data.amount < order.total) {
       return res.status(400).json({
         success: false,
@@ -408,10 +512,12 @@ export function createPublicRouter() {
       });
     }
 
+    // backgroundNotify: true -> replies 200 OK to PayOS in < 20ms while Gmail & Zalo OA send in background!
     const result = await finalizePaidOrder(order.order_code, {
       reference: data.reference || data.paymentLinkId || `PAYOS-${payosOrderCode}`,
       paymentMethod: 'payos',
       triggerNotifications: true,
+      backgroundNotify: true,
     });
 
     if (!result.ok) {
@@ -426,37 +532,56 @@ export function createPublicRouter() {
     });
   });
 
-  // Sandbox PayOS Webhook Simulator (for testing full PayOS -> QR -> Gmail/Zalo OA -> Dashboard flow locally!)
+  // Sandbox PayOS Webhook Simulator (Disabled automatically when NODE_ENV=production or ALLOW_PAYMENT_SIMULATION=false!)
   router.post('/payments/payos/simulate', async (req, res) => {
     const cfg = getPayOSConfig();
-    if (!cfg.allowSimulation) {
+    if (!cfg.allowSimulation || process.env.NODE_ENV === 'production') {
       return res.status(403).json({ ok: false, error: 'Chế độ mô phỏng PayOS đã tắt trên môi trường Production.' });
     }
-    const { orderCode } = req.body || {};
+    const { orderCode, viewToken } = req.body || {};
     const order = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
     if (!order) return res.status(404).json({ ok: false, error: 'Không tìm thấy đơn hàng.' });
+    if (viewToken && order.view_token && viewToken !== order.view_token) {
+      return res.status(403).json({ ok: false, error: 'Mã xác thực đơn hàng không khớp.' });
+    }
 
     const result = await finalizePaidOrder(order.order_code, {
       reference: `PAYOS-SIM-${Date.now().toString(36).toUpperCase()}`,
       paymentMethod: 'payos',
       triggerNotifications: true,
+      backgroundNotify: false,
     });
     if (!result.ok) return res.status(409).json(result);
     return res.json(result);
   });
 
-  // Backward-compatible instant demo endpoint (creates & immediately finalizes with real per-seat QR tickets!)
+  // SEC-1 FIX: Backward-compatible demo endpoint STRICTLY LOCKED on production!
   router.post('/orders/demo-confirm', async (req, res) => {
-    const { showId, clientId, seatIds, customerName, customerPhone, customerEmail, voucherCode, refCode } =
+    const cfg = getPayOSConfig();
+    if (!cfg.allowSimulation || process.env.NODE_ENV === 'production') {
+      return res.status(403).json({
+        ok: false,
+        error: 'Endpoint demo đã bị vô hiệu hóa. Vui lòng thanh toán qua PayOS (/api/orders).',
+      });
+    }
+    const { showId, clientId, seatIds: rawSeatIds, customerName, customerPhone, customerEmail, voucherCode, refCode } =
       req.body || {};
     const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(showId);
     if (!show) return res.status(404).json({ ok: false, error: 'Không tìm thấy chương trình biểu diễn.' });
-    if (!Array.isArray(seatIds) || seatIds.length === 0) {
-      return res.status(400).json({ ok: false, error: 'Danh sách ghế đặt không hợp lệ.' });
+    if (show.status !== 'open') return res.status(400).json({ ok: false, error: 'Suất diễn đang tạm đóng bán.' });
+    const seatCheck = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 10 });
+    if (!seatCheck.ok) return res.status(400).json({ ok: false, error: seatCheck.error });
+    const seatIds = seatCheck.seatIds;
+
+    for (const seatId of seatIds) {
+      const ov = db.prepare('SELECT status FROM seat_overrides WHERE show_id = ? AND seat_id = ?').get(showId, seatId);
+      if (ov && ov.status === 'unavailable') {
+        return res.status(409).json({ ok: false, error: `Ghế ${seatId} đang bị khóa nội bộ.` });
+      }
     }
 
     const pricing = calculateOrderPricing(show, seatIds, voucherCode);
-    const { orderCode, payosOrderCode } = generateOrderCodes();
+    const { orderCode, payosOrderCode, viewToken } = generateOrderCodes();
     const attribution = resolveSellerAttribution({ refCode, actorUser: extractBearerUser(req) });
     const commissionAmount = Math.round((pricing.total * attribution.commissionRate) / 100);
     const customerId = upsertCustomer({
@@ -471,8 +596,8 @@ export function createPublicRouter() {
         customer_name, customer_phone, customer_email,
         seat_ids_json, seat_count, voucher_code, subtotal, discount, total,
         payment_status, payment_method, expires_at,
-        seller_user_id, agency_user_id, ref_code, commission_amount, source, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'payos', ?, ?, ?, ?, ?, 'web', ?)
+        seller_user_id, agency_user_id, ref_code, commission_amount, source, view_token, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'payos', ?, ?, ?, ?, ?, 'web', ?, ?)
     `).run(
       orderCode,
       payosOrderCode,
@@ -492,6 +617,7 @@ export function createPublicRouter() {
       attribution.agencyUserId,
       attribution.refCode,
       commissionAmount,
+      viewToken,
       new Date().toISOString()
     );
 
@@ -499,6 +625,7 @@ export function createPublicRouter() {
       reference: `DEMO-${clientId || 'WEB'}`,
       paymentMethod: 'payos',
       triggerNotifications: true,
+      backgroundNotify: false,
     });
     return res.status(finalized.ok ? 200 : 409).json(finalized);
   });

@@ -6,14 +6,18 @@
  * Full audit logs persisted in `notification_logs` with 1-click Admin resend capability.
  */
 import nodemailer from 'nodemailer';
-import { db, getSetting } from './db.mjs';
+import { db, getSetting, setSetting } from './db.mjs';
 import { renderQrPngBuffer, serializeTicketRow } from './qrTickets.mjs';
+import { escapeHtml } from './security.mjs';
 
 export function getNotificationConfig() {
   const gmailUser = getSetting('GMAIL_USER', '');
   const gmailAppPassword = getSetting('GMAIL_APP_PASSWORD', '');
   const gmailFromName = getSetting('GMAIL_FROM_NAME', 'Mơ Màng Show Tam Đảo');
   const zaloAccessToken = getSetting('ZALO_OA_ACCESS_TOKEN', '');
+  const zaloRefreshToken = getSetting('ZALO_OA_REFRESH_TOKEN', '');
+  const zaloAppId = getSetting('ZALO_APP_ID', '');
+  const zaloAppSecret = getSetting('ZALO_APP_SECRET', '');
   const zaloTemplateId = getSetting('ZALO_ZNS_TEMPLATE_ID', '');
   const zaloMode = getSetting('ZALO_ZNS_MODE', 'development');
   const publicBaseUrl = getSetting('PUBLIC_BASE_URL', 'http://127.0.0.1:5173');
@@ -25,10 +29,48 @@ export function getNotificationConfig() {
     gmailFromName,
     zaloConfigured: Boolean(zaloAccessToken && zaloTemplateId),
     zaloAccessToken,
+    zaloRefreshToken,
+    zaloAppId,
+    zaloAppSecret,
     zaloTemplateId,
     zaloMode,
     publicBaseUrl,
   };
+}
+
+/** Auto-refresh expired Zalo OA access_token (25h TTL) using OAuth v4 refresh_token & persist to DB! */
+async function refreshZaloOAAccessToken(cfg) {
+  if (!cfg.zaloRefreshToken || !cfg.zaloAppId || !cfg.zaloAppSecret) {
+    return null;
+  }
+  try {
+    const body = new URLSearchParams({
+      refresh_token: cfg.zaloRefreshToken,
+      app_id: cfg.zaloAppId,
+      grant_type: 'refresh_token',
+    });
+    const resp = await fetch('https://oauth.zaloapp.com/v4/oa/access_token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        secret_key: cfg.zaloAppSecret,
+      },
+      body: body.toString(),
+    });
+    const json = await resp.json();
+    if (resp.ok && json?.access_token) {
+      setSetting('ZALO_OA_ACCESS_TOKEN', json.access_token);
+      if (json.refresh_token) {
+        setSetting('ZALO_OA_REFRESH_TOKEN', json.refresh_token);
+      }
+      return json.access_token;
+    }
+    console.warn('[Zalo OA] Token refresh failed:', json);
+    return null;
+  } catch (err) {
+    console.warn('[Zalo OA] Token refresh network error:', err.message);
+    return null;
+  }
 }
 
 /** Normalize Vietnamese mobile number (0912345678 -> 84912345678) required by Zalo ZNS */
@@ -88,7 +130,8 @@ async function sendGmailTickets({ order, show, tickets, cfg }) {
 
   const subject = `[Mơ Màng Show] Vé điện tử QR (${tickets.length} vé) — ${show?.title || order.show_id} • Mã đơn ${order.order_code}`;
   const seatSummary = tickets.map((t) => `${t.seatId} (${t.tier})`).join(', ');
-  const ticketUrl = `${cfg.publicBaseUrl}/?ticketOrder=${encodeURIComponent(order.order_code)}`;
+  const tokenParam = order.view_token ? `&token=${encodeURIComponent(order.view_token)}` : '';
+  const ticketUrl = `${cfg.publicBaseUrl}/?ticketOrder=${encodeURIComponent(order.order_code)}${tokenParam}`;
 
   // Render individual QR PNG attachments (1 unique QR image per seat!)
   const attachments = [];
@@ -135,11 +178,11 @@ async function sendGmailTickets({ order, show, tickets, cfg }) {
       </div>
 
       <div style="margin:16px 0;padding:14px;background:#101929;border-radius:12px;font-size:13px;line-height:1.6;">
-        <div><b>Chương trình:</b> ${show?.title || order.show_id}</div>
-        <div><b>Thời gian:</b> ${show?.date_label || ''} • ${show?.time_label || ''}</div>
-        <div><b>Địa điểm:</b> ${show?.venue || 'Mơ Màng Coffee & Show — Tam Đảo'}</div>
-        <div><b>Khách hàng:</b> ${order.customer_name} • ${order.customer_phone}</div>
-        <div><b>Danh sách ghế (${tickets.length}):</b> ${seatSummary}</div>
+        <div><b>Chương trình:</b> ${escapeHtml(show?.title || order.show_id)}</div>
+        <div><b>Thời gian:</b> ${escapeHtml(show?.date_label || '')} • ${escapeHtml(show?.time_label || '')}</div>
+        <div><b>Địa điểm:</b> ${escapeHtml(show?.venue || 'Mơ Màng Coffee & Show — Tam Đảo')}</div>
+        <div><b>Khách hàng:</b> ${escapeHtml(order.customer_name)} • ${escapeHtml(order.customer_phone)}</div>
+        <div><b>Danh sách ghế (${tickets.length}):</b> ${escapeHtml(seatSummary)}</div>
       </div>
 
       ${ticketCardsHtml.join('\n')}
@@ -233,7 +276,9 @@ async function sendZaloOATickets({ order, show, tickets, cfg }) {
       ticket_codes: tickets.map((t) => t.ticketCode).join(', ').slice(0, 100),
       ticket_count: tickets.length,
       total_amount: formatVnd(order.total),
-      ticket_url: `${cfg.publicBaseUrl}/?ticketOrder=${encodeURIComponent(order.order_code)}`,
+      ticket_url: `${cfg.publicBaseUrl}/?ticketOrder=${encodeURIComponent(order.order_code)}${
+        order.view_token ? `&token=${encodeURIComponent(order.view_token)}` : ''
+      }`,
     },
     tracking_id: order.order_code,
     ...(cfg.zaloMode === 'development' ? { mode: 'development' } : {}),
@@ -253,15 +298,27 @@ async function sendZaloOATickets({ order, show, tickets, cfg }) {
   }
 
   try {
-    const resp = await fetch('https://business.openapi.zalo.me/message/template', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        access_token: cfg.zaloAccessToken,
-      },
-      body: JSON.stringify(znsPayload),
-    });
-    const json = await resp.json();
+    const callZns = async (accessToken) => {
+      const resp = await fetch('https://business.openapi.zalo.me/message/template', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          access_token: accessToken,
+        },
+        body: JSON.stringify(znsPayload),
+      });
+      const json = await resp.json();
+      return { resp, json };
+    };
+
+    let { resp, json } = await callZns(cfg.zaloAccessToken);
+    // Error -216 (Access token expired after 25h) -> auto-refresh & retry once!
+    if (json?.error === -216) {
+      const refreshedToken = await refreshZaloOAAccessToken(cfg);
+      if (refreshedToken) {
+        ({ resp, json } = await callZns(refreshedToken));
+      }
+    }
     if (resp.ok && json?.error === 0) {
       return logNotification({
         orderCode: order.order_code,

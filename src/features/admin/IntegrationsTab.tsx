@@ -22,6 +22,9 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
     GMAIL_APP_PASSWORD: '',
     GMAIL_FROM_NAME: 'Mơ Màng Show Tam Đảo',
     ZALO_OA_ACCESS_TOKEN: '',
+    ZALO_OA_REFRESH_TOKEN: '',
+    ZALO_APP_ID: '',
+    ZALO_APP_SECRET: '',
     ZALO_ZNS_TEMPLATE_ID: '',
     ZALO_ZNS_MODE: 'development',
     PUBLIC_BASE_URL: typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:5173',
@@ -59,6 +62,9 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
           GMAIL_APP_PASSWORD: s.gmail.hasAppPassword ? '********' : '',
           GMAIL_FROM_NAME: s.gmail.fromName || 'Mơ Màng Show Tam Đảo',
           ZALO_OA_ACCESS_TOKEN: s.zaloOA.hasAccessToken ? '********' : '',
+          ZALO_OA_REFRESH_TOKEN: s.zaloOA.hasRefreshToken ? '********' : '',
+          ZALO_APP_ID: s.zaloOA.appId || '',
+          ZALO_APP_SECRET: s.zaloOA.hasAppSecret ? '********' : '',
           ZALO_ZNS_TEMPLATE_ID: s.zaloOA.templateId || '',
           ZALO_ZNS_MODE: s.zaloOA.mode || 'development',
           PUBLIC_BASE_URL: s.publicBaseUrl || prev.PUBLIC_BASE_URL,
@@ -224,9 +230,31 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                 type="password"
                 value={form.ZALO_OA_ACCESS_TOKEN}
                 onChange={(e) => setForm((f) => ({ ...f, ZALO_OA_ACCESS_TOKEN: e.target.value }))}
-                placeholder="ZALO_OA_ACCESS_TOKEN"
+                placeholder="ZALO_OA_ACCESS_TOKEN (25h)"
                 className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white font-mono"
               />
+              <input
+                type="password"
+                value={form.ZALO_OA_REFRESH_TOKEN}
+                onChange={(e) => setForm((f) => ({ ...f, ZALO_OA_REFRESH_TOKEN: e.target.value }))}
+                placeholder="ZALO_OA_REFRESH_TOKEN (tự động gia hạn khi hết hạn)"
+                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white font-mono"
+              />
+              <div className="grid grid-cols-2 gap-1.5">
+                <input
+                  value={form.ZALO_APP_ID}
+                  onChange={(e) => setForm((f) => ({ ...f, ZALO_APP_ID: e.target.value }))}
+                  placeholder="ZALO_APP_ID"
+                  className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white font-mono"
+                />
+                <input
+                  type="password"
+                  value={form.ZALO_APP_SECRET}
+                  onChange={(e) => setForm((f) => ({ ...f, ZALO_APP_SECRET: e.target.value }))}
+                  placeholder="ZALO_APP_SECRET"
+                  className="px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white font-mono"
+                />
+              </div>
               <input
                 value={form.ZALO_ZNS_TEMPLATE_ID}
                 onChange={(e) => setForm((f) => ({ ...f, ZALO_ZNS_TEMPLATE_ID: e.target.value }))}
@@ -239,6 +267,9 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                 placeholder="Domain công khai VPS (VD: https://ve.momangshow.vn)"
                 className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white"
               />
+              <div className="text-[10px] text-white/50">
+                Khi điền đủ Refresh Token + App ID + App Secret, backend tự động gia hạn Zalo OA token mỗi khi hết 25 giờ (mã -216).
+              </div>
             </div>
 
             <button

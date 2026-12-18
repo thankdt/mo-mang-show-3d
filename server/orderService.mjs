@@ -1,9 +1,11 @@
 /**
- * Shared Real-Time Seat State, Atomic Order Fulfillment & WebSocket Event Bus
- * Keeps 3D/2D Web Clients, Admin Dashboard (05), Counter Check-in (09), and Huy's Mobile Scanner App 100% synced!
+ * Shared Real-Time Seat State, Atomic Order Fulfillment, Batch Serialization & Scoped WebSocket Event Bus
+ * - Audience-scoped broadcasts: 'public' (seat_update, shows_update) vs 'staff' (checkin_update, order_update, notification_update)
+ * - Non-blocking background Gmail/Zalo OA delivery with automatic retry (PayOS webhooks reply in < 20ms!)
+ * - Batch order serializer (5 SQL queries for 200 orders instead of 1,001 N+1 queries!)
  */
 import crypto from 'node:crypto';
-import { db, inferSeatMeta, upsertCustomer, VOUCHERS } from './db.mjs';
+import { db, inferSeatMeta, rollbackCustomerSpend, upsertCustomer, VOUCHERS } from './db.mjs';
 import { issueTicketsForOrder, serializeTicketRow } from './qrTickets.mjs';
 import { sendOrderNotifications } from './notifications.mjs';
 
@@ -13,9 +15,14 @@ export function setBroadcaster(fn) {
   broadcaster = fn;
 }
 
-export function broadcastEvent(eventObj) {
+/**
+ * Broadcast an event over WebSocket.
+ * @param {object} eventObj
+ * @param {'public' | 'staff'} audience - 'staff' events are sent ONLY to JWT-authenticated staff sockets!
+ */
+export function broadcastEvent(eventObj, audience = 'staff') {
   try {
-    broadcaster({ ...eventObj, timestamp: Date.now() });
+    broadcaster({ ...eventObj, timestamp: Date.now() }, audience);
   } catch {
     // ignore socket errors
   }
@@ -48,7 +55,7 @@ export function purgeExpiredLocksAndOrders() {
     broadcastShowSeats(showId);
   }
   if (expiredOrders.length > 0) {
-    broadcastEvent({ type: 'order_update', reason: 'expired' });
+    broadcastEvent({ type: 'order_update', reason: 'expired' }, 'staff');
   }
 }
 
@@ -87,11 +94,14 @@ export function getShowSeatStatuses(showId) {
 }
 
 export function broadcastShowSeats(showId) {
-  broadcastEvent({
-    type: 'seat_update',
-    showId,
-    statuses: getShowSeatStatuses(showId),
-  });
+  broadcastEvent(
+    {
+      type: 'seat_update',
+      showId,
+      statuses: getShowSeatStatuses(showId),
+    },
+    'public'
+  );
 }
 
 export function calculateOrderPricing(showRow, seatIds, voucherCode) {
@@ -160,34 +170,20 @@ export function resolveSellerAttribution({ refCode, actorUser }) {
 
 export function generateOrderCodes() {
   const yr = String(new Date().getFullYear()).slice(-2);
-  const suffix = crypto.randomBytes(3).toString('hex').toUpperCase().slice(0, 5);
+  const suffix = crypto.randomBytes(3).toString('hex').toUpperCase().slice(0, 6);
   const orderCode = `MM${yr}-${suffix}`;
   // PayOS requires a safe positive unique integer <= 9007199254740991
-  const payosOrderCode = Number(`${Date.now().toString().slice(-9)}${Math.floor(10 + Math.random() * 89)}`);
-  return { orderCode, payosOrderCode };
+  const payosOrderCode = Number(`${Date.now().toString().slice(-9)}${Math.floor(100 + Math.random() * 899)}`);
+  const viewToken = crypto.randomBytes(16).toString('hex');
+  return { orderCode, payosOrderCode, viewToken };
 }
 
-export function serializeOrderWithDetails(orderRow) {
-  if (!orderRow) return null;
-  const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(orderRow.show_id);
-  const tickets = db
-    .prepare('SELECT * FROM tickets WHERE order_code = ? ORDER BY seat_id ASC')
-    .all(orderRow.order_code)
-    .map(serializeTicketRow);
-  const seller = orderRow.seller_user_id
-    ? db.prepare('SELECT id, username, full_name, role, ref_code FROM users WHERE id = ?').get(orderRow.seller_user_id)
-    : null;
-  const agency = orderRow.agency_user_id
-    ? db.prepare('SELECT id, username, full_name, role, ref_code FROM users WHERE id = ?').get(orderRow.agency_user_id)
-    : null;
-  const notifications = db
-    .prepare('SELECT * FROM notification_logs WHERE order_code = ? ORDER BY id DESC')
-    .all(orderRow.order_code);
-
+function assembleOrderDto(orderRow, { show, tickets, seller, agency, notifications, includeViewToken = false }) {
   const seatIds = JSON.parse(orderRow.seat_ids_json || '[]');
   return {
     orderCode: orderRow.order_code,
     payosOrderCode: orderRow.payos_order_code,
+    ...(includeViewToken && orderRow.view_token ? { viewToken: orderRow.view_token } : {}),
     showId: orderRow.show_id,
     showTitle: show?.title || orderRow.show_id,
     showArtist: show?.artist || '',
@@ -221,7 +217,6 @@ export function serializeOrderWithDetails(orderRow) {
     notes: orderRow.notes || '',
     createdAt: orderRow.created_at,
     isDemoOrder: false,
-    // Backward-compatible summary QR payload + full per-seat individual QR tickets array!
     qrPayload: tickets[0]?.qrPayload || JSON.stringify({ code: orderRow.order_code, show: orderRow.show_id, seats: seatIds }),
     tickets,
     notifications,
@@ -229,21 +224,99 @@ export function serializeOrderWithDetails(orderRow) {
 }
 
 /**
- * Idempotently finalize a PAID order (called by PayOS Webhook, PayOS Sandbox Simulate, or Admin Manual Confirm):
- * 1. Atomic DB lock & seat-conflict verification
- * 2. Update order payment_status -> 'paid' + customer spend rollup
- * 3. Issue 1 unique cryptographic QR ticket per seat (Requirement 07)
- * 4. Remove temporary seat_locks & broadcast WebSocket real-time updates
- * 5. Trigger automated Gmail & Zalo OA e-ticket delivery (Requirement 08)
+ * Eliminates N+1 SQL queries (5 queries total for 200 orders instead of 1,001!).
  */
-export async function finalizePaidOrder(orderCode, { reference = '', paymentMethod = null, triggerNotifications = true } = {}) {
+export function serializeOrdersBatch(orderRows, { includeViewToken = false } = {}) {
+  if (!orderRows || orderRows.length === 0) return [];
+  const orderCodes = orderRows.map((o) => o.order_code);
+  const showIds = Array.from(new Set(orderRows.map((o) => o.show_id)));
+  const userIds = Array.from(
+    new Set(
+      orderRows
+        .flatMap((o) => [o.seller_user_id, o.agency_user_id])
+        .filter((id) => id !== null && id !== undefined)
+    )
+  );
+
+  const showsMap = new Map(
+    db
+      .prepare(`SELECT * FROM shows WHERE id IN (${showIds.map(() => '?').join(',')})`)
+      .all(...showIds)
+      .map((s) => [s.id, s])
+  );
+
+  const usersMap = new Map();
+  if (userIds.length > 0) {
+    const uRows = db
+      .prepare(`SELECT id, username, full_name, role, ref_code FROM users WHERE id IN (${userIds.map(() => '?').join(',')})`)
+      .all(...userIds);
+    for (const u of uRows) usersMap.set(u.id, u);
+  }
+
+  const ticketsByOrder = new Map();
+  const tRows = db
+    .prepare(`SELECT * FROM tickets WHERE order_code IN (${orderCodes.map(() => '?').join(',')}) ORDER BY seat_id ASC`)
+    .all(...orderCodes);
+  for (const t of tRows) {
+    const arr = ticketsByOrder.get(t.order_code) || [];
+    arr.push(serializeTicketRow(t));
+    ticketsByOrder.set(t.order_code, arr);
+  }
+
+  const notifsByOrder = new Map();
+  const nRows = db
+    .prepare(`SELECT * FROM notification_logs WHERE order_code IN (${orderCodes.map(() => '?').join(',')}) ORDER BY id DESC`)
+    .all(...orderCodes);
+  for (const n of nRows) {
+    const arr = notifsByOrder.get(n.order_code) || [];
+    arr.push(n);
+    notifsByOrder.set(n.order_code, arr);
+  }
+
+  return orderRows.map((row) =>
+    assembleOrderDto(row, {
+      show: showsMap.get(row.show_id) || null,
+      tickets: ticketsByOrder.get(row.order_code) || [],
+      seller: row.seller_user_id ? usersMap.get(row.seller_user_id) || null : null,
+      agency: row.agency_user_id ? usersMap.get(row.agency_user_id) || null : null,
+      notifications: notifsByOrder.get(row.order_code) || [],
+      includeViewToken,
+    })
+  );
+}
+
+export function serializeOrderWithDetails(orderRow, opts = {}) {
+  if (!orderRow) return null;
+  return serializeOrdersBatch([orderRow], opts)[0] || null;
+}
+
+/** Fire-and-forget notification dispatch so PayOS webhooks respond in < 20ms without blocking on Gmail SMTP! */
+export function queueOrderNotifications(orderCode) {
+  setImmediate(async () => {
+    try {
+      const results = await sendOrderNotifications(orderCode);
+      broadcastEvent({ type: 'notification_update', orderCode, results }, 'staff');
+    } catch (err) {
+      console.error('[NotifyQueue] Error for', orderCode, err.message);
+    }
+  });
+}
+
+/**
+ * Idempotently finalize a PAID order:
+ * - Guards against late payment on expired orders whose seats were already locked/taken by another customer!
+ * - Non-blocking background Gmail & Zalo OA dispatch when `backgroundNotify = true` (PayOS webhook fast path!).
+ */
+export async function finalizePaidOrder(
+  orderCode,
+  { reference = '', paymentMethod = null, triggerNotifications = true, backgroundNotify = false } = {}
+) {
   const order = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
   if (!order) return { ok: false, error: 'Không tìm thấy đơn đặt vé.' };
 
   if (order.payment_status === 'paid') {
-    // Idempotent webhook safety!
     const tickets = issueTicketsForOrder(orderCode);
-    return { ok: true, alreadyPaid: true, order: serializeOrderWithDetails(order), tickets };
+    return { ok: true, alreadyPaid: true, order: serializeOrderWithDetails(order, { includeViewToken: true }), tickets };
   }
 
   if (order.payment_status === 'cancelled') {
@@ -252,17 +325,34 @@ export async function finalizePaidOrder(orderCode, { reference = '', paymentMeth
 
   const seatIds = JSON.parse(order.seat_ids_json || '[]');
   const now = new Date().toISOString();
+  const nowMs = Date.now();
 
   try {
     db.exec('BEGIN IMMEDIATE');
-    // Double-check no seat was already sold to another order
+    // Verify no seat was sold to another order OR actively locked by another customer's checkout
     for (const seatId of seatIds) {
       const taken = db
         .prepare("SELECT ticket_code, order_code FROM tickets WHERE show_id = ? AND seat_id = ? AND status != 'cancelled'")
         .get(order.show_id, seatId);
       if (taken && taken.order_code !== orderCode) {
-        db.exec('ROLLBACK');
-        return { ok: false, error: `Ghế ${seatId} đã được bán cho đơn ${taken.order_code}.` };
+        db.prepare(
+          "UPDATE orders SET notes = trim(notes || ' | [CONFLICT_NEEDS_REFUND] Thanh toán trễ, ghế ' || ? || ' đã bán cho ' || ?) WHERE order_code = ?"
+        ).run(seatId, taken.order_code, orderCode);
+        db.exec('COMMIT');
+        return { ok: false, conflictNeedsRefund: true, error: `Ghế ${seatId} đã được bán cho đơn ${taken.order_code}.` };
+      }
+
+      if (order.payment_status === 'expired') {
+        const otherLock = db
+          .prepare('SELECT order_code, expires_at FROM seat_locks WHERE show_id = ? AND seat_id = ? AND expires_at > ?')
+          .get(order.show_id, seatId, nowMs);
+        if (otherLock && otherLock.order_code !== orderCode) {
+          db.prepare(
+            "UPDATE orders SET notes = trim(notes || ' | [CONFLICT_NEEDS_REFUND] Đơn hết hạn, ghế ' || ? || ' đang được khách khác giữ') WHERE order_code = ?"
+          ).run(seatId, orderCode);
+          db.exec('COMMIT');
+          return { ok: false, conflictNeedsRefund: true, error: `Đơn đã hết hạn và ghế ${seatId} đang được khách khác giữ.` };
+        }
       }
     }
 
@@ -275,16 +365,13 @@ export async function finalizePaidOrder(orderCode, { reference = '', paymentMeth
       WHERE order_code = ?
     `).run(paymentMethod, reference, reference, now, orderCode);
 
-    // Issue individual signed QR ticket for each seat inside the same ACID transaction
     issueTicketsForOrder(orderCode);
 
-    // Clear temporary locks for these seats
     const delLock = db.prepare('DELETE FROM seat_locks WHERE show_id = ? AND seat_id = ?');
     for (const seatId of seatIds) {
       delLock.run(order.show_id, seatId);
     }
 
-    // Update customer aggregate spend
     upsertCustomer({
       fullName: order.customer_name,
       phone: order.customer_phone,
@@ -303,28 +390,33 @@ export async function finalizePaidOrder(orderCode, { reference = '', paymentMeth
     return { ok: false, error: err.message || 'Lỗi xác nhận đơn hàng.' };
   }
 
-  // Broadcast real-time seat + order updates to all connected 3D/2D clients & Admin Dashboards
   broadcastShowSeats(order.show_id);
-  broadcastEvent({
-    type: 'order_update',
-    action: 'paid',
-    orderCode,
-    showId: order.show_id,
-    total: order.total,
-    seatCount: order.seat_count,
-  });
+  broadcastEvent(
+    {
+      type: 'order_update',
+      action: 'paid',
+      orderCode,
+      showId: order.show_id,
+      total: order.total,
+      seatCount: order.seat_count,
+    },
+    'staff'
+  );
 
-  // Automated Gmail & Zalo OA e-ticket dispatch (Requirement 08)
   let notifications = [];
   if (triggerNotifications) {
-    notifications = await sendOrderNotifications(orderCode);
+    if (backgroundNotify) {
+      queueOrderNotifications(orderCode);
+    } else {
+      notifications = await sendOrderNotifications(orderCode);
+    }
   }
 
   const fresh = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
   return {
     ok: true,
     alreadyPaid: false,
-    order: serializeOrderWithDetails(fresh),
+    order: serializeOrderWithDetails(fresh, { includeViewToken: true }),
     notifications,
   };
 }
@@ -332,7 +424,11 @@ export async function finalizePaidOrder(orderCode, { reference = '', paymentMeth
 export function cancelOrderAndReleaseSeats(orderCode, reason = '') {
   const order = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
   if (!order) return { ok: false, error: 'Không tìm thấy đơn đặt vé.' };
+  if (order.payment_status === 'cancelled') {
+    return { ok: true, order: serializeOrderWithDetails(order) };
+  }
 
+  const wasPaid = order.payment_status === 'paid';
   const seatIds = JSON.parse(order.seat_ids_json || '[]');
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -345,9 +441,14 @@ export function cancelOrderAndReleaseSeats(orderCode, reason = '') {
 
     db.prepare("UPDATE tickets SET status = 'cancelled' WHERE order_code = ?").run(orderCode);
 
-    const delLock = db.prepare('DELETE FROM seat_locks WHERE show_id = ? AND seat_id = ?');
+    const delLock = db.prepare('DELETE FROM seat_locks WHERE show_id = ? AND seat_id = ? AND (order_code = ? OR order_code IS NULL)');
     for (const seatId of seatIds) {
-      delLock.run(order.show_id, seatId);
+      delLock.run(order.show_id, seatId, orderCode);
+    }
+
+    // Roll back CRM customer totals if cancelling a previously paid order!
+    if (wasPaid) {
+      rollbackCustomerSpend({ phone: order.customer_phone, subtractPaidAmount: order.total });
     }
     db.exec('COMMIT');
   } catch (err) {
@@ -360,7 +461,7 @@ export function cancelOrderAndReleaseSeats(orderCode, reason = '') {
   }
 
   broadcastShowSeats(order.show_id);
-  broadcastEvent({ type: 'order_update', action: 'cancelled', orderCode, showId: order.show_id });
+  broadcastEvent({ type: 'order_update', action: 'cancelled', orderCode, showId: order.show_id }, 'staff');
   const fresh = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
   return { ok: true, order: serializeOrderWithDetails(fresh) };
 }

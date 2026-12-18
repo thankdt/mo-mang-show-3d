@@ -21,10 +21,60 @@ db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
 db.exec('PRAGMA busy_timeout = 5000;');
 
+// Load canonical 876-seat catalog from exported venue dataset (prevents forged/invalid seat IDs!)
+const SEATS_JSON_PATH = path.resolve(__dirname, '../public/data/seats-868.json');
+let CANONICAL_SEAT_SET = null;
+try {
+  if (fs.existsSync(SEATS_JSON_PATH)) {
+    const parsed = JSON.parse(fs.readFileSync(SEATS_JSON_PATH, 'utf-8'));
+    if (Array.isArray(parsed?.seats) && parsed.seats.length > 0) {
+      CANONICAL_SEAT_SET = new Set(parsed.seats.map((s) => String(s.id).toUpperCase()));
+    }
+  }
+} catch {
+  CANONICAL_SEAT_SET = null;
+}
+
+export function normalizeAndValidateSeatIds(rawSeatIds, { maxSeats = 20 } = {}) {
+  if (!Array.isArray(rawSeatIds)) return { ok: false, error: 'Danh sách ghế không hợp lệ.' };
+  const deduped = Array.from(
+    new Set(
+      rawSeatIds
+        .map((id) => String(id || '').trim().toUpperCase())
+        .filter(Boolean)
+    )
+  );
+  if (deduped.length === 0) return { ok: false, error: 'Vui lòng chọn ít nhất 1 ghế.' };
+  if (deduped.length > maxSeats) {
+    return { ok: false, error: `Mỗi đơn chỉ được đặt tối đa ${maxSeats} ghế.` };
+  }
+  if (CANONICAL_SEAT_SET) {
+    const invalid = deduped.filter((id) => !CANONICAL_SEAT_SET.has(id));
+    if (invalid.length > 0) {
+      return { ok: false, error: `Mã ghế không tồn tại trên sơ đồ: ${invalid.join(', ')}.` };
+    }
+  }
+  return { ok: true, seatIds: deduped };
+}
+
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
   return `${salt}:${derived}`;
+}
+
+/** Non-blocking async scrypt password verification (never freezes Node.js event loop on login bursts!) */
+export function verifyPasswordAsync(password, storedHash) {
+  return new Promise((resolve) => {
+    if (!storedHash || !storedHash.includes(':')) return resolve(false);
+    const [salt, keyHex] = storedHash.split(':');
+    crypto.scrypt(String(password), salt, 64, (err, derived) => {
+      if (err) return resolve(false);
+      const keyBuf = Buffer.from(keyHex, 'hex');
+      if (derived.length !== keyBuf.length) return resolve(false);
+      resolve(crypto.timingSafeEqual(derived, keyBuf));
+    });
+  });
 }
 
 export function verifyPassword(password, storedHash) {
@@ -305,6 +355,7 @@ export function initDatabase() {
       commission_amount INTEGER DEFAULT 0,
       source TEXT NOT NULL DEFAULT 'web',
       notes TEXT DEFAULT '',
+      view_token TEXT DEFAULT '',
       created_at TEXT NOT NULL
     );
 
@@ -374,6 +425,20 @@ export function initDatabase() {
     );
   `);
 
+  // Safe schema migration for existing SQLite databases created before view_token was added
+  const orderCols = db.prepare('PRAGMA table_info(orders)').all().map((c) => c.name);
+  if (!orderCols.includes('view_token')) {
+    db.exec("ALTER TABLE orders ADD COLUMN view_token TEXT DEFAULT '';");
+  }
+  // Backfill view_token for any pre-existing orders lacking one
+  const missingTokens = db.prepare("SELECT order_code FROM orders WHERE view_token IS NULL OR view_token = ''").all();
+  if (missingTokens.length > 0) {
+    const updTok = db.prepare('UPDATE orders SET view_token = ? WHERE order_code = ?');
+    for (const r of missingTokens) {
+      updTok.run(crypto.randomBytes(16).toString('hex'), r.order_code);
+    }
+  }
+
   // Seed 5 official shows if table is empty
   const showCount = db.prepare('SELECT COUNT(*) as c FROM shows').get().c;
   if (showCount === 0) {
@@ -395,8 +460,10 @@ export function initDatabase() {
   }
 
   // Seed default hierarchical staff/agency accounts if users table is empty
+  // On NODE_ENV=production, require explicit SEED_DEMO_USERS=true OR ADMIN_INIT_PASSWORD so weak demo passwords never leak!
   const userCount = db.prepare('SELECT COUNT(*) as c FROM users').get().c;
-  if (userCount === 0) {
+  const allowDemoSeed = process.env.NODE_ENV !== 'production' || process.env.SEED_DEMO_USERS === 'true';
+  if (userCount === 0 && allowDemoSeed) {
     const now = new Date().toISOString();
     const insUser = db.prepare(`
       INSERT INTO users (username, password_hash, full_name, phone, email, role, parent_id, agency_id, ref_code, commission_rate, active, created_at)
@@ -563,6 +630,18 @@ export function upsertCustomer({ fullName, phone, email, addPaidAmount = 0, incr
     now
   );
   return Number(res.lastInsertRowid);
+}
+
+/** Roll back customer aggregate order count & spend when a previously paid order is cancelled */
+export function rollbackCustomerSpend({ phone, subtractPaidAmount = 0 }) {
+  const normPhone = String(phone || '').trim();
+  if (!normPhone) return;
+  db.prepare(`
+    UPDATE customers
+    SET total_orders = MAX(0, total_orders - 1),
+        total_spent = MAX(0, total_spent - ?)
+    WHERE phone = ?
+  `).run(Math.max(0, Number(subtractPaidAmount || 0)), normPhone);
 }
 
 initDatabase();

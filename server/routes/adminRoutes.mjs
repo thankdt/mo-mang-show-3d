@@ -1,6 +1,6 @@
 /**
- * Admin, Agency / Sales / CTV Management & Real-Time Activity Monitoring Routes
- * Covers Contract Requirements 03, 04, 05, 08 (Notification logs & Resend + Settings)
+ * Admin, Agency / Sales / CTV Management & Real-Time Activity Monitoring Routes (Hardened RBAC + Batched SQL)
+ * Closes ALL 5 SEC-4 RBAC gaps + fixes L5, L6, L7, L8 & P1 N+1 queries!
  */
 import express from 'express';
 import crypto from 'node:crypto';
@@ -8,13 +8,14 @@ import {
   db,
   getSetting,
   hashPassword,
+  normalizeAndValidateSeatIds,
   serializeShowRow,
   setSetting,
   upsertCustomer,
 } from '../db.mjs';
 import { getVisibleSellerIds, requireAuth, sanitizeUser } from '../auth.mjs';
 import { getNotificationConfig, sendOrderNotifications } from '../notifications.mjs';
-import { getPayOSConfig } from '../payos.mjs';
+import { createPayOSPayment, getPayOSConfig } from '../payos.mjs';
 import {
   broadcastEvent,
   broadcastShowSeats,
@@ -24,6 +25,7 @@ import {
   generateOrderCodes,
   purgeExpiredLocksAndOrders,
   resolveSellerAttribution,
+  serializeOrdersBatch,
   serializeOrderWithDetails,
 } from '../orderService.mjs';
 
@@ -41,16 +43,42 @@ function buildSellerScopeClause(user, alias = 'o') {
   };
 }
 
+function canAccessOrder(user, orderRow) {
+  if (!user || !orderRow) return false;
+  const visible = getVisibleSellerIds(user);
+  if (visible === null) return true;
+  return Boolean(
+    (orderRow.seller_user_id && visible.includes(orderRow.seller_user_id)) ||
+      (orderRow.agency_user_id && visible.includes(orderRow.agency_user_id))
+  );
+}
+
+/** Collect all seller IDs under a given user node (self + descendants) for accurate team rollups */
+function getTeamIdsForUser(userRow, allUsers) {
+  const ids = new Set([userRow.id]);
+  if (userRow.role === 'agency') {
+    for (const u of allUsers) {
+      if (u.agency_id === userRow.id || u.parent_id === userRow.id) ids.add(u.id);
+    }
+  } else if (userRow.role === 'sales') {
+    for (const u of allUsers) {
+      if (u.parent_id === userRow.id) ids.add(u.id);
+    }
+  }
+  return Array.from(ids);
+}
+
 export function createAdminRouter() {
   const router = express.Router();
 
   // =========================================================================
-  // 05. REAL-TIME ACTIVITY MONITORING DASHBOARD (/api/admin/analytics)
+  // 05. REAL-TIME ACTIVITY MONITORING DASHBOARD (Scoped RBAC + Accurate Venue Availability!)
   // =========================================================================
   router.get('/analytics', requireAuth(MANAGEMENT_ROLES), (req, res) => {
     purgeExpiredLocksAndOrders();
     const showId = String(req.query.showId || 'ALL');
     const scope = buildSellerScopeClause(req.user, 'o');
+    const nowMs = Date.now();
 
     const orderWhere = [scope.clause];
     const orderParams = [...scope.params];
@@ -91,34 +119,60 @@ export function createAdminRouter() {
       `)
       .get(...ticketParams);
 
+    // Batched per-show venue-wide availability + RBAC-scoped sales breakdown (eliminates per-show N+1!)
     const shows = db.prepare('SELECT * FROM shows ORDER BY created_at ASC').all();
-    const showBreakdown = shows.map((sh) => {
-      const oStats = db
+    const venueSoldMap = new Map(
+      db
+        .prepare("SELECT show_id, COUNT(*) as c FROM tickets WHERE status != 'cancelled' GROUP BY show_id")
+        .all()
+        .map((r) => [r.show_id, Number(r.c)])
+    );
+    const lockMap = new Map(
+      db
+        .prepare('SELECT show_id, COUNT(*) as c FROM seat_locks WHERE expires_at > ? GROUP BY show_id')
+        .all(nowMs)
+        .map((r) => [r.show_id, Number(r.c)])
+    );
+    const unavailMap = new Map(
+      db
+        .prepare("SELECT show_id, COUNT(*) as c FROM seat_overrides WHERE status = 'unavailable' GROUP BY show_id")
+        .all()
+        .map((r) => [r.show_id, Number(r.c)])
+    );
+    const scopedOrderByShow = new Map(
+      db
         .prepare(`
-          SELECT
-            COALESCE(SUM(CASE WHEN o.payment_status = 'paid' THEN o.total ELSE 0 END), 0) as revenue,
-            SUM(CASE WHEN o.payment_status = 'paid' THEN 1 ELSE 0 END) as paidOrders
+          SELECT o.show_id,
+                 COALESCE(SUM(CASE WHEN o.payment_status = 'paid' THEN o.total ELSE 0 END), 0) as revenue,
+                 SUM(CASE WHEN o.payment_status = 'paid' THEN 1 ELSE 0 END) as paidOrders
           FROM orders o
-          WHERE o.show_id = ? AND ${scope.clause}
+          WHERE ${scope.clause}
+          GROUP BY o.show_id
         `)
-        .get(sh.id, ...scope.params);
-      const tStats = db
+        .all(...scope.params)
+        .map((r) => [r.show_id, r])
+    );
+    const scopedTicketByShow = new Map(
+      db
         .prepare(`
-          SELECT
-            COUNT(*) as soldTickets,
-            SUM(CASE WHEN t.status = 'checked_in' THEN 1 ELSE 0 END) as checkedInTickets
+          SELECT t.show_id,
+                 COUNT(*) as soldTickets,
+                 SUM(CASE WHEN t.status = 'checked_in' THEN 1 ELSE 0 END) as checkedInTickets
           FROM tickets t
           INNER JOIN orders o ON o.order_code = t.order_code
-          WHERE t.show_id = ? AND t.status != 'cancelled' AND ${scope.clause}
+          WHERE t.status != 'cancelled' AND ${scope.clause}
+          GROUP BY t.show_id
         `)
-        .get(sh.id, ...scope.params);
-      const lockedSeats = db
-        .prepare('SELECT COUNT(*) as c FROM seat_locks WHERE show_id = ? AND expires_at > ?')
-        .get(sh.id, Date.now()).c;
-      const unavailableOverrides = db
-        .prepare("SELECT COUNT(*) as c FROM seat_overrides WHERE show_id = ? AND status = 'unavailable'")
-        .get(sh.id).c;
-      const sold = Number(tStats?.soldTickets || 0);
+        .all(...scope.params)
+        .map((r) => [r.show_id, r])
+    );
+
+    const showBreakdown = shows.map((sh) => {
+      const oStats = scopedOrderByShow.get(sh.id);
+      const tStats = scopedTicketByShow.get(sh.id);
+      const venueSold = venueSoldMap.get(sh.id) || 0;
+      const lockedSeats = lockMap.get(sh.id) || 0;
+      const unavailableSeats = unavailMap.get(sh.id) || 0;
       return {
         showId: sh.id,
         title: sh.title,
@@ -127,11 +181,12 @@ export function createAdminRouter() {
         status: sh.status,
         revenue: Number(oStats?.revenue || 0),
         paidOrders: Number(oStats?.paidOrders || 0),
-        soldTickets: sold,
+        soldTickets: Number(tStats?.soldTickets || 0),
         checkedInTickets: Number(tStats?.checkedInTickets || 0),
         lockedSeats,
-        unavailableSeats: unavailableOverrides,
-        availableSeats: Math.max(0, TOTAL_SEATS_PER_SHOW - sold - lockedSeats - unavailableOverrides),
+        unavailableSeats,
+        // Always reflect TRUE venue-wide remaining seats (even when viewed by Sales/CTV!)
+        availableSeats: Math.max(0, TOTAL_SEATS_PER_SHOW - venueSold - lockedSeats - unavailableSeats),
         capacity: TOTAL_SEATS_PER_SHOW,
       };
     });
@@ -149,57 +204,78 @@ export function createAdminRouter() {
       `)
       .all(...ticketParams);
 
-    // Agency / Sales / CTV Performance Leaderboard (Requirement 05)
+    // Agency / Sales / CTV Performance with BOTH direct & team rollup (fixes L7!)
     const visibleIds = getVisibleSellerIds(req.user);
+    const allUsers = db.prepare('SELECT * FROM users').all();
     const agentRows =
       visibleIds === null
-        ? db.prepare("SELECT * FROM users WHERE role IN ('admin','agency','sales','ctv') ORDER BY role, id").all()
-        : db
-            .prepare(
-              `SELECT * FROM users WHERE id IN (${visibleIds.map(() => '?').join(',') || '0'}) ORDER BY role, id`
-            )
-            .all(...visibleIds);
+        ? allUsers.filter((u) => ['admin', 'agency', 'sales', 'ctv'].includes(u.role))
+        : allUsers.filter((u) => visibleIds.includes(u.id));
+
+    const paidOrdersAll =
+      showId !== 'ALL'
+        ? db.prepare("SELECT seller_user_id, agency_user_id, seat_count, total, commission_amount FROM orders WHERE payment_status = 'paid' AND show_id = ?").all(showId)
+        : db.prepare("SELECT seller_user_id, agency_user_id, seat_count, total, commission_amount FROM orders WHERE payment_status = 'paid'").all();
 
     const agentPerformance = agentRows.map((u) => {
-      const condShow = showId !== 'ALL' ? 'AND o.show_id = ?' : '';
-      const condParams = showId !== 'ALL' ? [showId] : [];
-      // Agency rollup includes orders directly sold by agency OR by any sales/CTV under that agency
-      const matchClause =
-        u.role === 'agency' ? '(o.seller_user_id = ? OR o.agency_user_id = ?)' : 'o.seller_user_id = ?';
-      const matchParams = u.role === 'agency' ? [u.id, u.id] : [u.id];
+      const teamIds = new Set(getTeamIdsForUser(u, allUsers));
+      let paidOrders = 0;
+      let ticketsSold = 0;
+      let revenue = 0;
+      let directRevenue = 0;
+      let commission = 0;
 
-      const agg = db
-        .prepare(`
-          SELECT
-            COUNT(CASE WHEN o.payment_status = 'paid' THEN 1 END) as paidOrders,
-            COALESCE(SUM(CASE WHEN o.payment_status = 'paid' THEN o.seat_count ELSE 0 END), 0) as ticketsSold,
-            COALESCE(SUM(CASE WHEN o.payment_status = 'paid' THEN o.total ELSE 0 END), 0) as revenue,
-            COALESCE(SUM(CASE WHEN o.payment_status = 'paid' THEN o.commission_amount ELSE 0 END), 0) as commission
-          FROM orders o
-          WHERE ${matchClause} ${condShow}
-        `)
-        .get(...matchParams, ...condParams);
+      for (const o of paidOrdersAll) {
+        const isDirect = o.seller_user_id === u.id;
+        const isInTeam = (o.seller_user_id && teamIds.has(o.seller_user_id)) || (u.role === 'agency' && o.agency_user_id === u.id);
+        if (isDirect) {
+          directRevenue += Number(o.total || 0);
+        }
+        if (isInTeam) {
+          paidOrders += 1;
+          ticketsSold += Number(o.seat_count || 0);
+          revenue += Number(o.total || 0);
+          commission += Number(o.commission_amount || 0);
+        }
+      }
 
       return {
         ...sanitizeUser(u),
-        paidOrders: Number(agg?.paidOrders || 0),
-        ticketsSold: Number(agg?.ticketsSold || 0),
-        revenue: Number(agg?.revenue || 0),
-        commission: Number(agg?.commission || 0),
+        paidOrders,
+        ticketsSold,
+        revenue,
+        directRevenue,
+        commission,
       };
     });
 
+    // Scope recentCheckins strictly to visible seller orders (closes SEC-4 leak!)
+    const checkinWhere = [scope.clause];
+    const checkinParams = [...scope.params];
+    if (showId !== 'ALL') {
+      checkinWhere.push('cl.show_id = ?');
+      checkinParams.push(showId);
+    }
     const recentCheckins =
-      showId !== 'ALL'
-        ? db.prepare('SELECT * FROM checkin_logs WHERE show_id = ? ORDER BY id DESC LIMIT 20').all(showId)
-        : db.prepare('SELECT * FROM checkin_logs ORDER BY id DESC LIMIT 20').all();
+      visibleIds === null
+        ? showId !== 'ALL'
+          ? db.prepare('SELECT * FROM checkin_logs WHERE show_id = ? ORDER BY id DESC LIMIT 20').all(showId)
+          : db.prepare('SELECT * FROM checkin_logs ORDER BY id DESC LIMIT 20').all()
+        : db
+            .prepare(`
+              SELECT cl.* FROM checkin_logs cl
+              INNER JOIN orders o ON o.order_code = cl.order_code
+              WHERE ${checkinWhere.join(' AND ')}
+              ORDER BY cl.id DESC LIMIT 20
+            `)
+            .all(...checkinParams);
 
-    const capacity = showId === 'ALL' ? shows.length * TOTAL_SEATS_PER_SHOW : TOTAL_SEATS_PER_SHOW;
+    const activeShows = showBreakdown.filter((s) => showId === 'ALL' || s.showId === showId);
+    const capacity = activeShows.length * TOTAL_SEATS_PER_SHOW;
     const totalSold = Number(ticketSummary?.soldTickets || 0);
     const totalCheckedIn = Number(ticketSummary?.checkedInTickets || 0);
-    const totalLocked = showBreakdown
-      .filter((s) => showId === 'ALL' || s.showId === showId)
-      .reduce((acc, s) => acc + s.lockedSeats, 0);
+    const totalLocked = activeShows.reduce((acc, s) => acc + s.lockedSeats, 0);
+    const totalAvailable = activeShows.reduce((acc, s) => acc + s.availableSeats, 0);
 
     res.json({
       ok: true,
@@ -215,7 +291,7 @@ export function createAdminRouter() {
         checkedInTickets: totalCheckedIn,
         checkinRatePct: totalSold > 0 ? Number(((totalCheckedIn / totalSold) * 100).toFixed(1)) : 0,
         lockedSeats: totalLocked,
-        availableSeats: Math.max(0, capacity - totalSold - totalLocked),
+        availableSeats: totalAvailable,
         capacity,
       },
       showBreakdown,
@@ -280,7 +356,7 @@ export function createAdminRouter() {
     );
 
     const created = db.prepare('SELECT * FROM shows WHERE id = ?').get(id);
-    broadcastEvent({ type: 'shows_update' });
+    broadcastEvent({ type: 'shows_update' }, 'public');
     res.json({ ok: true, show: serializeShowRow(created) });
   });
 
@@ -316,19 +392,19 @@ export function createAdminRouter() {
     );
 
     const updated = db.prepare('SELECT * FROM shows WHERE id = ?').get(showId);
-    broadcastEvent({ type: 'shows_update', showId });
+    broadcastEvent({ type: 'shows_update', showId }, 'public');
     res.json({ ok: true, show: serializeShowRow(updated) });
   });
 
   // =========================================================================
-  // 03. SEAT MAP OVERRIDES (Lock/Unlock VIP/Internal seats or override tier!)
+  // 03. SEAT MAP OVERRIDES (Lock/Unlock VIP/Internal seats)
   // =========================================================================
   router.post('/shows/:showId/seat-overrides', requireAuth(['admin']), (req, res) => {
     const { showId } = req.params;
-    const { seatIds, status, tierOverride = null, note = '' } = req.body || {};
-    if (!Array.isArray(seatIds) || seatIds.length === 0) {
-      return res.status(400).json({ ok: false, error: 'Chưa chọn ghế cần cập nhật.' });
-    }
+    const { seatIds: rawSeatIds, status, tierOverride = null, note = '' } = req.body || {};
+    const seatCheck = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 100 });
+    if (!seatCheck.ok) return res.status(400).json({ ok: false, error: seatCheck.error });
+    const seatIds = seatCheck.seatIds;
     const now = new Date().toISOString();
 
     const del = db.prepare('DELETE FROM seat_overrides WHERE show_id = ? AND seat_id = ?');
@@ -356,7 +432,7 @@ export function createAdminRouter() {
   });
 
   // =========================================================================
-  // 03 & 04. ORDERS, MANUAL AGENT BOOKING & CUSTOMERS
+  // 03 & 04. ORDERS (BATCHED — ZERO N+1!), MANUAL AGENT BOOKING & SCOPED CUSTOMERS
   // =========================================================================
   router.get('/orders', requireAuth(MANAGEMENT_ROLES), (req, res) => {
     purgeExpiredLocksAndOrders();
@@ -386,86 +462,174 @@ export function createAdminRouter() {
       .prepare(`SELECT o.* FROM orders o WHERE ${where.join(' AND ')} ORDER BY o.created_at DESC LIMIT 200`)
       .all(...params);
 
-    res.json({ ok: true, orders: rows.map(serializeOrderWithDetails) });
+    res.json({ ok: true, orders: serializeOrdersBatch(rows, { includeViewToken: true }) });
   });
 
-  /** Admin / Agency / Sales / CTV places an order on behalf of a customer (auto-credited to seller!) */
+  /**
+   * Admin / Agency / Sales / CTV places an order on behalf of a customer:
+   * - Validates canonical seats + checks seat_overrides (locked VIP) + active seat_locks + sold tickets!
+   * - SEC-4 FIX: Only `admin` may immediately mark as paid (`cash_counter`); Agency/Sales/CTV create a PayOS VietQR payment link for the customer!
+   */
   router.post('/orders/manual', requireAuth(MANAGEMENT_ROLES), async (req, res) => {
-    const { showId, seatIds, customerName, customerPhone, customerEmail, voucherCode, markAsPaid = true, notes = '' } =
+    const { showId, seatIds: rawSeatIds, customerName, customerPhone, customerEmail, voucherCode, markAsPaid = true, notes = '' } =
       req.body || {};
     const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(showId);
     if (!show) return res.status(404).json({ ok: false, error: 'Không tìm thấy suất diễn.' });
-    if (!Array.isArray(seatIds) || seatIds.length === 0) {
-      return res.status(400).json({ ok: false, error: 'Vui lòng chọn ít nhất 1 ghế.' });
-    }
-    if (!customerName || !customerPhone) {
+
+    const seatCheck = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 20 });
+    if (!seatCheck.ok) return res.status(400).json({ ok: false, error: seatCheck.error });
+    const seatIds = seatCheck.seatIds;
+
+    const cleanName = String(customerName || '').trim();
+    const cleanPhone = String(customerPhone || '').trim();
+    const cleanEmail = String(customerEmail || '').trim();
+    if (!cleanName || !cleanPhone) {
       return res.status(400).json({ ok: false, error: 'Vui lòng nhập họ tên và số điện thoại khách.' });
     }
 
-    // Check seat conflicts
-    for (const seatId of seatIds) {
-      const taken = db
-        .prepare("SELECT ticket_code FROM tickets WHERE show_id = ? AND seat_id = ? AND status != 'cancelled'")
-        .get(showId, seatId);
-      if (taken) {
-        return res.status(409).json({ ok: false, error: `Ghế ${seatId} đã bán.` });
+    purgeExpiredLocksAndOrders();
+    const nowMs = Date.now();
+    const { orderCode, payosOrderCode, viewToken } = generateOrderCodes();
+    const expiresAt = nowMs + 15 * 60 * 1000;
+    // Strictly restrict instant unpaid-free ticket minting to Admin only!
+    const shouldMarkPaidNow = req.user.role === 'admin' && Boolean(markAsPaid);
+
+    // Atomic conflict check + seat lock inside BEGIN IMMEDIATE (prevents stealing active locks or locked VIP seats!)
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const seatId of seatIds) {
+        const ov = db
+          .prepare('SELECT status FROM seat_overrides WHERE show_id = ? AND seat_id = ?')
+          .get(showId, seatId);
+        if (ov && ov.status === 'unavailable' && req.user.role !== 'admin') {
+          db.exec('ROLLBACK');
+          return res.status(409).json({ ok: false, error: `Ghế ${seatId} đang bị Admin khóa nội bộ.` });
+        }
+        const taken = db
+          .prepare("SELECT ticket_code FROM tickets WHERE show_id = ? AND seat_id = ? AND status != 'cancelled'")
+          .get(showId, seatId);
+        if (taken) {
+          db.exec('ROLLBACK');
+          return res.status(409).json({ ok: false, error: `Ghế ${seatId} đã bán.` });
+        }
+        const lock = db
+          .prepare('SELECT holder_id, expires_at FROM seat_locks WHERE show_id = ? AND seat_id = ? AND expires_at > ?')
+          .get(showId, seatId, nowMs);
+        if (lock) {
+          db.exec('ROLLBACK');
+          return res.status(409).json({ ok: false, error: `Ghế ${seatId} đang có khách giữ chỗ thanh toán PayOS.` });
+        }
       }
+
+      const lockStmt = db.prepare(`
+        INSERT INTO seat_locks (show_id, seat_id, holder_id, order_code, expires_at)
+        VALUES (?, ?, ?, ?, ?)
+      `);
+      for (const seatId of seatIds) {
+        lockStmt.run(showId, seatId, `staff_${req.user.id}`, orderCode, expiresAt);
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      try {
+        db.exec('ROLLBACK');
+      } catch {
+        // ignore
+      }
+      return res.status(500).json({ ok: false, error: err.message });
     }
 
     const pricing = calculateOrderPricing(show, seatIds, voucherCode);
-    const { orderCode, payosOrderCode } = generateOrderCodes();
     const attribution = resolveSellerAttribution({ actorUser: req.user });
     const commissionAmount = Math.round((pricing.total * attribution.commissionRate) / 100);
-    const customerId = upsertCustomer({
-      fullName: customerName,
-      phone: customerPhone,
-      email: customerEmail || '',
-    });
+    const customerId = upsertCustomer({ fullName: cleanName, phone: cleanPhone, email: cleanEmail });
+
+    let payosPayment = null;
+    if (!shouldMarkPaidNow) {
+      payosPayment = await createPayOSPayment({
+        payosOrderCode,
+        orderCode,
+        viewToken,
+        amount: pricing.total,
+        description: `${orderCode} MOMANG`,
+        buyerName: cleanName,
+        buyerEmail: cleanEmail,
+        buyerPhone: cleanPhone,
+        items: pricing.lineItems.map((it) => ({ name: `Ve ${it.seatId} (${it.tier})`, quantity: 1, price: it.price })),
+        expiredAtSec: Math.floor(expiresAt / 1000),
+      });
+      if (!payosPayment.ok) {
+        db.prepare('DELETE FROM seat_locks WHERE show_id = ? AND order_code = ?').run(showId, orderCode);
+        broadcastShowSeats(showId);
+        return res.status(502).json({ ok: false, error: payosPayment.error });
+      }
+    }
 
     db.prepare(`
       INSERT INTO orders (
         order_code, payos_order_code, show_id, customer_id,
         customer_name, customer_phone, customer_email,
         seat_ids_json, seat_count, voucher_code, subtotal, discount, total,
-        payment_status, payment_method, expires_at,
-        seller_user_id, agency_user_id, ref_code, commission_amount, source, notes, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        payment_status, payment_method, payos_checkout_url, payos_qr_code, payos_payment_link_id, expires_at,
+        seller_user_id, agency_user_id, ref_code, commission_amount, source, notes, view_token, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       orderCode,
       payosOrderCode,
       showId,
       customerId,
-      String(customerName).trim(),
-      String(customerPhone).trim(),
-      String(customerEmail || '').trim(),
+      cleanName,
+      cleanPhone,
+      cleanEmail,
       JSON.stringify(seatIds),
       seatIds.length,
       pricing.voucherCode,
       pricing.subtotal,
       pricing.discount,
       pricing.total,
-      req.user.role === 'admin' ? 'cash_counter' : 'agency_manual',
-      Date.now() + 30 * 60 * 1000,
+      shouldMarkPaidNow ? 'cash_counter' : 'payos',
+      payosPayment?.checkoutUrl || '',
+      payosPayment?.qrCode || '',
+      payosPayment?.paymentLinkId || '',
+      expiresAt,
       attribution.sellerUserId,
       attribution.agencyUserId,
       attribution.refCode,
       commissionAmount,
       req.user.role === 'admin' ? 'admin_manual' : 'agent_portal',
       String(notes || ''),
+      viewToken,
       new Date().toISOString()
     );
 
-    if (markAsPaid) {
+    if (shouldMarkPaidNow) {
       const finalized = await finalizePaidOrder(orderCode, {
         reference: `MANUAL-${req.user.username.toUpperCase()}`,
-        paymentMethod: req.user.role === 'admin' ? 'cash_counter' : 'agency_manual',
+        paymentMethod: 'cash_counter',
         triggerNotifications: true,
+        backgroundNotify: true,
       });
       return res.status(finalized.ok ? 200 : 409).json(finalized);
     }
 
+    broadcastShowSeats(showId);
     const row = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
-    res.json({ ok: true, order: serializeOrderWithDetails(row) });
+    res.json({
+      ok: true,
+      pendingPaymentRequired: true,
+      order: serializeOrderWithDetails(row, { includeViewToken: true }),
+      payment: payosPayment
+        ? {
+            provider: 'payos',
+            mode: payosPayment.mode,
+            allowSimulation: getPayOSConfig().allowSimulation && process.env.NODE_ENV !== 'production',
+            checkoutUrl: payosPayment.checkoutUrl,
+            qrCode: payosPayment.qrCode,
+            qrImageUrl: payosPayment.qrImageUrl,
+            bankInfo: payosPayment.bankInfo,
+            expiresAt,
+          }
+        : null,
+    });
   });
 
   router.post('/orders/:orderCode/mark-paid', requireAuth(['admin']), async (req, res) => {
@@ -473,6 +637,7 @@ export function createAdminRouter() {
       reference: `ADMIN-${req.user.username.toUpperCase()}-${Date.now().toString(36).toUpperCase()}`,
       paymentMethod: req.body?.paymentMethod || 'cash_counter',
       triggerNotifications: true,
+      backgroundNotify: true,
     });
     res.status(out.ok ? 200 : 400).json(out);
   });
@@ -482,58 +647,96 @@ export function createAdminRouter() {
     res.status(out.ok ? 200 : 400).json(out);
   });
 
+  // SEC-4 FIX: Verify seller scope before allowing ticket resend!
   router.post('/orders/:orderCode/resend-tickets', requireAuth(['admin', 'agency', 'sales']), async (req, res) => {
-    const channel = req.body?.channel || null; // 'gmail' | 'zalo_oa' | null (both)
+    const order = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(req.params.orderCode);
+    if (!order) return res.status(404).json({ ok: false, error: 'Không tìm thấy đơn hàng.' });
+    if (!canAccessOrder(req.user, order)) {
+      return res.status(403).json({ ok: false, error: 'Bạn không có quyền gửi lại vé cho đơn thuộc nhánh khác.' });
+    }
+    const channel = req.body?.channel || null;
     const results = await sendOrderNotifications(req.params.orderCode, channel);
     res.json({ ok: true, results });
   });
 
+  // SEC-4 FIX: Strictly scope CRM customers list to visible seller branch!
   router.get('/customers', requireAuth(MANAGEMENT_ROLES), (req, res) => {
     const q = String(req.query.q || '').trim();
     const like = `%${q}%`;
-    const rows = q
-      ? db
-          .prepare('SELECT * FROM customers WHERE full_name LIKE ? OR phone LIKE ? OR email LIKE ? ORDER BY last_order_at DESC LIMIT 200')
-          .all(like, like, like)
-      : db.prepare('SELECT * FROM customers ORDER BY last_order_at DESC LIMIT 200').all();
-    res.json({ ok: true, customers: rows });
+    const visibleIds = getVisibleSellerIds(req.user);
+
+    if (visibleIds === null) {
+      const rows = q
+        ? db
+            .prepare('SELECT * FROM customers WHERE full_name LIKE ? OR phone LIKE ? OR email LIKE ? ORDER BY last_order_at DESC LIMIT 200')
+            .all(like, like, like)
+        : db.prepare('SELECT * FROM customers ORDER BY last_order_at DESC LIMIT 200').all();
+      return res.json({ ok: true, customers: rows });
+    }
+
+    const scope = buildSellerScopeClause(req.user, 'o');
+    const where = [scope.clause];
+    const params = [...scope.params];
+    if (q) {
+      where.push('(c.full_name LIKE ? OR c.phone LIKE ? OR c.email LIKE ?)');
+      params.push(like, like, like);
+    }
+    const rows = db
+      .prepare(`
+        SELECT DISTINCT c.*
+        FROM customers c
+        INNER JOIN orders o ON o.customer_id = c.id
+        WHERE ${where.join(' AND ')}
+        ORDER BY c.last_order_at DESC
+        LIMIT 200
+      `)
+      .all(...params);
+    return res.json({ ok: true, customers: rows });
   });
 
   // =========================================================================
-  // 04. AGENCY / SALES / CTV / CHECK-IN HIERARCHY CRUD (/api/admin/agents)
+  // 04. AGENCY / SALES / CTV / CHECK-IN HIERARCHY CRUD (Hardened RBAC!)
   // =========================================================================
   router.get('/agents', requireAuth(MANAGEMENT_ROLES), (req, res) => {
     const visibleIds = getVisibleSellerIds(req.user);
-    const rows =
-      visibleIds === null
-        ? db.prepare("SELECT * FROM users ORDER BY CASE role WHEN 'admin' THEN 1 WHEN 'agency' THEN 2 WHEN 'sales' THEN 3 WHEN 'ctv' THEN 4 ELSE 5 END, id ASC").all()
-        : db
-            .prepare(`SELECT * FROM users WHERE id IN (${visibleIds.map(() => '?').join(',') || '0'}) ORDER BY id ASC`)
-            .all(...visibleIds);
+    const allUsers = db
+      .prepare("SELECT * FROM users ORDER BY CASE role WHEN 'admin' THEN 1 WHEN 'agency' THEN 2 WHEN 'sales' THEN 3 WHEN 'ctv' THEN 4 ELSE 5 END, id ASC")
+      .all();
+    const rows = visibleIds === null ? allUsers : allUsers.filter((u) => visibleIds.includes(u.id));
+    const byId = new Map(allUsers.map((r) => [r.id, r]));
 
-    const byId = new Map(rows.map((r) => [r.id, r]));
+    const paidOrdersAll = db
+      .prepare("SELECT seller_user_id, agency_user_id, seat_count, total, commission_amount FROM orders WHERE payment_status = 'paid'")
+      .all();
+
     const agents = rows.map((u) => {
-      const matchClause =
-        u.role === 'agency' ? '(seller_user_id = ? OR agency_user_id = ?)' : 'seller_user_id = ?';
-      const matchParams = u.role === 'agency' ? [u.id, u.id] : [u.id];
-      const stats = db
-        .prepare(`
-          SELECT
-            COUNT(CASE WHEN payment_status = 'paid' THEN 1 END) as paidOrders,
-            COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN seat_count ELSE 0 END), 0) as ticketsSold,
-            COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total ELSE 0 END), 0) as revenue,
-            COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN commission_amount ELSE 0 END), 0) as commission
-          FROM orders WHERE ${matchClause}
-        `)
-        .get(...matchParams);
-      const parent = u.parent_id ? byId.get(u.parent_id) || db.prepare('SELECT full_name, role FROM users WHERE id = ?').get(u.parent_id) : null;
+      const teamIds = new Set(getTeamIdsForUser(u, allUsers));
+      let paidOrders = 0;
+      let ticketsSold = 0;
+      let revenue = 0;
+      let directRevenue = 0;
+      let commission = 0;
+
+      for (const o of paidOrdersAll) {
+        if (o.seller_user_id === u.id) directRevenue += Number(o.total || 0);
+        const isInTeam = (o.seller_user_id && teamIds.has(o.seller_user_id)) || (u.role === 'agency' && o.agency_user_id === u.id);
+        if (isInTeam) {
+          paidOrders += 1;
+          ticketsSold += Number(o.seat_count || 0);
+          revenue += Number(o.total || 0);
+          commission += Number(o.commission_amount || 0);
+        }
+      }
+
+      const parent = u.parent_id ? byId.get(u.parent_id) : null;
       return {
         ...sanitizeUser(u),
         parentName: parent?.full_name || null,
-        paidOrders: Number(stats?.paidOrders || 0),
-        ticketsSold: Number(stats?.ticketsSold || 0),
-        revenue: Number(stats?.revenue || 0),
-        commission: Number(stats?.commission || 0),
+        paidOrders,
+        ticketsSold,
+        revenue,
+        directRevenue,
+        commission,
       };
     });
     res.json({ ok: true, agents });
@@ -544,18 +747,38 @@ export function createAdminRouter() {
     if (!username || !password || !fullName || !role) {
       return res.status(400).json({ ok: false, error: 'Thiếu username, mật khẩu, họ tên hoặc vai trò.' });
     }
+    if (String(password).length < 6) {
+      return res.status(400).json({ ok: false, error: 'Mật khẩu phải có tối thiểu 6 ký tự.' });
+    }
 
-    // Strict hierarchical permission enforcement
     if (req.user.role === 'agency' && !['sales', 'ctv'].includes(role)) {
-      return res.status(403).json({ ok: false, error: 'Đại lý chỉ có thể tạo tài khoản Nhân viên kinh doanh (Sales) hoặc CTV.' });
+      return res.status(403).json({ ok: false, error: 'Đại lý chỉ có thể tạo tài khoản NV kinh doanh (Sales) hoặc CTV.' });
     }
     if (req.user.role === 'sales' && role !== 'ctv') {
       return res.status(403).json({ ok: false, error: 'Nhân viên kinh doanh chỉ có thể tạo tài khoản Cộng tác viên (CTV).' });
     }
 
-    let resolvedParentId = parentId ? Number(parentId) : req.user.id;
-    let resolvedAgencyId = null;
+    const rateNum = Number(commissionRate || 0);
+    if (req.user.role !== 'admin' && (rateNum < 0 || rateNum > Number(req.user.commission_rate || 0))) {
+      return res.status(403).json({
+        ok: false,
+        error: `Không thể đặt hoa hồng (${rateNum}%) vượt quá mức của bạn (${req.user.commission_rate}%).`,
+      });
+    }
 
+    // SEC-4 FIX: Validate parentId belongs inside caller's visible branch!
+    let resolvedParentId = req.user.id;
+    if (parentId) {
+      const requestedParent = Number(parentId);
+      const visible = getVisibleSellerIds(req.user);
+      if (visible === null || visible.includes(requestedParent)) {
+        resolvedParentId = requestedParent;
+      } else {
+        return res.status(403).json({ ok: false, error: 'Không thể gán tài khoản vào nhánh đại lý khác.' });
+      }
+    }
+
+    let resolvedAgencyId = null;
     if (role === 'agency') {
       resolvedParentId = req.user.id;
     } else if (role === 'sales' || role === 'ctv') {
@@ -586,7 +809,7 @@ export function createAdminRouter() {
           resolvedParentId,
           resolvedAgencyId,
           finalRef,
-          Number(commissionRate || 0),
+          rateNum,
           new Date().toISOString()
         );
       const newId = Number(ins.lastInsertRowid);
@@ -604,11 +827,26 @@ export function createAdminRouter() {
     const id = Number(req.params.id);
     const target = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
     if (!target) return res.status(404).json({ ok: false, error: 'Không tìm thấy tài khoản.' });
-    if (req.user.role === 'agency' && target.agency_id !== req.user.id && target.parent_id !== req.user.id) {
-      return res.status(403).json({ ok: false, error: 'Bạn không có quyền sửa tài khoản thuộc nhánh khác.' });
+
+    // SEC-4 FIX: Prevent agency from modifying their own account (self-commission escalation!) or other branches
+    if (req.user.role === 'agency') {
+      if (target.id === req.user.id) {
+        return res.status(403).json({ ok: false, error: 'Đại lý không thể tự chỉnh sửa hoa hồng/trạng thái của chính mình.' });
+      }
+      if (target.agency_id !== req.user.id && target.parent_id !== req.user.id) {
+        return res.status(403).json({ ok: false, error: 'Bạn không có quyền sửa tài khoản thuộc nhánh khác.' });
+      }
     }
 
     const { fullName, phone, email, commissionRate, active, password } = req.body || {};
+    const nextRate = commissionRate !== undefined ? Number(commissionRate) : target.commission_rate;
+    if (req.user.role !== 'admin' && (nextRate < 0 || nextRate > Number(req.user.commission_rate || 0))) {
+      return res.status(403).json({
+        ok: false,
+        error: `Không thể đặt hoa hồng (${nextRate}%) vượt quá mức của bạn (${req.user.commission_rate}%).`,
+      });
+    }
+
     db.prepare(`
       UPDATE users
       SET full_name = ?, phone = ?, email = ?, commission_rate = ?, active = ?
@@ -617,7 +855,7 @@ export function createAdminRouter() {
       fullName ?? target.full_name,
       phone ?? target.phone,
       email ?? target.email,
-      commissionRate !== undefined ? Number(commissionRate) : target.commission_rate,
+      nextRate,
       active !== undefined ? (active ? 1 : 0) : target.active,
       id
     );
@@ -631,11 +869,25 @@ export function createAdminRouter() {
   });
 
   // =========================================================================
-  // 08. NOTIFICATION LOGS & INTEGRATION SETTINGS (PayOS / Gmail / Zalo OA)
+  // 08. SCOPED NOTIFICATION LOGS & INTEGRATION SETTINGS
   // =========================================================================
-  router.get('/notifications', requireAuth(['admin', 'agency', 'sales']), (_req, res) => {
-    const logs = db.prepare('SELECT * FROM notification_logs ORDER BY id DESC LIMIT 120').all();
-    res.json({ ok: true, logs });
+  router.get('/notifications', requireAuth(['admin', 'agency', 'sales']), (req, res) => {
+    const visibleIds = getVisibleSellerIds(req.user);
+    if (visibleIds === null) {
+      const logs = db.prepare('SELECT * FROM notification_logs ORDER BY id DESC LIMIT 120').all();
+      return res.json({ ok: true, logs });
+    }
+    const scope = buildSellerScopeClause(req.user, 'o');
+    const logs = db
+      .prepare(`
+        SELECT nl.* FROM notification_logs nl
+        INNER JOIN orders o ON o.order_code = nl.order_code
+        WHERE ${scope.clause}
+        ORDER BY nl.id DESC
+        LIMIT 120
+      `)
+      .all(...scope.params);
+    return res.json({ ok: true, logs });
   });
 
   router.get('/settings', requireAuth(['admin']), (_req, res) => {
@@ -664,6 +916,9 @@ export function createAdminRouter() {
         zaloOA: {
           configured: notif.zaloConfigured,
           hasAccessToken: Boolean(notif.zaloAccessToken),
+          hasRefreshToken: Boolean(notif.zaloRefreshToken),
+          appId: notif.zaloAppId || '',
+          hasAppSecret: Boolean(notif.zaloAppSecret),
           templateId: notif.zaloTemplateId,
           mode: notif.zaloMode,
         },
@@ -686,6 +941,9 @@ export function createAdminRouter() {
       'GMAIL_APP_PASSWORD',
       'GMAIL_FROM_NAME',
       'ZALO_OA_ACCESS_TOKEN',
+      'ZALO_OA_REFRESH_TOKEN',
+      'ZALO_APP_ID',
+      'ZALO_APP_SECRET',
       'ZALO_ZNS_TEMPLATE_ID',
       'ZALO_ZNS_MODE',
       'PUBLIC_BASE_URL',

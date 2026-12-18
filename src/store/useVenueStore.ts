@@ -18,6 +18,7 @@ import type {
   IssuedTicket,
   LightingMood,
   NavSection,
+  PayOSPaymentInfo,
   RenderViewMode,
   SeatStatus,
   ShowEvent,
@@ -25,6 +26,12 @@ import type {
 } from '@/types/venue';
 
 const ORDERS_STORAGE_KEY = 'momang_demo_orders_v2';
+const PENDING_PAYOS_KEY = 'momang_pending_payos_v1';
+
+export interface PendingCheckoutState {
+  order: BookingOrder;
+  payment: PayOSPaymentInfo;
+}
 
 function loadSavedOrders(): BookingOrder[] {
   try {
@@ -34,6 +41,31 @@ function loadSavedOrders(): BookingOrder[] {
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
+  }
+}
+
+function loadPendingCheckout(): PendingCheckoutState | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_PAYOS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PendingCheckoutState;
+    if (!parsed?.order?.orderCode || !parsed?.payment?.expiresAt) return null;
+    if (parsed.payment.expiresAt <= Date.now()) {
+      sessionStorage.removeItem(PENDING_PAYOS_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function persistPendingCheckout(val: PendingCheckoutState | null): void {
+  try {
+    if (!val) sessionStorage.removeItem(PENDING_PAYOS_KEY);
+    else sessionStorage.setItem(PENDING_PAYOS_KEY, JSON.stringify(val));
+  } catch {
+    // ignore storage quota
   }
 }
 
@@ -108,6 +140,7 @@ interface VenueState {
 
   // Booking & Orders
   isBookingModalOpen: boolean;
+  pendingCheckout: PendingCheckoutState | null;
   appliedVoucher: string | null;
   orders: BookingOrder[];
 
@@ -166,6 +199,8 @@ interface VenueState {
   setCompareSeats: (seatA: string, seatB: string) => void;
 
   setBookingModalOpen: (open: boolean) => void;
+  setPendingCheckout: (pending: PendingCheckoutState | null) => void;
+  clearPendingCheckout: () => void;
   applyVoucherCode: (code: string | null) => { ok: boolean; message: string };
   completeDemoCheckout: (customer: {
     name: string;
@@ -235,6 +270,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   compareSeatB: 'D5-10',
 
   isBookingModalOpen: false,
+  pendingCheckout: loadPendingCheckout(),
   appliedVoucher: null,
   orders: loadSavedOrders(),
 
@@ -380,7 +416,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       const nextStatuses = { ...s.seatStatusesByShow };
       for (const sh of liveShows) {
         if (!nextStatuses[sh.id]) {
-          nextStatuses[sh.id] = buildInitialShowStatuses(sh.soldSeedOffset ?? 17);
+          nextStatuses[sh.id] = s.backendConnected ? {} : buildInitialShowStatuses(sh.soldSeedOffset ?? 17);
         }
       }
       return {
@@ -421,8 +457,13 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     for (const id of order.seatIds) {
       updatedShowStatuses[id] = 'sold';
     }
+    const shouldClearPending = state.pendingCheckout?.order.orderCode === order.orderCode;
+    if (shouldClearPending) {
+      persistPendingCheckout(null);
+    }
     set({
       orders: nextOrders,
+      pendingCheckout: shouldClearPending ? null : state.pendingCheckout,
       cartSeatIds: [],
       holdExpiresAt: null,
       appliedVoucher: null,
@@ -434,6 +475,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     });
   },
 
+  // L1 FIX: Server seat map is 100% authoritative (never merge stale/demo sold seats that hide cancellations!)
   syncServerShowState: async (showId) => {
     const serverState = await fetchShowSeatStates(showId);
     if (!serverState) return;
@@ -441,10 +483,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       backendConnected: true,
       seatStatusesByShow: {
         ...s.seatStatusesByShow,
-        [showId]: {
-          ...s.seatStatusesByShow[showId],
-          ...serverState.statuses,
-        },
+        [showId]: { ...serverState.statuses },
       },
     }));
   },
@@ -454,10 +493,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       backendConnected: true,
       seatStatusesByShow: {
         ...s.seatStatusesByShow,
-        [showId]: {
-          ...s.seatStatusesByShow[showId],
-          ...statuses,
-        },
+        [showId]: { ...statuses },
       },
     }));
   },
@@ -648,7 +684,21 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
   expireHoldIfNeeded: () => {
     const state = get();
-    if (state.holdExpiresAt && Date.now() >= state.holdExpiresAt && state.cartSeatIds.length > 0) {
+    const now = Date.now();
+    if (state.pendingCheckout && now >= state.pendingCheckout.payment.expiresAt) {
+      persistPendingCheckout(null);
+      set({
+        pendingCheckout: null,
+        cartSeatIds: [],
+        holdExpiresAt: null,
+        toastMessage: 'Phiên thanh toán PayOS đã hết hạn — ghế đã được giải phóng.',
+      });
+      return;
+    }
+    if (state.pendingCheckout && state.pendingCheckout.payment.expiresAt > now) {
+      return;
+    }
+    if (state.holdExpiresAt && now >= state.holdExpiresAt && state.cartSeatIds.length > 0) {
       void releaseSeatHold(state.selectedShowId, state.cartSeatIds);
       set({
         cartSeatIds: [],
@@ -674,6 +724,14 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   setCompareSeats: (seatA, seatB) => set({ compareSeatA: seatA, compareSeatB: seatB }),
 
   setBookingModalOpen: (open) => set({ isBookingModalOpen: open }),
+  setPendingCheckout: (pending) => {
+    persistPendingCheckout(pending);
+    set({ pendingCheckout: pending });
+  },
+  clearPendingCheckout: () => {
+    persistPendingCheckout(null);
+    set({ pendingCheckout: null });
+  },
 
   applyVoucherCode: (rawCode) => {
     if (!rawCode || !rawCode.trim()) {

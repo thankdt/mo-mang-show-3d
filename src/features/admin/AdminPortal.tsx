@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -38,14 +38,16 @@ export function AdminPortal() {
 
   const [user, setUser] = useState<AdminUser | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('admin123');
+  const [showDemoQuickFill, setShowDemoQuickFill] = useState(false);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('analytics');
   const [shows, setShows] = useState<Array<ShowEvent & { status?: string }>>(storeShows);
   const [liveTick, setLiveTick] = useState(0);
+  const liveTickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadShows = useCallback(async () => {
     const res = await adminApi.getShows();
@@ -55,23 +57,39 @@ export function AdminPortal() {
     }
   }, [refreshShowsFromServer]);
 
-  // Restore saved JWT session if valid
+  // Check server environment (hide demo quick-fill pills automatically in Production / Live PayOS!) & restore JWT session
   useEffect(() => {
-    const restore = async () => {
+    let active = true;
+    const init = async () => {
+      if (!isStaticDemoHost()) {
+        const health = await adminApi.getHealth();
+        if (active && health.ok) {
+          const isDemoEnv = health.env !== 'production' && health.payosMode !== 'live';
+          setShowDemoQuickFill(isDemoEnv);
+          if (isDemoEnv) {
+            setUsername((u) => u || 'admin');
+            setPassword((p) => p || 'admin123');
+          }
+        }
+      }
       if (isStaticDemoHost() || !getAdminToken()) {
-        setCheckingAuth(false);
+        if (active) setCheckingAuth(false);
         return;
       }
       const res = await adminApi.me();
-      if (res.ok && res.user) {
+      if (active && res.ok && res.user) {
         setUser(res.user);
         setActiveTab(res.user.role === 'checkin' ? 'checkin' : 'analytics');
       }
-      setCheckingAuth(false);
+      if (active) setCheckingAuth(false);
     };
-    void restore();
+    void init();
+    return () => {
+      active = false;
+    };
   }, []);
 
+  // Authenticated Staff WebSocket + 350ms debounced liveTick so burst check-ins never spam Analytics API!
   useEffect(() => {
     if (!user) return;
     if (user.role !== 'checkin') {
@@ -79,15 +97,26 @@ export function AdminPortal() {
     } else {
       setShows(storeShows);
     }
-    const disconnect = connectSeatSyncSocket((msg) => {
-      if (['checkin_update', 'order_update', 'seat_update', 'shows_update'].includes(msg.type)) {
+    const scheduleLiveTick = () => {
+      if (liveTickTimerRef.current) clearTimeout(liveTickTimerRef.current);
+      liveTickTimerRef.current = setTimeout(() => {
         setLiveTick((t) => t + 1);
+      }, 350);
+    };
+    const disconnect = connectSeatSyncSocket((msg) => {
+      if (
+        ['checkin_update', 'order_update', 'seat_update', 'shows_update', 'notification_update'].includes(msg.type)
+      ) {
+        scheduleLiveTick();
         if (msg.type === 'shows_update' && user.role !== 'checkin') {
           void loadShows();
         }
       }
-    });
-    return disconnect;
+    }, getAdminToken());
+    return () => {
+      if (liveTickTimerRef.current) clearTimeout(liveTickTimerRef.current);
+      disconnect();
+    };
   }, [user, loadShows, storeShows]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -198,25 +227,29 @@ export function AdminPortal() {
             </button>
           </form>
 
-          {/* 1-Click Demo Role Fillers */}
-          <div className="pt-3 border-t border-white/10 space-y-2">
-            <div className="text-[10.5px] text-white/55 font-semibold">Chọn nhanh tài khoản demo theo phân quyền:</div>
-            <div className="flex flex-wrap gap-1.5">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.u}
-                  type="button"
-                  onClick={() => {
-                    setUsername(acc.u);
-                    setPassword(acc.p);
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-[#E8B951]/20 border border-white/10 hover:border-[#E8B951]/50 text-[10.5px] text-white/85 cursor-pointer"
-                >
-                  {acc.label} <span className="text-[#F9DE91] font-mono">({acc.u})</span>
-                </button>
-              ))}
+          {/* 1-Click Demo Role Fillers (automatically hidden in Production / Live PayOS!) */}
+          {showDemoQuickFill && (
+            <div className="pt-3 border-t border-white/10 space-y-2">
+              <div className="text-[10.5px] text-white/55 font-semibold">
+                Chọn nhanh tài khoản demo theo phân quyền (chỉ hiện ở môi trường Demo/Sandbox):
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {DEMO_ACCOUNTS.map((acc) => (
+                  <button
+                    key={acc.u}
+                    type="button"
+                    onClick={() => {
+                      setUsername(acc.u);
+                      setPassword(acc.p);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-[#E8B951]/20 border border-white/10 hover:border-[#E8B951]/50 text-[10.5px] text-white/85 cursor-pointer"
+                  >
+                    {acc.label} <span className="text-[#F9DE91] font-mono">({acc.u})</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     );

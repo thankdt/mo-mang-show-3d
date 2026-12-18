@@ -15,7 +15,11 @@ import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import { db, inferSeatMeta } from './db.mjs';
 
-const QR_SECRET = process.env.QR_SIGNING_SECRET || 'momang-show-qr-hmac-secret-change-on-vps-2026';
+const DEFAULT_QR_SECRET = 'momang-show-qr-hmac-secret-change-on-vps-2026';
+const QR_SECRET = process.env.QR_SIGNING_SECRET || DEFAULT_QR_SECRET;
+if (process.env.NODE_ENV === 'production' && (!process.env.QR_SIGNING_SECRET || QR_SECRET === DEFAULT_QR_SECRET || QR_SECRET.length < 24)) {
+  throw new Error('[SECURITY] NODE_ENV=production requires a strong QR_SIGNING_SECRET (>= 24 chars) in .env!');
+}
 
 export function signTicketPayload({ v = 1, t, o, s, st }) {
   return crypto

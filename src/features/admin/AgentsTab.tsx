@@ -183,7 +183,7 @@ export function AgentsTab({ user, liveTick }: { user: AdminUser; liveTick: numbe
             <input
               type="number"
               min={0}
-              max={50}
+              max={user.role === 'admin' ? 50 : user.commissionRate}
               step={0.5}
               value={form.commissionRate}
               onChange={(e) => setForm((f) => ({ ...f, commissionRate: Number(e.target.value) }))}
@@ -275,8 +275,15 @@ export function AgentsTab({ user, liveTick }: { user: AdminUser; liveTick: numbe
                   </div>
                 </td>
                 <td className="px-3 py-2.5 text-right font-semibold text-white">{ag.ticketsSold ?? 0}</td>
-                <td className="px-3 py-2.5 text-right font-bold text-[#F9DE91]">
-                  {Math.round(ag.revenue ?? 0).toLocaleString('vi-VN')}đ
+                <td className="px-3 py-2.5 text-right">
+                  <div className="font-bold text-[#F9DE91]">
+                    {Math.round(ag.revenue ?? 0).toLocaleString('vi-VN')}đ
+                  </div>
+                  {typeof ag.directRevenue === 'number' && ag.directRevenue !== (ag.revenue ?? 0) && (
+                    <div className="text-[9.5px] text-white/50">
+                      Trực tiếp: {Math.round(ag.directRevenue).toLocaleString('vi-VN')}đ
+                    </div>
+                  )}
                 </td>
                 <td className="px-3 py-2.5 text-right text-emerald-300">
                   {Math.round(ag.commission ?? 0).toLocaleString('vi-VN')}đ

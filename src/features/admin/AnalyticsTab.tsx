@@ -10,8 +10,9 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
+import { TIER_META } from '@/config/venueConfig';
 import { adminApi } from '@/services/adminApi';
-import type { AdminUser, ShowEvent } from '@/types/venue';
+import type { AdminUser, ShowEvent, TicketTier } from '@/types/venue';
 
 const ROLE_LABELS: Record<string, string> = {
   admin: 'Admin',
@@ -145,6 +146,53 @@ export function AnalyticsTab({
         </div>
       </div>
 
+      {/* UX-8 FIX: 4-Tier Revenue & Check-in Breakdown (VVIP / VIP / Standard / Economy) */}
+      <div className="rounded-2xl p-4 bg-[#0D1522] border border-white/10 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-sm font-bold text-white flex items-center gap-2">
+            <Ticket className="w-4 h-4 text-[#E8B951]" /> Phân bổ doanh thu &amp; vé bán theo 4 hạng ghế
+          </div>
+          <span className="text-[11px] text-white/50">
+            Tổng {kpi?.soldTickets ?? 0} vé đã phát hành
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+          {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((tier) => {
+            const row = (data?.tierBreakdown ?? []).find((t) => t.tier === tier);
+            const sold = row?.soldTickets ?? 0;
+            const rev = row?.revenue ?? 0;
+            const checked = row?.checkedInTickets ?? 0;
+            const sharePct =
+              (kpi?.soldTickets ?? 0) > 0 ? Math.round((sold / Math.max(1, kpi?.soldTickets ?? 1)) * 100) : 0;
+            const meta = TIER_META[tier];
+            return (
+              <div key={tier} className="rounded-xl p-3 bg-black/35 border border-white/10 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
+                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: meta.color }} />
+                    {meta.label}
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-white/60">{sharePct}%</span>
+                </div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-base font-bold text-[#F9DE91]">{fmtVnd(rev)}</span>
+                  <span className="text-[11px] text-white/75 font-semibold">{sold} vé</span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min(100, sharePct)}%`, backgroundColor: meta.color }}
+                  />
+                </div>
+                <div className="text-[10px] text-emerald-300/80">
+                  Đã vào cửa: <b>{checked}</b> / {sold} vé
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Show Breakdown Table */}
       <div className="rounded-2xl bg-[#0D1522] border border-white/10 overflow-hidden">
         <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
@@ -227,7 +275,12 @@ export function AnalyticsTab({
                     </td>
                     <td className="px-2.5 py-2 font-mono text-[11px] text-[#F9DE91]">{ag.refCode}</td>
                     <td className="px-2.5 py-2 text-right font-semibold text-white">{ag.ticketsSold ?? 0}</td>
-                    <td className="px-3 py-2 text-right font-bold text-[#F9DE91]">{fmtVnd(ag.revenue ?? 0)}</td>
+                    <td className="px-3 py-2 text-right">
+                      <div className="font-bold text-[#F9DE91]">{fmtVnd(ag.revenue ?? 0)}</div>
+                      {typeof ag.directRevenue === 'number' && ag.directRevenue !== (ag.revenue ?? 0) && (
+                        <div className="text-[9.5px] text-white/50">Trực tiếp: {fmtVnd(ag.directRevenue)}</div>
+                      )}
+                    </td>
                     <td className="px-3 py-2 text-right text-emerald-300">{fmtVnd(ag.commission ?? 0)}</td>
                   </tr>
                 ))}

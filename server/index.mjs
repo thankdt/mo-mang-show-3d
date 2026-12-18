@@ -1,6 +1,8 @@
 /**
- * Mơ Màng Show Tam Đảo — Full Commercial Ticketing, PayOS, Zalo OA/Gmail, Admin CMS & Mobile Check-in Server
- * Ready for both Local Demo (paired with Vite HMR) and Production VPS (serves built dist/ + API + WebSocket).
+ * Mơ Màng Show Tam Đảo — Production-Hardened Commercial Ticketing, PayOS, Zalo OA/Gmail, Admin CMS & Mobile Check-in Server
+ * - Security headers + configurable CORS whitelist
+ * - Audience-scoped WebSocket (/ws?token=<jwt> for staff events; public sockets ONLY get seat/show availability!)
+ * - Serves built dist/ directly on VPS single-process PM2 deploy
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -10,7 +12,6 @@ import express from 'express';
 import cors from 'cors';
 import { WebSocketServer } from 'ws';
 
-// Load local .env if present (zero extra dependency required!)
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, '..');
 const ENV_PATH = path.join(ROOT_DIR, '.env');
@@ -30,6 +31,8 @@ if (fs.existsSync(ENV_PATH)) {
 }
 
 import { DB_PATH } from './db.mjs';
+import { extractUserFromTokenString } from './auth.mjs';
+import { buildCorsOptions, securityHeadersMiddleware } from './security.mjs';
 import { purgeExpiredLocksAndOrders, setBroadcaster } from './orderService.mjs';
 import { createPublicRouter } from './routes/publicRoutes.mjs';
 import { createAdminRouter } from './routes/adminRoutes.mjs';
@@ -39,8 +42,10 @@ const PORT = Number(process.env.PORT || 4001);
 const HOST = process.env.HOST || '0.0.0.0';
 
 const app = express();
-app.use(cors());
-app.use(express.json({ limit: '4mb' }));
+app.set('trust proxy', 1);
+app.use(securityHeadersMiddleware);
+app.use(cors(buildCorsOptions()));
+app.use(express.json({ limit: '2mb' }));
 
 // Mount modular API routers
 app.use('/api', createPublicRouter());
@@ -66,12 +71,26 @@ if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
-setBroadcaster((eventObj) => {
+// Authenticate staff/admin WebSocket clients via ?token=<JWT> so PII/check-in events NEVER leak to public visitors!
+wss.on('connection', (ws, req) => {
+  try {
+    const url = new URL(req.url || '/ws', 'http://localhost');
+    const token = url.searchParams.get('token') || '';
+    const authUser = token ? extractUserFromTokenString(token) : null;
+    ws.isStaff = Boolean(authUser);
+    ws.staffRole = authUser?.role || null;
+  } catch {
+    ws.isStaff = false;
+    ws.staffRole = null;
+  }
+});
+
+setBroadcaster((eventObj, audience = 'staff') => {
   const payload = JSON.stringify(eventObj);
   for (const client of wss.clients) {
-    if (client.readyState === 1) {
-      client.send(payload);
-    }
+    if (client.readyState !== 1) continue;
+    if (audience === 'staff' && !client.isStaff) continue;
+    client.send(payload);
   }
 });
 

@@ -5,7 +5,11 @@
 import crypto from 'node:crypto';
 import { db } from './db.mjs';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'momang-show-jwt-secret-change-on-vps-2026';
+const DEFAULT_JWT_SECRET = 'momang-show-jwt-secret-change-on-vps-2026';
+const JWT_SECRET = process.env.JWT_SECRET || DEFAULT_JWT_SECRET;
+if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || JWT_SECRET === DEFAULT_JWT_SECRET || JWT_SECRET.length < 24)) {
+  throw new Error('[SECURITY] NODE_ENV=production requires a strong JWT_SECRET (>= 24 chars) in .env!');
+}
 const TOKEN_TTL_SEC = 7 * 24 * 3600; // 7 days
 
 function base64UrlEncode(input) {
@@ -91,14 +95,18 @@ export function sanitizeUser(row) {
   };
 }
 
-export function extractBearerUser(req) {
-  const auth = req.headers.authorization || '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : null;
+export function extractUserFromTokenString(token) {
   if (!token) return null;
   const decoded = verifyToken(token);
   if (!decoded?.sub) return null;
   const user = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(decoded.sub);
   return user || null;
+}
+
+export function extractBearerUser(req) {
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : null;
+  return extractUserFromTokenString(token);
 }
 
 export function requireAuth(allowedRoles = null) {

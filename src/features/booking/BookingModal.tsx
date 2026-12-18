@@ -20,13 +20,46 @@ import {
 } from 'lucide-react';
 import { TIER_META, VOUCHERS } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
-import { createPayOSOrderApi, fetchOrderStatusApi, simulatePayOSPaidApi } from '@/services/bookingApi';
+import {
+  cancelPendingOrderApi,
+  createPayOSOrderApi,
+  fetchOrderStatusApi,
+  simulatePayOSPaidApi,
+} from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
-import type { BookingOrder, IssuedTicket, PayOSPaymentInfo } from '@/types/venue';
+import type { BookingOrder, IssuedTicket, NotificationLogRecord } from '@/types/venue';
 
 function formatTimer(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function getNotifDisplay(
+  channel: 'gmail' | 'zalo_oa',
+  logs?: NotificationLogRecord[],
+  isDemoOrder?: boolean
+): { label: string; tone: string; title?: string } {
+  const found = logs?.find((l) => l.channel === channel);
+  if (!found) {
+    return isDemoOrder
+      ? { label: 'Demo Offline', tone: 'bg-white/10 text-white/75' }
+      : { label: 'Đang gửi...', tone: 'bg-amber-500/20 text-amber-200' };
+  }
+  if (found.status === 'sent') {
+    return { label: 'Đã gửi thật', tone: 'bg-emerald-500/20 text-emerald-200' };
+  }
+  if (found.status === 'simulated') {
+    return {
+      label: 'Sandbox Demo',
+      tone: 'bg-sky-500/20 text-sky-200',
+      title: 'Chưa cấu hình SMTP/Zalo OA thật — đã ghi nhận log sandbox',
+    };
+  }
+  return {
+    label: 'Lỗi gửi',
+    tone: 'bg-red-500/20 text-red-200',
+    title: found.error_message || found.errorMessage || 'Kiểm tra cấu hình trong Admin → Tích hợp',
+  };
 }
 
 /** Standalone Per-Seat Individual QR E-Ticket Card (Requirement 07 — 1 unique QR per seat!) */
@@ -109,61 +142,69 @@ export function BookingModal() {
   const appliedVoucher = useVenueStore((s) => s.appliedVoucher);
   const activeRefCode = useVenueStore((s) => s.activeRefCode);
   const activeRefSeller = useVenueStore((s) => s.activeRefSeller);
+  const pendingCheckout = useVenueStore((s) => s.pendingCheckout);
 
   const removeSeatFromCart = useVenueStore((s) => s.removeSeatFromCart);
   const applyVoucherCode = useVenueStore((s) => s.applyVoucherCode);
   const completeDemoCheckout = useVenueStore((s) => s.completeDemoCheckout);
   const recordPaidOrder = useVenueStore((s) => s.recordPaidOrder);
+  const setPendingCheckout = useVenueStore((s) => s.setPendingCheckout);
+  const clearPendingCheckout = useVenueStore((s) => s.clearPendingCheckout);
+  const clearCart = useVenueStore((s) => s.clearCart);
+  const syncServerShowState = useVenueStore((s) => s.syncServerShowState);
+  const setToast = useVenueStore((s) => s.setToast);
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
 
-  const [name, setName] = useState('Nguyễn Minh Anh');
-  const [phone, setPhone] = useState('0912345678');
-  const [email, setEmail] = useState('khachhang@momangshow.vn');
+  // UX-1 FIX: Empty inputs with placeholders instead of fake prefilled demo info!
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [voucherInput, setVoucherInput] = useState('');
   const [voucherMsg, setVoucherMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [simulatingPay, setSimulatingPay] = useState(false);
+  const [cancellingPending, setCancellingPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
-  const [pendingOrder, setPendingOrder] = useState<BookingOrder | null>(null);
-  const [paymentInfo, setPaymentInfo] = useState<PayOSPaymentInfo | null>(null);
   const [completedOrder, setCompletedOrder] = useState<BookingOrder | null>(null);
   const [now, setNow] = useState(Date.now());
 
+  const pendingOrder = pendingCheckout?.order ?? null;
+  const paymentInfo = pendingCheckout?.payment ?? null;
+
   useEffect(() => {
     if (!isOpen) {
-      setPendingOrder(null);
-      setPaymentInfo(null);
       setCompletedOrder(null);
       setErrorMsg(null);
       return;
     }
+    setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [isOpen]);
 
   // Auto-poll PayOS payment confirmation every 2.5s while VietQR checkout is open!
   useEffect(() => {
-    if (!pendingOrder || completedOrder) return;
+    if (!isOpen || !pendingOrder || completedOrder) return;
     let cancelled = false;
     const poll = setInterval(async () => {
-      const res = await fetchOrderStatusApi(pendingOrder.orderCode);
+      const res = await fetchOrderStatusApi(pendingOrder.orderCode, pendingOrder.viewToken);
       if (cancelled || !res.ok || !res.order) return;
       if (res.order.paymentStatus === 'paid') {
         recordPaidOrder(res.order);
         setCompletedOrder(res.order);
-        setPendingOrder(null);
       } else if (res.order.paymentStatus === 'expired' || res.order.paymentStatus === 'cancelled') {
         setErrorMsg('Đơn thanh toán đã hết hạn giữ ghế hoặc bị hủy.');
-        setPendingOrder(null);
+        clearPendingCheckout();
+        void syncServerShowState(pendingOrder.showId);
       }
     }, 2500);
     return () => {
       cancelled = true;
       clearInterval(poll);
     };
-  }, [pendingOrder, completedOrder, recordPaidOrder]);
+  }, [isOpen, pendingOrder, completedOrder, recordPaidOrder, clearPendingCheckout, syncServerShowState]);
 
   const show = shows.find((x) => x.id === selectedShowId) ?? shows[0];
 
@@ -196,17 +237,28 @@ export function BookingModal() {
   const handleCreatePayOSOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!name.trim() || !phone.trim() || !email.trim()) {
-      setErrorMsg('Vui lòng nhập đầy đủ họ tên, số điện thoại (Zalo OA) và email (Gmail) nhận vé.');
+    const cleanName = name.trim();
+    const cleanPhone = phone.replace(/[\s.-]/g, '').trim();
+    const cleanEmail = email.trim();
+    if (cleanName.length < 2) {
+      setErrorMsg('Vui lòng nhập họ và tên đầy đủ của người nhận vé.');
+      return;
+    }
+    if (!/^(0|\+84)\d{9,10}$/.test(cleanPhone)) {
+      setErrorMsg('Số điện thoại không hợp lệ (VD: 0912345678 hoặc +84912345678) để nhận vé Zalo OA.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+      setErrorMsg('Địa chỉ Email không hợp lệ — cần Email chính xác để nhận vé QR qua Gmail.');
       return;
     }
     setSubmitting(true);
     const res = await createPayOSOrderApi({
       showId: show.id,
       seatIds: cartSeatIds,
-      customerName: name.trim(),
-      customerPhone: phone.trim(),
-      customerEmail: email.trim(),
+      customerName: cleanName,
+      customerPhone: cleanPhone,
+      customerEmail: cleanEmail,
       voucherCode: appliedVoucher,
       refCode: activeRefCode,
     });
@@ -215,9 +267,9 @@ export function BookingModal() {
     if (res.offlineFallback) {
       // Static GitHub Pages fallback -> instant per-seat demo e-tickets
       const demo = await completeDemoCheckout({
-        name: name.trim(),
-        phone: phone.trim(),
-        email: email.trim(),
+        name: cleanName,
+        phone: cleanPhone,
+        email: cleanEmail,
       });
       if (demo.ok && demo.order) {
         setCompletedOrder(demo.order);
@@ -231,15 +283,30 @@ export function BookingModal() {
       setErrorMsg(res.error || 'Không thể khởi tạo giao dịch PayOS.');
       return;
     }
-    setPendingOrder(res.order);
-    setPaymentInfo(res.payment);
+    setPendingCheckout({ order: res.order, payment: res.payment });
+  };
+
+  const handleCancelPendingOrder = async () => {
+    if (!pendingOrder) return;
+    setCancellingPending(true);
+    setErrorMsg(null);
+    const res = await cancelPendingOrderApi(pendingOrder.orderCode, pendingOrder.viewToken || '');
+    setCancellingPending(false);
+    if (!res.ok) {
+      setErrorMsg(res.error || 'Không thể hủy đơn đang giữ chỗ.');
+      return;
+    }
+    clearPendingCheckout();
+    await clearCart();
+    await syncServerShowState(pendingOrder.showId);
+    setToast(`Đã hủy giữ chỗ đơn ${pendingOrder.orderCode} — bạn có thể chọn lại ghế.`);
   };
 
   const handleSimulatePayOSPaid = async () => {
     if (!pendingOrder) return;
     setSimulatingPay(true);
     setErrorMsg(null);
-    const res = await simulatePayOSPaidApi(pendingOrder.orderCode);
+    const res = await simulatePayOSPaidApi(pendingOrder.orderCode, pendingOrder.viewToken);
     setSimulatingPay(false);
     if (!res.ok || !res.order) {
       setErrorMsg(res.error || 'Không thể mô phỏng webhook PayOS.');
@@ -247,7 +314,6 @@ export function BookingModal() {
     }
     recordPaidOrder(res.order);
     setCompletedOrder(res.order);
-    setPendingOrder(null);
   };
 
   const issuedTickets: IssuedTicket[] = completedOrder?.tickets ?? [];
@@ -296,14 +362,26 @@ export function BookingModal() {
                     Thanh toán thành công đơn <strong className="font-mono text-white">{completedOrder.orderCode}</strong> ({completedOrder.total.toLocaleString('vi-VN')}đ)
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5 text-[10.5px]">
-                  <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 inline-flex items-center gap-1">
-                    <Mail className="w-3 h-3" /> Gmail: Đã gửi
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-200 inline-flex items-center gap-1">
-                    <MessageSquare className="w-3 h-3" /> Zalo OA: Đã gửi
-                  </span>
-                </div>
+                {(() => {
+                  const gmailInfo = getNotifDisplay('gmail', completedOrder.notifications, completedOrder.isDemoOrder);
+                  const zaloInfo = getNotifDisplay('zalo_oa', completedOrder.notifications, completedOrder.isDemoOrder);
+                  return (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                      <span
+                        title={gmailInfo.title}
+                        className={`px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${gmailInfo.tone}`}
+                      >
+                        <Mail className="w-3 h-3" /> Gmail: {gmailInfo.label}
+                      </span>
+                      <span
+                        title={zaloInfo.title}
+                        className={`px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${zaloInfo.tone}`}
+                      >
+                        <MessageSquare className="w-3 h-3" /> Zalo OA: {zaloInfo.label}
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="text-xs text-white/75 text-center">
@@ -444,8 +522,17 @@ export function BookingModal() {
                   )}
 
                   <div className="text-[10.5px] text-white/50 text-center">
-                    Hệ thống đang tự động kiểm tra giao dịch PayOS mỗi 2.5 giây...
+                    Hệ thống đang tự động kiểm tra giao dịch PayOS mỗi 2.5 giây... (Bạn có thể đóng tạm cửa sổ mà không mất mã QR)
                   </div>
+
+                  <button
+                    type="button"
+                    disabled={cancellingPending}
+                    onClick={() => void handleCancelPendingOrder()}
+                    className="w-full py-2 rounded-xl bg-red-500/12 hover:bg-red-500/22 border border-red-400/35 text-[11px] font-semibold text-red-200 cursor-pointer disabled:opacity-50"
+                  >
+                    {cancellingPending ? 'Đang hủy giữ chỗ...' : 'Hủy giữ chỗ để chọn lại ghế khác'}
+                  </button>
                 </div>
               </div>
 
@@ -559,16 +646,21 @@ export function BookingModal() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
+                    placeholder="VD: Nguyễn Văn An"
+                    autoComplete="name"
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
                   />
                 </div>
                 <div>
                   <label className="text-[11px] text-[#A1A8B3] block mb-1">Số điện thoại (nhận vé Zalo OA) *</label>
                   <input
                     required
+                    type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
+                    placeholder="VD: 0912 345 678"
+                    autoComplete="tel"
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -578,7 +670,9 @@ export function BookingModal() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
+                    placeholder="VD: khachhang@gmail.com"
+                    autoComplete="email"
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
                   />
                 </div>
               </div>

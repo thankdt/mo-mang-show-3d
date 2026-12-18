@@ -34,12 +34,30 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
 
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const dragRef = useRef<{ active: boolean; sx: number; sy: number; px: number; py: number }>({
+  const dragRef = useRef<{ active: boolean; moved: boolean; sx: number; sy: number; px: number; py: number }>({
     active: false,
+    moved: false,
     sx: 0,
     sy: 0,
     px: 0,
     py: 0,
+  });
+  const pinchRef = useRef<{
+    active: boolean;
+    startDist: number;
+    startZoom: number;
+    startMidX: number;
+    startMidY: number;
+    startPanX: number;
+    startPanY: number;
+  }>({
+    active: false,
+    startDist: 0,
+    startZoom: 1,
+    startMidX: 0,
+    startMidY: 0,
+    startPanX: 0,
+    startPanY: 0,
   });
 
   const cartSet = useMemo(() => new Set(cartSeatIds), [cartSeatIds]);
@@ -64,12 +82,16 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch') return; // Handled smoothly by dedicated touch/pinch handlers below
     if (zoom <= 1.02) return;
-    dragRef.current = { active: true, sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y };
+    dragRef.current = { active: true, moved: false, sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y };
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!dragRef.current.active) return;
+    if (e.pointerType === 'touch' || !dragRef.current.active) return;
+    if (Math.hypot(e.clientX - dragRef.current.sx, e.clientY - dragRef.current.sy) > 5) {
+      dragRef.current.moved = true;
+    }
     const dx = (e.clientX - dragRef.current.sx) / zoom;
     const dy = (e.clientY - dragRef.current.sy) / zoom;
     setPan({
@@ -80,6 +102,72 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
 
   const handlePointerUp = () => {
     dragRef.current.active = false;
+  };
+
+  // UX-4 FIX: Native 2-finger pinch-to-zoom + 1-finger pan on touchscreens (without blocking 1-finger drawer scroll at 1x!)
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 2) {
+      const [t1, t2] = [e.touches[0], e.touches[1]];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      pinchRef.current = {
+        active: true,
+        startDist: Math.max(10, dist),
+        startZoom: zoom,
+        startMidX: (t1.clientX + t2.clientX) / 2,
+        startMidY: (t1.clientY + t2.clientY) / 2,
+        startPanX: pan.x,
+        startPanY: pan.y,
+      };
+      dragRef.current.active = false;
+    } else if (e.touches.length === 1 && zoom > 1.02) {
+      const t = e.touches[0];
+      dragRef.current = { active: true, moved: false, sx: t.clientX, sy: t.clientY, px: pan.x, py: pan.y };
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length === 2 && pinchRef.current.active) {
+      e.preventDefault();
+      const [t1, t2] = [e.touches[0], e.touches[1]];
+      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      const nextZoom = Math.max(1, Math.min(3.5, pinchRef.current.startZoom * (dist / pinchRef.current.startDist)));
+      const midX = (t1.clientX + t2.clientX) / 2;
+      const midY = (t1.clientY + t2.clientY) / 2;
+      const dx = (midX - pinchRef.current.startMidX) / nextZoom;
+      const dy = (midY - pinchRef.current.startMidY) / nextZoom;
+      setZoom(nextZoom);
+      if (nextZoom <= 1.02) {
+        setPan({ x: 0, y: 0 });
+      } else {
+        setPan({
+          x: Math.max(-240, Math.min(240, pinchRef.current.startPanX + dx)),
+          y: Math.max(-190, Math.min(190, pinchRef.current.startPanY + dy)),
+        });
+      }
+      return;
+    }
+    if (e.touches.length === 1 && dragRef.current.active && zoom > 1.02) {
+      e.preventDefault();
+      const t = e.touches[0];
+      if (Math.hypot(t.clientX - dragRef.current.sx, t.clientY - dragRef.current.sy) > 5) {
+        dragRef.current.moved = true;
+      }
+      const dx = (t.clientX - dragRef.current.sx) / zoom;
+      const dy = (t.clientY - dragRef.current.sy) / zoom;
+      setPan({
+        x: Math.max(-240, Math.min(240, dragRef.current.px + dx)),
+        y: Math.max(-190, Math.min(190, dragRef.current.py + dy)),
+      });
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (e.touches.length < 2) {
+      pinchRef.current.active = false;
+    }
+    if (e.touches.length === 0) {
+      dragRef.current.active = false;
+    }
   };
 
   const resetView = () => {
@@ -128,13 +216,17 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
       {/* Interactive Zoom/Pan SVG mirroring official 2778.png floorplan */}
       <div
         className={`relative w-full select-none overflow-hidden ${compact ? 'h-[245px]' : 'h-[305px] sm:h-[360px]'} ${
-          zoom > 1.02 ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
+          zoom > 1.02 ? 'cursor-grab active:cursor-grabbing touch-none' : 'cursor-default touch-pan-y'
         }`}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
       >
         <svg viewBox="0 0 640 460" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
           <g
@@ -309,6 +401,10 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
                   onMouseLeave={() => setHoveredSeat(null)}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (dragRef.current.moved) {
+                      dragRef.current.moved = false;
+                      return;
+                    }
                     focusSeat(seat.id, true);
                     if (status === 'available' || isInCart) {
                       void toggleSeatInCart(seat.id);

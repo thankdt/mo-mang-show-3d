@@ -43,6 +43,7 @@ export interface AdminUser {
   paidOrders?: number;
   ticketsSold?: number;
   revenue?: number;
+  directRevenue?: number;
   commission?: number;
 }
 
@@ -73,7 +74,7 @@ export interface NotificationLogRecord {
   orderCode?: string;
   channel: 'gmail' | 'zalo_oa';
   recipient: string;
-  status: 'sent' | 'simulated' | 'failed';
+  status: 'sent' | 'simulated' | 'failed' | 'pending';
   provider_response?: string;
   providerResponse?: string;
   error_message?: string;
@@ -193,6 +194,7 @@ export interface CameraPreset {
 export interface BookingOrder {
   orderCode: string;
   payosOrderCode?: number;
+  viewToken?: string;
   showId: string;
   showTitle: string;
   showDateLabel: string;
