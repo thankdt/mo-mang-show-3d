@@ -268,7 +268,7 @@ export function AdminPortal() {
 
   if (checkingAuth) {
     return (
-      <div className="fixed inset-0 z-50 bg-[#060A12] flex items-center justify-center text-sm text-[#F9DE91]">
+      <div className="admin-light-theme fixed inset-0 z-50 bg-white flex items-center justify-center text-sm font-medium text-slate-700">
         Đang kiểm tra phiên đăng nhập quản trị...
       </div>
     );
@@ -276,10 +276,10 @@ export function AdminPortal() {
 
   if (!user) {
     return (
-      <div className="fixed inset-0 z-50 bg-gradient-to-br from-[#060A12] via-[#0B1220] to-[#060910] overflow-y-auto flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-3xl bg-[#0D1522]/95 border border-[#E8B951]/40 p-6 shadow-2xl space-y-5">
+      <div className="admin-light-theme fixed inset-0 z-50 bg-slate-50 overflow-y-auto flex flex-col items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-3xl bg-white border border-slate-200 p-6 shadow-xl space-y-5">
           <div className="flex items-center justify-between">
-            <MoMangLogo compact />
+            <MoMangLogo compact variant="light" />
             <button
               type="button"
               onClick={handleBackToStorefront}
@@ -378,7 +378,7 @@ export function AdminPortal() {
       <div className="px-3.5 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
         {!collapsed && (
           <div className="flex items-center gap-2.5 min-w-0">
-            <MoMangLogo compact />
+            <MoMangLogo compact variant="light" />
             <div className="min-w-0">
               <div className="text-[11px] font-bold text-[#F9DE91] truncate flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> Admin V2
@@ -481,7 +481,7 @@ export function AdminPortal() {
   );
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#060A12] text-white flex overflow-hidden">
+    <div className="admin-light-theme fixed inset-0 z-50 bg-[#F8FAFC] text-slate-900 flex overflow-hidden">
       {/* Desktop Sticky Collapsible Luxury Vertical Sidebar */}
       <aside
         className={`hidden lg:flex flex-col shrink-0 bg-[#0A111D] border-r border-white/10 transition-all duration-200 ${

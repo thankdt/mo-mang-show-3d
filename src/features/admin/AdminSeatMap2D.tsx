@@ -213,7 +213,7 @@ export function AdminSeatMap2D({
 
       {/* Live Interactive SVG Floorplan */}
       <div
-        className={`relative w-full aspect-[640/460] max-h-[520px] select-none overflow-hidden bg-gradient-to-b from-[#071430] to-[#040B1A] ${
+        className={`admin-keep-dark relative w-full aspect-[640/460] max-h-[520px] select-none overflow-hidden bg-gradient-to-b from-[#071430] to-[#040B1A] ${
           zoom > 1.02 ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
         }`}
         onWheel={handleWheel}

@@ -230,7 +230,7 @@ export function CheckinTab({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#F9DE91]">09. Kiểm soát vé tại quầy &amp; Đồng bộ App Quét QR</h2>
+          <h2 className="text-xl font-bold text-[#F9DE91]">Soát vé tại quầy &amp; Đồng bộ App Quét QR</h2>
           <p className="text-xs text-white/60">
             Quét QR bằng camera, súng quét USB hoặc tra cứu SĐT/mã đơn. Tự động đồng bộ real-time với Mobile App quét QR của anh Huy.
           </p>
@@ -343,7 +343,7 @@ export function CheckinTab({
             </button>
           </div>
 
-          <div className="relative aspect-[4/3] rounded-xl bg-black/60 border border-white/10 overflow-hidden flex items-center justify-center">
+          <div className="admin-keep-dark relative aspect-[4/3] rounded-xl bg-slate-900 border border-slate-200 overflow-hidden flex items-center justify-center">
             <video
               ref={videoRef}
               playsInline
