@@ -461,40 +461,43 @@ export function AgentsTab({
 
           <div className="apple-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-[13.5px] text-left">
-                <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
+              <table className="w-full text-[13px] text-left">
+                <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>
-                    <th className="px-5 py-3">Tài khoản</th>
-                    <th className="px-4 py-3">Vai trò</th>
-                    <th className="px-4 py-3">Mã Ref</th>
-                    <th className="px-3 py-3 text-right">Vé</th>
-                    <th className="px-4 py-3 text-right">Doanh số</th>
-                    <th className="px-4 py-3 text-right">HH Trực tiếp</th>
-                    <th className="px-4 py-3 text-right">HH Override</th>
-                    <th className="px-4 py-3 text-right">Còn phải trả</th>
-                    <th className="px-5 py-3 text-right">Thao tác</th>
+                    <th className="px-3.5 py-3">Tài khoản</th>
+                    <th className="px-3 py-3">Vai trò</th>
+                    <th className="px-3 py-3">Mã Ref</th>
+                    <th className="px-2.5 py-3 text-right">Vé</th>
+                    <th className="px-3 py-3 text-right">Doanh số</th>
+                    <th className="px-3 py-3 text-right">Hoa hồng (TT / ĐL)</th>
+                    <th className="px-3 py-3 text-right">Còn phải trả</th>
+                    <th className="px-3.5 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
                   {agents.map((ag) => (
                     <tr key={ag.id} className="hover:bg-[#F8FAFC]">
-                      <td className="px-5 py-3.5">
-                        <div className="font-bold text-[#0F172A]">{ag.fullName}</div>
-                        <div className="text-[12px] font-medium text-[#475569]">
+                      <td className="px-3.5 py-3">
+                        <div className="font-bold text-[#0F172A] truncate max-w-[165px]" title={ag.fullName}>
+                          {ag.fullName}
+                        </div>
+                        <div className="text-[11.5px] font-medium text-[#475569] truncate max-w-[165px]">
                           @{ag.username} {ag.phone ? `• ${ag.phone}` : ''}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-semibold border border-black/10 ${ROLE_META[ag.role].pill}`}>
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold border border-black/10 ${ROLE_META[ag.role].pill}`}>
                           {ROLE_META[ag.role].label} ({ag.commissionRate}%)
                         </span>
                         {ag.parentName && (
-                          <div className="text-[11.5px] font-medium text-[#475569] mt-1">Thuộc: {ag.parentName}</div>
+                          <div className="text-[11px] font-medium text-[#475569] mt-1 truncate max-w-[150px]">
+                            Thuộc: {ag.parentName}
+                          </div>
                         )}
                       </td>
-                      <td className="px-4 py-3.5">
-                        <div className="inline-flex items-center gap-1.5">
-                          <span className="font-mono text-[13px] font-bold text-[#0F172A]">{ag.refCode}</span>
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <span className="font-mono text-[12px] font-bold text-[#0F172A]">{ag.refCode}</span>
                           {ag.role !== 'checkin' && (
                             <button
                               type="button"
@@ -506,21 +509,26 @@ export function AgentsTab({
                           )}
                         </div>
                       </td>
-                      <td className="px-3 py-3.5 text-right font-bold text-[#0F172A]">{ag.ticketsSold ?? 0}</td>
-                      <td className="px-4 py-3.5 text-right font-bold text-[#0F172A]">{fmtVnd(ag.revenue ?? 0)}</td>
-                      <td className="px-4 py-3.5 text-right text-[#047857] font-bold">
-                        {fmtVnd(ag.directCommission ?? 0)}
+                      <td className="px-2.5 py-3 text-right font-bold text-[#0F172A] whitespace-nowrap">
+                        {ag.ticketsSold ?? 0}
                       </td>
-                      <td className="px-4 py-3.5 text-right text-[#4338CA] font-bold">
-                        {fmtVnd(ag.overrideCommission ?? 0)}
+                      <td className="px-3 py-3 text-right font-bold text-[#0F172A] whitespace-nowrap">
+                        {fmtVnd(ag.revenue ?? 0)}
                       </td>
-                      <td className="px-4 py-3.5 text-right">
+                      <td className="px-3 py-3 text-right whitespace-nowrap">
+                        <div className="text-[#047857] font-bold">{fmtVnd(ag.commission ?? 0)}</div>
+                        <div className="text-[11px] font-medium text-[#475569]">
+                          TT {fmtVnd(ag.directCommission ?? 0)} • ĐL{' '}
+                          <span className="text-[#4338CA]">{fmtVnd(ag.overrideCommission ?? 0)}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-right whitespace-nowrap">
                         <div className="font-bold text-[#0F172A]">{fmtVnd(ag.balanceDue ?? 0)}</div>
                         {(ag.paidOut ?? 0) > 0 && (
-                          <div className="text-[11.5px] font-medium text-[#475569]">Đã chi {fmtVnd(ag.paidOut ?? 0)}</div>
+                          <div className="text-[11px] font-medium text-[#475569]">Đã chi {fmtVnd(ag.paidOut ?? 0)}</div>
                         )}
                       </td>
-                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      <td className="px-3.5 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           {(isAdmin || (user.role === 'agency' && ag.parentId === user.id)) && ag.id !== user.id && (
                             <button

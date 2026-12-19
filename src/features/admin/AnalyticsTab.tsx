@@ -236,7 +236,7 @@ export function AnalyticsTab({
 
         <div className="apple-card p-5 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-[#334155]">Thực thu ròng (Sau HH)</span>
+            <span className="text-[13px] font-semibold text-[#334155]">Thực thu ròng</span>
             <span className="w-9 h-9 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] flex items-center justify-center shrink-0">
               <TrendingUp className="w-[18px] h-[18px]" strokeWidth={2} />
             </span>

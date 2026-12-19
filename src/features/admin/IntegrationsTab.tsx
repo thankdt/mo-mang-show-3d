@@ -475,15 +475,15 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-[13.5px] text-left">
-              <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
+            <table className="w-full text-[12.5px] text-left">
+              <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                 <tr>
-                  <th className="px-5 py-3">Thời gian</th>
-                  <th className="px-4 py-3">Người thực hiện</th>
-                  <th className="px-4 py-3">Phân hệ</th>
-                  <th className="px-4 py-3">Hành động</th>
-                  <th className="px-4 py-3">Mã đối tượng</th>
-                  <th className="px-5 py-3">Chi tiết</th>
+                  <th className="px-3.5 py-3">Thời gian</th>
+                  <th className="px-3 py-3">Người thực hiện</th>
+                  <th className="px-3 py-3">Phân hệ</th>
+                  <th className="px-3 py-3">Hành động</th>
+                  <th className="px-3 py-3">Mã đối tượng</th>
+                  <th className="px-3.5 py-3">Chi tiết</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -496,22 +496,29 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                 ) : (
                   filteredAudit.map((log) => (
                     <tr key={log.id} className="hover:bg-[#F8FAFC]">
-                      <td className="px-5 py-3 text-[#475569] font-medium whitespace-nowrap">
-                        {new Date(log.created_at).toLocaleString('vi-VN')}
+                      <td className="px-3.5 py-3 text-[#475569] font-medium whitespace-nowrap">
+                        <div className="font-semibold text-[#0F172A]">
+                          {new Date(log.created_at).toLocaleTimeString('vi-VN')}
+                        </div>
+                        <div className="text-[11px]">{new Date(log.created_at).toLocaleDateString('vi-VN')}</div>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="font-bold text-[#0F172A]">{log.actor_name}</div>
-                        <div className="text-[11.5px] font-semibold text-[#475569] uppercase">{log.actor_role}</div>
+                      <td className="px-3 py-3">
+                        <div className="font-bold text-[#0F172A] truncate max-w-[135px]">{log.actor_name}</div>
+                        <div className="text-[11px] font-semibold text-[#475569] uppercase">{log.actor_role}</div>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B] text-[12px] font-semibold">
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B] text-[11.5px] font-semibold">
                           {ENTITY_LABELS[log.entity_type] || log.entity_type}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-[12.5px] text-[#047857] font-bold">{log.action}</td>
-                      <td className="px-4 py-3 font-mono text-[12.5px] font-semibold text-[#0F172A]">{log.entity_id || '—'}</td>
+                      <td className="px-3 py-3 font-mono text-[12px] text-[#047857] font-bold whitespace-nowrap">
+                        {log.action}
+                      </td>
+                      <td className="px-3 py-3 font-mono text-[12px] font-semibold text-[#0F172A] max-w-[125px] truncate" title={log.entity_id || ''}>
+                        {log.entity_id || '—'}
+                      </td>
                       <td
-                        className="px-5 py-3 text-[13px] text-[#334155] max-w-[360px] truncate"
+                        className="px-3.5 py-3 text-[12.5px] text-[#334155] max-w-[200px] truncate"
                         title={log.details_json || log.summary}
                       >
                         {log.summary || log.details_json || '—'}

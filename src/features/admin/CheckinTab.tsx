@@ -325,17 +325,17 @@ export function CheckinTab({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <div className="apple-card p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[14.5px] font-bold text-[#0F172A] flex items-center gap-1.5">
-              <QrCode className="w-4 h-4 text-[#0071E3]" strokeWidth={2} /> Quét bằng Camera
+            <span className="text-[14px] font-bold text-[#0F172A] flex items-center gap-1.5 whitespace-nowrap">
+              <QrCode className="w-4 h-4 text-[#0071E3] shrink-0" strokeWidth={2} /> Camera QR
             </span>
             <button
               type="button"
               onClick={() => (cameraOn ? stopCamera() : setCameraOn(true))}
-              className={`px-3 py-1.5 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[9px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
                 cameraOn ? 'bg-[#FEF2F2] border border-[#FCA5A5] text-[#B91C1C]' : 'apple-btn-primary'
               }`}
             >
-              {cameraOn ? <CameraOff className="w-3.5 h-3.5" /> : <Camera className="w-3.5 h-3.5" />}
+              {cameraOn ? <CameraOff className="w-3.5 h-3.5 shrink-0" /> : <Camera className="w-3.5 h-3.5 shrink-0" />}
               {cameraOn ? 'Tắt Camera' : 'Bật Camera'}
             </button>
           </div>

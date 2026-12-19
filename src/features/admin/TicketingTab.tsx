@@ -603,68 +603,65 @@ export function TicketingTab({
 
           <div className="apple-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-[13.5px] text-left">
-                <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
+              <table className="w-full text-[12.5px] text-left">
+                <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>
-                    <th className="px-5 py-3">Mã đơn</th>
-                    <th className="px-4 py-3">Khách hàng</th>
-                    <th className="px-4 py-3">Suất diễn &amp; Ghế</th>
-                    <th className="px-4 py-3 text-right">Thanh toán</th>
-                    <th className="px-4 py-3 text-right">Hoa hồng</th>
-                    <th className="px-4 py-3">Người bán</th>
-                    <th className="px-4 py-3 text-center">Trạng thái</th>
-                    <th className="px-5 py-3 text-right">Thao tác</th>
+                    <th className="px-3 py-3">Mã đơn</th>
+                    <th className="px-2.5 py-3">Khách hàng</th>
+                    <th className="px-2.5 py-3">Suất diễn &amp; Ghế</th>
+                    <th className="px-2.5 py-3 text-right">Thanh toán / HH</th>
+                    <th className="px-2.5 py-3">Người bán</th>
+                    <th className="px-2.5 py-3 text-center">Trạng thái</th>
+                    <th className="px-3 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
                   {orders.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-10 text-center text-[#475569] font-medium">
+                      <td colSpan={7} className="p-10 text-center text-[#475569] font-medium">
                         Chưa có đơn hàng nào khớp bộ lọc.
                       </td>
                     </tr>
                   ) : (
                     orders.map((o) => (
                       <tr key={o.orderCode} className="hover:bg-[#F8FAFC]">
-                        <td className="px-5 py-3.5">
+                        <td className="px-3 py-3 whitespace-nowrap">
                           <div className="font-mono font-bold text-[#0F172A]">{o.orderCode}</div>
-                          <div className="text-[12px] font-medium text-[#475569]">
-                            {new Date(o.createdAt).toLocaleString('vi-VN')}
+                          <div className="text-[11px] font-medium text-[#475569]">
+                            {new Date(o.createdAt).toLocaleDateString('vi-VN')}{' '}
+                            {new Date(o.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                           </div>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <div className="font-bold text-[#0F172A]">{o.customerName}</div>
-                          <div className="text-[12.5px] font-medium text-[#475569]">{o.customerPhone}</div>
+                        <td className="px-2.5 py-3">
+                          <div className="font-bold text-[#0F172A] truncate max-w-[135px]" title={o.customerName}>
+                            {o.customerName}
+                          </div>
+                          <div className="text-[11.5px] font-medium text-[#475569]">{o.customerPhone}</div>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <div className="text-[#0F172A] font-semibold truncate max-w-[200px]">{o.showTitle}</div>
-                          <div className="text-[12.5px] text-[#334155] font-mono font-semibold">
+                        <td className="px-2.5 py-3">
+                          <div className="text-[#0F172A] font-semibold truncate max-w-[175px]" title={o.showTitle}>
+                            {o.showTitle}
+                          </div>
+                          <div className="text-[11.5px] text-[#334155] font-mono font-semibold truncate max-w-[175px]">
                             {o.seatIds.join(', ')} ({o.seatIds.length})
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 text-right">
+                        <td className="px-2.5 py-3 text-right whitespace-nowrap">
                           <div className="font-bold text-[#0F172A]">{fmtVnd(o.total)}</div>
-                          {o.discount > 0 && (
-                            <div className="text-[12px] font-medium text-[#475569]">
-                              {o.voucherCode} (−{fmtVnd(o.discount)})
-                            </div>
-                          )}
+                          <div className="text-[11px] font-semibold text-[#047857]">
+                            HH {fmtVnd(o.commissionAmount ?? 0)}
+                            {o.discount > 0 ? ` • −${fmtVnd(o.discount)}` : ''}
+                          </div>
                         </td>
-                        <td className="px-4 py-3.5 text-right">
-                          <div className="font-bold text-[#047857]">{fmtVnd(o.commissionAmount ?? 0)}</div>
-                          {(o.agencyOverrideAmount ?? 0) > 0 && (
-                            <div className="text-[11.5px] font-medium text-[#475569]">
-                              TT {fmtVnd(o.sellerCommissionAmount ?? 0)} + ĐL {fmtVnd(o.agencyOverrideAmount ?? 0)}
-                            </div>
-                          )}
+                        <td className="px-2.5 py-3">
+                          <div className="font-semibold text-[#0F172A] truncate max-w-[125px]" title={o.seller?.fullName || 'Khách trực tiếp'}>
+                            {o.seller?.fullName || 'Khách trực tiếp'}
+                          </div>
+                          {o.refCode && <div className="text-[11px] font-mono font-medium text-[#475569]">{o.refCode}</div>}
                         </td>
-                        <td className="px-4 py-3.5">
-                          <div className="font-semibold text-[#0F172A]">{o.seller?.fullName || 'Khách trực tiếp'}</div>
-                          {o.refCode && <div className="text-[12px] font-mono font-medium text-[#475569]">{o.refCode}</div>}
-                        </td>
-                        <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                        <td className="px-2.5 py-3 text-center whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold border whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold border whitespace-nowrap ${
                               o.paymentStatus === 'paid'
                                 ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
                                 : o.paymentStatus === 'pending'
@@ -688,12 +685,12 @@ export function TicketingTab({
                                 : 'Đã hủy'}
                           </span>
                         </td>
-                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <td className="px-3 py-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1 whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => openOrderDetail(o)}
-                              className="apple-btn-secondary px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                              className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                             >
                               <Eye className="w-3.5 h-3.5 text-[#334155] shrink-0" /> Chi tiết
                             </button>
@@ -773,9 +770,9 @@ export function TicketingTab({
       {subTab === 'manual' && selectedSeatShow && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
           <div className="xl:col-span-8 space-y-3.5">
-            <div className="apple-card p-3.5 flex flex-wrap items-center justify-between gap-3 text-[13px]">
-              <div className="flex items-center gap-2.5">
-                <span className="text-[#6E6E73] font-medium">Suất diễn</span>
+            <div className="apple-card p-3.5 flex items-center justify-between gap-2.5 text-[13px]">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <span className="text-[#334155] font-semibold shrink-0">Suất diễn</span>
                 <select
                   value={seatShowId}
                   onChange={(e) => {
@@ -783,7 +780,7 @@ export function TicketingTab({
                     setPickedSeats([]);
                     setManualVoucherInfo(null);
                   }}
-                  className="px-3 py-1.5"
+                  className="px-3 py-1.5 min-w-0 flex-1 max-w-[320px]"
                 >
                   {shows.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -795,9 +792,9 @@ export function TicketingTab({
               <button
                 type="button"
                 onClick={() => void loadSeatMap()}
-                className="apple-btn-secondary px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer"
+                className="apple-btn-secondary px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-[#6E6E73]" /> Cập nhật ghế
+                <RefreshCw className="w-3.5 h-3.5 text-[#334155]" /> Cập nhật ghế
               </button>
             </div>
 
@@ -846,18 +843,18 @@ export function TicketingTab({
             )}
 
             <div className="space-y-1.5">
-              <label className="text-[12px] text-[#515154] block">Mã giảm giá</label>
+              <label className="text-[12.5px] font-semibold text-[#334155] block">Mã giảm giá</label>
               <div className="flex gap-2">
                 <input
                   value={manualVoucher}
                   onChange={(e) => setManualVoucher(e.target.value.toUpperCase())}
                   placeholder="Nhập mã Voucher..."
-                  className="flex-1 px-3 py-2 font-mono"
+                  className="min-w-0 flex-1 px-3 py-2 font-mono"
                 />
                 <button
                   type="button"
                   onClick={() => void handleValidateManualVoucher()}
-                  className="apple-btn-secondary px-3.5 py-2 text-[12.5px] cursor-pointer"
+                  className="apple-btn-secondary px-3.5 py-2 text-[12.5px] whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   Áp dụng
                 </button>
