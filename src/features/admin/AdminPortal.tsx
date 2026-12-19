@@ -6,10 +6,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Contact2,
+  Layers,
   LogOut,
   Menu,
   QrCode,
   Settings,
+  ShieldCheck,
+  Sparkles,
   Tag,
   Ticket,
   Users,
@@ -209,105 +212,171 @@ export function AdminPortal() {
 
   if (checkingAuth) {
     return (
-      <div className="admin-apple-ui fixed inset-0 z-50 flex items-center justify-center text-[13px] text-[#6E6E73]">
+      <div className="admin-apple-ui fixed inset-0 z-50 flex items-center justify-center text-[14px] font-medium text-[#334155]">
         Đang xác thực phiên đăng nhập...
       </div>
     );
   }
 
   // =========================================================================
-  // APPLE-STYLE MINIMALIST LOGIN GATE
+  // APPLE PRO / EXECUTIVE SPLIT-SCREEN LOGIN GATE
   // =========================================================================
   if (!user) {
     return (
-      <div className="admin-apple-ui fixed inset-0 z-50 overflow-y-auto flex flex-col items-center justify-center p-6">
-        <div className="w-full max-w-[400px] apple-card p-8 space-y-6">
-          <div className="flex items-center justify-between">
-            <MoMangLogo compact variant="light" />
-            <button
-              type="button"
-              onClick={handleBackToStorefront}
-              className="text-[12.5px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] inline-flex items-center gap-1 transition cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} /> Trang đặt vé
-            </button>
+      <div className="admin-apple-ui fixed inset-0 z-50 overflow-y-auto flex flex-col items-center justify-center p-4 sm:p-8 bg-[#E6ECF3]">
+        <div className="w-full max-w-[880px] bg-white border border-[#CBD5E1] rounded-2xl shadow-[0_20px_50px_rgba(15,23,42,0.14)] overflow-hidden grid grid-cols-1 md:grid-cols-12">
+          {/* Left Executive Brand Panel */}
+          <div className="hidden md:flex md:col-span-5 flex-col justify-between p-8 bg-gradient-to-br from-[#0B1220] via-[#111C30] to-[#0F2442] text-white relative overflow-hidden">
+            <div className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-[#0071E3]/25 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-[#E8B951]/20 blur-3xl pointer-events-none" />
+
+            <div className="relative z-10 space-y-6">
+              <div className="flex items-center justify-between">
+                <MoMangLogo compact variant="dark" />
+                <span className="px-2.5 py-1 rounded-md bg-white/10 border border-white/15 text-[10.5px] font-bold tracking-wider uppercase text-[#F9DE91]">
+                  Admin V2
+                </span>
+              </div>
+
+              <div className="space-y-2.5 pt-2">
+                <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#7DD3FC]">
+                  Mơ Màng Show • Tam Đảo
+                </div>
+                <h2 className="text-[24px] font-bold leading-snug !text-white tracking-tight">
+                  Trung tâm điều hành bán vé &amp; đối soát
+                </h2>
+                <p className="text-[13px] text-slate-300 leading-relaxed">
+                  Quản trị suất diễn, định giá động 3 lớp, đại lý đa tầng và soát vé QR thời gian thực.
+                </p>
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-white/[0.06] border border-white/10">
+                  <Layers className="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" strokeWidth={2} />
+                  <div>
+                    <div className="text-[12.5px] font-semibold text-white">Sơ đồ 876 ghế đồng bộ 2D / 3D</div>
+                    <div className="text-[11.5px] text-slate-300">Khóa ghế &amp; đổi giá từng vị trí tức thì</div>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-white/[0.06] border border-white/10">
+                  <ShieldCheck className="w-4 h-4 text-[#34D399] shrink-0 mt-0.5" strokeWidth={2} />
+                  <div>
+                    <div className="text-[12.5px] font-semibold text-white">PayOS VietQR &amp; Vé QR bảo mật</div>
+                    <div className="text-[11.5px] text-slate-300">Tự động phát hành &amp; gửi Gmail / Zalo OA</div>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-white/[0.06] border border-white/10">
+                  <Sparkles className="w-4 h-4 text-[#FBBF24] shrink-0 mt-0.5" strokeWidth={2} />
+                  <div>
+                    <div className="text-[12.5px] font-semibold text-white">Hoa hồng đa tầng &amp; Check-in App</div>
+                    <div className="text-[11.5px] text-slate-300">Tách hoa hồng trực tiếp + Override Đại lý</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="relative z-10 pt-6 border-t border-white/10 flex items-center justify-between text-[11.5px] text-slate-400">
+              <span>Mơ Màng Show Digital Twin</span>
+              <span className="text-emerald-400 font-semibold">● Hệ thống sẵn sàng</span>
+            </div>
           </div>
 
-          <div className="space-y-1">
-            <h1 className="text-[22px] font-semibold text-[#1D1D1F]">Đăng nhập quản trị</h1>
-            <p className="text-[13px] text-[#6E6E73] leading-relaxed">
-              Hệ thống vận hành vé, đại lý và soát vé Mơ Màng Show.
-            </p>
-          </div>
-
-          {isStaticDemoHost() && (
-            <div className="p-3.5 rounded-xl bg-[#FFF8EB] border border-[#F5DFB0] text-[12px] text-[#8A5A00] leading-relaxed">
-              Link GitHub Pages chỉ chạy bản xem trước tĩnh 2D/3D. Để đăng nhập dữ liệu thật (SQLite / PayOS / App Huy), mở trên máy chủ Node hoặc VPS.
+          {/* Right Form Panel */}
+          <div className="md:col-span-7 p-7 sm:p-9 flex flex-col justify-center space-y-6 bg-white">
+            <div className="flex items-center justify-between">
+              <div className="md:hidden">
+                <MoMangLogo compact variant="light" />
+              </div>
+              <div className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[11.5px] font-semibold text-[#1D4ED8]">
+                Cổng quản trị nội bộ
+              </div>
+              <button
+                type="button"
+                onClick={handleBackToStorefront}
+                className="text-[13px] font-semibold text-[#334155] hover:text-[#0071E3] inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" strokeWidth={2} /> Về trang đặt vé
+              </button>
             </div>
-          )}
 
-          <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-[12px] font-medium text-[#3A3A3C] block">Tên đăng nhập</label>
-              <input
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                autoComplete="username"
-                className="w-full px-3.5 py-2.5"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-[12px] font-medium text-[#3A3A3C] block">Mật khẩu</label>
-              <input
-                required
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                className="w-full px-3.5 py-2.5"
-              />
+              <h1 className="text-[26px] font-bold text-[#0F172A]">Đăng nhập quản trị</h1>
+              <p className="text-[13.5px] text-[#475569] leading-relaxed">
+                Nhập tài khoản được cấp để truy cập bảng điều hành Mơ Màng Show.
+              </p>
             </div>
 
-            {authError && (
-              <div className="p-3 rounded-xl bg-[#FFF2F2] border border-[#FFD6D6] text-[12.5px] text-[#D70015]">
-                {authError}
+            {isStaticDemoHost() && (
+              <div className="p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FCD34D] text-[12.5px] font-medium text-[#92400E] leading-relaxed">
+                Link GitHub Pages chỉ chạy bản xem trước tĩnh 2D/3D. Để đăng nhập dữ liệu thật (SQLite / PayOS / App Huy), mở trên máy chủ Node hoặc VPS.
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={loggingIn}
-              className="apple-btn-primary w-full py-2.5 text-[13.5px] cursor-pointer disabled:opacity-50"
-            >
-              {loggingIn ? 'Đang đăng nhập...' : 'Đăng nhập'}
-            </button>
-          </form>
-
-          {showDemoQuickFill && (
-            <div className="pt-4 border-t border-black/[0.06] space-y-2.5">
-              <div className="text-[11.5px] text-[#86868B] font-medium">Tài khoản thử nghiệm nhanh</div>
-              <div className="flex flex-wrap gap-1.5">
-                {DEMO_ACCOUNTS.map((acc) => (
-                  <button
-                    key={acc.u}
-                    type="button"
-                    onClick={() => {
-                      setUsername(acc.u);
-                      setPassword(acc.p);
-                    }}
-                    className={`px-2.5 py-1 rounded-lg text-[12px] font-medium border transition cursor-pointer ${
-                      username === acc.u
-                        ? 'bg-[#1D1D1F] text-white border-[#1D1D1F]'
-                        : 'bg-[#F5F5F7] text-[#3A3A3C] border-transparent hover:bg-[#E8E8ED]'
-                    }`}
-                  >
-                    {acc.label}
-                  </button>
-                ))}
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-semibold text-[#1E293B] block">Tên đăng nhập</label>
+                <input
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  autoComplete="username"
+                  placeholder="Nhập tên tài khoản..."
+                  className="w-full px-3.5 py-2.5 text-[14px]"
+                />
               </div>
-            </div>
-          )}
+              <div className="space-y-1.5">
+                <label className="text-[13px] font-semibold text-[#1E293B] block">Mật khẩu</label>
+                <input
+                  required
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  placeholder="Nhập mật khẩu..."
+                  className="w-full px-3.5 py-2.5 text-[14px]"
+                />
+              </div>
+
+              {authError && (
+                <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] text-[13px] font-medium text-[#B91C1C]">
+                  {authError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loggingIn}
+                className="apple-btn-primary w-full py-3 text-[14px] cursor-pointer disabled:opacity-50"
+              >
+                {loggingIn ? 'Đang đăng nhập...' : 'Đăng nhập hệ thống'}
+              </button>
+            </form>
+
+            {showDemoQuickFill && (
+              <div className="pt-4 border-t border-[#E2E8F0] space-y-2.5">
+                <div className="text-[12px] text-[#475569] font-semibold">Chọn nhanh tài khoản thử nghiệm (Demo)</div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {DEMO_ACCOUNTS.map((acc) => (
+                    <button
+                      key={acc.u}
+                      type="button"
+                      onClick={() => {
+                        setUsername(acc.u);
+                        setPassword(acc.p);
+                      }}
+                      className={`py-2 px-1.5 rounded-lg text-[12px] font-semibold border text-center transition cursor-pointer whitespace-nowrap ${
+                        username === acc.u
+                          ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-sm'
+                          : 'bg-[#F8FAFC] text-[#1E293B] border-[#CBD5E1] hover:bg-[#EDF2F7] hover:border-[#94A3B8]'
+                      }`}
+                    >
+                      {acc.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -324,39 +393,42 @@ export function AdminPortal() {
     .toUpperCase();
 
   const renderSidebarNav = (collapsed: boolean, onPicked?: () => void) => (
-    <div className="flex flex-col h-full bg-[#FBFBFD]">
-      {/* Brand Row */}
-      <div className="h-14 px-4 border-b border-black/[0.06] flex items-center justify-between gap-2 shrink-0">
+    <div className="flex flex-col h-full bg-white">
+      {/* Crisp Brand Header */}
+      <div className="h-[60px] px-4 border-b border-[#CBD5E1] flex items-center justify-between gap-2 shrink-0">
         {!collapsed && (
           <div className="flex items-center gap-2 min-w-0">
             <MoMangLogo compact variant="light" />
+            <span className="px-1.5 py-0.5 rounded-md bg-[#0F172A] text-white text-[10px] font-bold tracking-wider uppercase shrink-0">
+              Admin
+            </span>
           </div>
         )}
         <button
           type="button"
           onClick={() => (onPicked ? onPicked() : setSidebarCollapsed((c) => !c))}
-          className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] transition cursor-pointer mx-auto lg:mx-0"
+          className="p-1.5 rounded-lg text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9] border border-transparent hover:border-[#CBD5E1] transition cursor-pointer mx-auto lg:mx-0"
           title={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
         >
           {onPicked ? (
-            <X className="w-4 h-4" strokeWidth={1.75} />
+            <X className="w-4 h-4" strokeWidth={2} />
           ) : collapsed ? (
-            <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
+            <ChevronRight className="w-4 h-4" strokeWidth={2} />
           ) : (
-            <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
+            <ChevronLeft className="w-4 h-4" strokeWidth={2} />
           )}
         </button>
       </div>
 
-      {/* macOS-Style Grouped Navigation */}
+      {/* High-Contrast Structured Navigation */}
       <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        {groups.map((grp) => {
+        {groups.map((grp, gIdx) => {
           const items = visibleItems.filter((i) => i.group === grp);
           if (items.length === 0) return null;
           return (
-            <div key={grp} className="space-y-0.5">
+            <div key={grp} className={gIdx > 0 ? 'pt-4 border-t border-[#E2E8F0] space-y-1' : 'space-y-1'}>
               {!collapsed && (
-                <div className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-[0.02em] text-[#86868B]">
+                <div className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-[#475569]">
                   {GROUP_TITLES[grp]}
                 </div>
               )}
@@ -372,15 +444,15 @@ export function AdminPortal() {
                       onPicked?.();
                     }}
                     title={collapsed ? item.label : undefined}
-                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] text-[13px] transition-colors duration-150 cursor-pointer ${
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13.5px] transition-colors duration-150 cursor-pointer ${
                       active
-                        ? 'bg-black/[0.065] text-[#1D1D1F] font-semibold'
-                        : 'text-[#515154] hover:text-[#1D1D1F] hover:bg-black/[0.035] font-medium'
+                        ? 'bg-[#0F172A] text-white font-semibold shadow-[0_2px_8px_rgba(15,23,42,0.22)]'
+                        : 'text-[#1E293B] hover:text-[#0F172A] hover:bg-[#F1F5F9] font-medium'
                     } ${collapsed ? 'justify-center px-2' : ''}`}
                   >
                     <Icon
-                      className={`w-[17px] h-[17px] shrink-0 ${active ? 'text-[#1D1D1F]' : 'text-[#86868B]'}`}
-                      strokeWidth={active ? 2 : 1.7}
+                      className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#38BDF8]' : 'text-[#475569]'}`}
+                      strokeWidth={active ? 2.15 : 1.85}
                     />
                     {!collapsed && <span className="truncate">{item.label}</span>}
                   </button>
@@ -391,41 +463,39 @@ export function AdminPortal() {
         })}
       </div>
 
-      {/* Subtle Bottom Profile & Navigation Footer */}
-      <div className="p-3 border-t border-black/[0.06] space-y-1.5 shrink-0">
+      {/* Crisp Footer User Card & Controls */}
+      <div className="p-3 border-t border-[#CBD5E1] bg-[#F8FAFC] space-y-2 shrink-0">
         {!collapsed && (
-          <div className="px-2.5 py-2 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[#1D1D1F] text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
+          <div className="p-2.5 rounded-xl bg-white border border-[#CBD5E1] flex items-center gap-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="w-9 h-9 rounded-full bg-[#0071E3] text-white text-[12px] font-bold flex items-center justify-center shrink-0">
               {userInitials}
             </div>
             <div className="min-w-0">
-              <div className="text-[12.5px] font-semibold text-[#1D1D1F] truncate">{user.fullName}</div>
-              <div className="text-[11px] text-[#86868B] truncate">{ROLE_LABELS[user.role]}</div>
+              <div className="text-[13px] font-bold text-[#0F172A] truncate">{user.fullName}</div>
+              <div className="text-[11.5px] font-semibold text-[#475569] truncate">{ROLE_LABELS[user.role]}</div>
             </div>
           </div>
         )}
-        <button
-          type="button"
-          onClick={handleBackToStorefront}
-          title="Về trang đặt vé 2D/3D"
-          className={`w-full py-2 px-2.5 rounded-[9px] text-[12.5px] font-medium text-[#515154] hover:text-[#1D1D1F] hover:bg-black/[0.04] flex items-center gap-2 transition-colors cursor-pointer ${
-            collapsed ? 'justify-center px-2' : ''
-          }`}
-        >
-          <ArrowLeft className="w-4 h-4 shrink-0 text-[#86868B]" strokeWidth={1.75} />
-          {!collapsed && <span className="truncate">Về trang bán vé</span>}
-        </button>
-        <button
-          type="button"
-          onClick={handleLogout}
-          title="Đăng xuất"
-          className={`w-full py-2 px-2.5 rounded-[9px] text-[12.5px] font-medium text-[#D70015] hover:bg-[#FFF2F2] flex items-center gap-2 transition-colors cursor-pointer ${
-            collapsed ? 'justify-center px-2' : ''
-          }`}
-        >
-          <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-          {!collapsed && <span className="truncate">Đăng xuất</span>}
-        </button>
+        <div className={collapsed ? 'space-y-1.5' : 'grid grid-cols-2 gap-1.5'}>
+          <button
+            type="button"
+            onClick={handleBackToStorefront}
+            title="Về trang đặt vé 2D/3D"
+            className="py-2 px-2.5 rounded-lg bg-white border border-[#CBD5E1] text-[12px] font-semibold text-[#1E293B] hover:bg-[#F1F5F9] hover:border-[#94A3B8] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0 text-[#334155]" strokeWidth={2} />
+            {!collapsed && <span className="whitespace-nowrap">Bán vé</span>}
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Đăng xuất"
+            className="py-2 px-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[12px] font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] hover:border-[#FCA5A5] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+            {!collapsed && <span className="truncate">Đăng xuất</span>}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -434,8 +504,8 @@ export function AdminPortal() {
     <div className="admin-apple-ui fixed inset-0 z-50 flex overflow-hidden">
       {/* Desktop Sticky Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 border-r border-black/[0.07] transition-all duration-200 ${
-          sidebarCollapsed ? 'w-[68px]' : 'w-[244px]'
+        className={`hidden lg:flex flex-col shrink-0 border-r border-[#CBD5E1] shadow-[1px_0_4px_rgba(15,23,42,0.04)] transition-all duration-200 ${
+          sidebarCollapsed ? 'w-[72px]' : 'w-[256px]'
         }`}
       >
         {renderSidebarNav(sidebarCollapsed)}
@@ -444,51 +514,51 @@ export function AdminPortal() {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[60] lg:hidden flex">
-          <div className="fixed inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setMobileMenuOpen(false)} />
-          <aside className="relative z-10 w-64 max-w-[82vw] h-full shadow-2xl border-r border-black/[0.08]">
+          <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px]" onClick={() => setMobileMenuOpen(false)} />
+          <aside className="relative z-10 w-64 max-w-[82vw] h-full shadow-2xl border-r border-[#CBD5E1]">
             {renderSidebarNav(false, () => setMobileMenuOpen(false))}
           </aside>
         </div>
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden bg-[#F5F5F7]">
-        {/* Translucent Hairline Top Navigation Bar */}
-        <header className="shrink-0 h-14 px-5 sm:px-8 bg-white/85 backdrop-blur-xl border-b border-black/[0.06] flex items-center justify-between gap-3">
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden bg-[#EDF2F7]">
+        {/* Sharp High-Contrast Top Bar */}
+        <header className="shrink-0 h-[60px] px-5 sm:px-8 bg-white border-b border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-2 rounded-lg text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+              className="lg:hidden p-2 -ml-2 rounded-lg text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer"
               aria-label="Mở menu"
             >
-              <Menu className="w-5 h-5" strokeWidth={1.75} />
+              <Menu className="w-5 h-5" strokeWidth={2} />
             </button>
-            <div className="flex items-center gap-2 text-[13px] min-w-0">
-              <span className="text-[#86868B] hidden sm:inline">Mơ Màng Show</span>
-              <span className="text-[#C7C7CC] hidden sm:inline">/</span>
-              <span className="font-semibold text-[#1D1D1F] truncate">{currentItem?.label}</span>
+            <div className="flex items-center gap-2 text-[13.5px] min-w-0">
+              <span className="text-[#475569] font-medium hidden sm:inline">Mơ Màng Show</span>
+              <span className="text-[#94A3B8] hidden sm:inline">/</span>
+              <span className="font-bold text-[#0F172A] truncate">{currentItem?.label}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden sm:inline-flex items-center gap-1.5 text-[12px] text-[#6E6E73]">
-              <span className="w-2 h-2 rounded-full bg-[#34C759]" />
+            <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#6EE7B7] text-[12px] font-semibold text-[#047857]">
+              <span className="w-2 h-2 rounded-full bg-[#10B981]" />
               <span>Đồng bộ trực tiếp</span>
             </div>
             <button
               type="button"
               onClick={handleBackToStorefront}
-              className="lg:hidden apple-btn-secondary px-2.5 py-1.5 text-[12px] inline-flex items-center gap-1 cursor-pointer"
+              className="lg:hidden apple-btn-secondary px-3 py-1.5 text-[12px] inline-flex items-center gap-1 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> 3D
             </button>
           </div>
         </header>
 
-        {/* Scrollable Workspace with Generous Breathing Room */}
+        {/* Scrollable Workspace */}
         <main className="flex-1 min-h-0 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7">
-          <div className="max-w-[1360px] mx-auto">
+          <div className="max-w-[1380px] mx-auto">
             {activeTab === 'analytics' && <AnalyticsTab shows={shows} liveTick={liveTick} user={user} />}
             {activeTab === 'shows' && (
               <ShowsPricingTab shows={shows} onShowsChanged={loadShows} liveTick={liveTick} user={user} />

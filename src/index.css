@@ -134,24 +134,26 @@
 }
 
 /* ==========================================================================
-   ADMIN PORTAL V2 — APPLE HUMAN INTERFACE GUIDELINES (HIG) LIGHT SYSTEM
-   macOS / App Store Connect / Stripe aesthetic — strictly scoped to Admin
+   ADMIN PORTAL V2 — APPLE PRO / EXECUTIVE HIGH-CONTRAST LIGHT SYSTEM
+   Crisp SF Pro / Inter typography, razor-sharp surfaces, high WCAG contrast
    ========================================================================== */
 .admin-apple-ui {
   color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: optimizeLegibility;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-  background-color: #f5f5f7;
-  color: #1d1d1f;
+  background-color: #edf2f7;
+  color: #0f172a;
 }
 
 .admin-apple-ui h1,
 .admin-apple-ui h2,
 .admin-apple-ui h3 {
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
-  letter-spacing: -0.024em;
+  letter-spacing: -0.025em;
+  color: #0f172a;
 }
 
 .admin-apple-ui .tabular-nums,
@@ -162,91 +164,119 @@
 
 .apple-card {
   background-color: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.02);
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.07), 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .apple-btn-primary {
-  background-color: #1d1d1f;
+  background: linear-gradient(180deg, #0071e3 0%, #005bb5 100%);
   color: #ffffff;
+  border: 1px solid #0055aa;
   border-radius: 10px;
-  font-weight: 500;
-  transition: background-color 140ms ease, transform 120ms ease;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 102, 204, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: background 140ms ease, box-shadow 140ms ease, transform 120ms ease;
 }
 .apple-btn-primary:hover:not(:disabled) {
-  background-color: #000000;
+  background: linear-gradient(180deg, #0077ed 0%, #0062c4 100%);
+  box-shadow: 0 3px 10px rgba(0, 102, 204, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 .apple-btn-primary:active:not(:disabled) {
   transform: scale(0.985);
 }
 
-.apple-btn-blue {
-  background-color: #0071e3;
+.apple-btn-ink {
+  background-color: #0f172a;
   color: #ffffff;
+  border: 1px solid #0f172a;
   border-radius: 10px;
-  font-weight: 500;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
   transition: background-color 140ms ease, transform 120ms ease;
 }
+.apple-btn-ink:hover:not(:disabled) {
+  background-color: #1e293b;
+}
+
+.apple-btn-blue {
+  background: linear-gradient(180deg, #0071e3 0%, #005bb5 100%);
+  color: #ffffff;
+  border: 1px solid #0055aa;
+  border-radius: 10px;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 102, 204, 0.28);
+  transition: background 140ms ease, transform 120ms ease;
+}
 .apple-btn-blue:hover:not(:disabled) {
-  background-color: #0077ed;
+  background: linear-gradient(180deg, #0077ed 0%, #0062c4 100%);
 }
 
 .apple-btn-secondary {
   background-color: #ffffff;
-  color: #1d1d1f;
-  border: 1px solid #d2d2d7;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
   border-radius: 10px;
-  font-weight: 500;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 .apple-btn-secondary:hover:not(:disabled) {
-  background-color: #f5f5f7;
-  border-color: #b8b8bf;
+  background-color: #f8fafc;
+  border-color: #94a3b8;
 }
 
 .apple-segmented {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   padding: 3px;
-  background-color: #ececef;
-  border-radius: 10px;
+  background-color: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
 }
 
 .apple-segment {
-  padding: 6px 12px;
+  padding: 6px 13px;
   border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: #6e6e73;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
   transition: color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
   cursor: pointer;
 }
 .apple-segment:hover {
-  color: #1d1d1f;
+  color: #0f172a;
 }
 .apple-segment-active {
   background-color: #ffffff;
-  color: #1d1d1f;
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 1px rgba(0, 0, 0, 0.04);
+  color: #0f172a;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14), 0 1px 1px rgba(15, 23, 42, 0.06);
 }
 
 .admin-apple-ui input:not([type='checkbox']):not([type='radio']),
 .admin-apple-ui select,
 .admin-apple-ui textarea {
   background-color: #ffffff;
-  color: #1d1d1f;
-  border: 1px solid #d2d2d7;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 13.5px;
+  font-weight: 500;
   transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.admin-apple-ui input:not([type='checkbox']):not([type='radio']):hover,
+.admin-apple-ui select:hover,
+.admin-apple-ui textarea:hover {
+  border-color: #94a3b8;
 }
 
 .admin-apple-ui input::placeholder,
 .admin-apple-ui textarea::placeholder {
-  color: #86868b;
+  color: #64748b;
+  font-weight: 400;
 }
 
 .admin-apple-ui input:focus,
@@ -254,25 +284,28 @@
 .admin-apple-ui textarea:focus {
   outline: none;
   border-color: #0071e3;
-  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
 }
 
 .admin-apple-ui option {
   background-color: #ffffff;
-  color: #1d1d1f;
+  color: #0f172a;
 }
 
-/* Clean macOS scrollbars */
+/* Crisp executive scrollbars */
 .admin-apple-ui ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
+}
+.admin-apple-ui ::-webkit-scrollbar-track {
+  background: transparent;
 }
 .admin-apple-ui ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.16);
+  background: #cbd5e1;
   border-radius: 999px;
 }
 .admin-apple-ui ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);
+  background: #94a3b8;
 }
 
 /* Keep architectural 2D SVG blueprint & live QR camera viewfinder crisp dark */

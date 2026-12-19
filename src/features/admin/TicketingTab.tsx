@@ -465,8 +465,8 @@ export function TicketingTab({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[24px] font-semibold text-[#1D1D1F]">Đơn hàng &amp; Đặt vé hộ</h1>
-          <p className="text-[13px] text-[#6E6E73] mt-0.5">
+          <h1 className="text-[24px] font-bold text-[#0F172A]">Đơn hàng &amp; Đặt vé hộ</h1>
+          <p className="text-[13.5px] text-[#475569] mt-1">
             Tra cứu đơn hàng, xuất CSV, sửa thông tin khách, đổi ghế tái cấp QR và đặt vé trực tiếp trên sơ đồ 2D.
           </p>
         </div>
@@ -490,7 +490,7 @@ export function TicketingTab({
       </div>
 
       {toast && (
-        <div className="px-4 py-3 rounded-xl bg-[#1D1D1F] text-white text-[13px] font-medium shadow-md">
+        <div className="px-4 py-3 rounded-xl bg-[#0F172A] text-white text-[13px] font-semibold shadow-md">
           {toast}
         </div>
       )}
@@ -500,7 +500,7 @@ export function TicketingTab({
         <div className="space-y-4">
           <div className="apple-card p-4 flex flex-wrap items-center gap-2.5 text-[13px]">
             <div className="relative flex-1 min-w-[210px]">
-              <Search className="w-4 h-4 text-[#86868B] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
+              <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={2} />
               <input
                 value={search}
                 onChange={(e) => {
@@ -569,9 +569,9 @@ export function TicketingTab({
                 setFromDate(e.target.value);
                 setPage(1);
               }}
-              className="px-2.5 py-2 text-[12.5px]"
+              className="px-3 py-2 text-[13px]"
             />
-            <span className="text-[#86868B]">→</span>
+            <span className="text-[#475569] font-semibold">→</span>
             <input
               type="date"
               value={toDate}
@@ -579,7 +579,7 @@ export function TicketingTab({
                 setToDate(e.target.value);
                 setPage(1);
               }}
-              className="px-2.5 py-2 text-[12.5px]"
+              className="px-3 py-2 text-[13px]"
             />
 
             <button
@@ -588,23 +588,23 @@ export function TicketingTab({
               className="apple-btn-secondary p-2 cursor-pointer"
               title="Làm mới"
             >
-              <RefreshCw className={`w-4 h-4 text-[#6E6E73] ${loadingOrders ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+              <RefreshCw className={`w-4 h-4 text-[#334155] ${loadingOrders ? 'animate-spin' : ''}`} strokeWidth={2} />
             </button>
 
             <button
               type="button"
               disabled={exportingCsv}
               onClick={() => void handleExportOrdersCsv()}
-              className="apple-btn-secondary px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="apple-btn-ink px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <Download className="w-3.5 h-3.5 text-[#6E6E73]" /> {exportingCsv ? 'Đang xuất...' : 'Xuất CSV'}
+              <Download className="w-4 h-4" /> {exportingCsv ? 'Đang xuất...' : 'Xuất CSV'}
             </button>
           </div>
 
           <div className="apple-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-[13px] text-left">
-                <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06] whitespace-nowrap">
+              <table className="w-full text-[13.5px] text-left">
+                <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>
                     <th className="px-5 py-3">Mã đơn</th>
                     <th className="px-4 py-3">Khách hàng</th>
@@ -616,69 +616,69 @@ export function TicketingTab({
                     <th className="px-5 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.05]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {orders.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-10 text-center text-[#86868B]">
+                      <td colSpan={8} className="p-10 text-center text-[#475569] font-medium">
                         Chưa có đơn hàng nào khớp bộ lọc.
                       </td>
                     </tr>
                   ) : (
                     orders.map((o) => (
-                      <tr key={o.orderCode} className="hover:bg-[#FAFAFB]">
+                      <tr key={o.orderCode} className="hover:bg-[#F8FAFC]">
                         <td className="px-5 py-3.5">
-                          <div className="font-mono font-semibold text-[#1D1D1F]">{o.orderCode}</div>
-                          <div className="text-[11.5px] text-[#86868B]">
+                          <div className="font-mono font-bold text-[#0F172A]">{o.orderCode}</div>
+                          <div className="text-[12px] font-medium text-[#475569]">
                             {new Date(o.createdAt).toLocaleString('vi-VN')}
                           </div>
                         </td>
                         <td className="px-4 py-3.5">
-                          <div className="font-medium text-[#1D1D1F]">{o.customerName}</div>
-                          <div className="text-[12px] text-[#6E6E73]">{o.customerPhone}</div>
+                          <div className="font-bold text-[#0F172A]">{o.customerName}</div>
+                          <div className="text-[12.5px] font-medium text-[#475569]">{o.customerPhone}</div>
                         </td>
                         <td className="px-4 py-3.5">
-                          <div className="text-[#1D1D1F] font-medium truncate max-w-[200px]">{o.showTitle}</div>
-                          <div className="text-[12px] text-[#6E6E73] font-mono">
+                          <div className="text-[#0F172A] font-semibold truncate max-w-[200px]">{o.showTitle}</div>
+                          <div className="text-[12.5px] text-[#334155] font-mono font-semibold">
                             {o.seatIds.join(', ')} ({o.seatIds.length})
                           </div>
                         </td>
                         <td className="px-4 py-3.5 text-right">
-                          <div className="font-semibold text-[#1D1D1F]">{fmtVnd(o.total)}</div>
+                          <div className="font-bold text-[#0F172A]">{fmtVnd(o.total)}</div>
                           {o.discount > 0 && (
-                            <div className="text-[11.5px] text-[#86868B]">
+                            <div className="text-[12px] font-medium text-[#475569]">
                               {o.voucherCode} (−{fmtVnd(o.discount)})
                             </div>
                           )}
                         </td>
                         <td className="px-4 py-3.5 text-right">
-                          <div className="font-medium text-[#248A3D]">{fmtVnd(o.commissionAmount ?? 0)}</div>
+                          <div className="font-bold text-[#047857]">{fmtVnd(o.commissionAmount ?? 0)}</div>
                           {(o.agencyOverrideAmount ?? 0) > 0 && (
-                            <div className="text-[11px] text-[#6E6E73]">
+                            <div className="text-[11.5px] font-medium text-[#475569]">
                               TT {fmtVnd(o.sellerCommissionAmount ?? 0)} + ĐL {fmtVnd(o.agencyOverrideAmount ?? 0)}
                             </div>
                           )}
                         </td>
                         <td className="px-4 py-3.5">
-                          <div className="text-[#1D1D1F]">{o.seller?.fullName || 'Khách trực tiếp'}</div>
-                          {o.refCode && <div className="text-[11.5px] font-mono text-[#86868B]">{o.refCode}</div>}
+                          <div className="font-semibold text-[#0F172A]">{o.seller?.fullName || 'Khách trực tiếp'}</div>
+                          {o.refCode && <div className="text-[12px] font-mono font-medium text-[#475569]">{o.refCode}</div>}
                         </td>
                         <td className="px-4 py-3.5 text-center whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold border whitespace-nowrap ${
                               o.paymentStatus === 'paid'
-                                ? 'bg-[#EAF8EE] text-[#248A3D]'
+                                ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
                                 : o.paymentStatus === 'pending'
-                                  ? 'bg-[#FFF4E5] text-[#B25000]'
-                                  : 'bg-[#FFECEC] text-[#D70015]'
+                                  ? 'bg-[#FFFBEB] border-[#FCD34D] text-[#B45309]'
+                                  : 'bg-[#FEF2F2] border-[#FCA5A5] text-[#B91C1C]'
                             }`}
                           >
                             <span
                               className={`w-1.5 h-1.5 rounded-full ${
                                 o.paymentStatus === 'paid'
-                                  ? 'bg-[#34C759]'
+                                  ? 'bg-[#10B981]'
                                   : o.paymentStatus === 'pending'
-                                    ? 'bg-[#FF9500]'
-                                    : 'bg-[#FF3B30]'
+                                    ? 'bg-[#F59E0B]'
+                                    : 'bg-[#EF4444]'
                               }`}
                             />
                             {o.paymentStatus === 'paid'
@@ -693,9 +693,9 @@ export function TicketingTab({
                             <button
                               type="button"
                               onClick={() => openOrderDetail(o)}
-                              className="apple-btn-secondary px-2.5 py-1.5 text-[12px] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                              className="apple-btn-secondary px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                             >
-                              <Eye className="w-3.5 h-3.5 text-[#6E6E73] shrink-0" /> Chi tiết
+                              <Eye className="w-3.5 h-3.5 text-[#334155] shrink-0" /> Chi tiết
                             </button>
                             {isAdmin && o.paymentStatus === 'pending' && (
                               <button
@@ -708,7 +708,7 @@ export function TicketingTab({
                                     void loadOrders();
                                   } else flash(`Lỗi: ${r.error}`);
                                 }}
-                                className="p-1.5 rounded-lg text-[#248A3D] hover:bg-[#EAF8EE] cursor-pointer"
+                                className="p-1.5 rounded-lg text-[#047857] hover:bg-[#ECFDF5] cursor-pointer"
                                 title="Xác nhận thu tiền"
                               >
                                 <CheckCircle2 className="w-4 h-4" />
@@ -727,7 +727,7 @@ export function TicketingTab({
                                     onShowsChanged();
                                   } else flash(`Lỗi: ${r.error}`);
                                 }}
-                                className="p-1.5 rounded-lg text-[#D70015] hover:bg-[#FFF2F2] cursor-pointer"
+                                className="p-1.5 rounded-lg text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
                                 title="Hủy đơn"
                               >
                                 <XCircle className="w-4 h-4" />
@@ -742,16 +742,16 @@ export function TicketingTab({
               </table>
             </div>
 
-            <div className="px-5 py-3 bg-[#FAFAFB] border-t border-black/[0.06] flex items-center justify-between text-[12.5px]">
-              <span className="text-[#6E6E73] tabular-nums">
-                Trang <strong className="text-[#1D1D1F]">{pagination.page}</strong> / {pagination.totalPages} ({pagination.total} đơn)
+            <div className="px-5 py-3 bg-[#F8FAFC] border-t border-[#CBD5E1] flex items-center justify-between text-[13px]">
+              <span className="text-[#475569] font-medium tabular-nums">
+                Trang <strong className="text-[#0F172A]">{pagination.page}</strong> / {pagination.totalPages} ({pagination.total} đơn)
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                  className="apple-btn-secondary px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Trước
                 </button>
@@ -759,7 +759,7 @@ export function TicketingTab({
                   type="button"
                   disabled={page >= pagination.totalPages}
                   onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                  className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                  className="apple-btn-secondary px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                 >
                   Sau <ChevronRight className="w-3.5 h-3.5" />
                 </button>

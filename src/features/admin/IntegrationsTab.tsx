@@ -136,8 +136,8 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[24px] font-semibold text-[#1D1D1F]">Cấu hình &amp; Nhật ký</h1>
-          <p className="text-[13px] text-[#6E6E73] mt-0.5">
+          <h1 className="text-[24px] font-bold text-[#0F172A]">Cấu hình &amp; Nhật ký</h1>
+          <p className="text-[13.5px] text-[#475569] mt-1">
             Thiết lập kết nối PayOS, Gmail SMTP, Zalo OA ZNS và tra cứu lịch sử thao tác quản trị.
           </p>
         </div>
@@ -163,7 +163,7 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
       </div>
 
       {toast && (
-        <div className="px-4 py-3 rounded-xl bg-[#1D1D1F] text-white text-[13px] font-medium shadow-md">
+        <div className="px-4 py-3 rounded-xl bg-[#0F172A] text-white text-[13px] font-semibold shadow-md">
           {toast}
         </div>
       )}
@@ -174,11 +174,13 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
             <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {/* PayOS */}
               <div className="apple-card p-5 space-y-3 text-[13px]">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#1D1D1F] text-[14.5px]">PayOS VietQR</span>
+                <div className="flex items-center justify-between pb-2.5 border-b border-[#E2E8F0]">
+                  <span className="font-bold text-[#0F172A] text-[15px]">PayOS VietQR</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                      statusBadges.payosLive ? 'bg-[#EAF8EE] text-[#248A3D]' : 'bg-[#FFF4E5] text-[#B25000]'
+                    className={`px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold border ${
+                      statusBadges.payosLive
+                        ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                        : 'bg-[#FFFBEB] border-[#FCD34D] text-[#B45309]'
                     }`}
                   >
                     {statusBadges.payosLive ? 'Live' : 'Sandbox'}
@@ -204,17 +206,17 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                   placeholder="PAYOS_CHECKSUM_KEY"
                   className="w-full px-3 py-2 font-mono"
                 />
-                <div className="p-3 rounded-xl bg-[#FAFAFB] border border-black/[0.06] space-y-1">
-                  <div className="text-[11px] text-[#86868B]">Webhook URL (my.payos.vn)</div>
+                <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] space-y-1">
+                  <div className="text-[11.5px] font-semibold text-[#475569]">Webhook URL (my.payos.vn)</div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11.5px] text-[#1D1D1F] truncate">{webhookUrl}</span>
+                    <span className="font-mono text-[12px] font-semibold text-[#0F172A] truncate">{webhookUrl}</span>
                     <button
                       type="button"
                       onClick={() => {
                         void navigator.clipboard?.writeText(webhookUrl);
                         flash('Đã sao chép PayOS Webhook URL.');
                       }}
-                      className="p-1 rounded-md text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] shrink-0 cursor-pointer"
+                      className="p-1 rounded-md text-[#334155] hover:text-[#0071E3] hover:bg-[#EFF6FF] shrink-0 cursor-pointer"
                     >
                       <Copy className="w-3.5 h-3.5" />
                     </button>
@@ -238,11 +240,13 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
 
               {/* Gmail */}
               <div className="apple-card p-5 space-y-3 text-[13px]">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[#1D1D1F] text-[14.5px]">Gmail SMTP</span>
+                <div className="flex items-center justify-between pb-2.5 border-b border-[#E2E8F0]">
+                  <span className="font-bold text-[#0F172A] text-[15px]">Gmail SMTP</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                      statusBadges.gmailLive ? 'bg-[#EAF8EE] text-[#248A3D]' : 'bg-[#F2F2F7] text-[#6E6E73]'
+                    className={`px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold border ${
+                      statusBadges.gmailLive
+                        ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                        : 'bg-[#F1F5F9] border-[#CBD5E1] text-[#334155]'
                     }`}
                   >
                     {statusBadges.gmailLive ? 'Đã kết nối' : 'Demo Log'}
@@ -267,7 +271,7 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                   placeholder="Tên người gửi"
                   className="w-full px-3 py-2"
                 />
-                <p className="text-[12px] text-[#86868B] leading-relaxed">
+                <p className="text-[12.5px] text-[#475569] leading-relaxed">
                   Mỗi ghế sẽ tự động đính kèm 01 ảnh QR riêng biệt cùng thông tin suất diễn và hạng vé.
                 </p>
               </div>
@@ -275,11 +279,13 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
               {/* Zalo OA */}
               <div className="apple-card p-5 space-y-3 text-[13px] flex flex-col justify-between">
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-[#1D1D1F] text-[14.5px]">Zalo OA ZNS</span>
+                  <div className="flex items-center justify-between pb-2.5 border-b border-[#E2E8F0]">
+                    <span className="font-bold text-[#0F172A] text-[15px]">Zalo OA ZNS</span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                        statusBadges.zaloLive ? 'bg-[#EAF8EE] text-[#248A3D]' : 'bg-[#F2F2F7] text-[#6E6E73]'
+                      className={`px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold border ${
+                        statusBadges.zaloLive
+                          ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                          : 'bg-[#F1F5F9] border-[#CBD5E1] text-[#334155]'
                       }`}
                     >
                       {statusBadges.zaloLive ? 'Đã kết nối' : 'Demo Log'}
@@ -330,7 +336,7 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
 
                 <button
                   type="submit"
-                  className="apple-btn-primary w-full py-2.5 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer mt-2"
+                  className="apple-btn-primary w-full py-2.5 text-[13.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer mt-2"
                 >
                   <Save className="w-4 h-4" /> Lưu cấu hình
                 </button>
@@ -339,21 +345,21 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
           )}
 
           <div className="apple-card overflow-hidden">
-            <div className="px-5 py-4 border-b border-black/[0.06] flex items-center justify-between">
-              <div className="text-[15px] font-semibold text-[#1D1D1F]">
+            <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between">
+              <div className="text-[15.5px] font-bold text-[#0F172A]">
                 Nhật ký gửi vé tự động ({logs.length})
               </div>
               <button
                 type="button"
                 onClick={() => void load()}
-                className="apple-btn-secondary px-3 py-1.5 text-[12px] inline-flex items-center gap-1.5 cursor-pointer"
+                className="apple-btn-secondary px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <RefreshCw className="w-3.5 h-3.5 text-[#6E6E73]" /> Làm mới
+                <RefreshCw className="w-3.5 h-3.5 text-[#334155]" /> Làm mới
               </button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-[13px] text-left">
-                <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06]">
+              <table className="w-full text-[13.5px] text-left">
+                <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>
                     <th className="px-5 py-3">Mã đơn</th>
                     <th className="px-4 py-3">Kênh</th>
@@ -363,10 +369,10 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                     <th className="px-5 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.05]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {logs.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="p-10 text-center text-[#86868B]">
+                      <td colSpan={6} className="p-10 text-center text-[#475569] font-medium">
                         Chưa có nhật ký gửi vé nào.
                       </td>
                     </tr>
@@ -374,42 +380,42 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                     logs.map((l) => {
                       const orderCode = l.order_code || l.orderCode || '';
                       return (
-                        <tr key={l.id} className="hover:bg-[#FAFAFB]">
-                          <td className="px-5 py-3 font-mono font-semibold text-[#1D1D1F]">{orderCode}</td>
-                          <td className="px-4 py-3">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F2F2F7] text-[#1D1D1F] text-[11.5px] font-medium">
+                        <tr key={l.id} className="hover:bg-[#F8FAFC]">
+                          <td className="px-5 py-3 font-mono font-bold text-[#0F172A]">{orderCode}</td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] text-[12px] font-semibold">
                               {l.channel === 'gmail' ? (
                                 <>
-                                  <Mail className="w-3 h-3 text-[#0071E3]" /> Gmail
+                                  <Mail className="w-3.5 h-3.5 text-[#0071E3]" /> Gmail
                                 </>
                               ) : (
                                 <>
-                                  <MessageSquare className="w-3 h-3 text-[#0071E3]" /> Zalo OA
+                                  <MessageSquare className="w-3.5 h-3.5 text-[#0071E3]" /> Zalo OA
                                 </>
                               )}
                             </span>
                           </td>
-                          <td className="px-4 py-3 font-mono text-[#515154]">{l.recipient}</td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 font-mono font-medium text-[#334155]">{l.recipient}</td>
+                          <td className="px-4 py-3 whitespace-nowrap">
                             <span
-                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium ${
+                              className={`px-2.5 py-0.5 rounded-full text-[12px] font-semibold border ${
                                 l.status === 'sent'
-                                  ? 'bg-[#EAF8EE] text-[#248A3D]'
+                                  ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
                                   : l.status === 'simulated'
-                                    ? 'bg-[#FFF4E5] text-[#B25000]'
-                                    : 'bg-[#FFECEC] text-[#D70015]'
+                                    ? 'bg-[#FFFBEB] border-[#FCD34D] text-[#B45309]'
+                                    : 'bg-[#FEF2F2] border-[#FCA5A5] text-[#B91C1C]'
                               }`}
                             >
                               {l.status === 'sent' ? 'Đã gửi' : l.status === 'simulated' ? 'Sandbox' : 'Lỗi'}
                             </span>
                           </td>
                           <td
-                            className="px-4 py-3 text-[12px] text-[#6E6E73] max-w-[300px] truncate"
+                            className="px-4 py-3 text-[12.5px] text-[#475569] max-w-[300px] truncate"
                             title={l.payload_preview || l.provider_response}
                           >
                             {l.error_message || l.provider_response || l.payload_preview}
                           </td>
-                          <td className="px-5 py-3 text-right">
+                          <td className="px-5 py-3 text-right whitespace-nowrap">
                             <button
                               type="button"
                               onClick={async () => {
@@ -417,9 +423,9 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                                 flash(`Đã gửi lại kênh ${l.channel} cho đơn ${orderCode}.`);
                                 void load();
                               }}
-                              className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 cursor-pointer"
+                              className="apple-btn-secondary px-3 py-1 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer"
                             >
-                              <Send className="w-3 h-3" /> Gửi lại
+                              <Send className="w-3.5 h-3.5" /> Gửi lại
                             </button>
                           </td>
                         </tr>
@@ -435,21 +441,21 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
 
       {subTab === 'audit' && isAdmin && (
         <div className="apple-card overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-3">
+          <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative">
-                <Search className="w-4 h-4 text-[#86868B] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
+                <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={2} />
                 <input
                   value={auditSearch}
                   onChange={(e) => setAuditSearch(e.target.value)}
                   placeholder="Tìm thao tác, người thực hiện..."
-                  className="pl-9 pr-3 py-1.5 w-64"
+                  className="pl-9 pr-3 py-2 w-64"
                 />
               </div>
               <select
                 value={auditEntityFilter}
                 onChange={(e) => setAuditEntityFilter(e.target.value)}
-                className="px-3 py-1.5"
+                className="px-3 py-2"
               >
                 <option value="ALL">Mọi phân hệ</option>
                 {Object.entries(ENTITY_LABELS).map(([k, v]) => (
@@ -462,15 +468,15 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
             <button
               type="button"
               onClick={() => void load()}
-              className="apple-btn-secondary px-3 py-1.5 text-[12px] inline-flex items-center gap-1.5 cursor-pointer"
+              className="apple-btn-secondary px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-[#6E6E73]" /> Làm mới
+              <RefreshCw className="w-3.5 h-3.5 text-[#334155]" /> Làm mới
             </button>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-[13px] text-left">
-              <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06]">
+            <table className="w-full text-[13.5px] text-left">
+              <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                 <tr>
                   <th className="px-5 py-3">Thời gian</th>
                   <th className="px-4 py-3">Người thực hiện</th>
@@ -480,32 +486,32 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                   <th className="px-5 py-3">Chi tiết</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-black/[0.05]">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {filteredAudit.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-10 text-center text-[#86868B]">
+                    <td colSpan={6} className="p-10 text-center text-[#475569] font-medium">
                       Chưa có nhật ký thao tác quản trị nào.
                     </td>
                   </tr>
                 ) : (
                   filteredAudit.map((log) => (
-                    <tr key={log.id} className="hover:bg-[#FAFAFB]">
-                      <td className="px-5 py-3 text-[#6E6E73] whitespace-nowrap">
+                    <tr key={log.id} className="hover:bg-[#F8FAFC]">
+                      <td className="px-5 py-3 text-[#475569] font-medium whitespace-nowrap">
                         {new Date(log.created_at).toLocaleString('vi-VN')}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="font-medium text-[#1D1D1F]">{log.actor_name}</div>
-                        <div className="text-[11px] text-[#86868B] uppercase">{log.actor_role}</div>
+                        <div className="font-bold text-[#0F172A]">{log.actor_name}</div>
+                        <div className="text-[11.5px] font-semibold text-[#475569] uppercase">{log.actor_role}</div>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className="px-2.5 py-0.5 rounded-full bg-[#F2F2F7] text-[#3A3A3C] text-[11.5px] font-medium">
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B] text-[12px] font-semibold">
                           {ENTITY_LABELS[log.entity_type] || log.entity_type}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-[12px] text-[#248A3D] font-medium">{log.action}</td>
-                      <td className="px-4 py-3 font-mono text-[12px] text-[#1D1D1F]">{log.entity_id || '—'}</td>
+                      <td className="px-4 py-3 font-mono text-[12.5px] text-[#047857] font-bold">{log.action}</td>
+                      <td className="px-4 py-3 font-mono text-[12.5px] font-semibold text-[#0F172A]">{log.entity_id || '—'}</td>
                       <td
-                        className="px-5 py-3 text-[12.5px] text-[#515154] max-w-[360px] truncate"
+                        className="px-5 py-3 text-[13px] text-[#334155] max-w-[360px] truncate"
                         title={log.details_json || log.summary}
                       >
                         {log.summary || log.details_json || '—'}

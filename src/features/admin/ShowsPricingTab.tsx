@@ -383,11 +383,11 @@ export function ShowsPricingTab({
 
   return (
     <div className="space-y-6">
-      {/* Clean Header */}
+      {/* Crisp Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[24px] font-semibold text-[#1D1D1F]">Suất diễn &amp; Bảng giá</h1>
-          <p className="text-[13px] text-[#6E6E73] mt-0.5">
+          <h1 className="text-[24px] font-bold text-[#0F172A]">Suất diễn &amp; Bảng giá</h1>
+          <p className="text-[13.5px] text-[#475569] mt-1">
             Quản lý lịch diễn, bảng giá gốc 4 hạng, đợt giá theo ngày và điều chỉnh giá riêng trên sơ đồ 876 ghế.
           </p>
         </div>
@@ -398,9 +398,9 @@ export function ShowsPricingTab({
               onShowsChanged();
               void loadSeatMap();
             }}
-            className="apple-btn-secondary px-3 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+            className="apple-btn-secondary px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.75} /> Làm mới
+            <RefreshCw className="w-4 h-4 text-[#334155]" strokeWidth={2} /> Làm mới
           </button>
           {isAdmin && (
             <button
@@ -408,19 +408,19 @@ export function ShowsPricingTab({
               onClick={openCreateModal}
               className="apple-btn-primary px-4 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-4 h-4" strokeWidth={2} /> Tạo suất diễn
+              <Plus className="w-4 h-4" strokeWidth={2.2} /> Tạo suất diễn
             </button>
           )}
         </div>
       </div>
 
       {toast && (
-        <div className="px-4 py-3 rounded-xl bg-[#1D1D1F] text-white text-[13px] font-medium shadow-md">
+        <div className="px-4 py-3 rounded-xl bg-[#0F172A] text-white text-[13px] font-semibold shadow-md">
           {toast}
         </div>
       )}
 
-      {/* Calm Minimalist Show Selector Cards */}
+      {/* High-Contrast Show Selector Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
         {shows.map((sh) => {
           const isSelected = activeShow?.id === sh.id;
@@ -431,39 +431,53 @@ export function ShowsPricingTab({
                 setActiveShowId(sh.id);
                 setSelectedSeats([]);
               }}
-              className={`apple-card p-3.5 transition cursor-pointer flex flex-col justify-between gap-3 ${
-                isSelected ? 'ring-2 ring-[#1D1D1F] border-transparent' : 'hover:border-black/15'
+              className={`rounded-[14px] p-3.5 transition cursor-pointer flex flex-col justify-between gap-3 ${
+                isSelected
+                  ? 'bg-[#EFF6FF] border-2 border-[#0071E3] shadow-[0_4px_14px_rgba(0,113,227,0.16)]'
+                  : 'bg-white border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-[#94A3B8]'
               }`}
             >
               <div className="flex items-start gap-3">
                 <img
                   src={assetUrl(sh.posterImage)}
                   alt={sh.artist}
-                  className="w-11 h-14 rounded-lg object-cover border border-black/[0.08] shrink-0 bg-[#F5F5F7]"
+                  className="w-12 h-14 rounded-lg object-cover border border-[#CBD5E1] shrink-0 bg-[#F1F5F9]"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1 text-[11px]">
-                    <span className="inline-flex items-center gap-1 font-medium text-[#515154]">
+                    <span
+                      className={`inline-flex items-center gap-1 font-bold ${
+                        sh.status === 'paused'
+                          ? 'text-[#B45309]'
+                          : sh.status === 'ended'
+                            ? 'text-[#475569]'
+                            : 'text-[#047857]'
+                      }`}
+                    >
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
                           sh.status === 'paused'
-                            ? 'bg-[#FF9500]'
+                            ? 'bg-[#F59E0B]'
                             : sh.status === 'ended'
-                              ? 'bg-[#8E8E93]'
-                              : 'bg-[#34C759]'
+                              ? 'bg-[#64748B]'
+                              : 'bg-[#10B981]'
                         }`}
                       />
                       {sh.status === 'paused' ? 'Tạm dừng' : sh.status === 'ended' ? 'Kết thúc' : 'Mở bán'}
                     </span>
-                    <span className="text-[#86868B] tabular-nums">{sh.soldCount ?? 0}/876</span>
+                    <span className="text-[#334155] font-semibold tabular-nums">{sh.soldCount ?? 0}/876</span>
                   </div>
-                  <div className="text-[13.5px] font-semibold text-[#1D1D1F] truncate mt-1">{sh.artist}</div>
-                  <div className="text-[11.5px] text-[#86868B] truncate">{sh.dateLabel}</div>
+                  <div className="text-[14px] font-bold text-[#0F172A] truncate mt-1">{sh.artist}</div>
+                  <div className="text-[12px] font-medium text-[#475569] truncate">{sh.dateLabel}</div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-2.5 border-t border-black/[0.05] text-[11.5px]">
-                <span className="text-[#6E6E73] tabular-nums">
+              <div
+                className={`flex items-center justify-between pt-2.5 border-t text-[12px] ${
+                  isSelected ? 'border-[#BFDBFE]' : 'border-[#E2E8F0]'
+                }`}
+              >
+                <span className="font-bold text-[#0F172A] tabular-nums">
                   {Math.round(sh.tierPrices.Economy / 1000)}k – {Math.round(sh.tierPrices.VVIP / 1000)}k
                 </span>
                 {isAdmin && (
@@ -474,10 +488,10 @@ export function ShowsPricingTab({
                         e.stopPropagation();
                         openEditModal(sh);
                       }}
-                      className="p-1.5 rounded-md text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+                      className="p-1.5 rounded-md text-[#334155] hover:text-[#0071E3] hover:bg-white cursor-pointer"
                       title="Chỉnh sửa"
                     >
-                      <Edit3 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <Edit3 className="w-3.5 h-3.5" strokeWidth={2} />
                     </button>
                     <button
                       type="button"
@@ -485,10 +499,10 @@ export function ShowsPricingTab({
                         e.stopPropagation();
                         void handleDuplicateShow(sh);
                       }}
-                      className="p-1.5 rounded-md text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+                      className="p-1.5 rounded-md text-[#334155] hover:text-[#0071E3] hover:bg-white cursor-pointer"
                       title="Nhân bản"
                     >
-                      <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <Copy className="w-3.5 h-3.5" strokeWidth={2} />
                     </button>
                     <button
                       type="button"
@@ -496,10 +510,10 @@ export function ShowsPricingTab({
                         e.stopPropagation();
                         void handleDeleteShow(sh);
                       }}
-                      className="p-1.5 rounded-md text-[#6E6E73] hover:text-[#D70015] hover:bg-[#FFF2F2] cursor-pointer"
+                      className="p-1.5 rounded-md text-[#334155] hover:text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
                       title="Xóa suất diễn"
                     >
-                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={2} />
                     </button>
                   </div>
                 )}
@@ -512,16 +526,21 @@ export function ShowsPricingTab({
       {/* Selected Show Detail Workspace */}
       {activeShow && (
         <div className="apple-card overflow-hidden">
-          <div className="px-5 py-4 bg-[#FAFAFB] border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-4">
+          <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <img
                 src={assetUrl(activeShow.posterImage)}
                 alt={activeShow.artist}
-                className="w-10 h-10 rounded-lg object-cover border border-black/[0.08] shrink-0"
+                className="w-11 h-11 rounded-lg object-cover border border-[#CBD5E1] shrink-0"
               />
               <div className="min-w-0">
-                <div className="text-[15px] font-semibold text-[#1D1D1F] truncate">{activeShow.title}</div>
-                <div className="text-[12px] text-[#6E6E73]">
+                <div className="flex items-center gap-2">
+                  <span className="text-[16px] font-bold text-[#0F172A] truncate">{activeShow.title}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-[#EFF6FF] border border-[#BFDBFE] text-[11px] font-bold text-[#1D4ED8] shrink-0">
+                    Đang chọn
+                  </span>
+                </div>
+                <div className="text-[12.5px] font-medium text-[#475569]">
                   {activeShow.dateLabel} • {activeShow.timeLabel}
                   {activeShow.activePricePhase ? ` • Đợt giá: ${activeShow.activePricePhase.name}` : ''}
                 </div>
@@ -566,64 +585,64 @@ export function ShowsPricingTab({
                   />
                 </div>
 
-                {/* Right Inspector */}
-                <div className="xl:col-span-4 rounded-2xl p-5 bg-[#FAFAFB] border border-black/[0.06] space-y-5 h-fit">
+                {/* Right High-Contrast Inspector */}
+                <div className="xl:col-span-4 rounded-xl p-5 bg-[#F8FAFC] border border-[#CBD5E1] space-y-5 h-fit">
                   <div>
-                    <div className="text-[15px] font-semibold text-[#1D1D1F]">
+                    <div className="text-[15.5px] font-bold text-[#0F172A]">
                       Ghế đang chọn ({selectedSeats.length})
                     </div>
-                    <p className="text-[12px] text-[#6E6E73] mt-0.5 leading-relaxed">
+                    <p className="text-[12.5px] text-[#475569] mt-1 leading-relaxed">
                       Chọn từng ghế trên sơ đồ hoặc lọc theo Khu rồi bấm &quot;Chọn theo lọc&quot; để thao tác nhanh.
                     </p>
                   </div>
 
                   {selectedSeats.length > 0 ? (
-                    <div className="max-h-24 overflow-y-auto p-2.5 rounded-xl bg-white border border-black/[0.08] flex flex-wrap gap-1.5">
+                    <div className="max-h-24 overflow-y-auto p-2.5 rounded-xl bg-white border border-[#CBD5E1] flex flex-wrap gap-1.5">
                       {selectedSeats.slice(0, 40).map((id) => (
                         <span
                           key={id}
-                          className="px-2 py-0.5 rounded-md bg-[#F2F2F7] text-[#1D1D1F] text-[11.5px] font-mono font-medium"
+                          className="px-2 py-0.5 rounded-md bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] text-[12px] font-mono font-bold"
                         >
                           {id}
                         </span>
                       ))}
                       {selectedSeats.length > 40 && (
-                        <span className="text-[11.5px] text-[#86868B] px-1">+{selectedSeats.length - 40} ghế</span>
+                        <span className="text-[12px] font-semibold text-[#475569] px-1">+{selectedSeats.length - 40} ghế</span>
                       )}
                     </div>
                   ) : (
-                    <div className="p-4 rounded-xl bg-white border border-black/[0.06] text-center text-[12.5px] text-[#86868B]">
+                    <div className="p-4 rounded-xl bg-white border border-dashed border-[#CBD5E1] text-center text-[13px] font-medium text-[#475569]">
                       Chưa chọn ghế nào trên sơ đồ.
                     </div>
                   )}
 
                   {isAdmin && (
                     <div className="space-y-4 text-[13px]">
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2.5">
                         <button
                           type="button"
                           disabled={selectedSeats.length === 0 || savingOverrides}
                           onClick={() => void handleApplySeatOverrides('lock')}
-                          className="py-2 px-3 rounded-[10px] bg-[#FFF2F2] hover:bg-[#FFE5E5] text-[#D70015] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                          className="py-2.5 px-3 rounded-[10px] bg-[#FEF2F2] border border-[#FCA5A5] hover:bg-[#FEE2E2] text-[#B91C1C] font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-45 cursor-pointer"
                         >
-                          <Lock className="w-3.5 h-3.5" strokeWidth={1.75} /> Khóa ghế
+                          <Lock className="w-4 h-4" strokeWidth={2} /> Khóa ghế
                         </button>
                         <button
                           type="button"
                           disabled={selectedSeats.length === 0 || savingOverrides}
                           onClick={() => void handleApplySeatOverrides('unlock')}
-                          className="py-2 px-3 rounded-[10px] bg-[#EAF8EE] hover:bg-[#D9F3E0] text-[#248A3D] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                          className="py-2.5 px-3 rounded-[10px] bg-[#ECFDF5] border border-[#6EE7B7] hover:bg-[#D1FAE5] text-[#047857] font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-45 cursor-pointer"
                         >
-                          <Unlock className="w-3.5 h-3.5" strokeWidth={1.75} /> Mở bán lại
+                          <Unlock className="w-4 h-4" strokeWidth={2} /> Mở bán lại
                         </button>
                       </div>
 
-                      <div className="pt-4 border-t border-black/[0.07] space-y-3">
-                        <div className="text-[12px] font-semibold text-[#1D1D1F]">
+                      <div className="pt-4 border-t border-[#CBD5E1] space-y-3">
+                        <div className="text-[13.5px] font-bold text-[#0F172A]">
                           Đổi hạng vé hoặc Đặt giá riêng
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[12px] text-[#6E6E73] block">Hạng ghế mới</label>
+                          <label className="text-[12.5px] font-semibold text-[#334155] block">Hạng ghế mới</label>
                           <select
                             value={overrideTier}
                             onChange={(e) => setOverrideTier(e.target.value as TicketTier | '')}
@@ -638,7 +657,7 @@ export function ShowsPricingTab({
                           </select>
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[12px] text-[#6E6E73] block">Giá cố định riêng (VNĐ)</label>
+                          <label className="text-[12.5px] font-semibold text-[#334155] block">Giá cố định riêng (VNĐ)</label>
                           <input
                             type="number"
                             min={0}
@@ -650,7 +669,7 @@ export function ShowsPricingTab({
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-[12px] text-[#6E6E73] block">Ghi chú</label>
+                          <label className="text-[12.5px] font-semibold text-[#334155] block">Ghi chú</label>
                           <input
                             value={overrideNote}
                             onChange={(e) => setOverrideNote(e.target.value)}
@@ -664,18 +683,18 @@ export function ShowsPricingTab({
                             type="button"
                             disabled={selectedSeats.length === 0 || savingOverrides || (!overrideTier && !overridePrice)}
                             onClick={() => void handleApplySeatOverrides('price')}
-                            className="flex-1 apple-btn-primary py-2 text-[13px] inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                            className="flex-1 apple-btn-primary py-2.5 text-[13px] inline-flex items-center justify-center gap-1.5 disabled:opacity-45 cursor-pointer"
                           >
-                            <Check className="w-3.5 h-3.5" /> Áp dụng
+                            <Check className="w-4 h-4" /> Áp dụng
                           </button>
                           <button
                             type="button"
                             disabled={selectedSeats.length === 0 || savingOverrides}
                             onClick={() => void handleApplySeatOverrides('clear')}
-                            className="apple-btn-secondary px-3 py-2 text-[13px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                            className="apple-btn-secondary px-3.5 py-2.5 text-[13px] inline-flex items-center gap-1 disabled:opacity-45 cursor-pointer"
                             title="Khôi phục mặc định"
                           >
-                            <RotateCcw className="w-3.5 h-3.5" /> Reset
+                            <RotateCcw className="w-4 h-4" /> Reset
                           </button>
                         </div>
                       </div>
@@ -688,9 +707,9 @@ export function ShowsPricingTab({
             {detailTab === 'phases' && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div className="lg:col-span-7 space-y-3">
-                  <div className="text-[14px] font-semibold text-[#1D1D1F]">Lịch đợt giá theo ngày</div>
+                  <div className="text-[15px] font-bold text-[#0F172A]">Lịch đợt giá theo ngày</div>
                   {(activeShow.pricePhases ?? []).length === 0 ? (
-                    <div className="p-8 rounded-xl bg-[#FAFAFB] border border-black/[0.05] text-center text-[13px] text-[#86868B]">
+                    <div className="p-8 rounded-xl bg-[#F8FAFC] border border-dashed border-[#CBD5E1] text-center text-[13.5px] font-medium text-[#475569]">
                       Chưa thiết lập đợt giá theo ngày. Suất diễn đang sử dụng bảng giá gốc 4 hạng.
                     </div>
                   ) : (
@@ -701,27 +720,27 @@ export function ShowsPricingTab({
                           <div
                             key={ph.id}
                             className={`rounded-xl p-4 border flex flex-wrap items-center justify-between gap-3 ${
-                              isActiveNow ? 'bg-[#F5FBF6] border-[#B6E2C0]' : 'bg-[#FAFAFB] border-black/[0.06]'
+                              isActiveNow ? 'bg-[#ECFDF5] border-[#6EE7B7]' : 'bg-[#F8FAFC] border-[#CBD5E1]'
                             }`}
                           >
                             <div className="space-y-1.5">
                               <div className="flex items-center gap-2">
-                                <span className="font-semibold text-[#1D1D1F] text-[14px]">{ph.name}</span>
+                                <span className="font-bold text-[#0F172A] text-[14.5px]">{ph.name}</span>
                                 {isActiveNow && (
-                                  <span className="px-2 py-0.5 rounded-full bg-[#EAF8EE] text-[#248A3D] text-[11px] font-medium">
+                                  <span className="px-2.5 py-0.5 rounded-full bg-[#047857] text-white text-[11px] font-bold">
                                     Đang áp dụng
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[12px] text-[#6E6E73] flex items-center gap-1.5 tabular-nums">
-                                <Calendar className="w-3.5 h-3.5 text-[#86868B]" />
+                              <div className="text-[12.5px] font-medium text-[#475569] flex items-center gap-1.5 tabular-nums">
+                                <Calendar className="w-3.5 h-3.5 text-[#334155]" />
                                 {ph.validFrom} → {ph.validTo}
                               </div>
-                              <div className="flex flex-wrap gap-2 pt-1 text-[12px]">
+                              <div className="flex flex-wrap gap-2 pt-1 text-[12.5px]">
                                 {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((t) => (
                                   <span
                                     key={t}
-                                    className="px-2.5 py-0.5 rounded-lg bg-white border border-black/[0.07] text-[#1D1D1F] tabular-nums"
+                                    className="px-2.5 py-1 rounded-lg bg-white border border-[#CBD5E1] text-[#0F172A] tabular-nums"
                                   >
                                     {t}: <strong>{fmtVnd(ph.tierPrices[t])}</strong>
                                   </span>
@@ -732,7 +751,7 @@ export function ShowsPricingTab({
                               <button
                                 type="button"
                                 onClick={() => void handleDeletePhase(ph)}
-                                className="p-2 rounded-lg text-[#6E6E73] hover:text-[#D70015] hover:bg-[#FFF2F2] cursor-pointer"
+                                className="p-2 rounded-lg text-[#475569] hover:text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -747,11 +766,11 @@ export function ShowsPricingTab({
                 {isAdmin && (
                   <form
                     onSubmit={handleAddPricePhase}
-                    className="lg:col-span-5 rounded-2xl p-5 bg-[#FAFAFB] border border-black/[0.06] space-y-3.5 text-[13px] h-fit"
+                    className="lg:col-span-5 rounded-xl p-5 bg-[#F8FAFC] border border-[#CBD5E1] space-y-3.5 text-[13px] h-fit"
                   >
-                    <div className="text-[14px] font-semibold text-[#1D1D1F]">Thêm đợt giá mới</div>
+                    <div className="text-[15px] font-bold text-[#0F172A]">Thêm đợt giá mới</div>
                     <div className="space-y-1">
-                      <label className="text-[12px] text-[#6E6E73] block">Tên đợt giá *</label>
+                      <label className="text-[12.5px] font-semibold text-[#334155] block">Tên đợt giá *</label>
                       <input
                         required
                         value={phaseForm.name}
@@ -762,7 +781,7 @@ export function ShowsPricingTab({
                     </div>
                     <div className="grid grid-cols-2 gap-2.5">
                       <div className="space-y-1">
-                        <label className="text-[12px] text-[#6E6E73] block">Từ ngày *</label>
+                        <label className="text-[12.5px] font-semibold text-[#334155] block">Từ ngày *</label>
                         <input
                           required
                           type="date"
@@ -772,7 +791,7 @@ export function ShowsPricingTab({
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-[12px] text-[#6E6E73] block">Đến hết ngày *</label>
+                        <label className="text-[12.5px] font-semibold text-[#334155] block">Đến hết ngày *</label>
                         <input
                           required
                           type="date"
@@ -792,7 +811,7 @@ export function ShowsPricingTab({
                         ] as const
                       ).map(([lbl, key]) => (
                         <div key={key} className="space-y-1">
-                          <label className="text-[12px] text-[#6E6E73] block">Giá {lbl} (đ)</label>
+                          <label className="text-[12.5px] font-semibold text-[#334155] block">Giá {lbl} (đ)</label>
                           <input
                             type="number"
                             min={0}
@@ -807,7 +826,7 @@ export function ShowsPricingTab({
                     <button
                       type="submit"
                       disabled={savingPhase}
-                      className="apple-btn-primary w-full py-2.5 text-[13px] cursor-pointer"
+                      className="apple-btn-primary w-full py-2.5 text-[13.5px] cursor-pointer"
                     >
                       {savingPhase ? 'Đang lưu...' : 'Lưu đợt giá'}
                     </button>
@@ -820,16 +839,16 @@ export function ShowsPricingTab({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <form
                   onSubmit={handleSaveQuickBasePrices}
-                  className="lg:col-span-7 rounded-2xl p-5 bg-[#FAFAFB] border border-black/[0.06] space-y-4 text-[13px]"
+                  className="lg:col-span-7 rounded-xl p-5 bg-[#F8FAFC] border border-[#CBD5E1] space-y-4 text-[13px]"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="text-[14px] font-semibold text-[#1D1D1F]">Bảng giá gốc 4 hạng ghế</div>
+                    <div className="text-[15px] font-bold text-[#0F172A]">Bảng giá gốc 4 hạng ghế</div>
                     <select
                       value={quickBase.status}
                       onChange={(e) =>
                         setQuickBase((b) => ({ ...b, status: e.target.value as 'open' | 'paused' | 'ended' }))
                       }
-                      className="px-3 py-1.5 text-[12.5px]"
+                      className="px-3 py-1.5 text-[13px]"
                     >
                       <option value="open">Đang mở bán</option>
                       <option value="paused">Tạm dừng bán</option>
@@ -839,9 +858,9 @@ export function ShowsPricingTab({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((t) => (
-                      <div key={t} className="p-3.5 rounded-xl bg-white border border-black/[0.07] space-y-1.5">
-                        <label className="flex items-center gap-2 font-medium text-[#1D1D1F]">
-                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: TIER_META[t].color }} />
+                      <div key={t} className="p-3.5 rounded-xl bg-white border border-[#CBD5E1] space-y-1.5">
+                        <label className="flex items-center gap-2 font-bold text-[#0F172A]">
+                          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: TIER_META[t].color }} />
                           {TIER_META[t].label}
                         </label>
                         <input
@@ -850,7 +869,7 @@ export function ShowsPricingTab({
                           step={10000}
                           value={quickBase[t]}
                           onChange={(e) => setQuickBase((b) => ({ ...b, [t]: Number(e.target.value) }))}
-                          className="w-full px-3 py-2 font-semibold tabular-nums text-[14px]"
+                          className="w-full px-3 py-2 font-bold tabular-nums text-[14.5px]"
                         />
                       </div>
                     ))}
@@ -860,7 +879,7 @@ export function ShowsPricingTab({
                     <button
                       type="button"
                       onClick={() => openEditModal(activeShow)}
-                      className="apple-btn-secondary px-3.5 py-2 text-[13px] cursor-pointer"
+                      className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
                     >
                       Sửa thông tin chi tiết
                     </button>
@@ -868,18 +887,18 @@ export function ShowsPricingTab({
                       type="submit"
                       className="apple-btn-primary px-5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Save className="w-3.5 h-3.5" /> Lưu bảng giá
+                      <Save className="w-4 h-4" /> Lưu bảng giá
                     </button>
                   </div>
                 </form>
 
-                <div className="lg:col-span-5 rounded-2xl p-5 bg-[#FAFAFB] border border-black/[0.06] space-y-3.5 text-[13px] h-fit">
-                  <div className="text-[14px] font-semibold text-[#1D1D1F]">Ảnh poster suất diễn</div>
+                <div className="lg:col-span-5 rounded-xl p-5 bg-[#F8FAFC] border border-[#CBD5E1] space-y-3.5 text-[13px] h-fit">
+                  <div className="text-[15px] font-bold text-[#0F172A]">Ảnh poster suất diễn</div>
                   <div className="flex items-center gap-4">
                     <img
                       src={assetUrl(activeShow.posterImage)}
                       alt={activeShow.artist}
-                      className="w-24 h-28 rounded-xl object-cover border border-black/[0.08] bg-white"
+                      className="w-24 h-28 rounded-xl object-cover border border-[#CBD5E1] bg-white"
                     />
                     <div className="space-y-2 flex-1">
                       <input
@@ -895,10 +914,10 @@ export function ShowsPricingTab({
                         onClick={() => fileInputRef.current?.click()}
                         className="apple-btn-secondary w-full py-2 px-3 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <ImagePlus className="w-4 h-4 text-[#6E6E73]" />
+                        <ImagePlus className="w-4 h-4 text-[#334155]" />
                         {uploadingPoster ? 'Đang tải lên...' : 'Tải ảnh từ máy tính'}
                       </button>
-                      <div className="text-[11.5px] text-[#86868B] leading-relaxed">
+                      <div className="text-[12px] text-[#475569] leading-relaxed">
                         PNG, JPG hoặc WebP tối đa 3.5MB. Đồng bộ ngay sang trang bán vé.
                       </div>
                     </div>
@@ -912,19 +931,19 @@ export function ShowsPricingTab({
 
       {/* Create / Edit Show Modal */}
       {showModalOpen && (
-        <div className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveShowModal}
-            className="w-full max-w-2xl bg-white rounded-2xl border border-black/[0.08] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+            className="w-full max-w-2xl bg-white rounded-2xl border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
           >
-            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
-              <h3 className="text-[16px] font-semibold text-[#1D1D1F]">
+            <div className="px-6 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between">
+              <h3 className="text-[16.5px] font-bold text-[#0F172A]">
                 {editingShowId ? 'Chỉnh sửa suất diễn' : 'Tạo suất diễn mới'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowModalOpen(false)}
-                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
+                className="p-1.5 rounded-full text-[#334155] hover:bg-[#E2E8F0] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -933,7 +952,7 @@ export function ShowsPricingTab({
             <div className="p-6 overflow-y-auto space-y-4 text-[13px]">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1">
-                  <label className="text-[12px] font-medium text-[#515154] block">Tên chương trình *</label>
+                  <label className="text-[12.5px] font-semibold text-[#334155] block">Tên chương trình *</label>
                   <input
                     required
                     value={showForm.title}
@@ -943,7 +962,7 @@ export function ShowsPricingTab({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[12px] font-medium text-[#515154] block">Nghệ sĩ chính *</label>
+                  <label className="text-[12.5px] font-semibold text-[#334155] block">Nghệ sĩ chính *</label>
                   <input
                     required
                     value={showForm.artist}
@@ -953,7 +972,7 @@ export function ShowsPricingTab({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[12px] font-medium text-[#515154] block">Ngày diễn</label>
+                  <label className="text-[12.5px] font-semibold text-[#334155] block">Ngày diễn</label>
                   <input
                     type="date"
                     value={showForm.showDate}
@@ -969,7 +988,7 @@ export function ShowsPricingTab({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[12px] font-medium text-[#515154] block">Nhãn ngày hiển thị *</label>
+                  <label className="text-[12.5px] font-semibold text-[#334155] block">Nhãn ngày hiển thị *</label>
                   <input
                     required
                     value={showForm.dateLabel}
@@ -979,7 +998,7 @@ export function ShowsPricingTab({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[12px] font-medium text-[#515154] block">Khung giờ</label>
+                  <label className="text-[12.5px] font-semibold text-[#334155] block">Khung giờ</label>
                   <input
                     value={showForm.timeLabel}
                     onChange={(e) => setShowForm((f) => ({ ...f, timeLabel: e.target.value }))}
@@ -987,7 +1006,7 @@ export function ShowsPricingTab({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[12px] font-medium text-[#515154] block">Trạng thái</label>
+                  <label className="text-[12.5px] font-semibold text-[#334155] block">Trạng thái</label>
                   <select
                     value={showForm.status}
                     onChange={(e) =>
@@ -1003,7 +1022,7 @@ export function ShowsPricingTab({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[12px] font-medium text-[#515154] block">Mô tả ngắn</label>
+                <label className="text-[12.5px] font-semibold text-[#334155] block">Mô tả ngắn</label>
                 <input
                   value={showForm.tagline}
                   onChange={(e) => setShowForm((f) => ({ ...f, tagline: e.target.value }))}
@@ -1012,7 +1031,7 @@ export function ShowsPricingTab({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[12px] font-medium text-[#515154] block">Poster mẫu</label>
+                <label className="text-[12.5px] font-semibold text-[#334155] block">Poster mẫu</label>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {POSTER_PRESETS.map((p) => (
                     <button
@@ -1021,12 +1040,12 @@ export function ShowsPricingTab({
                       onClick={() => setShowForm((f) => ({ ...f, posterUrl: p.url }))}
                       className={`p-1.5 rounded-xl border text-left transition cursor-pointer ${
                         showForm.posterUrl === p.url
-                          ? 'border-[#1D1D1F] ring-1 ring-[#1D1D1F] bg-[#FAFAFB]'
-                          : 'border-black/[0.08] hover:border-black/25'
+                          ? 'border-[#0071E3] ring-2 ring-[#0071E3] bg-[#EFF6FF]'
+                          : 'border-[#CBD5E1] hover:border-[#94A3B8]'
                       }`}
                     >
                       <img src={assetUrl(p.url)} alt={p.label} className="w-full h-14 object-cover rounded-lg" />
-                      <div className="text-[10.5px] text-[#515154] truncate mt-1">{p.label}</div>
+                      <div className="text-[11px] font-semibold text-[#334155] truncate mt-1">{p.label}</div>
                     </button>
                   ))}
                 </div>
@@ -1042,21 +1061,21 @@ export function ShowsPricingTab({
                   ] as const
                 ).map(([lbl, key]) => (
                   <div key={key} className="space-y-1">
-                    <label className="text-[12px] font-medium text-[#515154] block">Giá {lbl} (đ)</label>
+                    <label className="text-[12.5px] font-semibold text-[#334155] block">Giá {lbl} (đ)</label>
                     <input
                       type="number"
                       min={0}
                       step={10000}
                       value={showForm[key]}
                       onChange={(e) => setShowForm((f) => ({ ...f, [key]: Number(e.target.value) }))}
-                      className="w-full px-3 py-2 tabular-nums font-medium"
+                      className="w-full px-3 py-2 tabular-nums font-semibold"
                     />
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="px-6 py-4 bg-[#FAFAFB] border-t border-black/[0.06] flex justify-end gap-2">
+            <div className="px-6 py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowModalOpen(false)}

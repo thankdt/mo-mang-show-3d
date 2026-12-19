@@ -23,11 +23,11 @@ import type {
 } from '@/types/venue';
 
 const ROLE_META: Record<UserRole, { label: string; pill: string }> = {
-  admin: { label: 'Quản trị', pill: 'bg-[#1D1D1F] text-white' },
-  agency: { label: 'Đại lý', pill: 'bg-[#F0EBFF] text-[#5856D6]' },
-  sales: { label: 'Kinh doanh', pill: 'bg-[#EAF4FF] text-[#0071E3]' },
-  ctv: { label: 'CTV', pill: 'bg-[#EAF8EE] text-[#248A3D]' },
-  checkin: { label: 'Soát vé', pill: 'bg-[#FFF4E5] text-[#B25000]' },
+  admin: { label: 'Quản trị', pill: 'bg-[#0F172A] text-white' },
+  agency: { label: 'Đại lý', pill: 'bg-[#EEF2FF] text-[#4338CA] border-[#C7D2FE]' },
+  sales: { label: 'Kinh doanh', pill: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]' },
+  ctv: { label: 'CTV', pill: 'bg-[#ECFDF5] text-[#047857] border-[#86EFAC]' },
+  checkin: { label: 'Soát vé', pill: 'bg-[#FFFBEB] text-[#B45309] border-[#FCD34D]' },
 };
 
 function fmtVnd(n: number) {
@@ -335,8 +335,8 @@ export function AgentsTab({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[24px] font-semibold text-[#1D1D1F]">Đại lý &amp; Chiết khấu</h1>
-          <p className="text-[13px] text-[#6E6E73] mt-0.5">
+          <h1 className="text-[24px] font-bold text-[#0F172A]">Đại lý &amp; Chiết khấu</h1>
+          <p className="text-[13.5px] text-[#475569] mt-1">
             Quản lý cây phân tầng đại lý, chính sách % theo suất diễn/ngày và sổ quyết toán hoa hồng đa tầng.
           </p>
         </div>
@@ -345,9 +345,9 @@ export function AgentsTab({
           <button
             type="button"
             onClick={() => void load()}
-            className="apple-btn-secondary px-3 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+            className="apple-btn-secondary px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#6E6E73] ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+            <RefreshCw className={`w-4 h-4 text-[#334155] ${loading ? 'animate-spin' : ''}`} strokeWidth={2} />
             Làm mới
           </button>
           {subTab === 'accounts' && allowedNewRoles.length > 0 && (
@@ -356,7 +356,7 @@ export function AgentsTab({
               onClick={() => setCreateOpen(true)}
               className="apple-btn-primary px-4 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <UserPlus className="w-4 h-4" strokeWidth={1.75} /> Thêm tài khoản
+              <UserPlus className="w-4 h-4" strokeWidth={2} /> Thêm tài khoản
             </button>
           )}
           {subTab === 'rules' && isAdmin && (
@@ -365,7 +365,7 @@ export function AgentsTab({
               onClick={openCreateRule}
               className="apple-btn-primary px-4 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-4 h-4" strokeWidth={2} /> Thêm chính sách %
+              <Plus className="w-4 h-4" strokeWidth={2.2} /> Thêm chính sách %
             </button>
           )}
         </div>
@@ -392,7 +392,7 @@ export function AgentsTab({
       </div>
 
       {toast && (
-        <div className="px-4 py-3 rounded-xl bg-[#1D1D1F] text-white text-[13px] font-medium shadow-md">
+        <div className="px-4 py-3 rounded-xl bg-[#0F172A] text-white text-[13px] font-semibold shadow-md">
           {toast}
         </div>
       )}
@@ -400,20 +400,20 @@ export function AgentsTab({
       {/* SUB-TAB 1: ACCOUNTS */}
       {subTab === 'accounts' && (
         <div className="space-y-4">
-          <div className="apple-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="apple-card p-5 bg-gradient-to-r from-[#F8FAFC] to-white flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0 space-y-1">
-              <div className="text-[12px] font-medium text-[#6E6E73] flex items-center gap-1.5">
-                <Link2 className="w-3.5 h-3.5" /> Liên kết giới thiệu cá nhân ({ROLE_META[user.role].label} • Mặc định{' '}
+              <div className="text-[12.5px] font-semibold text-[#475569] flex items-center gap-1.5">
+                <Link2 className="w-4 h-4 text-[#0071E3]" /> Liên kết giới thiệu cá nhân ({ROLE_META[user.role].label} • Mặc định{' '}
                 {user.commissionRate}%)
               </div>
-              <div className="font-mono text-[13px] font-medium text-[#1D1D1F] truncate">{myRefUrl}</div>
+              <div className="font-mono text-[13.5px] font-bold text-[#0F172A] truncate">{myRefUrl}</div>
             </div>
             <button
               type="button"
               onClick={() => copyRefLink(user.refCode || user.username.toUpperCase())}
-              className="apple-btn-secondary px-3.5 py-2 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="apple-btn-secondary px-4 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
             >
-              <Copy className="w-3.5 h-3.5 text-[#6E6E73]" /> Sao chép liên kết
+              <Copy className="w-4 h-4 text-[#334155]" /> Sao chép liên kết
             </button>
           </div>
 
@@ -435,14 +435,14 @@ export function AgentsTab({
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="px-2.5 py-2 text-[12.5px]"
+              className="px-3 py-2 text-[13px]"
             />
-            <span className="text-[#86868B] text-[12.5px]">đến</span>
+            <span className="text-[#475569] font-medium text-[13px]">đến</span>
             <input
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="px-2.5 py-2 text-[12.5px]"
+              className="px-3 py-2 text-[13px]"
             />
             {(filterShowId !== 'ALL' || fromDate || toDate) && (
               <button
@@ -452,7 +452,7 @@ export function AgentsTab({
                   setFromDate('');
                   setToDate('');
                 }}
-                className="text-[12.5px] font-medium text-[#0071E3] hover:underline cursor-pointer"
+                className="text-[13px] font-semibold text-[#0071E3] hover:underline cursor-pointer"
               >
                 Đặt lại
               </button>
@@ -461,8 +461,8 @@ export function AgentsTab({
 
           <div className="apple-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-[13px] text-left">
-                <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06]">
+              <table className="w-full text-[13.5px] text-left">
+                <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>
                     <th className="px-5 py-3">Tài khoản</th>
                     <th className="px-4 py-3">Vai trò</th>
@@ -475,61 +475,61 @@ export function AgentsTab({
                     <th className="px-5 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.05]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {agents.map((ag) => (
-                    <tr key={ag.id} className="hover:bg-[#FAFAFB]">
+                    <tr key={ag.id} className="hover:bg-[#F8FAFC]">
                       <td className="px-5 py-3.5">
-                        <div className="font-semibold text-[#1D1D1F]">{ag.fullName}</div>
-                        <div className="text-[12px] text-[#86868B]">
+                        <div className="font-bold text-[#0F172A]">{ag.fullName}</div>
+                        <div className="text-[12px] font-medium text-[#475569]">
                           @{ag.username} {ag.phone ? `• ${ag.phone}` : ''}
                         </div>
                       </td>
-                      <td className="px-4 py-3.5">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[11.5px] font-medium ${ROLE_META[ag.role].pill}`}>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-semibold border border-black/10 ${ROLE_META[ag.role].pill}`}>
                           {ROLE_META[ag.role].label} ({ag.commissionRate}%)
                         </span>
                         {ag.parentName && (
-                          <div className="text-[11.5px] text-[#86868B] mt-1">Thuộc: {ag.parentName}</div>
+                          <div className="text-[11.5px] font-medium text-[#475569] mt-1">Thuộc: {ag.parentName}</div>
                         )}
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="inline-flex items-center gap-1.5">
-                          <span className="font-mono text-[12.5px] font-medium text-[#1D1D1F]">{ag.refCode}</span>
+                          <span className="font-mono text-[13px] font-bold text-[#0F172A]">{ag.refCode}</span>
                           {ag.role !== 'checkin' && (
                             <button
                               type="button"
                               onClick={() => copyRefLink(ag.refCode)}
-                              className="p-1 rounded-md text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+                              className="p-1 rounded-md text-[#475569] hover:text-[#0071E3] hover:bg-[#EFF6FF] cursor-pointer"
                             >
                               <Copy className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </div>
                       </td>
-                      <td className="px-3 py-3.5 text-right font-medium text-[#1D1D1F]">{ag.ticketsSold ?? 0}</td>
-                      <td className="px-4 py-3.5 text-right font-semibold text-[#1D1D1F]">{fmtVnd(ag.revenue ?? 0)}</td>
-                      <td className="px-4 py-3.5 text-right text-[#248A3D] font-medium">
+                      <td className="px-3 py-3.5 text-right font-bold text-[#0F172A]">{ag.ticketsSold ?? 0}</td>
+                      <td className="px-4 py-3.5 text-right font-bold text-[#0F172A]">{fmtVnd(ag.revenue ?? 0)}</td>
+                      <td className="px-4 py-3.5 text-right text-[#047857] font-bold">
                         {fmtVnd(ag.directCommission ?? 0)}
                       </td>
-                      <td className="px-4 py-3.5 text-right text-[#5856D6] font-medium">
+                      <td className="px-4 py-3.5 text-right text-[#4338CA] font-bold">
                         {fmtVnd(ag.overrideCommission ?? 0)}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <div className="font-semibold text-[#1D1D1F]">{fmtVnd(ag.balanceDue ?? 0)}</div>
+                        <div className="font-bold text-[#0F172A]">{fmtVnd(ag.balanceDue ?? 0)}</div>
                         {(ag.paidOut ?? 0) > 0 && (
-                          <div className="text-[11px] text-[#86868B]">Đã chi {fmtVnd(ag.paidOut ?? 0)}</div>
+                          <div className="text-[11.5px] font-medium text-[#475569]">Đã chi {fmtVnd(ag.paidOut ?? 0)}</div>
                         )}
                       </td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
                           {(isAdmin || (user.role === 'agency' && ag.parentId === user.id)) && ag.id !== user.id && (
                             <button
                               type="button"
                               onClick={() => openEditAgent(ag)}
-                              className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+                              className="p-1.5 rounded-lg text-[#334155] hover:text-[#0071E3] hover:bg-[#EFF6FF] cursor-pointer"
                               title="Chỉnh sửa"
                             >
-                              <Edit3 className="w-4 h-4" strokeWidth={1.75} />
+                              <Edit3 className="w-4 h-4" strokeWidth={2} />
                             </button>
                           )}
                           {isAdmin && ag.id !== user.id && (
@@ -541,8 +541,8 @@ export function AgentsTab({
                               }}
                               className={`p-1.5 rounded-lg cursor-pointer ${
                                 ag.active
-                                  ? 'text-[#248A3D] hover:bg-[#EAF8EE]'
-                                  : 'text-[#D70015] hover:bg-[#FFF2F2]'
+                                  ? 'text-[#047857] hover:bg-[#ECFDF5]'
+                                  : 'text-[#DC2626] hover:bg-[#FEF2F2]'
                               }`}
                               title={ag.active ? 'Đang hoạt động — bấm để khóa' : 'Đang khóa — bấm để mở'}
                             >
@@ -564,16 +564,16 @@ export function AgentsTab({
       {subTab === 'rules' && (
         <div className="space-y-5">
           <div className="apple-card overflow-hidden">
-            <div className="px-5 py-4 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[15px] font-semibold text-[#1D1D1F]">Chính sách % chiết khấu động</div>
-              <span className="text-[12px] text-[#86868B]">
+            <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[15.5px] font-bold text-[#0F172A]">Chính sách % chiết khấu động</div>
+              <span className="text-[12px] font-semibold text-[#475569]">
                 Ưu tiên: Cá nhân → Vai trò • Show cụ thể → Tất cả • Hạng ghế → Tất cả
               </span>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-[13px] text-left">
-                <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06]">
+              <table className="w-full text-[13.5px] text-left">
+                <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>
                     <th className="px-5 py-3">Chính sách</th>
                     <th className="px-4 py-3">Đối tượng</th>
@@ -584,49 +584,49 @@ export function AgentsTab({
                     {isAdmin && <th className="px-5 py-3 text-right">Thao tác</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.05]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {rules.length === 0 ? (
                     <tr>
-                      <td colSpan={isAdmin ? 7 : 6} className="p-10 text-center text-[#86868B]">
+                      <td colSpan={isAdmin ? 7 : 6} className="p-10 text-center text-[#475569] font-medium">
                         Chưa có chính sách riêng. Hệ thống đang áp dụng mức % mặc định của từng tài khoản.
                       </td>
                     </tr>
                   ) : (
                     rules.map((r) => (
-                      <tr key={r.id} className="hover:bg-[#FAFAFB]">
+                      <tr key={r.id} className="hover:bg-[#F8FAFC]">
                         <td className="px-5 py-3.5">
-                          <div className="font-semibold text-[#1D1D1F]">{r.name}</div>
-                          {r.notes && <div className="text-[12px] text-[#86868B]">{r.notes}</div>}
+                          <div className="font-bold text-[#0F172A]">{r.name}</div>
+                          {r.notes && <div className="text-[12px] font-medium text-[#475569]">{r.notes}</div>}
                         </td>
                         <td className="px-4 py-3.5">
                           {r.targetUserName ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F2F2F7] text-[#1D1D1F] text-[12px] font-medium">
-                              <User className="w-3 h-3 text-[#6E6E73]" /> {r.targetUserName} ({r.targetUserRef})
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] text-[12px] font-semibold">
+                              <User className="w-3.5 h-3.5 text-[#475569]" /> {r.targetUserName} ({r.targetUserRef})
                             </span>
                           ) : r.targetRole && r.targetRole !== 'all' ? (
-                            <span className={`px-2.5 py-0.5 rounded-full text-[11.5px] font-medium ${ROLE_META[r.targetRole].pill}`}>
+                            <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-semibold border border-black/10 ${ROLE_META[r.targetRole].pill}`}>
                               Nhóm {ROLE_META[r.targetRole].label}
                             </span>
                           ) : (
-                            <span className="text-[#6E6E73]">Tất cả đối tác</span>
+                            <span className="text-[#334155] font-medium">Tất cả đối tác</span>
                           )}
                         </td>
                         <td className="px-4 py-3.5">
-                          <div className="text-[#1D1D1F] font-medium">
+                          <div className="text-[#0F172A] font-semibold">
                             {r.showId && r.showId !== 'ALL' ? showNameMap.get(r.showId) || r.showId : 'Tất cả suất diễn'}
                           </div>
-                          <div className="text-[12px] text-[#86868B]">
+                          <div className="text-[12px] font-medium text-[#475569]">
                             {r.tier && r.tier !== 'ALL' ? `Hạng ${r.tier}` : 'Mọi hạng ghế'}
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 text-[12.5px] text-[#515154] tabular-nums">
+                        <td className="px-4 py-3.5 text-[12.5px] font-medium text-[#334155] tabular-nums">
                           {r.validFrom || 'Mọi lúc'} → {r.validTo || 'Không giới hạn'}
                         </td>
                         <td className="px-4 py-3.5 text-right">
-                          <div className="text-[16px] font-semibold text-[#1D1D1F] tabular-nums">{r.ratePercent}%</div>
-                          <div className="text-[11px] text-[#86868B]">Ưu tiên {r.priority}</div>
+                          <div className="text-[16px] font-bold text-[#0066CC] tabular-nums">{r.ratePercent}%</div>
+                          <div className="text-[11.5px] font-medium text-[#475569]">Ưu tiên {r.priority}</div>
                         </td>
-                        <td className="px-4 py-3.5 text-center">
+                        <td className="px-4 py-3.5 text-center whitespace-nowrap">
                           {isAdmin ? (
                             <button
                               type="button"
@@ -634,26 +634,28 @@ export function AgentsTab({
                                 await adminApi.updateCommissionRule(r.id, { active: !r.active });
                                 void load();
                               }}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium cursor-pointer ${
-                                r.active ? 'bg-[#EAF8EE] text-[#248A3D]' : 'bg-[#F2F2F7] text-[#6E6E73]'
+                              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold border cursor-pointer ${
+                                r.active
+                                  ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                                  : 'bg-[#F1F5F9] border-[#CBD5E1] text-[#334155]'
                               }`}
                             >
-                              <span className={`w-1.5 h-1.5 rounded-full ${r.active ? 'bg-[#34C759]' : 'bg-[#8E8E93]'}`} />
+                              <span className={`w-1.5 h-1.5 rounded-full ${r.active ? 'bg-[#10B981]' : 'bg-[#64748B]'}`} />
                               {r.active ? 'Hiệu lực' : 'Tắt'}
                             </button>
                           ) : (
-                            <span className="text-[12px] text-[#248A3D]">{r.active ? 'Hiệu lực' : 'Tắt'}</span>
+                            <span className="text-[12.5px] font-semibold text-[#047857]">{r.active ? 'Hiệu lực' : 'Tắt'}</span>
                           )}
                         </td>
                         {isAdmin && (
-                          <td className="px-5 py-3.5 text-right">
+                          <td className="px-5 py-3.5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1">
                               <button
                                 type="button"
                                 onClick={() => openEditRule(r)}
-                                className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+                                className="p-1.5 rounded-lg text-[#334155] hover:text-[#0071E3] hover:bg-[#EFF6FF] cursor-pointer"
                               >
-                                <Edit3 className="w-4 h-4" strokeWidth={1.75} />
+                                <Edit3 className="w-4 h-4" strokeWidth={2} />
                               </button>
                               <button
                                 type="button"
@@ -662,9 +664,9 @@ export function AgentsTab({
                                   await adminApi.deleteCommissionRule(r.id);
                                   void load();
                                 }}
-                                className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#D70015] hover:bg-[#FFF2F2] cursor-pointer"
+                                className="p-1.5 rounded-lg text-[#334155] hover:text-[#DC2626] hover:bg-[#FEF2F2] cursor-pointer"
                               >
-                                <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                                <Trash2 className="w-4 h-4" strokeWidth={2} />
                               </button>
                             </div>
                           </td>
@@ -677,105 +679,124 @@ export function AgentsTab({
             </div>
           </div>
 
-          {/* Live Commission Simulator */}
-          <div className="apple-card p-5 space-y-4">
-            <div>
-              <div className="text-[15px] font-semibold text-[#1D1D1F]">Tính thử chiết khấu &amp; Override Đại lý</div>
-              <div className="text-[12.5px] text-[#6E6E73]">
+          {/* Live Commission Simulator — Properly Labeled 12-Col Grid */}
+          <div className="apple-card overflow-hidden">
+            <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1]">
+              <div className="text-[15.5px] font-bold text-[#0F172A]">Tính thử chiết khấu &amp; Override Đại lý</div>
+              <div className="text-[12.5px] text-[#475569] mt-0.5">
                 Kiểm tra ngay mức hoa hồng thực tế sẽ áp dụng cho một đơn hàng theo người bán, suất diễn, hạng ghế và ngày.
               </div>
             </div>
-            <form onSubmit={handleRunSimulator} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
-              <select
-                value={simForm.userId}
-                onChange={(e) => setSimForm((f) => ({ ...f, userId: e.target.value }))}
-                className="px-3 py-2"
-              >
-                <option value="">Chọn người bán...</option>
-                {agents
-                  .filter((a) => a.role !== 'checkin')
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.fullName} ({ROLE_META[a.role].label})
-                    </option>
-                  ))}
-              </select>
-              <select
-                value={simForm.showId}
-                onChange={(e) => setSimForm((f) => ({ ...f, showId: e.target.value }))}
-                className="px-3 py-2"
-              >
-                {shows.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.artist} ({s.dateLabel})
-                  </option>
-                ))}
-              </select>
-              <select
-                value={simForm.tier}
-                onChange={(e) => setSimForm((f) => ({ ...f, tier: e.target.value as TicketTier }))}
-                className="px-3 py-2"
-              >
-                <option value="VVIP">Hạng VVIP</option>
-                <option value="VIP">Hạng VIP</option>
-                <option value="Standard">Hạng Standard</option>
-                <option value="Economy">Hạng Economy</option>
-              </select>
-              <input
-                type="date"
-                value={simForm.date}
-                onChange={(e) => setSimForm((f) => ({ ...f, date: e.target.value }))}
-                className="px-3 py-2"
-              />
-              <input
-                type="number"
-                min={10000}
-                step={50000}
-                value={simForm.ticketPrice}
-                onChange={(e) => setSimForm((f) => ({ ...f, ticketPrice: Number(e.target.value) }))}
-                placeholder="Giá trị đơn"
-                className="px-3 py-2 tabular-nums"
-              />
-              <button type="submit" className="apple-btn-primary py-2 text-[13px] cursor-pointer">
-                Tính thử
-              </button>
-            </form>
+            <div className="p-5 space-y-4">
+              <form onSubmit={handleRunSimulator} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                <div className="lg:col-span-3 space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Người bán</label>
+                  <select
+                    value={simForm.userId}
+                    onChange={(e) => setSimForm((f) => ({ ...f, userId: e.target.value }))}
+                    className="w-full px-3 py-2"
+                  >
+                    <option value="">Chọn người bán...</option>
+                    {agents
+                      .filter((a) => a.role !== 'checkin')
+                      .map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.fullName} ({ROLE_META[a.role].label})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+                <div className="lg:col-span-3 space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Suất diễn</label>
+                  <select
+                    value={simForm.showId}
+                    onChange={(e) => setSimForm((f) => ({ ...f, showId: e.target.value }))}
+                    className="w-full px-3 py-2"
+                  >
+                    {shows.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.artist} ({s.dateLabel})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="lg:col-span-2 space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Hạng vé</label>
+                  <select
+                    value={simForm.tier}
+                    onChange={(e) => setSimForm((f) => ({ ...f, tier: e.target.value as TicketTier }))}
+                    className="w-full px-3 py-2"
+                  >
+                    <option value="VVIP">Hạng VVIP</option>
+                    <option value="VIP">Hạng VIP</option>
+                    <option value="Standard">Hạng Standard</option>
+                    <option value="Economy">Hạng Economy</option>
+                  </select>
+                </div>
+                <div className="lg:col-span-2 space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Ngày đặt</label>
+                  <input
+                    type="date"
+                    value={simForm.date}
+                    onChange={(e) => setSimForm((f) => ({ ...f, date: e.target.value }))}
+                    className="w-full px-3 py-2"
+                  />
+                </div>
+                <div className="lg:col-span-2 space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Giá trị đơn (VNĐ)</label>
+                  <input
+                    type="number"
+                    min={10000}
+                    step={50000}
+                    value={simForm.ticketPrice}
+                    onChange={(e) => setSimForm((f) => ({ ...f, ticketPrice: Number(e.target.value) }))}
+                    placeholder="Giá trị đơn"
+                    className="w-full px-3 py-2 tabular-nums font-semibold"
+                  />
+                </div>
+                <div className="sm:col-span-2 lg:col-span-12 flex justify-end pt-1">
+                  <button type="submit" className="apple-btn-primary px-6 py-2.5 text-[13.5px] cursor-pointer">
+                    Tính thử chiết khấu
+                  </button>
+                </div>
+              </form>
 
-            {simResult?.ok && simResult.simulation && (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2">
-                <div className="p-4 rounded-xl bg-[#FAFAFB] border border-black/[0.06] space-y-1">
-                  <div className="text-[12px] text-[#6E6E73]">
-                    Người bán trực tiếp ({simResult.simulation.userName})
+              {simResult?.ok && simResult.simulation && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2">
+                  <div className="p-4 rounded-xl bg-[#ECFDF5] border border-[#86EFAC] space-y-1">
+                    <div className="text-[12px] font-semibold text-[#065F46]">
+                      Người bán trực tiếp ({simResult.simulation.userName})
+                    </div>
+                    <div className="text-[20px] font-bold text-[#047857] tabular-nums">
+                      {simResult.simulation.sellerRate}% = {fmtVnd(simResult.simulation.sellerAmount)}
+                    </div>
+                    <div className="text-[12px] font-medium text-[#065F46]">{simResult.simulation.sellerRuleName}</div>
                   </div>
-                  <div className="text-[20px] font-semibold text-[#248A3D] tabular-nums">
-                    {simResult.simulation.sellerRate}% = {fmtVnd(simResult.simulation.sellerAmount)}
+                  <div className="p-4 rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] space-y-1">
+                    <div className="text-[12px] font-semibold text-[#3730A3]">
+                      Override Đại lý {simResult.simulation.agencyName ? `(${simResult.simulation.agencyName})` : ''}
+                    </div>
+                    <div className="text-[20px] font-bold text-[#4338CA] tabular-nums">
+                      {simResult.simulation.agencyOverrideRate}% = {fmtVnd(simResult.simulation.agencyOverrideAmount)}
+                    </div>
+                    <div className="text-[12px] font-medium text-[#3730A3]">
+                      {simResult.simulation.agencyTotalRate != null
+                        ? `ĐL ${simResult.simulation.agencyTotalRate}% − NV/CTV ${simResult.simulation.sellerRate}%`
+                        : 'Không có đại lý cấp trên'}
+                    </div>
                   </div>
-                  <div className="text-[11.5px] text-[#86868B]">{simResult.simulation.sellerRuleName}</div>
+                  <div className="p-4 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] space-y-1">
+                    <div className="text-[12px] font-semibold text-[#334155]">Tổng chi hoa hồng &amp; Thực thu</div>
+                    <div className="text-[20px] font-bold text-[#0F172A] tabular-nums">
+                      {fmtVnd(simResult.simulation.totalCommissionAmount)}
+                    </div>
+                    <div className="text-[12px] font-semibold text-[#334155] tabular-nums">
+                      Show thực thu: <strong className="text-[#047857]">{fmtVnd(simForm.ticketPrice - simResult.simulation.totalCommissionAmount)}</strong>
+                    </div>
+                  </div>
                 </div>
-                <div className="p-4 rounded-xl bg-[#FAFAFB] border border-black/[0.06] space-y-1">
-                  <div className="text-[12px] text-[#6E6E73]">
-                    Override Đại lý {simResult.simulation.agencyName ? `(${simResult.simulation.agencyName})` : ''}
-                  </div>
-                  <div className="text-[20px] font-semibold text-[#5856D6] tabular-nums">
-                    {simResult.simulation.agencyOverrideRate}% = {fmtVnd(simResult.simulation.agencyOverrideAmount)}
-                  </div>
-                  <div className="text-[11.5px] text-[#86868B]">
-                    {simResult.simulation.agencyTotalRate != null
-                      ? `ĐL ${simResult.simulation.agencyTotalRate}% − NV/CTV ${simResult.simulation.sellerRate}%`
-                      : 'Không có đại lý cấp trên'}
-                  </div>
-                </div>
-                <div className="p-4 rounded-xl bg-[#FAFAFB] border border-black/[0.06] space-y-1">
-                  <div className="text-[12px] text-[#6E6E73]">Tổng chi hoa hồng &amp; Thực thu</div>
-                  <div className="text-[20px] font-semibold text-[#1D1D1F] tabular-nums">
-                    {fmtVnd(simResult.simulation.totalCommissionAmount)}
-                  </div>
-                  <div className="text-[11.5px] text-[#6E6E73] tabular-nums">
-                    Show thực thu: <strong className="text-[#1D1D1F]">{fmtVnd(simForm.ticketPrice - simResult.simulation.totalCommissionAmount)}</strong>
-                  </div>
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -784,12 +805,12 @@ export function AgentsTab({
       {subTab === 'payouts' && (
         <div className="space-y-5">
           <div className="apple-card overflow-hidden">
-            <div className="px-5 py-4 border-b border-black/[0.06] text-[15px] font-semibold text-[#1D1D1F]">
+            <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] text-[15.5px] font-bold text-[#0F172A]">
               Công nợ hoa hồng theo tài khoản
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-[13px] text-left">
-                <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06]">
+              <table className="w-full text-[13.5px] text-left">
+                <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>
                     <th className="px-5 py-3">Đối tác</th>
                     <th className="px-4 py-3 text-right">HH Trực tiếp</th>
@@ -800,28 +821,28 @@ export function AgentsTab({
                     {isAdmin && <th className="px-5 py-3 text-right">Thao tác</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.05]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {agents
                     .filter((a) => a.role !== 'checkin')
                     .map((ag) => (
-                      <tr key={ag.id} className="hover:bg-[#FAFAFB]">
+                      <tr key={ag.id} className="hover:bg-[#F8FAFC]">
                         <td className="px-5 py-3.5">
-                          <div className="font-semibold text-[#1D1D1F]">{ag.fullName}</div>
-                          <div className="text-[12px] text-[#86868B]">
+                          <div className="font-bold text-[#0F172A]">{ag.fullName}</div>
+                          <div className="text-[12px] font-medium text-[#475569]">
                             {ROLE_META[ag.role].label} • {ag.refCode}
                           </div>
                         </td>
-                        <td className="px-4 py-3.5 text-right text-[#248A3D]">{fmtVnd(ag.directCommission ?? 0)}</td>
-                        <td className="px-4 py-3.5 text-right text-[#5856D6]">{fmtVnd(ag.overrideCommission ?? 0)}</td>
-                        <td className="px-4 py-3.5 text-right font-semibold text-[#1D1D1F]">{fmtVnd(ag.commission ?? 0)}</td>
-                        <td className="px-4 py-3.5 text-right text-[#6E6E73]">{fmtVnd(ag.paidOut ?? 0)}</td>
-                        <td className="px-4 py-3.5 text-right font-semibold text-[#B25000]">{fmtVnd(ag.balanceDue ?? 0)}</td>
+                        <td className="px-4 py-3.5 text-right font-bold text-[#047857]">{fmtVnd(ag.directCommission ?? 0)}</td>
+                        <td className="px-4 py-3.5 text-right font-bold text-[#4338CA]">{fmtVnd(ag.overrideCommission ?? 0)}</td>
+                        <td className="px-4 py-3.5 text-right font-bold text-[#0F172A]">{fmtVnd(ag.commission ?? 0)}</td>
+                        <td className="px-4 py-3.5 text-right font-medium text-[#475569]">{fmtVnd(ag.paidOut ?? 0)}</td>
+                        <td className="px-4 py-3.5 text-right font-bold text-[#B45309]">{fmtVnd(ag.balanceDue ?? 0)}</td>
                         {isAdmin && (
-                          <td className="px-5 py-3.5 text-right">
+                          <td className="px-5 py-3.5 text-right whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => openPayoutModal(ag)}
-                              className="apple-btn-secondary px-3 py-1.5 text-[12px] cursor-pointer"
+                              className="apple-btn-secondary px-3 py-1.5 text-[12.5px] cursor-pointer"
                             >
                               Quyết toán
                             </button>
@@ -835,12 +856,12 @@ export function AgentsTab({
           </div>
 
           <div className="apple-card overflow-hidden">
-            <div className="px-5 py-4 border-b border-black/[0.06] text-[15px] font-semibold text-[#1D1D1F]">
+            <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] text-[15.5px] font-bold text-[#0F172A]">
               Lịch sử phiếu chi ({payouts.length})
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-[13px] text-left">
-                <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06]">
+              <table className="w-full text-[13.5px] text-left">
+                <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>
                     <th className="px-5 py-2.5">Thời gian</th>
                     <th className="px-4 py-2.5">Người nhận</th>
@@ -850,28 +871,28 @@ export function AgentsTab({
                     <th className="px-5 py-2.5">Người duyệt</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.05]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {payouts.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="p-8 text-center text-[#86868B]">
+                      <td colSpan={6} className="p-8 text-center text-[#475569] font-medium">
                         Chưa có phiếu quyết toán hoa hồng nào.
                       </td>
                     </tr>
                   ) : (
                     payouts.map((p) => (
-                      <tr key={p.id} className="hover:bg-[#FAFAFB]">
-                        <td className="px-5 py-3 text-[#6E6E73]">{new Date(p.paidAt).toLocaleString('vi-VN')}</td>
+                      <tr key={p.id} className="hover:bg-[#F8FAFC]">
+                        <td className="px-5 py-3 text-[#475569] font-medium">{new Date(p.paidAt).toLocaleString('vi-VN')}</td>
                         <td className="px-4 py-3">
-                          <div className="font-medium text-[#1D1D1F]">{p.userName}</div>
-                          <div className="text-[11.5px] font-mono text-[#86868B]">{p.userRef}</div>
+                          <div className="font-bold text-[#0F172A]">{p.userName}</div>
+                          <div className="text-[11.5px] font-mono text-[#475569]">{p.userRef}</div>
                         </td>
-                        <td className="px-4 py-3 text-[#515154]">{p.periodLabel || '—'}</td>
-                        <td className="px-4 py-3 text-right font-semibold text-[#248A3D]">{fmtVnd(p.amount)}</td>
-                        <td className="px-4 py-3 text-[#515154]">
-                          <span className="font-mono text-[12px]">{p.referenceCode || '—'}</span>
-                          {p.notes && <div className="text-[11.5px] text-[#86868B]">{p.notes}</div>}
+                        <td className="px-4 py-3 text-[#334155] font-medium">{p.periodLabel || '—'}</td>
+                        <td className="px-4 py-3 text-right font-bold text-[#047857]">{fmtVnd(p.amount)}</td>
+                        <td className="px-4 py-3 text-[#334155]">
+                          <span className="font-mono font-semibold text-[12.5px]">{p.referenceCode || '—'}</span>
+                          {p.notes && <div className="text-[11.5px] text-[#475569]">{p.notes}</div>}
                         </td>
-                        <td className="px-5 py-3 text-[#6E6E73]">{p.paidByName || 'Admin'}</td>
+                        <td className="px-5 py-3 text-[#475569] font-medium">{p.paidByName || 'Admin'}</td>
                       </tr>
                     ))
                   )}
