@@ -6,12 +6,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Contact2,
-  KeyRound,
   LogOut,
   Menu,
   QrCode,
   Settings,
-  ShieldCheck,
   Tag,
   Ticket,
   Users,
@@ -44,99 +42,42 @@ type AdminSection =
 interface NavItem {
   id: AdminSection;
   label: string;
-  shortLabel: string;
   icon: typeof Activity;
   group: 'operations' | 'partners' | 'system';
   roles: AdminUser['role'][];
 }
 
 const NAV_ITEMS: NavItem[] = [
-  {
-    id: 'analytics',
-    label: 'Tổng quan & Báo cáo',
-    shortLabel: 'Tổng quan',
-    icon: Activity,
-    group: 'operations',
-    roles: ['admin', 'agency', 'sales', 'ctv'],
-  },
-  {
-    id: 'shows',
-    label: 'Suất diễn & Bảng giá',
-    shortLabel: 'Suất diễn',
-    icon: CalendarDays,
-    group: 'operations',
-    roles: ['admin'],
-  },
-  {
-    id: 'orders',
-    label: 'Đơn hàng & Đặt vé hộ',
-    shortLabel: 'Đơn hàng',
-    icon: Ticket,
-    group: 'operations',
-    roles: ['admin', 'agency', 'sales', 'ctv'],
-  },
-  {
-    id: 'vouchers',
-    label: 'Khuyến mãi & Voucher',
-    shortLabel: 'Voucher',
-    icon: Tag,
-    group: 'operations',
-    roles: ['admin', 'agency', 'sales', 'ctv'],
-  },
-  {
-    id: 'agents',
-    label: 'Đại lý & Chiết khấu',
-    shortLabel: 'Đại lý',
-    icon: Users,
-    group: 'partners',
-    roles: ['admin', 'agency', 'sales', 'ctv'],
-  },
-  {
-    id: 'customers',
-    label: 'Khách hàng CRM',
-    shortLabel: 'Khách hàng',
-    icon: Contact2,
-    group: 'partners',
-    roles: ['admin', 'agency', 'sales', 'ctv'],
-  },
-  {
-    id: 'checkin',
-    label: 'Soát vé & App Huy',
-    shortLabel: 'Soát vé',
-    icon: QrCode,
-    group: 'partners',
-    roles: ['admin', 'checkin', 'agency', 'sales'],
-  },
-  {
-    id: 'integrations',
-    label: 'Cấu hình & Nhật ký',
-    shortLabel: 'Cấu hình',
-    icon: Settings,
-    group: 'system',
-    roles: ['admin'],
-  },
+  { id: 'analytics', label: 'Tổng quan', icon: Activity, group: 'operations', roles: ['admin', 'agency', 'sales', 'ctv'] },
+  { id: 'shows', label: 'Suất diễn & Giá vé', icon: CalendarDays, group: 'operations', roles: ['admin'] },
+  { id: 'orders', label: 'Đơn hàng & Đặt hộ', icon: Ticket, group: 'operations', roles: ['admin', 'agency', 'sales', 'ctv'] },
+  { id: 'vouchers', label: 'Mã giảm giá', icon: Tag, group: 'operations', roles: ['admin', 'agency', 'sales', 'ctv'] },
+  { id: 'agents', label: 'Đại lý & Chiết khấu', icon: Users, group: 'partners', roles: ['admin', 'agency', 'sales', 'ctv'] },
+  { id: 'customers', label: 'Khách hàng', icon: Contact2, group: 'partners', roles: ['admin', 'agency', 'sales', 'ctv'] },
+  { id: 'checkin', label: 'Soát vé tại cổng', icon: QrCode, group: 'partners', roles: ['admin', 'checkin', 'agency', 'sales'] },
+  { id: 'integrations', label: 'Cấu hình & Nhật ký', icon: Settings, group: 'system', roles: ['admin'] },
 ];
 
 const GROUP_TITLES: Record<NavItem['group'], string> = {
-  operations: 'Vận hành & Kinh doanh',
-  partners: 'Đối tác & Khách hàng',
+  operations: 'Kinh doanh',
+  partners: 'Đối tác & Vận hành',
   system: 'Hệ thống',
 };
 
 const ROLE_LABELS: Record<AdminUser['role'], string> = {
-  admin: 'Chủ show (Admin)',
+  admin: 'Quản trị viên',
   agency: 'Đại lý',
-  sales: 'NV Kinh doanh',
+  sales: 'Kinh doanh',
   ctv: 'Cộng tác viên',
   checkin: 'Soát vé',
 };
 
 const DEMO_ACCOUNTS = [
-  { label: 'Chủ show (Admin)', u: 'admin', p: 'admin123' },
-  { label: 'Đại lý (Agency)', u: 'daily1', p: '123456' },
-  { label: 'NV Kinh doanh', u: 'sales1', p: '123456' },
-  { label: 'CTV bán vé', u: 'ctv1', p: '123456' },
-  { label: 'Soát vé / App Huy', u: 'soatve1', p: '123456' },
+  { label: 'Admin', u: 'admin', p: 'admin123' },
+  { label: 'Đại lý', u: 'daily1', p: '123456' },
+  { label: 'Kinh doanh', u: 'sales1', p: '123456' },
+  { label: 'CTV', u: 'ctv1', p: '123456' },
+  { label: 'Soát vé', u: 'soatve1', p: '123456' },
 ];
 
 export function AdminPortal() {
@@ -268,66 +209,68 @@ export function AdminPortal() {
 
   if (checkingAuth) {
     return (
-      <div className="admin-light-theme fixed inset-0 z-50 bg-white flex items-center justify-center text-sm font-medium text-slate-700">
-        Đang kiểm tra phiên đăng nhập quản trị...
+      <div className="admin-apple-ui fixed inset-0 z-50 flex items-center justify-center text-[13px] text-[#6E6E73]">
+        Đang xác thực phiên đăng nhập...
       </div>
     );
   }
 
+  // =========================================================================
+  // APPLE-STYLE MINIMALIST LOGIN GATE
+  // =========================================================================
   if (!user) {
     return (
-      <div className="admin-light-theme fixed inset-0 z-50 bg-slate-50 overflow-y-auto flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-3xl bg-white border border-slate-200 p-6 shadow-xl space-y-5">
+      <div className="admin-apple-ui fixed inset-0 z-50 overflow-y-auto flex flex-col items-center justify-center p-6">
+        <div className="w-full max-w-[400px] apple-card p-8 space-y-6">
           <div className="flex items-center justify-between">
             <MoMangLogo compact variant="light" />
             <button
               type="button"
               onClick={handleBackToStorefront}
-              className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-white flex items-center gap-1 cursor-pointer"
+              className="text-[12.5px] font-medium text-[#6E6E73] hover:text-[#1D1D1F] inline-flex items-center gap-1 transition cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5" /> Về trang đặt vé
+              <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} /> Trang đặt vé
             </button>
           </div>
 
-          <div>
-            <div className="text-[10.5px] uppercase tracking-[0.2em] text-[#E8B951] font-bold">
-              Admin Portal V2 • Đại Lý • Soát Vé
-            </div>
-            <h1 className="text-xl font-bold text-white mt-1">Đăng nhập hệ thống Mơ Màng Show</h1>
-            <p className="text-xs text-white/60 mt-1">
-              Dành cho Chủ show (Admin), Đại lý, Nhân viên kinh doanh, CTV và Nhân viên soát vé tại cổng.
+          <div className="space-y-1">
+            <h1 className="text-[22px] font-semibold text-[#1D1D1F]">Đăng nhập quản trị</h1>
+            <p className="text-[13px] text-[#6E6E73] leading-relaxed">
+              Hệ thống vận hành vé, đại lý và soát vé Mơ Màng Show.
             </p>
           </div>
 
           {isStaticDemoHost() && (
-            <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[11px] text-amber-200 leading-relaxed">
-              Bạn đang xem trên link tĩnh GitHub Pages (chỉ chạy giao diện frontend 2D/3D). Để đăng nhập trang quản trị thật &amp; đồng bộ DB SQLite / PayOS / App Huy, hãy mở trên máy chủ Node/VPS (VD: <code>http://127.0.0.1:5173/admin</code>).
+            <div className="p-3.5 rounded-xl bg-[#FFF8EB] border border-[#F5DFB0] text-[12px] text-[#8A5A00] leading-relaxed">
+              Link GitHub Pages chỉ chạy bản xem trước tĩnh 2D/3D. Để đăng nhập dữ liệu thật (SQLite / PayOS / App Huy), mở trên máy chủ Node hoặc VPS.
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-3">
-            <div>
-              <label className="text-[11px] text-white/70 block mb-1">Tên đăng nhập</label>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div className="space-y-1.5">
+              <label className="text-[12px] font-medium text-[#3A3A3C] block">Tên đăng nhập</label>
               <input
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
+                autoComplete="username"
+                className="w-full px-3.5 py-2.5"
               />
             </div>
-            <div>
-              <label className="text-[11px] text-white/70 block mb-1">Mật khẩu</label>
+            <div className="space-y-1.5">
+              <label className="text-[12px] font-medium text-[#3A3A3C] block">Mật khẩu</label>
               <input
                 required
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
+                autoComplete="current-password"
+                className="w-full px-3.5 py-2.5"
               />
             </div>
 
             {authError && (
-              <div className="p-2.5 rounded-xl bg-red-500/15 border border-red-400/40 text-xs text-red-200">
+              <div className="p-3 rounded-xl bg-[#FFF2F2] border border-[#FFD6D6] text-[12.5px] text-[#D70015]">
                 {authError}
               </div>
             )}
@@ -335,17 +278,15 @@ export function AdminPortal() {
             <button
               type="submit"
               disabled={loggingIn}
-              className="gold-cta w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="apple-btn-primary w-full py-2.5 text-[13.5px] cursor-pointer disabled:opacity-50"
             >
-              <KeyRound className="w-4 h-4" /> {loggingIn ? 'Đang xác thực...' : 'Đăng nhập quản trị'}
+              {loggingIn ? 'Đang đăng nhập...' : 'Đăng nhập'}
             </button>
           </form>
 
           {showDemoQuickFill && (
-            <div className="pt-3 border-t border-white/10 space-y-2">
-              <div className="text-[10.5px] text-white/55 font-semibold">
-                Chọn nhanh tài khoản demo theo phân quyền (chỉ hiện ở môi trường Demo/Sandbox):
-              </div>
+            <div className="pt-4 border-t border-black/[0.06] space-y-2.5">
+              <div className="text-[11.5px] text-[#86868B] font-medium">Tài khoản thử nghiệm nhanh</div>
               <div className="flex flex-wrap gap-1.5">
                 {DEMO_ACCOUNTS.map((acc) => (
                   <button
@@ -355,9 +296,13 @@ export function AdminPortal() {
                       setUsername(acc.u);
                       setPassword(acc.p);
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-[#E8B951]/20 border border-white/10 hover:border-[#E8B951]/50 text-[10.5px] text-white/85 cursor-pointer"
+                    className={`px-2.5 py-1 rounded-lg text-[12px] font-medium border transition cursor-pointer ${
+                      username === acc.u
+                        ? 'bg-[#1D1D1F] text-white border-[#1D1D1F]'
+                        : 'bg-[#F5F5F7] text-[#3A3A3C] border-transparent hover:bg-[#E8E8ED]'
+                    }`}
                   >
-                    {acc.label} <span className="text-[#F9DE91] font-mono">({acc.u})</span>
+                    {acc.label}
                   </button>
                 ))}
               </div>
@@ -371,47 +316,47 @@ export function AdminPortal() {
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
   const groups: NavItem['group'][] = ['operations', 'partners', 'system'];
   const currentItem = visibleItems.find((i) => i.id === activeTab) ?? visibleItems[0];
+  const userInitials = user.fullName
+    .split(/\s+/)
+    .slice(-2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
 
   const renderSidebarNav = (collapsed: boolean, onPicked?: () => void) => (
-    <div className="flex flex-col h-full">
-      {/* Sidebar Brand Header */}
-      <div className="px-3.5 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
+    <div className="flex flex-col h-full bg-[#FBFBFD]">
+      {/* Brand Row */}
+      <div className="h-14 px-4 border-b border-black/[0.06] flex items-center justify-between gap-2 shrink-0">
         {!collapsed && (
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <MoMangLogo compact variant="light" />
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold text-[#F9DE91] truncate flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" /> Admin V2
-              </div>
-              <div className="text-[9.5px] text-white/45 truncate">Commercial Ops</div>
-            </div>
           </div>
         )}
         <button
           type="button"
           onClick={() => (onPicked ? onPicked() : setSidebarCollapsed((c) => !c))}
-          className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/15 text-white/75 cursor-pointer mx-auto lg:mx-0"
-          title={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+          className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] transition cursor-pointer mx-auto lg:mx-0"
+          title={collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
         >
           {onPicked ? (
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           ) : collapsed ? (
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
           ) : (
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
           )}
         </button>
       </div>
 
-      {/* Grouped Navigation Links */}
-      <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+      {/* macOS-Style Grouped Navigation */}
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {groups.map((grp) => {
           const items = visibleItems.filter((i) => i.group === grp);
           if (items.length === 0) return null;
           return (
-            <div key={grp} className="space-y-1">
+            <div key={grp} className="space-y-0.5">
               {!collapsed && (
-                <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-white/40">
+                <div className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-[0.02em] text-[#86868B]">
                   {GROUP_TITLES[grp]}
                 </div>
               )}
@@ -427,13 +372,16 @@ export function AdminPortal() {
                       onPicked?.();
                     }}
                     title={collapsed ? item.label : undefined}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[9px] text-[13px] transition-colors duration-150 cursor-pointer ${
                       active
-                        ? 'bg-gradient-to-r from-[#E8B951] to-[#D4A035] text-[#141008] font-bold shadow-[0_4px_16px_rgba(232,185,81,0.28)]'
-                        : 'text-white/75 hover:text-white hover:bg-white/[0.07]'
+                        ? 'bg-black/[0.065] text-[#1D1D1F] font-semibold'
+                        : 'text-[#515154] hover:text-[#1D1D1F] hover:bg-black/[0.035] font-medium'
                     } ${collapsed ? 'justify-center px-2' : ''}`}
                   >
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#141008]' : 'text-[#E8B951]/85'}`} />
+                    <Icon
+                      className={`w-[17px] h-[17px] shrink-0 ${active ? 'text-[#1D1D1F]' : 'text-[#86868B]'}`}
+                      strokeWidth={active ? 2 : 1.7}
+                    />
                     {!collapsed && <span className="truncate">{item.label}</span>}
                   </button>
                 );
@@ -443,14 +391,16 @@ export function AdminPortal() {
         })}
       </div>
 
-      {/* Sidebar User Profile & Actions Footer */}
-      <div className="p-3 border-t border-white/10 bg-black/25 space-y-2">
+      {/* Subtle Bottom Profile & Navigation Footer */}
+      <div className="p-3 border-t border-black/[0.06] space-y-1.5 shrink-0">
         {!collapsed && (
-          <div className="px-2.5 py-2 rounded-xl bg-white/[0.04] border border-white/8">
-            <div className="text-xs font-bold text-white truncate">{user.fullName}</div>
-            <div className="text-[10px] text-[#F9DE91] flex items-center justify-between gap-1 mt-0.5">
-              <span>{ROLE_LABELS[user.role]}</span>
-              <span className="font-mono text-white/55">{user.refCode}</span>
+          <div className="px-2.5 py-2 flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-[#1D1D1F] text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
+              {userInitials}
+            </div>
+            <div className="min-w-0">
+              <div className="text-[12.5px] font-semibold text-[#1D1D1F] truncate">{user.fullName}</div>
+              <div className="text-[11px] text-[#86868B] truncate">{ROLE_LABELS[user.role]}</div>
             </div>
           </div>
         )}
@@ -458,22 +408,22 @@ export function AdminPortal() {
           type="button"
           onClick={handleBackToStorefront}
           title="Về trang đặt vé 2D/3D"
-          className={`w-full py-2 px-3 rounded-xl bg-white/[0.07] hover:bg-white/15 border border-white/10 text-xs font-semibold text-white flex items-center gap-2 cursor-pointer ${
+          className={`w-full py-2 px-2.5 rounded-[9px] text-[12.5px] font-medium text-[#515154] hover:text-[#1D1D1F] hover:bg-black/[0.04] flex items-center gap-2 transition-colors cursor-pointer ${
             collapsed ? 'justify-center px-2' : ''
           }`}
         >
-          <ArrowLeft className="w-3.5 h-3.5 text-[#F9DE91] shrink-0" />
-          {!collapsed && <span className="truncate">Trang đặt vé 2D/3D</span>}
+          <ArrowLeft className="w-4 h-4 shrink-0 text-[#86868B]" strokeWidth={1.75} />
+          {!collapsed && <span className="truncate">Về trang bán vé</span>}
         </button>
         <button
           type="button"
           onClick={handleLogout}
           title="Đăng xuất"
-          className={`w-full py-2 px-3 rounded-xl bg-red-500/12 hover:bg-red-500/22 border border-red-400/30 text-xs font-semibold text-red-200 flex items-center gap-2 cursor-pointer ${
+          className={`w-full py-2 px-2.5 rounded-[9px] text-[12.5px] font-medium text-[#D70015] hover:bg-[#FFF2F2] flex items-center gap-2 transition-colors cursor-pointer ${
             collapsed ? 'justify-center px-2' : ''
           }`}
         >
-          <LogOut className="w-3.5 h-3.5 shrink-0" />
+          <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.75} />
           {!collapsed && <span className="truncate">Đăng xuất</span>}
         </button>
       </div>
@@ -481,66 +431,64 @@ export function AdminPortal() {
   );
 
   return (
-    <div className="admin-light-theme fixed inset-0 z-50 bg-[#F8FAFC] text-slate-900 flex overflow-hidden">
-      {/* Desktop Sticky Collapsible Luxury Vertical Sidebar */}
+    <div className="admin-apple-ui fixed inset-0 z-50 flex overflow-hidden">
+      {/* Desktop Sticky Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 bg-[#0A111D] border-r border-white/10 transition-all duration-200 ${
-          sidebarCollapsed ? 'w-[72px]' : 'w-64'
+        className={`hidden lg:flex flex-col shrink-0 border-r border-black/[0.07] transition-all duration-200 ${
+          sidebarCollapsed ? 'w-[68px]' : 'w-[244px]'
         }`}
       >
         {renderSidebarNav(sidebarCollapsed)}
       </aside>
 
-      {/* Mobile Slide-Over Sidebar Drawer */}
+      {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[60] lg:hidden flex">
-          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-[#0A111D] border-r border-[#E8B951]/35 h-full shadow-2xl">
+          <div className="fixed inset-0 bg-black/30 backdrop-blur-[2px]" onClick={() => setMobileMenuOpen(false)} />
+          <aside className="relative z-10 w-64 max-w-[82vw] h-full shadow-2xl border-r border-black/[0.08]">
             {renderSidebarNav(false, () => setMobileMenuOpen(false))}
           </aside>
         </div>
       )}
 
-      {/* Main Content Shell */}
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        {/* Compact Top Context Header */}
-        <header className="shrink-0 h-14 px-4 sm:px-6 bg-[#090F1A]/95 border-b border-white/10 flex items-center justify-between gap-3">
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden bg-[#F5F5F7]">
+        {/* Translucent Hairline Top Navigation Bar */}
+        <header className="shrink-0 h-14 px-5 sm:px-8 bg-white/85 backdrop-blur-xl border-b border-black/[0.06] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-xl bg-white/8 hover:bg-white/15 text-white cursor-pointer"
-              aria-label="Mở menu quản trị"
+              className="lg:hidden p-2 -ml-2 rounded-lg text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+              aria-label="Mở menu"
             >
-              <Menu className="w-4 h-4" />
+              <Menu className="w-5 h-5" strokeWidth={1.75} />
             </button>
-            <div className="min-w-0">
-              <div className="text-sm font-bold text-white truncate flex items-center gap-2">
-                {currentItem?.label}
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-400/35 text-emerald-300 text-[9.5px] font-bold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> ONLINE
-                </span>
-              </div>
-              <div className="text-[10.5px] text-white/50 truncate">
-                Mơ Màng Show Tam Đảo • {user.fullName} ({ROLE_LABELS[user.role]})
-              </div>
+            <div className="flex items-center gap-2 text-[13px] min-w-0">
+              <span className="text-[#86868B] hidden sm:inline">Mơ Màng Show</span>
+              <span className="text-[#C7C7CC] hidden sm:inline">/</span>
+              <span className="font-semibold text-[#1D1D1F] truncate">{currentItem?.label}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:inline-flex items-center gap-1.5 text-[12px] text-[#6E6E73]">
+              <span className="w-2 h-2 rounded-full bg-[#34C759]" />
+              <span>Đồng bộ trực tiếp</span>
+            </div>
             <button
               type="button"
               onClick={handleBackToStorefront}
-              className="lg:hidden px-2.5 py-1.5 rounded-xl bg-white/8 text-[11px] font-semibold text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+              className="lg:hidden apple-btn-secondary px-2.5 py-1.5 text-[12px] inline-flex items-center gap-1 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> 3D
             </button>
           </div>
         </header>
 
-        {/* Scrollable Active Workspace */}
-        <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
-          <div className="max-w-[1440px] mx-auto">
+        {/* Scrollable Workspace with Generous Breathing Room */}
+        <main className="flex-1 min-h-0 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7">
+          <div className="max-w-[1360px] mx-auto">
             {activeTab === 'analytics' && <AnalyticsTab shows={shows} liveTick={liveTick} user={user} />}
             {activeTab === 'shows' && (
               <ShowsPricingTab shows={shows} onShowsChanged={loadShows} liveTick={liveTick} user={user} />

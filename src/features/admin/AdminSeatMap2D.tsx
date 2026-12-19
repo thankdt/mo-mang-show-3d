@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { CheckSquare, Maximize2, Minus, Plus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { CheckSquare, Maximize2, Minus, Plus, RotateCcw, Search, X } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, MACRO_ZONES, SEATS_BY_ID } from '@/data/seatsData';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
@@ -16,11 +16,6 @@ interface AdminSeatMap2DProps {
   maxSelected?: number;
 }
 
-/**
- * High-precision 2D SVG Seat Map for Admin Portal V2 (all 876 canonical seats matching official venue geometry).
- * - mode='pricing': Admin can click seats or entire zones to Lock/Unlock, Override Tier, or Set Custom VND Price.
- * - mode='booking': Staff/Agents pick available seats visually for Manual Booking or Atomic Seat Swap.
- */
 export function AdminSeatMap2D({
   show,
   statuses,
@@ -118,29 +113,29 @@ export function AdminSeatMap2D({
   };
 
   return (
-    <div className="rounded-2xl overflow-hidden bg-[#060E21] border border-white/12 flex flex-col">
-      {/* Map Controls Toolbar */}
-      <div className="px-3 py-2 bg-[#0A1632] border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-1.5">
+    <div className="rounded-2xl overflow-hidden bg-white border border-black/[0.08] flex flex-col">
+      {/* Clean Apple Toolbar */}
+      <div className="px-3.5 py-2.5 bg-[#FAFAFB] border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#86868B] absolute left-2.5 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm ghế (A1-5, LV-1...)"
-              className="pl-7 pr-2.5 py-1 rounded-lg bg-black/45 border border-white/15 text-[11px] text-white w-36 focus:border-[#E8B951] outline-none"
+              placeholder="Tìm mã ghế..."
+              className="pl-8 pr-2.5 py-1.5 text-[12.5px] w-36"
             />
           </div>
 
           <select
             value={filterZone}
             onChange={(e) => setFilterZone(e.target.value)}
-            className="px-2 py-1 rounded-lg bg-black/45 border border-white/15 text-[11px] text-white"
+            className="px-2.5 py-1.5 text-[12.5px]"
           >
             <option value="ALL">Tất cả khu (876 ghế)</option>
             {MACRO_ZONES.map((z) => (
               <option key={z.label} value={z.label}>
-                Khu {z.label} ({z.count} ghế)
+                Khu {z.label} ({z.count})
               </option>
             ))}
           </select>
@@ -148,7 +143,7 @@ export function AdminSeatMap2D({
           <select
             value={filterTier}
             onChange={(e) => setFilterTier(e.target.value as TicketTier | 'ALL')}
-            className="px-2 py-1 rounded-lg bg-black/45 border border-white/15 text-[11px] text-white"
+            className="px-2.5 py-1.5 text-[12.5px]"
           >
             <option value="ALL">Mọi hạng</option>
             <option value="VVIP">VVIP</option>
@@ -161,9 +156,9 @@ export function AdminSeatMap2D({
             <button
               type="button"
               onClick={handleSelectFilteredZone}
-              className="px-2.5 py-1 rounded-lg bg-[#E8B951]/20 hover:bg-[#E8B951]/35 border border-[#E8B951]/45 text-[11px] font-bold text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+              className="apple-btn-primary px-2.5 py-1.5 text-[12px] inline-flex items-center gap-1 cursor-pointer"
             >
-              <CheckSquare className="w-3 h-3" /> Chọn cả bộ lọc
+              <CheckSquare className="w-3.5 h-3.5" /> Chọn theo lọc
             </button>
           )}
 
@@ -171,28 +166,30 @@ export function AdminSeatMap2D({
             <button
               type="button"
               onClick={() => onReplaceSelection([])}
-              className="px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-[11px] text-red-200 flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg bg-[#FFF2F2] hover:bg-[#FFE5E5] text-[12px] font-medium text-[#D70015] inline-flex items-center gap-1 cursor-pointer"
             >
-              <Trash2 className="w-3 h-3" /> Bỏ chọn ({selectedSeatIds.length})
+              <X className="w-3.5 h-3.5" /> Bỏ chọn ({selectedSeatIds.length})
             </button>
           )}
         </div>
 
-        {/* Zoom Buttons */}
-        <div className="flex items-center gap-1">
+        {/* Zoom Controls */}
+        <div className="inline-flex items-center gap-1 bg-[#EFEFF4] p-0.5 rounded-lg">
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(1, z - 0.35))}
-            className="p-1.5 rounded-lg bg-white/8 hover:bg-white/18 text-white/85 cursor-pointer"
+            className="p-1.5 rounded-md text-[#3A3A3C] hover:bg-white cursor-pointer"
             title="Thu nhỏ"
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
-          <span className="text-[10.5px] font-mono text-[#F9DE91] w-9 text-center">{zoom.toFixed(1)}x</span>
+          <span className="text-[11.5px] font-medium tabular-nums text-[#1D1D1F] w-9 text-center">
+            {zoom.toFixed(1)}x
+          </span>
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(3.5, z + 0.35))}
-            className="p-1.5 rounded-lg bg-white/8 hover:bg-white/18 text-white/85 cursor-pointer"
+            className="p-1.5 rounded-md text-[#3A3A3C] hover:bg-white cursor-pointer"
             title="Phóng to"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -203,17 +200,17 @@ export function AdminSeatMap2D({
               setZoom(1);
               setPan({ x: 0, y: 0 });
             }}
-            className="p-1.5 rounded-lg bg-white/8 hover:bg-white/18 text-white/85 cursor-pointer"
-            title="Đặt lại góc nhìn"
+            className="p-1.5 rounded-md text-[#3A3A3C] hover:bg-white cursor-pointer"
+            title="Đặt lại"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Live Interactive SVG Floorplan */}
+      {/* Crisp Blueprint SVG Floorplan */}
       <div
-        className={`admin-keep-dark relative w-full aspect-[640/460] max-h-[520px] select-none overflow-hidden bg-gradient-to-b from-[#071430] to-[#040B1A] ${
+        className={`admin-keep-dark relative w-full aspect-[640/460] max-h-[500px] select-none overflow-hidden bg-gradient-to-b from-[#0C1629] to-[#08101E] ${
           zoom > 1.02 ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
         }`}
         onWheel={handleWheel}
@@ -225,83 +222,79 @@ export function AdminSeatMap2D({
         <svg viewBox="0 0 640 460" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
           <g transform={`translate(${320 + pan.x * zoom}, ${230 + pan.y * zoom}) scale(${zoom}) translate(-320, -230)`}>
             {/* Stage */}
-            <ellipse cx="348" cy="140" rx="64" ry="44" fill="#3C2F22" stroke="#E8B951" strokeWidth="2.4" />
-            <text x="348" y="134" textAnchor="middle" fill="#F9DE91" fontSize="16" fontWeight="700">
+            <ellipse cx="348" cy="140" rx="64" ry="44" fill="#2A231B" stroke="#E8B951" strokeWidth="2.2" />
+            <text x="348" y="134" textAnchor="middle" fill="#F9DE91" fontSize="15" fontWeight="700">
               Mơ Màng
             </text>
-            <text x="348" y="154" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800" letterSpacing="1.2">
+            <text x="348" y="153" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="700" letterSpacing="1.2">
               SÂN KHẤU
             </text>
-            <rect x="328" y="185" width="40" height="34" rx="2" fill="#714C2C" stroke="#E8B951" strokeWidth="0.8" />
+            <rect x="328" y="185" width="40" height="34" rx="2" fill="#5A3E24" stroke="#E8B951" strokeWidth="0.8" />
 
             {/* Main Horizontal Promenade */}
-            <rect x="166" y="218" width="444" height="16" rx="3" fill="#E2E8F0" opacity="0.88" />
-            <text x="280" y="229" textAnchor="middle" fill="#0F172A" fontSize="9.5" fontWeight="800">
-              LỐI ĐI
-            </text>
-            <text x="486" y="229" textAnchor="middle" fill="#0F172A" fontSize="9.5" fontWeight="800">
-              LỐI ĐI
-            </text>
+            <rect x="166" y="218" width="444" height="16" rx="3" fill="#E2E8F0" opacity="0.9" />
+            <text x="280" y="229" textAnchor="middle" fill="#0F172A" fontSize="9" fontWeight="700">LỐI ĐI</text>
+            <text x="486" y="229" textAnchor="middle" fill="#0F172A" fontSize="9" fontWeight="700">LỐI ĐI</text>
 
             {/* Left Cliff Zones */}
-            <rect x="6" y="140" width="66" height="148" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="39" y="282" textAnchor="middle" fill="#93C5FD" fontSize="7.5" fontWeight="700">B12 – B7</text>
-            <rect x="76" y="138" width="24" height="96" rx="4" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="88" y="232" textAnchor="middle" fill="#CBD5E1" fontSize="8" fontWeight="700">A6</text>
-            <rect x="104" y="144" width="124" height="32" rx="5" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
-            <text x="160" y="155" textAnchor="middle" fill="#FDE68A" fontSize="8.5" fontWeight="800">KHU LƯỚI (A3)</text>
-            <rect x="102" y="180" width="160" height="38" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="256" y="196" textAnchor="end" fill="#FCA5A5" fontSize="8" fontWeight="700">A4</text>
-            <text x="256" y="213" textAnchor="end" fill="#93C5FD" fontSize="8" fontWeight="700">A5</text>
+            <rect x="6" y="140" width="66" height="148" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
+            <text x="39" y="282" textAnchor="middle" fill="#93C5FD" fontSize="7.5" fontWeight="600">B12 – B7</text>
+            <rect x="76" y="138" width="24" height="96" rx="4" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
+            <text x="88" y="232" textAnchor="middle" fill="#CBD5E1" fontSize="8" fontWeight="600">A6</text>
+            <rect x="104" y="144" width="124" height="32" rx="5" fill="#10213D" stroke="#F59E0B" strokeWidth="1" />
+            <text x="160" y="155" textAnchor="middle" fill="#FDE68A" fontSize="8" fontWeight="700">KHU LƯỚI (A3)</text>
+            <rect x="102" y="180" width="160" height="38" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
+            <text x="256" y="196" textAnchor="end" fill="#FCA5A5" fontSize="8" fontWeight="600">A4</text>
+            <text x="256" y="213" textAnchor="end" fill="#93C5FD" fontSize="8" fontWeight="600">A5</text>
 
             {/* Bar + B5-B6 + B1-B3 Left */}
             <rect x="166" y="238" width="90" height="24" rx="4" fill="#D4A617" />
-            <text x="211" y="253" textAnchor="middle" fill="#171206" fontSize="8" fontWeight="800">QUẦY VÉ • BAR</text>
-            <rect x="166" y="266" width="94" height="24" rx="4" fill="#0B214B" stroke="#3B5B9A" strokeWidth="0.9" />
-            <text x="172" y="276" fill="#CBD5E1" fontSize="7" fontWeight="700">B5</text>
-            <text x="172" y="286" fill="#CBD5E1" fontSize="7" fontWeight="700">B6</text>
-            <rect x="200" y="288" width="60" height="34" rx="4" fill="#0B214B" stroke="#3B5B9A" strokeWidth="0.9" />
-            <text x="206" y="297" fill="#FCA5A5" fontSize="6.8" fontWeight="700">B1</text>
-            <text x="206" y="307" fill="#93C5FD" fontSize="6.8" fontWeight="700">B2</text>
-            <text x="206" y="317" fill="#93C5FD" fontSize="6.8" fontWeight="700">B3</text>
+            <text x="211" y="253" textAnchor="middle" fill="#171206" fontSize="7.8" fontWeight="700">QUẦY VÉ • BAR</text>
+            <rect x="166" y="266" width="94" height="24" rx="4" fill="#10213D" stroke="#334E7B" strokeWidth="0.9" />
+            <text x="172" y="276" fill="#CBD5E1" fontSize="7" fontWeight="600">B5</text>
+            <text x="172" y="286" fill="#CBD5E1" fontSize="7" fontWeight="600">B6</text>
+            <rect x="200" y="288" width="60" height="34" rx="4" fill="#10213D" stroke="#334E7B" strokeWidth="0.9" />
+            <text x="206" y="297" fill="#FCA5A5" fontSize="6.8" fontWeight="600">B1</text>
+            <text x="206" y="307" fill="#93C5FD" fontSize="6.8" fontWeight="600">B2</text>
+            <text x="206" y="317" fill="#93C5FD" fontSize="6.8" fontWeight="600">B3</text>
 
             {/* Center: A1, A2, LV, B1-B3, B4, E0-E5 */}
-            <rect x="272" y="235" width="234" height="24" rx="4.5" fill="#0C224D" stroke="#EC008C" strokeWidth="1.1" />
-            <text x="276" y="250" fill="#F9A8D4" fontSize="7.5" fontWeight="800">A1</text>
-            <rect x="272" y="261.5" width="160" height="13.5" rx="4" fill="#13214A" stroke="#F472B6" strokeWidth="1" />
-            <text x="276" y="271" fill="#FBCFE8" fontSize="7.2" fontWeight="800">A2</text>
-            <rect x="272" y="277" width="234" height="13" rx="3.5" fill="#1C190B" stroke="#EAB308" strokeWidth="1" />
-            <text x="276" y="286" fill="#FDE047" fontSize="6.8" fontWeight="800">LV</text>
-            <text x="501" y="286" textAnchor="end" fill="#FDE047" fontSize="6.3" fontWeight="700">LƯỚI VÕNG</text>
-            <rect x="272" y="290" width="256" height="32" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <rect x="272" y="334" width="268" height="30" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="276" y="352" fill="#E2E8F0" fontSize="8" fontWeight="700">B4</text>
+            <rect x="272" y="235" width="234" height="24" rx="4.5" fill="#122347" stroke="#EC008C" strokeWidth="1" />
+            <text x="276" y="250" fill="#F9A8D4" fontSize="7.5" fontWeight="700">A1</text>
+            <rect x="272" y="261.5" width="160" height="13.5" rx="4" fill="#152344" stroke="#F472B6" strokeWidth="0.9" />
+            <text x="276" y="271" fill="#FBCFE8" fontSize="7" fontWeight="700">A2</text>
+            <rect x="272" y="277" width="234" height="13" rx="3.5" fill="#1E1A0E" stroke="#EAB308" strokeWidth="0.9" />
+            <text x="276" y="286" fill="#FDE047" fontSize="6.8" fontWeight="700">LV</text>
+            <text x="501" y="286" textAnchor="end" fill="#FDE047" fontSize="6.2" fontWeight="600">LƯỚI VÕNG</text>
+            <rect x="272" y="290" width="256" height="32" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
+            <rect x="272" y="334" width="268" height="30" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
+            <text x="276" y="352" fill="#E2E8F0" fontSize="8" fontWeight="600">B4</text>
 
             {/* E0-E5 & E7-E12 */}
-            <rect x="184" y="370" width="360" height="76" rx="6" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
+            <rect x="184" y="370" width="360" height="76" rx="6" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
             {['E0', 'E1', 'E2', 'E3', 'E4', 'E5'].map((lbl, idx) => (
-              <text key={lbl} x="188" y={383 + idx * 11} fill="#FDE68A" fontSize="7" fontWeight="700">
+              <text key={lbl} x="188" y={383 + idx * 11} fill="#FDE68A" fontSize="7" fontWeight="600">
                 {lbl}
               </text>
             ))}
-            <rect x="88" y="290" width="66" height="146" rx="5" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
-            <text x="121" y="446" textAnchor="middle" fill="#FDBA74" fontSize="7.5" fontWeight="700">E12 – E7</text>
+            <rect x="88" y="290" width="66" height="146" rx="5" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
+            <text x="121" y="446" textAnchor="middle" fill="#FDBA74" fontSize="7.5" fontWeight="600">E12 – E7</text>
 
-            {/* Right Wing: A7-A9, Khu C, D1-D2, D3-D10, Stairs */}
-            <text x="444" y="208" textAnchor="middle" fill="#FCA5A5" fontSize="8" fontWeight="700">A7–A9</text>
-            <rect x="476" y="96" width="46" height="76" rx="5" fill="#0B214B" stroke="#E8B951" strokeWidth="1.2" />
-            <text x="499" y="92" textAnchor="middle" fill="#F9DE91" fontSize="8.5" fontWeight="800">KHU C</text>
-            <rect x="478" y="208" width="52" height="24" rx="4" fill="#0B214B" stroke="#F97316" strokeWidth="0.9" />
-            <text x="533" y="218" fill="#FCA5A5" fontSize="7" fontWeight="700">D1</text>
-            <text x="533" y="228" fill="#FCA5A5" fontSize="7" fontWeight="700">D2</text>
-            <rect x="530" y="48" width="90" height="172" rx="5" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
+            {/* Right Wing */}
+            <text x="444" y="208" textAnchor="middle" fill="#FCA5A5" fontSize="8" fontWeight="600">A7–A9</text>
+            <rect x="476" y="96" width="46" height="76" rx="5" fill="#10213D" stroke="#E8B951" strokeWidth="1" />
+            <text x="499" y="92" textAnchor="middle" fill="#F9DE91" fontSize="8" fontWeight="700">KHU C</text>
+            <rect x="478" y="208" width="52" height="24" rx="4" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
+            <text x="533" y="218" fill="#FCA5A5" fontSize="7" fontWeight="600">D1</text>
+            <text x="533" y="228" fill="#FCA5A5" fontSize="7" fontWeight="600">D2</text>
+            <rect x="530" y="48" width="90" height="172" rx="5" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
             <rect x="532" y="136" width="86" height="10" rx="2" fill="#23488C" opacity="0.9" />
-            <text x="575" y="143" textAnchor="middle" fill="#DBEAFE" fontSize="6.8" fontWeight="700">LỐI ĐI D</text>
-            <text x="575" y="232" textAnchor="middle" fill="#FDBA74" fontSize="8" fontWeight="700">D3 – D10</text>
-            <rect x="562" y="242" width="44" height="58" rx="4" fill="#714C2C" opacity="0.85" />
-            <text x="584" y="274" textAnchor="middle" fill="#FDE68A" fontSize="7.5" fontWeight="800">CẦU THANG</text>
+            <text x="575" y="143" textAnchor="middle" fill="#DBEAFE" fontSize="6.6" fontWeight="600">LỐI ĐI D</text>
+            <text x="575" y="232" textAnchor="middle" fill="#FDBA74" fontSize="8" fontWeight="600">D3 – D10</text>
+            <rect x="562" y="242" width="44" height="58" rx="4" fill="#5A3E24" opacity="0.85" />
+            <text x="584" y="274" textAnchor="middle" fill="#FDE68A" fontSize="7.2" fontWeight="700">CẦU THANG</text>
 
-            {/* All 876 Canonical Interactive Seats */}
+            {/* 876 Canonical Interactive Seats */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
               const eff = getEffectiveSeatPricing(show, seat, overrides);
@@ -313,12 +306,10 @@ export function AdminSeatMap2D({
                 (!queryNorm || seat.id.toUpperCase().includes(queryNorm));
 
               const canClick =
-                mode === 'pricing'
-                  ? status !== 'sold'
-                  : status === 'available' || isSelected;
+                mode === 'pricing' ? status !== 'sold' : status === 'available' || isSelected;
 
               const fill = isSelected
-                ? '#F9DE91'
+                ? '#FFFFFF'
                 : status === 'sold'
                   ? '#334155'
                   : status === 'reserved'
@@ -353,8 +344,8 @@ export function AdminSeatMap2D({
                       cy={seat.map2D.y}
                       r={6.4}
                       fill="none"
-                      stroke={isSelected ? '#F9DE91' : '#FFFFFF'}
-                      strokeWidth="1.5"
+                      stroke={isSelected ? '#38BDF8' : '#FFFFFF'}
+                      strokeWidth="1.6"
                     />
                   )}
                   {(eff.hasCustomPrice || eff.hasCustomTier) && !isSelected && status === 'available' && (
@@ -374,7 +365,7 @@ export function AdminSeatMap2D({
                     fill={fill}
                     stroke={
                       isSelected
-                        ? '#141008'
+                        ? '#0071E3'
                         : status === 'unavailable'
                           ? '#EF4444'
                           : 'rgba(255,255,255,0.28)'
@@ -388,83 +379,58 @@ export function AdminSeatMap2D({
                       strokeWidth="0.9"
                     />
                   )}
-                  <title>{`${seat.id} (Khu ${seat.zoneLabel} • ${eff.tier} • ${eff.price.toLocaleString('vi-VN')}đ${
-                    eff.hasCustomPrice ? ' [Giá riêng]' : ''
-                  }${eff.hasCustomTier ? ' [Đổi hạng]' : ''}) — ${
-                    status === 'available'
-                      ? 'Còn trống'
-                      : status === 'sold'
-                        ? 'Đã bán'
-                        : status === 'reserved'
-                          ? 'Đang giữ chỗ'
-                          : 'Đang khóa'
-                  }`}</title>
+                  <title>{`${seat.id} (Khu ${seat.zoneLabel} • ${eff.tier} • ${eff.price.toLocaleString('vi-VN')}đ)`}</title>
                 </g>
               );
             })}
           </g>
         </svg>
 
-        {/* Live Hovered Seat Pill */}
         {hoveredSeat && hoveredEff && (
-          <div className="pointer-events-none absolute bottom-2 left-2 px-3 py-1.5 rounded-xl bg-[#070E1D]/92 border border-[#E8B951]/45 text-[11px] text-white shadow-xl flex items-center gap-2">
+          <div className="pointer-events-none absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-black/80 backdrop-blur-md border border-white/15 text-[12px] text-white shadow-lg flex items-center gap-2">
             <span
               className="w-2.5 h-2.5 rounded-full shrink-0"
               style={{ backgroundColor: TIER_META[hoveredEff.tier].color }}
             />
-            <span className="font-bold">{hoveredSeat.id}</span>
-            <span className="text-white/60">Khu {hoveredSeat.zoneLabel}</span>
-            <span className="font-bold text-[#F9DE91]">{hoveredEff.price.toLocaleString('vi-VN')}đ</span>
+            <span className="font-semibold">{hoveredSeat.id}</span>
+            <span className="text-white/65">Khu {hoveredSeat.zoneLabel}</span>
+            <span className="font-semibold text-[#F9DE91] tabular-nums">{hoveredEff.price.toLocaleString('vi-VN')}đ</span>
             {hoveredEff.hasCustomPrice && (
-              <span className="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9.5px] font-bold">Giá riêng</span>
+              <span className="px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 text-[10px] font-medium">Giá riêng</span>
             )}
-            <span className="text-[10px] text-white/65">
-              •{' '}
-              {(statuses[hoveredSeat.id] ?? 'available') === 'available'
-                ? 'Trống'
-                : statuses[hoveredSeat.id] === 'sold'
-                  ? 'Đã bán'
-                  : statuses[hoveredSeat.id] === 'reserved'
-                    ? 'Đang giữ'
-                    : 'Đang khóa'}
-            </span>
           </div>
         )}
 
         {zoom > 1.05 && (
-          <div className="pointer-events-none absolute bottom-2 right-2 px-2 py-1 rounded-lg bg-black/70 text-[10px] text-[#F9DE91] flex items-center gap-1">
-            <Maximize2 className="w-3 h-3" /> {zoom.toFixed(1)}x (Kéo để di chuyển)
+          <div className="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-black/75 text-[11px] text-white/90 flex items-center gap-1">
+            <Maximize2 className="w-3 h-3" /> {zoom.toFixed(1)}x
           </div>
         )}
       </div>
 
-      {/* Legend & Live Counters */}
-      <div className="px-3 py-2 bg-[#071127] border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
-        <div className="flex flex-wrap items-center gap-3">
+      {/* Crisp Minimalist Legend Bar */}
+      <div className="px-3.5 py-2.5 bg-[#FAFAFB] border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#515154]">
+        <div className="flex flex-wrap items-center gap-3.5">
           {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((t) => (
-            <span key={t} className="inline-flex items-center gap-1 text-white/80">
+            <span key={t} className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: TIER_META[t].color }} />
-              <b>{t}</b> ({Math.round(show.tierPrices[t] / 1000)}k)
+              <span className="font-medium text-[#1D1D1F]">{t}</span>
+              <span className="text-[#86868B] tabular-nums">{Math.round(show.tierPrices[t] / 1000)}k</span>
             </span>
           ))}
-          <span className="inline-flex items-center gap-1 text-[#F9DE91]">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#F9DE91]" /> Đang chọn
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-white border-2 border-[#0071E3]" /> Đang chọn
           </span>
-          <span className="inline-flex items-center gap-1 text-white/60">
-            <span className="w-2.5 h-2.5 rounded-full bg-slate-600" /> Đã bán ({stats.sold})
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-500" /> Đã bán ({stats.sold})
           </span>
-          <span className="inline-flex items-center gap-1 text-red-300">
-            <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-red-400" /> Khóa ({stats.locked})
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-800 border border-red-500" /> Khóa ({stats.locked})
           </span>
-          {stats.customPriced > 0 && (
-            <span className="inline-flex items-center gap-1 text-sky-300">
-              <span className="w-2.5 h-2.5 rounded-full border border-sky-400" /> Giá/Hạng riêng ({stats.customPriced})
-            </span>
-          )}
         </div>
-        <div className="text-white/60">
-          Trống: <strong className="text-emerald-300">{stats.available}</strong> • Giữ chỗ:{' '}
-          <strong className="text-amber-300">{stats.reserved}</strong>
+        <div className="tabular-nums text-[#6E6E73]">
+          Trống <strong className="text-[#1D1D1F]">{stats.available}</strong> • Giữ chỗ{' '}
+          <strong className="text-[#1D1D1F]">{stats.reserved}</strong>
         </div>
       </div>
     </div>

@@ -17,7 +17,6 @@ import {
 import { adminApi } from '@/services/adminApi';
 import type { AdminUser, IssuedTicket, ShowEvent } from '@/types/venue';
 
-/** Crisp WebAudio feedback sound for gate check-in staff (UX-6: eyes-free confirmation!) */
 function playScanTone(kind: 'ok' | 'duplicate' | 'error') {
   try {
     const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -125,13 +124,11 @@ export function CheckinTab({
       if (commit) {
         void loadTickets();
       }
-      // UX-6 FIX: Auto-refocus USB scanner input box for uninterrupted gate throughput
       setTimeout(() => scanInputRef.current?.focus(), 60);
     },
     [selectedShowId, gateName, loadTickets, soundEnabled]
   );
 
-  // Stop camera stream cleanly on unmount or toggle off
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
@@ -165,7 +162,6 @@ export function CheckinTab({
 
         const tick = (ts: number) => {
           if (!active) return;
-          // P1 FIX: Throttle jsQR CPU decoding to ~7fps (150ms interval) -> cuts CPU/battery drain by ~85%!
           if (ts - lastDecodeAtRef.current >= 150) {
             lastDecodeAtRef.current = ts;
             const video = videoRef.current;
@@ -221,18 +217,17 @@ export function CheckinTab({
 
   const copyText = (text: string, label: string) => {
     void navigator.clipboard?.writeText(text);
-    setCopiedNote(`Đã copy ${label}!`);
+    setCopiedNote(`Đã sao chép ${label}`);
     setTimeout(() => setCopiedNote(null), 2500);
   };
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#F9DE91]">Soát vé tại quầy &amp; Đồng bộ App Quét QR</h2>
-          <p className="text-xs text-white/60">
-            Quét QR bằng camera, súng quét USB hoặc tra cứu SĐT/mã đơn. Tự động đồng bộ real-time với Mobile App quét QR của anh Huy.
+          <h1 className="text-[24px] font-semibold text-[#1D1D1F]">Soát vé tại cổng</h1>
+          <p className="text-[13px] text-[#6E6E73] mt-0.5">
+            Quét QR bằng camera, súng quét USB hoặc tra cứu khách — đồng bộ trực tiếp với Mobile App anh Huy.
           </p>
         </div>
 
@@ -240,7 +235,7 @@ export function CheckinTab({
           <select
             value={selectedShowId}
             onChange={(e) => setSelectedShowId(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-[#0D1522] border border-white/15 text-xs text-white outline-none"
+            className="px-3 py-2 text-[13px]"
           >
             <option value="ALL">Tất cả suất diễn</option>
             {shows.map((sh) => (
@@ -252,66 +247,68 @@ export function CheckinTab({
           <input
             value={gateName}
             onChange={(e) => setGateName(e.target.value)}
-            placeholder="Tên cổng (VD: Cổng 1)"
-            className="w-36 px-3 py-2 rounded-xl bg-[#0D1522] border border-white/15 text-xs text-white outline-none"
+            placeholder="Tên cổng"
+            className="w-36 px-3 py-2 text-[13px]"
           />
           <button
             type="button"
             onClick={() => setSoundEnabled((s) => !s)}
-            title={soundEnabled ? 'Tắt âm thanh báo quét' : 'Bật âm thanh báo quét'}
-            className={`px-2.5 py-2 rounded-xl border text-xs font-semibold flex items-center gap-1 cursor-pointer ${
+            className={`px-3 py-2 rounded-[10px] border text-[12.5px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition ${
               soundEnabled
-                ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
-                : 'bg-white/[0.05] border-white/10 text-white/55'
+                ? 'bg-[#EAF8EE] border-[#B6E2C0] text-[#248A3D]'
+                : 'bg-white border-[#D2D2D7] text-[#6E6E73]'
             }`}
           >
             {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-            <span>{soundEnabled ? 'Âm bíp' : 'Tắt âm'}</span>
+            {soundEnabled ? 'Âm báo' : 'Tắt âm'}
           </button>
           <button
             type="button"
             onClick={() => setShowHuyApiDoc((v) => !v)}
-            className="px-3 py-2 rounded-xl bg-sky-500/20 border border-sky-400/45 text-xs font-bold text-sky-200 flex items-center gap-1.5 cursor-pointer"
+            className="apple-btn-secondary px-3 py-2 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Smartphone className="w-3.5 h-3.5" /> API cho Mobile App anh Huy
+            <Smartphone className="w-3.5 h-3.5 text-[#0071E3]" /> API App anh Huy
           </button>
         </div>
       </div>
 
-      {/* Dev Huy Mobile Scanner Integration Card */}
       {showHuyApiDoc && (
-        <div className="rounded-2xl p-4 bg-[#0B172A] border border-sky-400/45 space-y-2.5 text-xs">
+        <div className="apple-card p-5 space-y-3 text-[13px]">
           <div className="flex items-center justify-between gap-2">
-            <div className="font-bold text-sky-200 flex items-center gap-2">
-              <Smartphone className="w-4 h-4 text-sky-400" />
-              Thông số tích hợp trực tiếp cho Mobile App quét QR (Dev Huy)
+            <div className="font-semibold text-[#1D1D1F] flex items-center gap-2">
+              <Smartphone className="w-4 h-4 text-[#0071E3]" />
+              Thông số kết nối Mobile App quét QR (Dev Huy)
             </div>
-            {copiedNote && <span className="text-emerald-300 font-semibold">{copiedNote}</span>}
+            {copiedNote && <span className="text-[#248A3D] text-[12px] font-medium">{copiedNote}</span>}
           </div>
-          <p className="text-white/75">
-            Tài liệu đầy đủ nằm tại <code className="text-[#F9DE91]">docs/MOBILE_CHECKIN_API_HUY.md</code>. App Huy chỉ cần đăng nhập bằng tài khoản <code className="text-[#F9DE91]">soatve1 / 123456</code> để lấy JWT Bearer token, sau đó gửi nguyên chuỗi QR quét được về API — hệ thống tự xác thực chữ ký HMAC-SHA256, chống quét trùng 2 máy song song và đẩy WebSocket nhảy số tức thì lên Dashboard!
+          <p className="text-[#515154] text-[12.5px] leading-relaxed">
+            Tài liệu chi tiết tại{' '}
+            <code className="px-1.5 py-0.5 rounded bg-[#F2F2F7] text-[#1D1D1F]">docs/MOBILE_CHECKIN_API_HUY.md</code>.
+            Đăng nhập bằng tài khoản{' '}
+            <code className="px-1.5 py-0.5 rounded bg-[#F2F2F7] text-[#1D1D1F]">soatve1 / 123456</code> lấy JWT Bearer
+            token để gửi mã QR.
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 font-mono text-[11px]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 font-mono text-[12px]">
             {[
               ['POST /api/auth/login', 'Lấy JWT Bearer Token (soatve1 / 123456)'],
-              ['GET /api/mobile/shows', 'Danh sách suất diễn + tổng vé bán & đã vào cửa'],
+              ['GET /api/mobile/shows', 'Danh sách suất diễn + tổng vé bán & vào cửa'],
               ['POST /api/mobile/tickets/verify', 'Kiểm tra QR trước (không đổi trạng thái)'],
-              ['POST /api/mobile/tickets/checkin', 'Xác thực + Check-in atomic -> nhảy báo cáo real-time'],
-              ['POST /api/mobile/tickets/checkin/batch', 'Đồng bộ hàng loạt khi rớt mạng 4G Tam Đảo'],
-              ['GET /api/mobile/shows/:showId/manifest', 'Tải bảng hash vé cho chế độ quét offline'],
+              ['POST /api/mobile/tickets/checkin', 'Xác thực + Check-in atomic thời gian thực'],
+              ['POST /api/mobile/tickets/checkin/batch', 'Đồng bộ hàng loạt khi mất sóng 4G'],
+              ['GET /api/mobile/shows/:showId/manifest', 'Tải bảng hash vé cho chế độ offline'],
             ].map(([ep, desc]) => (
               <div
                 key={ep}
-                className="p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-2"
+                className="p-3 rounded-xl bg-[#FAFAFB] border border-black/[0.06] flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
-                  <div className="text-[#F9DE91] font-bold truncate">{ep}</div>
-                  <div className="text-white/60 font-sans text-[10.5px]">{desc}</div>
+                  <div className="text-[#1D1D1F] font-semibold truncate">{ep}</div>
+                  <div className="text-[#6E6E73] font-sans text-[11.5px] mt-0.5">{desc}</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => copyText(`${window.location.origin}${ep.split(' ')[1]}`, ep)}
-                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white shrink-0 cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] shrink-0 cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
@@ -321,29 +318,25 @@ export function CheckinTab({
         </div>
       )}
 
-      {/* Top Row: Camera QR Scanner + Manual Scanner + Instant Verification Banner */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Camera QR Scanner Box */}
-        <div className="rounded-2xl p-4 bg-[#0D1522] border border-white/10 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-white flex items-center gap-1.5">
-              <QrCode className="w-4 h-4 text-[#E8B951]" /> Quét QR trực tiếp bằng Camera
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="apple-card p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[14px] font-semibold text-[#1D1D1F] flex items-center gap-1.5">
+              <QrCode className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.75} /> Quét bằng Camera
             </span>
             <button
               type="button"
               onClick={() => (cameraOn ? stopCamera() : setCameraOn(true))}
-              className={`px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
-                cameraOn
-                  ? 'bg-red-500/20 text-red-200 border border-red-400/40'
-                  : 'gold-cta'
+              className={`px-3 py-1.5 rounded-[9px] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                cameraOn ? 'bg-[#FFF2F2] text-[#D70015]' : 'apple-btn-primary'
               }`}
             >
               {cameraOn ? <CameraOff className="w-3.5 h-3.5" /> : <Camera className="w-3.5 h-3.5" />}
-              {cameraOn ? 'Tắt Camera' : 'Bật Camera quét QR'}
+              {cameraOn ? 'Tắt Camera' : 'Bật Camera'}
             </button>
           </div>
 
-          <div className="admin-keep-dark relative aspect-[4/3] rounded-xl bg-slate-900 border border-slate-200 overflow-hidden flex items-center justify-center">
+          <div className="admin-keep-dark relative aspect-[4/3] rounded-xl bg-[#111827] border border-black/[0.08] overflow-hidden flex items-center justify-center">
             <video
               ref={videoRef}
               playsInline
@@ -352,30 +345,27 @@ export function CheckinTab({
             />
             <canvas ref={canvasRef} className="hidden" />
             {!cameraOn && (
-              <div className="text-center p-4 space-y-1.5">
-                <Camera className="w-8 h-8 text-white/25 mx-auto" />
-                <div className="text-[11px] text-white/50">
-                  Bấm &quot;Bật Camera quét QR&quot; để soi thẳng vào mã QR vé khách hàng
-                </div>
+              <div className="text-center p-5 space-y-2">
+                <Camera className="w-8 h-8 text-white/35 mx-auto" strokeWidth={1.5} />
+                <div className="text-[12px] text-white/70">Bấm &quot;Bật Camera&quot; để quét mã QR vé khách hàng</div>
               </div>
             )}
             {cameraOn && (
-              <div className="pointer-events-none absolute inset-6 border-2 border-[#E8B951]/75 rounded-2xl shadow-[0_0_24px_rgba(232,185,81,0.3)]" />
+              <div className="pointer-events-none absolute inset-6 border-2 border-[#34C759] rounded-2xl" />
             )}
           </div>
 
-          {cameraError && <div className="text-[11px] text-amber-300">{cameraError}</div>}
+          {cameraError && <div className="text-[12px] text-[#B25000]">{cameraError}</div>}
         </div>
 
-        {/* Manual / USB Scanner Input + Live Scan Verdict */}
-        <div className="lg:col-span-2 rounded-2xl p-4 bg-[#0D1522] border border-white/10 flex flex-col justify-between gap-3">
+        <div className="lg:col-span-2 apple-card p-5 flex flex-col justify-between gap-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-white">
-                Nhập / Dán chuỗi QR hoặc Mã vé (hỗ trợ súng quét QR USB)
+              <span className="text-[14px] font-semibold text-[#1D1D1F]">
+                Quét súng USB hoặc nhập mã vé thủ công
               </span>
-              <span className="text-xs font-bold text-emerald-300">
-                Đã vào cửa: {checkedInCount} / {validCount} vé
+              <span className="text-[12.5px] font-medium text-[#248A3D] tabular-nums">
+                Đã vào cửa: {checkedInCount} / {validCount}
               </span>
             </div>
 
@@ -385,163 +375,161 @@ export function CheckinTab({
                 void handleScanValue(scanInput, true);
                 setScanInput('');
               }}
-              className="flex gap-2"
+              className="flex flex-wrap sm:flex-nowrap gap-2"
             >
               <input
                 ref={scanInputRef}
                 value={scanInput}
                 onChange={(e) => setScanInput(e.target.value)}
-                placeholder='Quét hoặc dán chuỗi JSON QR {"v":1,"t":"TKT-..."} hoặc nhập mã TKT-...'
-                className="flex-1 px-3.5 py-2.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-mono focus:border-[#E8B951] outline-none"
+                placeholder="Quét mã QR hoặc nhập mã TKT-..."
+                className="flex-1 px-3.5 py-2.5 font-mono"
               />
               <button
                 type="button"
                 onClick={() => void handleScanValue(scanInput, false)}
-                className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#F9DE91] cursor-pointer shrink-0"
+                className="apple-btn-secondary px-4 py-2.5 text-[13px] cursor-pointer shrink-0"
               >
                 Kiểm tra
               </button>
               <button
                 type="submit"
-                className="gold-cta px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer shrink-0"
+                className="apple-btn-primary px-4 py-2.5 text-[13px] cursor-pointer shrink-0"
               >
                 Xác nhận vào cửa
               </button>
             </form>
           </div>
 
-          {/* Instant Visual Verdict Banner */}
           {lastResult ? (
             <div
-              className={`rounded-2xl p-4 border flex items-start gap-3 ${
+              className={`rounded-xl p-4 border flex items-start gap-3 ${
                 lastResult.ok
-                  ? 'bg-emerald-500/15 border-emerald-400/50'
+                  ? 'bg-[#EAF8EE] border-[#B6E2C0]'
                   : lastResult.code === 'ALREADY_CHECKED_IN'
-                    ? 'bg-red-500/15 border-red-400/55'
-                    : 'bg-amber-500/15 border-amber-400/50'
+                    ? 'bg-[#FFECEC] border-[#FFC7C7]'
+                    : 'bg-[#FFF4E5] border-[#F5D6A8]'
               }`}
             >
               {lastResult.ok ? (
-                <CheckCircle2 className="w-7 h-7 text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-6 h-6 text-[#248A3D] shrink-0 mt-0.5" />
               ) : lastResult.code === 'ALREADY_CHECKED_IN' ? (
-                <XCircle className="w-7 h-7 text-red-400 shrink-0 mt-0.5" />
+                <XCircle className="w-6 h-6 text-[#D70015] shrink-0 mt-0.5" />
               ) : (
-                <AlertTriangle className="w-7 h-7 text-amber-400 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-6 h-6 text-[#B25000] shrink-0 mt-0.5" />
               )}
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span
-                    className={`text-sm font-bold ${
+                    className={`text-[13.5px] font-semibold ${
                       lastResult.ok
-                        ? 'text-emerald-200'
+                        ? 'text-[#248A3D]'
                         : lastResult.code === 'ALREADY_CHECKED_IN'
-                          ? 'text-red-200'
-                          : 'text-amber-200'
+                          ? 'text-[#D70015]'
+                          : 'text-[#B25000]'
                     }`}
                   >
                     {lastResult.code}
                   </span>
                   {lastResult.ticket && (
-                    <span className="px-2 py-0.5 rounded-full bg-black/40 text-xs font-mono font-bold text-[#F9DE91]">
+                    <span className="px-2 py-0.5 rounded-full bg-white text-[12px] font-mono font-semibold text-[#1D1D1F]">
                       Ghế {lastResult.ticket.seatId} • {lastResult.ticket.zoneLabel} ({lastResult.ticket.tier})
                     </span>
                   )}
                 </div>
-                <div className="text-xs text-white">{lastResult.message}</div>
+                <div className="text-[13px] text-[#1D1D1F]">{lastResult.message}</div>
                 {lastResult.ticket && (
-                  <div className="text-[11px] text-white/70">
-                    Khách: <b>{lastResult.ticket.customerName}</b> • {lastResult.ticket.customerPhone} • Mã vé:{' '}
+                  <div className="text-[12px] text-[#515154]">
+                    Khách: <strong>{lastResult.ticket.customerName}</strong> • {lastResult.ticket.customerPhone} •{' '}
                     <span className="font-mono">{lastResult.ticket.ticketCode}</span>
                   </div>
                 )}
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl p-5 bg-black/30 border border-white/10 text-center text-xs text-white/45">
-              Sẵn sàng soát vé — quét QR khách hàng hoặc bấm &quot;Vào cửa&quot; ở bảng tra cứu bên dưới.
+            <div className="rounded-xl p-6 bg-[#FAFAFB] border border-black/[0.05] text-center text-[13px] text-[#86868B]">
+              Sẵn sàng soát vé — quét QR khách hàng hoặc chọn xác nhận ở danh sách bên dưới.
             </div>
           )}
         </div>
       </div>
 
-      {/* Counter Ticket Lookup Table */}
-      <div className="rounded-2xl bg-[#0D1522] border border-white/10 overflow-hidden">
-        <div className="p-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-sm font-bold text-white">Tra cứu nhanh vé &amp; Xác nhận khách vào cửa tại quầy</div>
+      <div className="apple-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-3">
+          <div className="text-[15px] font-semibold text-[#1D1D1F]">Danh sách vé điện tử</div>
           <div className="relative w-full sm:w-80">
-            <Search className="w-3.5 h-3.5 text-white/45 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#86868B] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm SĐT, mã đơn, mã vé TKT-, tên khách, số ghế..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white outline-none focus:border-[#E8B951]"
+              placeholder="Tìm SĐT, mã đơn, mã vé, số ghế..."
+              className="w-full pl-9 pr-3 py-1.5"
             />
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-black/30 text-white/60 uppercase text-[10px]">
+          <table className="w-full text-[13px] text-left">
+            <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06]">
               <tr>
-                <th className="px-3.5 py-2.5">Mã vé QR / Đơn</th>
-                <th className="px-3 py-2.5">Ghế &amp; Hạng</th>
-                <th className="px-3 py-2.5">Khách hàng</th>
-                <th className="px-3 py-2.5">Trạng thái vào cửa</th>
-                <th className="px-3.5 py-2.5 text-right">Xác nhận</th>
+                <th className="px-5 py-3">Mã vé / Đơn</th>
+                <th className="px-4 py-3">Ghế &amp; Hạng</th>
+                <th className="px-4 py-3">Khách hàng</th>
+                <th className="px-4 py-3">Trạng thái</th>
+                <th className="px-5 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-black/[0.05]">
               {tickets.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-white/45">
-                    Chưa có vé điện tử nào đã phát hành cho suất diễn này.
+                  <td colSpan={5} className="p-10 text-center text-[#86868B]">
+                    Chưa có vé điện tử nào cho suất diễn này.
                   </td>
                 </tr>
               ) : (
                 tickets.map((t) => (
-                  <tr key={t.ticketCode} className="hover:bg-white/[0.03]">
-                    <td className="px-3.5 py-2.5">
-                      <div className="font-mono font-bold text-[#F9DE91]">{t.ticketCode}</div>
-                      <div className="text-[10px] text-white/50">Đơn: {t.orderCode}</div>
+                  <tr key={t.ticketCode} className="hover:bg-[#FAFAFB]">
+                    <td className="px-5 py-3.5">
+                      <div className="font-mono font-semibold text-[#1D1D1F]">{t.ticketCode}</div>
+                      <div className="text-[11.5px] text-[#86868B]">Đơn {t.orderCode}</div>
                     </td>
-                    <td className="px-3 py-2.5">
-                      <div className="font-bold text-white">
+                    <td className="px-4 py-3.5">
+                      <div className="font-semibold text-[#1D1D1F]">
                         Ghế {t.seatId} • {t.tier}
                       </div>
-                      <div className="text-[10px] text-white/55">Khu {t.zoneLabel}</div>
+                      <div className="text-[12px] text-[#86868B]">Khu {t.zoneLabel}</div>
                     </td>
-                    <td className="px-3 py-2.5">
-                      <div className="font-medium text-white">{t.customerName}</div>
-                      <div className="text-[10.5px] text-white/60">{t.customerPhone}</div>
+                    <td className="px-4 py-3.5">
+                      <div className="font-medium text-[#1D1D1F]">{t.customerName}</div>
+                      <div className="text-[12px] text-[#6E6E73]">{t.customerPhone}</div>
                     </td>
-                    <td className="px-3 py-2.5">
+                    <td className="px-4 py-3.5">
                       {t.status === 'checked_in' ? (
                         <div>
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
-                            ✓ ĐÃ VÀO CỬA
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EAF8EE] text-[#248A3D] text-[11.5px] font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#34C759]" /> Đã vào cửa
                           </span>
-                          <div className="text-[10px] text-white/50 mt-0.5">
+                          <div className="text-[11px] text-[#86868B] mt-1">
                             {t.checkedInAt ? new Date(t.checkedInAt).toLocaleTimeString('vi-VN') : ''} •{' '}
-                            {t.gateName || 'Cổng'} ({t.checkedInDevice || 'web'})
+                            {t.gateName || 'Cổng'}
                           </div>
                         </div>
                       ) : t.status === 'cancelled' ? (
-                        <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 text-[10px] font-bold">
-                          ĐÃ HỦY
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFECEC] text-[#D70015] text-[11.5px] font-medium">
+                          Đã hủy
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-bold">
-                          HỢP LỆ — CHƯA VÀO
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#EAF4FF] text-[#0071E3] text-[11.5px] font-medium">
+                          Chưa vào cửa
                         </span>
                       )}
                     </td>
-                    <td className="px-3.5 py-2.5 text-right">
+                    <td className="px-5 py-3.5 text-right">
                       {t.status === 'valid' ? (
                         <button
                           type="button"
                           onClick={() => void handleScanValue(t.ticketCode, true)}
-                          className="gold-cta px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer"
+                          className="apple-btn-primary px-3 py-1.5 text-[12px] cursor-pointer"
                         >
-                          Xác nhận vào cửa
+                          Xác nhận vào
                         </button>
                       ) : t.status === 'checked_in' && user.role === 'admin' ? (
                         <button
@@ -550,9 +538,9 @@ export function CheckinTab({
                             await adminApi.undoCheckin(t.ticketCode);
                             void loadTickets();
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10.5px] text-white/80 inline-flex items-center gap-1 cursor-pointer"
+                          className="apple-btn-secondary px-2.5 py-1.5 text-[12px] inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <RotateCcw className="w-3 h-3" /> Hoàn tác
+                          <RotateCcw className="w-3.5 h-3.5" /> Hoàn tác
                         </button>
                       ) : null}
                     </td>

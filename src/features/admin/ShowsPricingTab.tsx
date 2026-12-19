@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Armchair,
   Calendar,
-  CalendarClock,
   Check,
   Copy,
   Edit3,
@@ -12,8 +10,6 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
-  Sparkles,
-  Tag,
   Trash2,
   Unlock,
   X,
@@ -70,7 +66,6 @@ export function ShowsPricingTab({
   const [detailTab, setDetailTab] = useState<ShowDetailTab>('seats');
   const [toast, setToast] = useState<string | null>(null);
 
-  // Live seat statuses & overrides for active show
   const [seatStatuses, setSeatStatuses] = useState<Record<string, SeatStatus>>({});
   const [seatOverrides, setSeatOverrides] = useState<Record<string, SeatOverrideRecord>>({});
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
@@ -79,7 +74,6 @@ export function ShowsPricingTab({
   const [overrideNote, setOverrideNote] = useState<string>('');
   const [savingOverrides, setSavingOverrides] = useState(false);
 
-  // Price Phases form
   const [phaseForm, setPhaseForm] = useState({
     name: '',
     validFrom: '',
@@ -91,7 +85,6 @@ export function ShowsPricingTab({
   });
   const [savingPhase, setSavingPhase] = useState(false);
 
-  // Create/Edit Show Modal
   const [showModalOpen, setShowModalOpen] = useState(false);
   const [editingShowId, setEditingShowId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState({
@@ -99,13 +92,13 @@ export function ShowsPricingTab({
     artist: '',
     showDate: '',
     dateLabel: '',
-    timeLabel: '17:00 – 19:30',
+    timeLabel: '20:00 – 22:30',
     posterUrl: POSTER_PRESETS[0].url,
     tagline: 'Đêm nhạc acoustic giữa rừng thông Tam Đảo',
-    priceVvip: 900000,
-    priceVip: 750000,
-    priceStandard: 550000,
-    priceEconomy: 400000,
+    priceVvip: 650000,
+    priceVip: 520000,
+    priceStandard: 390000,
+    priceEconomy: 280000,
     status: 'open' as 'open' | 'paused' | 'ended',
   });
   const [uploadingPoster, setUploadingPoster] = useState(false);
@@ -129,12 +122,11 @@ export function ShowsPricingTab({
     [shows, activeShowId]
   );
 
-  // Sync quick base-price form when activeShow changes
   const [quickBase, setQuickBase] = useState({
-    VVIP: 900000,
-    VIP: 750000,
-    Standard: 550000,
-    Economy: 400000,
+    VVIP: 650000,
+    VIP: 520000,
+    Standard: 390000,
+    Economy: 280000,
     status: 'open' as 'open' | 'paused' | 'ended',
   });
 
@@ -164,8 +156,7 @@ export function ShowsPricingTab({
       setSeatStatuses(res.statuses || {});
       const ovMap: Record<string, SeatOverrideRecord> = {};
       for (const ov of res.overrides || []) {
-        const key = ov.seat_id;
-        if (key) ovMap[key] = ov;
+        if (ov.seat_id) ovMap[ov.seat_id] = ov;
       }
       setSeatOverrides(ovMap);
     }
@@ -182,13 +173,13 @@ export function ShowsPricingTab({
       artist: '',
       showDate: '',
       dateLabel: '',
-      timeLabel: '17:00 – 19:30',
+      timeLabel: '20:00 – 22:30',
       posterUrl: POSTER_PRESETS[0].url,
       tagline: 'Đêm nhạc acoustic giữa rừng thông Tam Đảo',
-      priceVvip: 900000,
-      priceVip: 750000,
-      priceStandard: 550000,
-      priceEconomy: 400000,
+      priceVvip: 650000,
+      priceVip: 520000,
+      priceStandard: 390000,
+      priceEconomy: 280000,
       status: 'open',
     });
     setShowModalOpen(true);
@@ -239,7 +230,7 @@ export function ShowsPricingTab({
       : await adminApi.createShow(payload);
 
     if (res.ok) {
-      flash(editingShowId ? 'Đã cập nhật suất diễn & bảng giá gốc!' : 'Đã tạo suất diễn mới thành công!');
+      flash(editingShowId ? 'Đã lưu cập nhật suất diễn.' : 'Đã tạo suất diễn mới.');
       setShowModalOpen(false);
       if (res.show?.id) setActiveShowId(res.show.id);
       onShowsChanged();
@@ -248,40 +239,21 @@ export function ShowsPricingTab({
     }
   };
 
-  const handlePosterFileChange = async (e: React.ChangeEvent<HTMLInputElement>, targetShowId?: string) => {
+  const handlePosterFileChange = async (e: React.ChangeEvent<HTMLInputElement>, targetShowId: string) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 3.5 * 1024 * 1024) {
-      flash('Ảnh poster vượt quá 3.5MB — vui lòng nén nhẹ trước khi tải lên.');
+      flash('Ảnh poster vượt quá 3.5MB.');
       return;
     }
     const reader = new FileReader();
     reader.onload = async () => {
       const dataUrl = String(reader.result || '');
-      if (!targetShowId) {
-        // For new show before save, if editing existing show upload immediately; else store preview URL?
-        // Actually upload immediately if we have an active/editing show ID
-        if (editingShowId) {
-          setUploadingPoster(true);
-          const up = await adminApi.uploadShowPoster(editingShowId, dataUrl);
-          setUploadingPoster(false);
-          if (up.ok && up.posterImage) {
-            setShowForm((f) => ({ ...f, posterUrl: up.posterImage! }));
-            flash('Đã tải ảnh poster lên máy chủ!');
-            onShowsChanged();
-          } else {
-            flash(`Lỗi tải poster: ${up.error}`);
-          }
-        } else {
-          flash('Lưu suất diễn trước rồi tải ảnh poster riêng (hoặc chọn 1 trong 5 mẫu poster chính thức).');
-        }
-        return;
-      }
       setUploadingPoster(true);
       const up = await adminApi.uploadShowPoster(targetShowId, dataUrl);
       setUploadingPoster(false);
       if (up.ok && up.posterImage) {
-        flash('Đã cập nhật ảnh poster riêng cho suất diễn!');
+        flash('Đã cập nhật poster suất diễn.');
         onShowsChanged();
       } else {
         flash(`Lỗi tải poster: ${up.error}`);
@@ -294,7 +266,7 @@ export function ShowsPricingTab({
   const handleDuplicateShow = async (sh: ShowEvent) => {
     const res = await adminApi.duplicateShow(sh.id);
     if (res.ok && res.show) {
-      flash(`Đã nhân bản suất diễn "${res.show.artist}" thành công!`);
+      flash(`Đã nhân bản suất diễn "${res.show.artist}".`);
       setActiveShowId(res.show.id);
       onShowsChanged();
     } else {
@@ -303,7 +275,7 @@ export function ShowsPricingTab({
   };
 
   const handleDeleteShow = async (sh: ShowEvent) => {
-    if (!window.confirm(`Xóa suất diễn "${sh.title}"? (Chỉ xóa được khi chưa có vé bán).`)) return;
+    if (!window.confirm(`Xóa suất diễn "${sh.title}"? (Chỉ xóa được khi chưa có đơn hàng).`)) return;
     const res = await adminApi.deleteShow(sh.id);
     if (res.ok) {
       flash(`Đã xóa suất diễn "${sh.title}".`);
@@ -326,7 +298,7 @@ export function ShowsPricingTab({
       },
     });
     if (res.ok) {
-      flash(`Đã lưu bảng giá gốc 4 hạng cho "${activeShow.artist}"!`);
+      flash(`Đã lưu bảng giá gốc cho "${activeShow.artist}".`);
       onShowsChanged();
     } else {
       flash(`Lỗi: ${res.error}`);
@@ -359,10 +331,10 @@ export function ShowsPricingTab({
         action === 'lock'
           ? `Đã khóa ${selectedSeats.length} ghế.`
           : action === 'unlock'
-            ? `Đã mở khóa ${selectedSeats.length} ghế.`
+            ? `Đã mở bán lại ${selectedSeats.length} ghế.`
             : action === 'clear'
-              ? `Đã khôi phục mặc định cho ${selectedSeats.length} ghế.`
-              : `Đã cập nhật hạng/giá riêng cho ${selectedSeats.length} ghế!`
+              ? `Đã khôi phục mặc định ${selectedSeats.length} ghế.`
+              : `Đã lưu hạng/giá riêng cho ${selectedSeats.length} ghế.`
       );
       setSelectedSeats([]);
       void loadSeatMap();
@@ -389,7 +361,7 @@ export function ShowsPricingTab({
     });
     setSavingPhase(false);
     if (res.ok) {
-      flash(`Đã thêm đợt giá "${phaseForm.name}"!`);
+      flash(`Đã thêm đợt giá "${phaseForm.name}".`);
       setPhaseForm((f) => ({ ...f, name: '' }));
       onShowsChanged();
     } else {
@@ -410,13 +382,13 @@ export function ShowsPricingTab({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      {/* Clean Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#F9DE91]">Suất diễn &amp; Cấu hình Bảng giá 3 tầng</h2>
-          <p className="text-xs text-white/60 mt-0.5">
-            Thiết lập giá gốc 4 hạng, lịch đợt giá theo ngày (Early Bird / Cao điểm) và đổi giá/khóa từng ghế trực tiếp trên sơ đồ 2D.
+          <h1 className="text-[24px] font-semibold text-[#1D1D1F]">Suất diễn &amp; Bảng giá</h1>
+          <p className="text-[13px] text-[#6E6E73] mt-0.5">
+            Quản lý lịch diễn, bảng giá gốc 4 hạng, đợt giá theo ngày và điều chỉnh giá riêng trên sơ đồ 876 ghế.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -426,30 +398,30 @@ export function ShowsPricingTab({
               onShowsChanged();
               void loadSeatMap();
             }}
-            className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/12 border border-white/10 text-xs text-[#F9DE91] flex items-center gap-1.5 cursor-pointer"
+            className="apple-btn-secondary px-3 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5" /> Làm mới
+            <RefreshCw className="w-3.5 h-3.5 text-[#6E6E73]" strokeWidth={1.75} /> Làm mới
           </button>
           {isAdmin && (
             <button
               type="button"
               onClick={openCreateModal}
-              className="gold-cta px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="apple-btn-primary px-4 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-4 h-4" /> Tạo suất diễn mới
+              <Plus className="w-4 h-4" strokeWidth={2} /> Tạo suất diễn
             </button>
           )}
         </div>
       </div>
 
       {toast && (
-        <div className="px-4 py-2.5 rounded-xl bg-[#E8B951]/20 border border-[#E8B951]/50 text-xs font-semibold text-[#F9DE91]">
+        <div className="px-4 py-3 rounded-xl bg-[#1D1D1F] text-white text-[13px] font-medium shadow-md">
           {toast}
         </div>
       )}
 
-      {/* Horizontal Selectable Show Cards Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+      {/* Calm Minimalist Show Selector Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
         {shows.map((sh) => {
           const isSelected = activeShow?.id === sh.id;
           return (
@@ -459,141 +431,126 @@ export function ShowsPricingTab({
                 setActiveShowId(sh.id);
                 setSelectedSeats([]);
               }}
-              className={`rounded-2xl p-3 border transition cursor-pointer flex flex-col justify-between gap-2.5 ${
-                isSelected
-                  ? 'bg-gradient-to-b from-[#1B170D] to-[#0D1522] border-[#E8B951] shadow-[0_0_20px_rgba(232,185,81,0.18)]'
-                  : 'bg-[#0D1522] border-white/10 hover:border-white/25'
+              className={`apple-card p-3.5 transition cursor-pointer flex flex-col justify-between gap-3 ${
+                isSelected ? 'ring-2 ring-[#1D1D1F] border-transparent' : 'hover:border-black/15'
               }`}
             >
-              <div className="flex items-start gap-2.5">
+              <div className="flex items-start gap-3">
                 <img
                   src={assetUrl(sh.posterImage)}
                   alt={sh.artist}
-                  className="w-12 h-14 rounded-xl object-cover border border-white/15 shrink-0 bg-black/40"
+                  className="w-11 h-14 rounded-lg object-cover border border-black/[0.08] shrink-0 bg-[#F5F5F7]"
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-1">
-                    <span
-                      className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
-                        sh.status === 'paused'
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : sh.status === 'ended'
-                            ? 'bg-white/10 text-white/50'
-                            : 'bg-emerald-500/20 text-emerald-300'
-                      }`}
-                    >
+                  <div className="flex items-center justify-between gap-1 text-[11px]">
+                    <span className="inline-flex items-center gap-1 font-medium text-[#515154]">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          sh.status === 'paused'
+                            ? 'bg-[#FF9500]'
+                            : sh.status === 'ended'
+                              ? 'bg-[#8E8E93]'
+                              : 'bg-[#34C759]'
+                        }`}
+                      />
                       {sh.status === 'paused' ? 'Tạm dừng' : sh.status === 'ended' ? 'Kết thúc' : 'Mở bán'}
                     </span>
-                    <span className="text-[10px] text-white/55">{sh.soldCount ?? 0}/876</span>
+                    <span className="text-[#86868B] tabular-nums">{sh.soldCount ?? 0}/876</span>
                   </div>
-                  <div className="text-xs font-bold text-white truncate mt-1">{sh.artist}</div>
-                  <div className="text-[10.5px] text-white/55 truncate">{sh.dateLabel}</div>
+                  <div className="text-[13.5px] font-semibold text-[#1D1D1F] truncate mt-1">{sh.artist}</div>
+                  <div className="text-[11.5px] text-[#86868B] truncate">{sh.dateLabel}</div>
                 </div>
               </div>
 
-              {sh.activePricePhase && (
-                <div className="px-2 py-1 rounded-lg bg-sky-500/15 border border-sky-400/35 text-[10px] text-sky-200 font-semibold truncate">
-                  ⚡ Đợt giá: {sh.activePricePhase.name}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-1 text-[10px] bg-black/30 rounded-lg p-1.5">
-                <span className="text-pink-300">VVIP: {Math.round(sh.tierPrices.VVIP / 1000)}k</span>
-                <span className="text-red-300">VIP: {Math.round(sh.tierPrices.VIP / 1000)}k</span>
-                <span className="text-sky-300">STD: {Math.round(sh.tierPrices.Standard / 1000)}k</span>
-                <span className="text-amber-300">ECO: {Math.round(sh.tierPrices.Economy / 1000)}k</span>
+              <div className="flex items-center justify-between pt-2.5 border-t border-black/[0.05] text-[11.5px]">
+                <span className="text-[#6E6E73] tabular-nums">
+                  {Math.round(sh.tierPrices.Economy / 1000)}k – {Math.round(sh.tierPrices.VVIP / 1000)}k
+                </span>
+                {isAdmin && (
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditModal(sh);
+                      }}
+                      className="p-1.5 rounded-md text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+                      title="Chỉnh sửa"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleDuplicateShow(sh);
+                      }}
+                      className="p-1.5 rounded-md text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+                      title="Nhân bản"
+                    >
+                      <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void handleDeleteShow(sh);
+                      }}
+                      className="p-1.5 rounded-md text-[#6E6E73] hover:text-[#D70015] hover:bg-[#FFF2F2] cursor-pointer"
+                      title="Xóa suất diễn"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    </button>
+                  </div>
+                )}
               </div>
-
-              {isAdmin && (
-                <div className="flex items-center justify-end gap-1 pt-1 border-t border-white/8">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openEditModal(sh);
-                    }}
-                    className="p-1.5 rounded-lg bg-white/8 hover:bg-white/18 text-white/80 cursor-pointer"
-                    title="Sửa thông tin suất diễn"
-                  >
-                    <Edit3 className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleDuplicateShow(sh);
-                    }}
-                    className="p-1.5 rounded-lg bg-white/8 hover:bg-white/18 text-[#F9DE91] cursor-pointer"
-                    title="Nhân bản suất diễn"
-                  >
-                    <Copy className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleDeleteShow(sh);
-                    }}
-                    className="p-1.5 rounded-lg bg-red-500/12 hover:bg-red-500/25 text-red-300 cursor-pointer"
-                    title="Xóa suất diễn (khi chưa bán vé)"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
             </div>
           );
         })}
       </div>
 
-      {/* Selected Show Deep Pricing & Seat Map Workspace */}
+      {/* Selected Show Detail Workspace */}
       {activeShow && (
-        <div className="rounded-2xl bg-[#0D1522] border border-white/12 overflow-hidden">
-          {/* Show Banner & Sub-Tabs */}
-          <div className="px-4 py-3 bg-[#09101C] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div className="apple-card overflow-hidden">
+          <div className="px-5 py-4 bg-[#FAFAFB] border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <img
                 src={assetUrl(activeShow.posterImage)}
                 alt={activeShow.artist}
-                className="w-11 h-11 rounded-xl object-cover border border-[#E8B951]/40 shrink-0"
+                className="w-10 h-10 rounded-lg object-cover border border-black/[0.08] shrink-0"
               />
               <div className="min-w-0">
-                <div className="text-sm font-bold text-[#F9DE91] truncate">{activeShow.title}</div>
-                <div className="text-[11px] text-white/60">
+                <div className="text-[15px] font-semibold text-[#1D1D1F] truncate">{activeShow.title}</div>
+                <div className="text-[12px] text-[#6E6E73]">
                   {activeShow.dateLabel} • {activeShow.timeLabel}
-                  {activeShow.showDate ? ` (${activeShow.showDate})` : ''}
+                  {activeShow.activePricePhase ? ` • Đợt giá: ${activeShow.activePricePhase.name}` : ''}
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="apple-segmented">
               {(
                 [
-                  ['seats', 'Sơ đồ 2D & Giá từng ghế', Armchair],
-                  ['phases', `Đợt giá theo ngày (${activeShow.pricePhases?.length ?? 0})`, CalendarClock],
-                  ['base', 'Giá gốc 4 hạng & Poster', Tag],
+                  ['seats', 'Sơ đồ 2D & Giá từng ghế'],
+                  ['phases', `Đợt giá theo ngày (${activeShow.pricePhases?.length ?? 0})`],
+                  ['base', 'Giá gốc 4 hạng & Poster'],
                 ] as const
-              ).map(([id, label, Icon]) => (
+              ).map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
                   onClick={() => setDetailTab(id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
-                    detailTab === id
-                      ? 'bg-[#E8B951] text-[#141008]'
-                      : 'bg-white/[0.05] text-white/75 hover:bg-white/10'
-                  }`}
+                  className={`apple-segment ${detailTab === id ? 'apple-segment-active' : ''}`}
                 >
-                  <Icon className="w-3.5 h-3.5" /> {label}
+                  {label}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="p-4">
-            {/* SUB-TAB 1: 2D SEAT MAP & PER-SEAT PRICING / LOCKS */}
+          <div className="p-5">
             {detailTab === 'seats' && (
-              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
                 <div className="xl:col-span-8">
                   <AdminSeatMap2D
                     show={activeShow}
@@ -609,70 +566,70 @@ export function ShowsPricingTab({
                   />
                 </div>
 
-                {/* Right Action Inspector for Selected Seats */}
-                <div className="xl:col-span-4 rounded-2xl p-4 bg-black/30 border border-white/10 space-y-4">
+                {/* Right Inspector */}
+                <div className="xl:col-span-4 rounded-2xl p-5 bg-[#FAFAFB] border border-black/[0.06] space-y-5 h-fit">
                   <div>
-                    <div className="text-sm font-bold text-[#F9DE91]">
-                      Điều chỉnh ghế đã chọn ({selectedSeats.length})
+                    <div className="text-[15px] font-semibold text-[#1D1D1F]">
+                      Ghế đang chọn ({selectedSeats.length})
                     </div>
-                    <p className="text-[11px] text-white/55 mt-0.5">
-                      Click từng ghế trên sơ đồ 2D hoặc lọc theo Khu → bấm &quot;Chọn cả bộ lọc&quot; để thao tác hàng loạt.
+                    <p className="text-[12px] text-[#6E6E73] mt-0.5 leading-relaxed">
+                      Chọn từng ghế trên sơ đồ hoặc lọc theo Khu rồi bấm &quot;Chọn theo lọc&quot; để thao tác nhanh.
                     </p>
                   </div>
 
                   {selectedSeats.length > 0 ? (
-                    <div className="max-h-24 overflow-y-auto p-2 rounded-xl bg-black/40 border border-white/10 flex flex-wrap gap-1">
+                    <div className="max-h-24 overflow-y-auto p-2.5 rounded-xl bg-white border border-black/[0.08] flex flex-wrap gap-1.5">
                       {selectedSeats.slice(0, 40).map((id) => (
                         <span
                           key={id}
-                          className="px-2 py-0.5 rounded-md bg-[#E8B951]/20 text-[#F9DE91] text-[10.5px] font-mono font-bold"
+                          className="px-2 py-0.5 rounded-md bg-[#F2F2F7] text-[#1D1D1F] text-[11.5px] font-mono font-medium"
                         >
                           {id}
                         </span>
                       ))}
                       {selectedSeats.length > 40 && (
-                        <span className="text-[10.5px] text-white/55 px-1">+{selectedSeats.length - 40} ghế khác</span>
+                        <span className="text-[11.5px] text-[#86868B] px-1">+{selectedSeats.length - 40} ghế</span>
                       )}
                     </div>
                   ) : (
-                    <div className="p-4 rounded-xl bg-black/30 border border-dashed border-white/15 text-center text-xs text-white/45">
-                      Chưa chọn ghế nào trên sơ đồ 2D.
+                    <div className="p-4 rounded-xl bg-white border border-black/[0.06] text-center text-[12.5px] text-[#86868B]">
+                      Chưa chọn ghế nào trên sơ đồ.
                     </div>
                   )}
 
                   {isAdmin && (
-                    <div className="space-y-3 text-xs">
+                    <div className="space-y-4 text-[13px]">
                       <div className="grid grid-cols-2 gap-2">
                         <button
                           type="button"
                           disabled={selectedSeats.length === 0 || savingOverrides}
                           onClick={() => void handleApplySeatOverrides('lock')}
-                          className="py-2 px-3 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-400/40 text-red-200 font-bold flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                          className="py-2 px-3 rounded-[10px] bg-[#FFF2F2] hover:bg-[#FFE5E5] text-[#D70015] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
                         >
-                          <Lock className="w-3.5 h-3.5" /> Khóa ghế VIP/Nội bộ
+                          <Lock className="w-3.5 h-3.5" strokeWidth={1.75} /> Khóa ghế
                         </button>
                         <button
                           type="button"
                           disabled={selectedSeats.length === 0 || savingOverrides}
                           onClick={() => void handleApplySeatOverrides('unlock')}
-                          className="py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                          className="py-2 px-3 rounded-[10px] bg-[#EAF8EE] hover:bg-[#D9F3E0] text-[#248A3D] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
                         >
-                          <Unlock className="w-3.5 h-3.5" /> Mở bán lại
+                          <Unlock className="w-3.5 h-3.5" strokeWidth={1.75} /> Mở bán lại
                         </button>
                       </div>
 
-                      <div className="pt-3 border-t border-white/10 space-y-2.5">
-                        <div className="text-[11px] font-bold text-white/80 uppercase tracking-wider">
-                          Đổi hạng vé hoặc Đặt giá riêng (VNĐ)
+                      <div className="pt-4 border-t border-black/[0.07] space-y-3">
+                        <div className="text-[12px] font-semibold text-[#1D1D1F]">
+                          Đổi hạng vé hoặc Đặt giá riêng
                         </div>
-                        <div>
-                          <label className="text-[10.5px] text-white/55 block mb-1">Đổi sang hạng vé (tùy chọn)</label>
+                        <div className="space-y-1">
+                          <label className="text-[12px] text-[#6E6E73] block">Hạng ghế mới</label>
                           <select
                             value={overrideTier}
                             onChange={(e) => setOverrideTier(e.target.value as TicketTier | '')}
-                            className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                            className="w-full px-3 py-2"
                           >
-                            <option value="">Giữ nguyên hạng mặc định</option>
+                            <option value="">Giữ nguyên mặc định</option>
                             {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((t) => (
                               <option key={t} value={t}>
                                 {t} ({fmtVnd(activeShow.tierPrices[t])})
@@ -680,45 +637,43 @@ export function ShowsPricingTab({
                             ))}
                           </select>
                         </div>
-                        <div>
-                          <label className="text-[10.5px] text-white/55 block mb-1">
-                            Giá riêng cố định VNĐ (để trống nếu dùng giá theo hạng)
-                          </label>
+                        <div className="space-y-1">
+                          <label className="text-[12px] text-[#6E6E73] block">Giá cố định riêng (VNĐ)</label>
                           <input
                             type="number"
                             min={0}
                             step={10000}
                             value={overridePrice}
                             onChange={(e) => setOverridePrice(e.target.value)}
-                            placeholder="VD: 1200000"
-                            className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-[#F9DE91] font-mono"
+                            placeholder="Để trống nếu dùng giá hạng"
+                            className="w-full px-3 py-2 tabular-nums"
                           />
                         </div>
-                        <div>
-                          <label className="text-[10.5px] text-white/55 block mb-1">Ghi chú (tùy chọn)</label>
+                        <div className="space-y-1">
+                          <label className="text-[12px] text-[#6E6E73] block">Ghi chú</label>
                           <input
                             value={overrideNote}
                             onChange={(e) => setOverrideNote(e.target.value)}
-                            placeholder="VD: Hàng đầu trung tâm view đẹp nhất"
-                            className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                            placeholder="VD: Ghế trung tâm hàng đầu"
+                            className="w-full px-3 py-2"
                           />
                         </div>
 
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 pt-1">
                           <button
                             type="button"
                             disabled={selectedSeats.length === 0 || savingOverrides || (!overrideTier && !overridePrice)}
                             onClick={() => void handleApplySeatOverrides('price')}
-                            className="flex-1 gold-cta py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                            className="flex-1 apple-btn-primary py-2 text-[13px] inline-flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
                           >
-                            <Check className="w-3.5 h-3.5" /> Áp dụng giá/hạng
+                            <Check className="w-3.5 h-3.5" /> Áp dụng
                           </button>
                           <button
                             type="button"
                             disabled={selectedSeats.length === 0 || savingOverrides}
                             onClick={() => void handleApplySeatOverrides('clear')}
-                            className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 font-semibold flex items-center gap-1 disabled:opacity-40 cursor-pointer"
-                            title="Khôi phục hạng & giá mặc định"
+                            className="apple-btn-secondary px-3 py-2 text-[13px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                            title="Khôi phục mặc định"
                           >
                             <RotateCcw className="w-3.5 h-3.5" /> Reset
                           </button>
@@ -730,16 +685,13 @@ export function ShowsPricingTab({
               </div>
             )}
 
-            {/* SUB-TAB 2: SCHEDULED PRICE PHASES (EARLY BIRD / STANDARD / LAST MINUTE) */}
             {detailTab === 'phases' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <div className="lg:col-span-7 space-y-3">
-                  <div className="text-sm font-bold text-white flex items-center gap-2">
-                    <CalendarClock className="w-4 h-4 text-[#E8B951]" /> Danh sách đợt giá theo ngày
-                  </div>
+                  <div className="text-[14px] font-semibold text-[#1D1D1F]">Lịch đợt giá theo ngày</div>
                   {(activeShow.pricePhases ?? []).length === 0 ? (
-                    <div className="p-6 rounded-2xl bg-black/25 border border-dashed border-white/15 text-center text-xs text-white/50">
-                      Suất diễn này chưa cài đợt giá theo ngày — hiện đang bán theo <b>Bảng giá gốc 4 hạng</b>.
+                    <div className="p-8 rounded-xl bg-[#FAFAFB] border border-black/[0.05] text-center text-[13px] text-[#86868B]">
+                      Chưa thiết lập đợt giá theo ngày. Suất diễn đang sử dụng bảng giá gốc 4 hạng.
                     </div>
                   ) : (
                     <div className="space-y-2.5">
@@ -748,36 +700,30 @@ export function ShowsPricingTab({
                         return (
                           <div
                             key={ph.id}
-                            className={`rounded-xl p-3.5 border text-xs flex flex-wrap items-center justify-between gap-3 ${
-                              isActiveNow
-                                ? 'bg-emerald-500/10 border-emerald-400/45'
-                                : 'bg-black/30 border-white/10'
+                            className={`rounded-xl p-4 border flex flex-wrap items-center justify-between gap-3 ${
+                              isActiveNow ? 'bg-[#F5FBF6] border-[#B6E2C0]' : 'bg-[#FAFAFB] border-black/[0.06]'
                             }`}
                           >
-                            <div className="space-y-1">
+                            <div className="space-y-1.5">
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-white text-sm">{ph.name}</span>
+                                <span className="font-semibold text-[#1D1D1F] text-[14px]">{ph.name}</span>
                                 {isActiveNow && (
-                                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 text-[10px] font-bold">
-                                    ĐANG ÁP DỤNG HÔM NAY
+                                  <span className="px-2 py-0.5 rounded-full bg-[#EAF8EE] text-[#248A3D] text-[11px] font-medium">
+                                    Đang áp dụng
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[11px] text-white/60 flex items-center gap-1.5">
-                                <Calendar className="w-3.5 h-3.5 text-[#E8B951]" />
+                              <div className="text-[12px] text-[#6E6E73] flex items-center gap-1.5 tabular-nums">
+                                <Calendar className="w-3.5 h-3.5 text-[#86868B]" />
                                 {ph.validFrom} → {ph.validTo}
                               </div>
-                              <div className="flex flex-wrap gap-2 pt-1 text-[11px]">
+                              <div className="flex flex-wrap gap-2 pt-1 text-[12px]">
                                 {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((t) => (
                                   <span
                                     key={t}
-                                    className="px-2 py-0.5 rounded-lg bg-black/45 border border-white/10 text-white/85"
+                                    className="px-2.5 py-0.5 rounded-lg bg-white border border-black/[0.07] text-[#1D1D1F] tabular-nums"
                                   >
-                                    <span
-                                      className="inline-block w-2 h-2 rounded-full mr-1"
-                                      style={{ backgroundColor: TIER_META[t].color }}
-                                    />
-                                    {t}: <b className="text-[#F9DE91]">{fmtVnd(ph.tierPrices[t])}</b>
+                                    {t}: <strong>{fmtVnd(ph.tierPrices[t])}</strong>
                                   </span>
                                 ))}
                               </div>
@@ -786,8 +732,7 @@ export function ShowsPricingTab({
                               <button
                                 type="button"
                                 onClick={() => void handleDeletePhase(ph)}
-                                className="p-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-300 cursor-pointer"
-                                title="Xóa đợt giá"
+                                className="p-2 rounded-lg text-[#6E6E73] hover:text-[#D70015] hover:bg-[#FFF2F2] cursor-pointer"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </button>
@@ -802,116 +747,89 @@ export function ShowsPricingTab({
                 {isAdmin && (
                   <form
                     onSubmit={handleAddPricePhase}
-                    className="lg:col-span-5 rounded-2xl p-4 bg-black/35 border border-[#E8B951]/35 space-y-3 text-xs"
+                    className="lg:col-span-5 rounded-2xl p-5 bg-[#FAFAFB] border border-black/[0.06] space-y-3.5 text-[13px] h-fit"
                   >
-                    <div className="text-sm font-bold text-[#F9DE91] flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4" /> Tạo đợt giá mới (Early Bird / Cao điểm)
-                    </div>
-                    <div>
-                      <label className="text-[10.5px] text-white/60 block mb-1">Tên đợt giá *</label>
+                    <div className="text-[14px] font-semibold text-[#1D1D1F]">Thêm đợt giá mới</div>
+                    <div className="space-y-1">
+                      <label className="text-[12px] text-[#6E6E73] block">Tên đợt giá *</label>
                       <input
                         required
                         value={phaseForm.name}
                         onChange={(e) => setPhaseForm((f) => ({ ...f, name: e.target.value }))}
-                        placeholder="VD: Early Bird mở bán sớm / Tuần lễ sát show"
-                        className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                        placeholder="VD: Early Bird mở bán sớm"
+                        className="w-full px-3 py-2"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-[10.5px] text-white/60 block mb-1">Từ ngày *</label>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label className="text-[12px] text-[#6E6E73] block">Từ ngày *</label>
                         <input
                           required
                           type="date"
                           value={phaseForm.validFrom}
                           onChange={(e) => setPhaseForm((f) => ({ ...f, validFrom: e.target.value }))}
-                          className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                          className="w-full px-3 py-2"
                         />
                       </div>
-                      <div>
-                        <label className="text-[10.5px] text-white/60 block mb-1">Đến hết ngày *</label>
+                      <div className="space-y-1">
+                        <label className="text-[12px] text-[#6E6E73] block">Đến hết ngày *</label>
                         <input
                           required
                           type="date"
                           value={phaseForm.validTo}
                           onChange={(e) => setPhaseForm((f) => ({ ...f, validTo: e.target.value }))}
-                          className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                          className="w-full px-3 py-2"
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-[10.5px] text-pink-300 block mb-1">Giá VVIP (đ)</label>
-                        <input
-                          type="number"
-                          min={0}
-                          step={10000}
-                          value={phaseForm.priceVvip}
-                          onChange={(e) => setPhaseForm((f) => ({ ...f, priceVvip: Number(e.target.value) }))}
-                          className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10.5px] text-red-300 block mb-1">Giá VIP (đ)</label>
-                        <input
-                          type="number"
-                          min={0}
-                          step={10000}
-                          value={phaseForm.priceVip}
-                          onChange={(e) => setPhaseForm((f) => ({ ...f, priceVip: Number(e.target.value) }))}
-                          className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10.5px] text-sky-300 block mb-1">Giá Standard (đ)</label>
-                        <input
-                          type="number"
-                          min={0}
-                          step={10000}
-                          value={phaseForm.priceStandard}
-                          onChange={(e) => setPhaseForm((f) => ({ ...f, priceStandard: Number(e.target.value) }))}
-                          className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10.5px] text-amber-300 block mb-1">Giá Economy (đ)</label>
-                        <input
-                          type="number"
-                          min={0}
-                          step={10000}
-                          value={phaseForm.priceEconomy}
-                          onChange={(e) => setPhaseForm((f) => ({ ...f, priceEconomy: Number(e.target.value) }))}
-                          className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white font-mono"
-                        />
-                      </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {(
+                        [
+                          ['VVIP', 'priceVvip'],
+                          ['VIP', 'priceVip'],
+                          ['Standard', 'priceStandard'],
+                          ['Economy', 'priceEconomy'],
+                        ] as const
+                      ).map(([lbl, key]) => (
+                        <div key={key} className="space-y-1">
+                          <label className="text-[12px] text-[#6E6E73] block">Giá {lbl} (đ)</label>
+                          <input
+                            type="number"
+                            min={0}
+                            step={10000}
+                            value={phaseForm[key]}
+                            onChange={(e) => setPhaseForm((f) => ({ ...f, [key]: Number(e.target.value) }))}
+                            className="w-full px-3 py-2 tabular-nums"
+                          />
+                        </div>
+                      ))}
                     </div>
                     <button
                       type="submit"
                       disabled={savingPhase}
-                      className="gold-cta w-full py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="apple-btn-primary w-full py-2.5 text-[13px] cursor-pointer"
                     >
-                      <Plus className="w-4 h-4" /> {savingPhase ? 'Đang lưu...' : 'Lưu đợt giá theo ngày'}
+                      {savingPhase ? 'Đang lưu...' : 'Lưu đợt giá'}
                     </button>
                   </form>
                 )}
               </div>
             )}
 
-            {/* SUB-TAB 3: QUICK BASE TIER PRICES + POSTER UPLOAD */}
             {detailTab === 'base' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <form
                   onSubmit={handleSaveQuickBasePrices}
-                  className="lg:col-span-7 rounded-2xl p-4 bg-black/30 border border-white/10 space-y-4 text-xs"
+                  className="lg:col-span-7 rounded-2xl p-5 bg-[#FAFAFB] border border-black/[0.06] space-y-4 text-[13px]"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="text-sm font-bold text-[#F9DE91]">Bảng giá gốc 4 hạng ghế</div>
+                    <div className="text-[14px] font-semibold text-[#1D1D1F]">Bảng giá gốc 4 hạng ghế</div>
                     <select
                       value={quickBase.status}
                       onChange={(e) =>
                         setQuickBase((b) => ({ ...b, status: e.target.value as 'open' | 'paused' | 'ended' }))
                       }
-                      className="px-3 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
+                      className="px-3 py-1.5 text-[12.5px]"
                     >
                       <option value="open">Đang mở bán</option>
                       <option value="paused">Tạm dừng bán</option>
@@ -921,8 +839,8 @@ export function ShowsPricingTab({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((t) => (
-                      <div key={t} className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1.5">
-                        <label className="flex items-center gap-1.5 font-bold text-white">
+                      <div key={t} className="p-3.5 rounded-xl bg-white border border-black/[0.07] space-y-1.5">
+                        <label className="flex items-center gap-2 font-medium text-[#1D1D1F]">
                           <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: TIER_META[t].color }} />
                           {TIER_META[t].label}
                         </label>
@@ -932,7 +850,7 @@ export function ShowsPricingTab({
                           step={10000}
                           value={quickBase[t]}
                           onChange={(e) => setQuickBase((b) => ({ ...b, [t]: Number(e.target.value) }))}
-                          className="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/15 text-[#F9DE91] font-mono font-bold text-sm"
+                          className="w-full px-3 py-2 font-semibold tabular-nums text-[14px]"
                         />
                       </div>
                     ))}
@@ -942,29 +860,26 @@ export function ShowsPricingTab({
                     <button
                       type="button"
                       onClick={() => openEditModal(activeShow)}
-                      className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer"
+                      className="apple-btn-secondary px-3.5 py-2 text-[13px] cursor-pointer"
                     >
-                      Sửa tiêu đề / Nghệ sĩ / Ngày giờ...
+                      Sửa thông tin chi tiết
                     </button>
                     <button
                       type="submit"
-                      className="gold-cta px-5 py-2 rounded-xl font-bold flex items-center gap-1.5 cursor-pointer"
+                      className="apple-btn-primary px-5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Save className="w-4 h-4" /> Lưu giá gốc &amp; Trạng thái
+                      <Save className="w-3.5 h-3.5" /> Lưu bảng giá
                     </button>
                   </div>
                 </form>
 
-                {/* Poster Upload & Presets Card */}
-                <div className="lg:col-span-5 rounded-2xl p-4 bg-black/30 border border-white/10 space-y-3 text-xs">
-                  <div className="text-sm font-bold text-white flex items-center gap-1.5">
-                    <ImagePlus className="w-4 h-4 text-[#E8B951]" /> Ảnh Poster Suất diễn
-                  </div>
-                  <div className="flex items-center gap-3">
+                <div className="lg:col-span-5 rounded-2xl p-5 bg-[#FAFAFB] border border-black/[0.06] space-y-3.5 text-[13px] h-fit">
+                  <div className="text-[14px] font-semibold text-[#1D1D1F]">Ảnh poster suất diễn</div>
+                  <div className="flex items-center gap-4">
                     <img
                       src={assetUrl(activeShow.posterImage)}
                       alt={activeShow.artist}
-                      className="w-24 h-28 rounded-xl object-cover border border-[#E8B951]/40 bg-black/40"
+                      className="w-24 h-28 rounded-xl object-cover border border-black/[0.08] bg-white"
                     />
                     <div className="space-y-2 flex-1">
                       <input
@@ -978,12 +893,13 @@ export function ShowsPricingTab({
                         type="button"
                         disabled={uploadingPoster}
                         onClick={() => fileInputRef.current?.click()}
-                        className="w-full py-2 px-3 rounded-xl bg-[#E8B951]/20 hover:bg-[#E8B951]/30 border border-[#E8B951]/50 text-[#F9DE91] font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="apple-btn-secondary w-full py-2 px-3 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <ImagePlus className="w-4 h-4" /> {uploadingPoster ? 'Đang tải lên...' : 'Tải ảnh từ máy tính'}
+                        <ImagePlus className="w-4 h-4 text-[#6E6E73]" />
+                        {uploadingPoster ? 'Đang tải lên...' : 'Tải ảnh từ máy tính'}
                       </button>
-                      <div className="text-[10.5px] text-white/50">
-                        Hỗ trợ PNG, JPG, WebP (tối đa 3.5MB). Tự động đồng bộ sang trang đặt vé 2D/3D.
+                      <div className="text-[11.5px] text-[#86868B] leading-relaxed">
+                        PNG, JPG hoặc WebP tối đa 3.5MB. Đồng bộ ngay sang trang bán vé.
                       </div>
                     </div>
                   </div>
@@ -994,50 +910,50 @@ export function ShowsPricingTab({
         </div>
       )}
 
-      {/* CREATE / EDIT SHOW MODAL */}
+      {/* Create / Edit Show Modal */}
       {showModalOpen && (
-        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveShowModal}
-            className="w-full max-w-2xl rounded-2xl bg-[#0D1522] border border-[#E8B951]/45 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+            className="w-full max-w-2xl bg-white rounded-2xl border border-black/[0.08] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
           >
-            <div className="px-5 py-3.5 bg-[#080E18] border-b border-white/10 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#F9DE91]">
-                {editingShowId ? 'Chỉnh sửa thông tin suất diễn' : 'Tạo suất diễn mới'}
+            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
+              <h3 className="text-[16px] font-semibold text-[#1D1D1F]">
+                {editingShowId ? 'Chỉnh sửa suất diễn' : 'Tạo suất diễn mới'}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowModalOpen(false)}
-                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-3.5 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Tên chương trình *</label>
+            <div className="p-6 overflow-y-auto space-y-4 text-[13px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-[#515154] block">Tên chương trình *</label>
                   <input
                     required
                     value={showForm.title}
                     onChange={(e) => setShowForm((f) => ({ ...f, title: e.target.value }))}
                     placeholder="VD: Đêm nhạc acoustic — Hà Anh Tuấn"
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    className="w-full px-3 py-2"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Ca sĩ / Nghệ sĩ chính *</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-[#515154] block">Nghệ sĩ chính *</label>
                   <input
                     required
                     value={showForm.artist}
                     onChange={(e) => setShowForm((f) => ({ ...f, artist: e.target.value }))}
                     placeholder="VD: Hà Anh Tuấn"
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    className="w-full px-3 py-2"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Ngày diễn (Date Picker)</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-[#515154] block">Ngày diễn</label>
                   <input
                     type="date"
                     value={showForm.showDate}
@@ -1049,35 +965,35 @@ export function ShowsPricingTab({
                         dateLabel: iso ? isoDateToViLabel(iso) : f.dateLabel,
                       }));
                     }}
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    className="w-full px-3 py-2"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Nhãn ngày hiển thị *</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-[#515154] block">Nhãn ngày hiển thị *</label>
                   <input
                     required
                     value={showForm.dateLabel}
                     onChange={(e) => setShowForm((f) => ({ ...f, dateLabel: e.target.value }))}
                     placeholder="VD: Thứ 7, 30/05/2026"
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    className="w-full px-3 py-2"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Khung giờ diễn</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-[#515154] block">Khung giờ</label>
                   <input
                     value={showForm.timeLabel}
                     onChange={(e) => setShowForm((f) => ({ ...f, timeLabel: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    className="w-full px-3 py-2"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Trạng thái mở bán</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-[#515154] block">Trạng thái</label>
                   <select
                     value={showForm.status}
                     onChange={(e) =>
                       setShowForm((f) => ({ ...f, status: e.target.value as 'open' | 'paused' | 'ended' }))
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    className="w-full px-3 py-2"
                   >
                     <option value="open">Đang mở bán</option>
                     <option value="paused">Tạm dừng</option>
@@ -1086,17 +1002,17 @@ export function ShowsPricingTab({
                 </div>
               </div>
 
-              <div>
-                <label className="text-[10.5px] text-white/60 block mb-1">Mô tả ngắn / Tagline</label>
+              <div className="space-y-1">
+                <label className="text-[12px] font-medium text-[#515154] block">Mô tả ngắn</label>
                 <input
                   value={showForm.tagline}
                   onChange={(e) => setShowForm((f) => ({ ...f, tagline: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                  className="w-full px-3 py-2"
                 />
               </div>
 
-              <div>
-                <label className="text-[10.5px] text-white/60 block mb-1">Chọn Poster có sẵn (hoặc tải riêng sau khi lưu)</label>
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-medium text-[#515154] block">Poster mẫu</label>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {POSTER_PRESETS.map((p) => (
                     <button
@@ -1105,74 +1021,50 @@ export function ShowsPricingTab({
                       onClick={() => setShowForm((f) => ({ ...f, posterUrl: p.url }))}
                       className={`p-1.5 rounded-xl border text-left transition cursor-pointer ${
                         showForm.posterUrl === p.url
-                          ? 'border-[#E8B951] bg-[#E8B951]/15'
-                          : 'border-white/10 bg-black/30 hover:border-white/30'
+                          ? 'border-[#1D1D1F] ring-1 ring-[#1D1D1F] bg-[#FAFAFB]'
+                          : 'border-black/[0.08] hover:border-black/25'
                       }`}
                     >
                       <img src={assetUrl(p.url)} alt={p.label} className="w-full h-14 object-cover rounded-lg" />
-                      <div className="text-[9.5px] text-white/80 truncate mt-1">{p.label}</div>
+                      <div className="text-[10.5px] text-[#515154] truncate mt-1">{p.label}</div>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-                <div>
-                  <label className="text-[10.5px] text-pink-300 block mb-1">Giá VVIP (đ)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={10000}
-                    value={showForm.priceVvip}
-                    onChange={(e) => setShowForm((f) => ({ ...f, priceVvip: Number(e.target.value) }))}
-                    className="w-full px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 text-[#F9DE91] font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10.5px] text-red-300 block mb-1">Giá VIP (đ)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={10000}
-                    value={showForm.priceVip}
-                    onChange={(e) => setShowForm((f) => ({ ...f, priceVip: Number(e.target.value) }))}
-                    className="w-full px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 text-[#F9DE91] font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10.5px] text-sky-300 block mb-1">Giá Standard (đ)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={10000}
-                    value={showForm.priceStandard}
-                    onChange={(e) => setShowForm((f) => ({ ...f, priceStandard: Number(e.target.value) }))}
-                    className="w-full px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 text-[#F9DE91] font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="text-[10.5px] text-amber-300 block mb-1">Giá Economy (đ)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step={10000}
-                    value={showForm.priceEconomy}
-                    onChange={(e) => setShowForm((f) => ({ ...f, priceEconomy: Number(e.target.value) }))}
-                    className="w-full px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 text-[#F9DE91] font-mono"
-                  />
-                </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                {(
+                  [
+                    ['VVIP', 'priceVvip'],
+                    ['VIP', 'priceVip'],
+                    ['Standard', 'priceStandard'],
+                    ['Economy', 'priceEconomy'],
+                  ] as const
+                ).map(([lbl, key]) => (
+                  <div key={key} className="space-y-1">
+                    <label className="text-[12px] font-medium text-[#515154] block">Giá {lbl} (đ)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={10000}
+                      value={showForm[key]}
+                      onChange={(e) => setShowForm((f) => ({ ...f, [key]: Number(e.target.value) }))}
+                      className="w-full px-3 py-2 tabular-nums font-medium"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
 
-            <div className="px-5 py-3 bg-[#080E18] border-t border-white/10 flex justify-end gap-2">
+            <div className="px-6 py-4 bg-[#FAFAFB] border-t border-black/[0.06] flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-white/10 text-xs text-white cursor-pointer"
+                className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
               >
                 Hủy
               </button>
-              <button type="submit" className="gold-cta px-5 py-2 rounded-xl text-xs font-bold cursor-pointer">
+              <button type="submit" className="apple-btn-primary px-5 py-2 text-[13px] cursor-pointer">
                 {editingShowId ? 'Lưu thay đổi' : 'Tạo suất diễn'}
               </button>
             </div>

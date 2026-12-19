@@ -1,37 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
-  Armchair,
-  Banknote,
-  BarChart3,
-  CalendarRange,
-  CheckCircle2,
-  Layers,
-  Percent,
+  Monitor,
   RefreshCw,
   Smartphone,
-  Ticket,
-  TrendingUp,
-  Users,
-  Wallet,
 } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { adminApi } from '@/services/adminApi';
 import type { AdminUser, ShowEvent, TicketTier } from '@/types/venue';
 
 const ROLE_LABELS: Record<string, string> = {
-  admin: 'Admin',
+  admin: 'Quản trị viên',
   agency: 'Đại lý',
-  sales: 'NV Kinh doanh',
+  sales: 'Kinh doanh',
   ctv: 'Cộng tác viên',
   checkin: 'Soát vé',
 };
 
 const CHANNEL_META: Record<string, { label: string; color: string }> = {
-  direct: { label: 'Khách tự đặt (Direct)', color: '#E8B951' },
-  agency: { label: 'Đại lý (Agency)', color: '#A855F7' },
-  sales: { label: 'NV Kinh doanh', color: '#38BDF8' },
-  ctv: { label: 'Cộng tác viên (CTV)', color: '#10B981' },
+  direct: { label: 'Khách đặt trực tiếp', color: '#1D1D1F' },
+  agency: { label: 'Đại lý phân phối', color: '#0071E3' },
+  sales: { label: 'Nhân viên kinh doanh', color: '#5856D6' },
+  ctv: { label: 'Cộng tác viên', color: '#34C759' },
 };
 
 type DatePreset = 'all' | 'today' | '7d' | '30d' | 'custom';
@@ -116,10 +106,7 @@ export function AnalyticsTab({
 
   const maxChartVal = useMemo(() => {
     if (dailySeries.length === 0) return 1;
-    return Math.max(
-      1,
-      ...dailySeries.map((d) => (chartMetric === 'revenue' ? d.revenue : d.tickets))
-    );
+    return Math.max(1, ...dailySeries.map((d) => (chartMetric === 'revenue' ? d.revenue : d.tickets)));
   }, [dailySeries, chartMetric]);
 
   const totalChannelRev = useMemo(
@@ -133,215 +120,203 @@ export function AnalyticsTab({
       : 0;
 
   return (
-    <div className="space-y-5">
-      {/* Header & Show/Date Filters */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold text-[#F9DE91]">Tổng quan &amp; Báo cáo Doanh thu</h2>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> LIVE SYNC
-              </span>
-            </div>
-            <p className="text-xs text-white/60 mt-0.5">
-              Theo dõi thực thu ròng sau Voucher &amp; Hoa hồng phân tầng, tốc độ bán vé theo ngày và lượt vào cửa trực tiếp từ App Huy.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={selectedShowId}
-              onChange={(e) => setSelectedShowId(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-[#0D1522] border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
-            >
-              <option value="ALL">Tất cả suất diễn ({shows.length})</option>
-              {shows.map((sh) => (
-                <option key={sh.id} value={sh.id}>
-                  {sh.artist} — {sh.dateLabel}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/12 border border-white/10 text-xs text-[#F9DE91] flex items-center gap-1.5 cursor-pointer"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Làm mới
-            </button>
-          </div>
+    <div className="space-y-6">
+      {/* Clean Page Title & Controls Row */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[24px] font-semibold text-[#1D1D1F]">Tổng quan kinh doanh</h1>
+          <p className="text-[13px] text-[#6E6E73] mt-0.5">
+            Doanh thu thực thu sau khuyến mãi, chiết khấu đại lý và tình hình vào cửa theo thời gian thực.
+          </p>
         </div>
 
-        {/* Date Range Quick Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-[#0D1522] border border-white/10">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] text-white/55 flex items-center gap-1 mr-1">
-              <CalendarRange className="w-3.5 h-3.5 text-[#E8B951]" /> Kỳ báo cáo:
-            </span>
-            {(
-              [
-                ['all', 'Toàn bộ'],
-                ['today', 'Hôm nay'],
-                ['7d', '7 ngày'],
-                ['30d', '30 ngày'],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => applyPreset(key)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                  datePreset === key
-                    ? 'bg-[#E8B951] text-[#141008]'
-                    : 'bg-white/[0.05] text-white/75 hover:bg-white/10'
-                }`}
-              >
-                {label}
-              </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedShowId}
+            onChange={(e) => setSelectedShowId(e.target.value)}
+            className="px-3 py-2 text-[13px] min-w-[200px]"
+          >
+            <option value="ALL">Tất cả suất diễn ({shows.length})</option>
+            {shows.map((sh) => (
+              <option key={sh.id} value={sh.id}>
+                {sh.artist} — {sh.dateLabel}
+              </option>
             ))}
-          </div>
+          </select>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-                setDatePreset('custom');
-              }}
-              aria-label="Từ ngày"
-              className="px-2.5 py-1 rounded-lg bg-black/45 border border-white/15 text-[11px] text-white focus:border-[#E8B951] outline-none"
-            />
-            <span className="text-white/40 text-[11px]">→</span>
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => {
-                setToDate(e.target.value);
-                setDatePreset('custom');
-              }}
-              aria-label="Đến ngày"
-              className="px-2.5 py-1 rounded-lg bg-black/45 border border-white/15 text-[11px] text-white focus:border-[#E8B951] outline-none"
-            />
-            {(fromDate || toDate) && (
-              <button
-                type="button"
-                onClick={() => applyPreset('all')}
-                className="text-[11px] text-white/55 hover:text-[#F9DE91] cursor-pointer"
-              >
-                Xóa lọc
-              </button>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="apple-btn-secondary px-3 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-[#6E6E73] ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+            Làm mới
+          </button>
         </div>
       </div>
 
-      {/* 4 Hero KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-        <div className="rounded-2xl p-4 bg-gradient-to-br from-[#16130B] via-[#0F1726] to-[#0D1522] border border-[#E8B951]/40">
-          <div className="flex items-center justify-between text-xs text-white/65">
-            <span>Doanh thu thu vào</span>
-            <Banknote className="w-4 h-4 text-[#E8B951]" />
+      {/* Period Filter Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="apple-segmented">
+          {(
+            [
+              ['all', 'Toàn bộ'],
+              ['today', 'Hôm nay'],
+              ['7d', '7 ngày'],
+              ['30d', '30 ngày'],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => applyPreset(key)}
+              className={`apple-segment ${datePreset === key ? 'apple-segment-active' : ''}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2 text-[12.5px]">
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => {
+              setFromDate(e.target.value);
+              setDatePreset('custom');
+            }}
+            aria-label="Từ ngày"
+            className="px-2.5 py-1.5 text-[12.5px]"
+          />
+          <span className="text-[#86868B]">đến</span>
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => {
+              setToDate(e.target.value);
+              setDatePreset('custom');
+            }}
+            aria-label="Đến ngày"
+            className="px-2.5 py-1.5 text-[12.5px]"
+          />
+          {(fromDate || toDate) && (
+            <button
+              type="button"
+              onClick={() => applyPreset('all')}
+              className="text-[12.5px] font-medium text-[#0071E3] hover:underline cursor-pointer ml-1"
+            >
+              Đặt lại
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* 4 Serene Apple KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="apple-card p-5 space-y-2">
+          <div className="text-[12.5px] font-medium text-[#6E6E73]">Doanh thu đã thu</div>
+          <div className="kpi-value text-[28px] font-semibold tracking-[-0.03em] text-[#1D1D1F]">
+            {fmtVnd(kpi?.paidRevenue ?? 0)}
           </div>
-          <div className="text-2xl font-bold text-[#F9DE91] mt-2">{fmtVnd(kpi?.paidRevenue ?? 0)}</div>
-          <div className="text-[11px] text-white/55 mt-1">
-            {kpi?.paidOrders ?? 0} đơn đã thu • Chờ PayOS: <span className="text-amber-300">{fmtVnd(kpi?.pendingRevenue ?? 0)}</span>
+          <div className="text-[12px] text-[#86868B] tabular-nums">
+            {kpi?.paidOrders ?? 0} đơn đã thu • Chờ PayOS {fmtVnd(kpi?.pendingRevenue ?? 0)}
           </div>
         </div>
 
-        <div className="rounded-2xl p-4 bg-[#0D1522] border border-emerald-500/35">
-          <div className="flex items-center justify-between text-xs text-white/65">
-            <span>Thực thu ròng (Sau HH)</span>
-            <Wallet className="w-4 h-4 text-emerald-400" />
+        <div className="apple-card p-5 space-y-2">
+          <div className="text-[12.5px] font-medium text-[#6E6E73]">Thực thu ròng (Sau HH)</div>
+          <div className="kpi-value text-[28px] font-semibold tracking-[-0.03em] text-[#1D1D1F]">
+            {fmtVnd(kpi?.netRevenue ?? 0)}
           </div>
-          <div className="text-2xl font-bold text-emerald-300 mt-2">{fmtVnd(kpi?.netRevenue ?? 0)}</div>
-          <div className="text-[11px] text-white/55 mt-1">
-            Voucher: <span className="text-pink-300">-{fmtVnd(kpi?.totalVoucherDiscount ?? 0)}</span> • HH:{' '}
-            <span className="text-amber-300">-{fmtVnd(kpi?.totalCommission ?? 0)}</span>
+          <div className="text-[12px] text-[#86868B] tabular-nums">
+            Voucher −{fmtVnd(kpi?.totalVoucherDiscount ?? 0)} • HH −{fmtVnd(kpi?.totalCommission ?? 0)}
           </div>
         </div>
 
-        <div className="rounded-2xl p-4 bg-[#0D1522] border border-white/10">
-          <div className="flex items-center justify-between text-xs text-white/65">
-            <span>Vé bán &amp; Lấp đầy</span>
-            <Ticket className="w-4 h-4 text-pink-400" />
+        <div className="apple-card p-5 space-y-2">
+          <div className="flex items-center justify-between text-[12.5px] font-medium text-[#6E6E73]">
+            <span>Vé đã phát hành</span>
+            <span className="tabular-nums text-[#1D1D1F] font-semibold">{occupancyPct}%</span>
           </div>
-          <div className="flex items-baseline gap-1.5 mt-2">
-            <span className="text-2xl font-bold text-white">{kpi?.soldTickets ?? 0}</span>
-            <span className="text-xs text-white/45">/ {kpi?.capacity ?? 876} ({occupancyPct}%)</span>
+          <div className="kpi-value text-[28px] font-semibold tracking-[-0.03em] text-[#1D1D1F]">
+            {kpi?.soldTickets ?? 0}
+            <span className="text-[15px] font-normal text-[#86868B] ml-1.5">/ {kpi?.capacity ?? 876}</span>
           </div>
-          <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden mt-2">
+          <div className="w-full h-1.5 rounded-full bg-[#ECECEF] overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#E8B951] to-pink-500 transition-all duration-500"
+              className="h-full rounded-full bg-[#1D1D1F] transition-all duration-500"
               style={{ width: `${occupancyPct}%` }}
             />
           </div>
-          <div className="text-[10.5px] text-white/55 mt-1.5 flex items-center justify-between">
-            <span>Còn trống: <strong className="text-sky-300">{kpi?.availableSeats ?? 0}</strong></span>
-            <span>Đang giữ: <strong className="text-amber-300">{kpi?.lockedSeats ?? 0}</strong></span>
+          <div className="text-[12px] text-[#86868B] tabular-nums">
+            Còn trống {kpi?.availableSeats ?? 0} • Đang giữ {kpi?.lockedSeats ?? 0}
           </div>
         </div>
 
-        <div className="rounded-2xl p-4 bg-[#0D1522] border border-sky-500/30">
-          <div className="flex items-center justify-between text-xs text-white/65">
-            <span>Lượt vào cửa (Check-in)</span>
-            <CheckCircle2 className="w-4 h-4 text-sky-400" />
-          </div>
-          <div className="text-2xl font-bold text-sky-300 mt-2">
+        <div className="apple-card p-5 space-y-2">
+          <div className="text-[12.5px] font-medium text-[#6E6E73]">Khách đã vào cửa</div>
+          <div className="kpi-value text-[28px] font-semibold tracking-[-0.03em] text-[#1D1D1F]">
             {kpi?.checkedInTickets ?? 0}
-            <span className="text-xs font-normal text-white/55 ml-1.5">({kpi?.checkinRatePct ?? 0}%)</span>
+            <span className="text-[15px] font-normal text-[#248A3D] ml-1.5">({kpi?.checkinRatePct ?? 0}%)</span>
           </div>
-          <div className="text-[11px] text-white/55 mt-1 flex items-center gap-1">
-            <Armchair className="w-3 h-3 text-sky-400" /> Đồng bộ trực tiếp App Huy &amp; Quầy Web
-          </div>
+          <div className="text-[12px] text-[#86868B]">Đồng bộ trực tiếp App quét QR &amp; Quầy</div>
         </div>
       </div>
 
-      {/* Financial Waterfall Summary Strip */}
-      <div className="rounded-2xl p-3.5 bg-[#0D1522] border border-white/10">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-white/55 mb-2.5 flex items-center gap-1.5">
-          <Percent className="w-3.5 h-3.5 text-[#E8B951]" /> Dòng tiền đối soát (Giá gốc → Voucher → Hoa hồng ĐL/CTV → Thực thu ròng)
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-          <div className="rounded-xl p-2.5 bg-black/35 border border-white/8">
-            <div className="text-[10px] text-white/50">1. Tổng giá vé gốc</div>
-            <div className="font-bold text-white text-sm mt-0.5">{fmtVnd(kpi?.grossSubtotal ?? 0)}</div>
-          </div>
-          <div className="rounded-xl p-2.5 bg-black/35 border border-pink-500/20">
-            <div className="text-[10px] text-pink-300/80">2. Trừ Voucher KM</div>
-            <div className="font-bold text-pink-300 text-sm mt-0.5">-{fmtVnd(kpi?.totalVoucherDiscount ?? 0)}</div>
-          </div>
-          <div className="rounded-xl p-2.5 bg-black/35 border border-[#E8B951]/25">
-            <div className="text-[10px] text-[#F9DE91]/80">3. Doanh thu khách trả</div>
-            <div className="font-bold text-[#F9DE91] text-sm mt-0.5">{fmtVnd(kpi?.paidRevenue ?? 0)}</div>
-          </div>
-          <div className="rounded-xl p-2.5 bg-black/35 border border-amber-500/20">
-            <div className="text-[10px] text-amber-300/80">4. Trừ Hoa hồng (TT + Override)</div>
-            <div className="font-bold text-amber-300 text-sm mt-0.5">-{fmtVnd(kpi?.totalCommission ?? 0)}</div>
-            <div className="text-[9.5px] text-white/45">
-              TT: {fmtCompactVnd(kpi?.sellerCommission ?? 0)} • ĐL: {fmtCompactVnd(kpi?.agencyOverrideCommission ?? 0)}
+      {/* Unified Horizontal Financial Reconciliation Strip */}
+      <div className="apple-card p-5">
+        <div className="text-[13px] font-semibold text-[#1D1D1F] mb-4">Đối soát dòng tiền</div>
+        <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-black/[0.06]">
+          <div className="py-2 sm:py-0 sm:pr-4">
+            <div className="text-[11.5px] text-[#86868B]">Giá vé gốc</div>
+            <div className="text-[17px] font-semibold text-[#1D1D1F] tabular-nums mt-1">
+              {fmtVnd(kpi?.grossSubtotal ?? 0)}
             </div>
           </div>
-          <div className="rounded-xl p-2.5 bg-emerald-500/12 border border-emerald-400/35 col-span-2 sm:col-span-1">
-            <div className="text-[10px] text-emerald-300">5. Thực thu ròng Show</div>
-            <div className="font-bold text-emerald-300 text-sm mt-0.5">{fmtVnd(kpi?.netRevenue ?? 0)}</div>
+          <div className="py-2 sm:py-0 sm:px-4">
+            <div className="text-[11.5px] text-[#86868B]">Giảm Voucher</div>
+            <div className="text-[17px] font-semibold text-[#6E6E73] tabular-nums mt-1">
+              −{fmtVnd(kpi?.totalVoucherDiscount ?? 0)}
+            </div>
+          </div>
+          <div className="py-2 sm:py-0 sm:px-4">
+            <div className="text-[11.5px] text-[#86868B]">Khách thanh toán</div>
+            <div className="text-[17px] font-semibold text-[#1D1D1F] tabular-nums mt-1">
+              {fmtVnd(kpi?.paidRevenue ?? 0)}
+            </div>
+          </div>
+          <div className="py-2 sm:py-0 sm:px-4">
+            <div className="text-[11.5px] text-[#86868B]">Hoa hồng (TT + ĐL)</div>
+            <div className="text-[17px] font-semibold text-[#6E6E73] tabular-nums mt-1">
+              −{fmtVnd(kpi?.totalCommission ?? 0)}
+            </div>
+            <div className="text-[11px] text-[#86868B] tabular-nums mt-0.5">
+              TT {fmtCompactVnd(kpi?.sellerCommission ?? 0)} • ĐL {fmtCompactVnd(kpi?.agencyOverrideCommission ?? 0)}
+            </div>
+          </div>
+          <div className="py-2 sm:py-0 sm:pl-4 col-span-2 sm:col-span-1">
+            <div className="text-[11.5px] text-[#248A3D] font-medium">Thực thu ròng</div>
+            <div className="text-[17px] font-semibold text-[#248A3D] tabular-nums mt-1">
+              {fmtVnd(kpi?.netRevenue ?? 0)}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* 2-Column Visual Analytics: Daily Revenue/Tickets Bar Chart + Sales Channel Mix */}
+      {/* Daily Chart + Channel Mix */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 rounded-2xl p-4 bg-[#0D1522] border border-white/10 flex flex-col justify-between gap-3">
+        <div className="lg:col-span-7 apple-card p-5 flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-sm font-bold text-white flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-[#E8B951]" /> Biểu đồ bán vé theo ngày
+            <div>
+              <div className="text-[15px] font-semibold text-[#1D1D1F]">Tiến độ bán vé theo ngày</div>
+              <div className="text-[12px] text-[#86868B]">Thống kê theo múi giờ Việt Nam (UTC+7)</div>
             </div>
-            <div className="flex items-center gap-1 bg-black/40 p-0.5 rounded-lg border border-white/10 text-[11px]">
+            <div className="apple-segmented">
               <button
                 type="button"
                 onClick={() => setChartMetric('revenue')}
-                className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
-                  chartMetric === 'revenue' ? 'bg-[#E8B951] text-[#141008]' : 'text-white/65 hover:text-white'
+                className={`apple-segment !py-1 !px-2.5 !text-[12px] ${
+                  chartMetric === 'revenue' ? 'apple-segment-active' : ''
                 }`}
               >
                 Doanh thu
@@ -349,8 +324,8 @@ export function AnalyticsTab({
               <button
                 type="button"
                 onClick={() => setChartMetric('tickets')}
-                className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
-                  chartMetric === 'tickets' ? 'bg-[#E8B951] text-[#141008]' : 'text-white/65 hover:text-white'
+                className={`apple-segment !py-1 !px-2.5 !text-[12px] ${
+                  chartMetric === 'tickets' ? 'apple-segment-active' : ''
                 }`}
               >
                 Số vé
@@ -359,31 +334,33 @@ export function AnalyticsTab({
           </div>
 
           {dailySeries.length === 0 ? (
-            <div className="h-44 flex items-center justify-center text-xs text-white/45 rounded-xl bg-black/25 border border-dashed border-white/10">
-              Chưa có đơn hàng đã thanh toán trong khoảng thời gian đã chọn.
+            <div className="h-44 rounded-xl bg-[#F5F5F7] flex flex-col items-center justify-center text-center px-4">
+              <div className="text-[13px] font-medium text-[#6E6E73]">Chưa có giao dịch trong kỳ báo cáo này</div>
+              <div className="text-[12px] text-[#86868B] mt-0.5">
+                Biểu đồ sẽ tự động hiển thị ngay khi phát sinh đơn hàng đã thanh toán.
+              </div>
             </div>
           ) : (
-            <div className="h-48 pt-4 px-2 pb-1 rounded-xl bg-black/25 border border-white/5 flex items-end gap-2 overflow-x-auto">
+            <div className="h-48 pt-4 px-3 pb-2 rounded-xl bg-[#FAFAFB] border border-black/[0.04] flex items-end gap-2.5 overflow-x-auto">
               {dailySeries.map((pt) => {
                 const val = chartMetric === 'revenue' ? pt.revenue : pt.tickets;
                 const pct = Math.max(8, Math.round((val / maxChartVal) * 100));
-                const shortDay = pt.date.slice(5); // MM-DD
                 return (
                   <div
                     key={pt.date}
-                    className="flex-1 min-w-[38px] max-w-[68px] h-full flex flex-col items-center justify-end gap-1 group"
-                    title={`${pt.date}: ${fmtVnd(pt.revenue)} • ${pt.tickets} vé (${pt.orders} đơn) • Ròng: ${fmtVnd(pt.netRevenue)}`}
+                    className="flex-1 min-w-[40px] max-w-[64px] h-full flex flex-col items-center justify-end gap-1.5 group"
+                    title={`${pt.date}: ${fmtVnd(pt.revenue)} • ${pt.tickets} vé`}
                   >
-                    <div className="text-[9.5px] font-bold text-[#F9DE91] opacity-85 group-hover:opacity-100 whitespace-nowrap">
-                      {chartMetric === 'revenue' ? fmtCompactVnd(pt.revenue) : `${pt.tickets}v`}
+                    <div className="text-[10.5px] font-medium text-[#6E6E73] group-hover:text-[#1D1D1F] tabular-nums whitespace-nowrap">
+                      {chartMetric === 'revenue' ? fmtCompactVnd(pt.revenue) : `${pt.tickets}`}
                     </div>
                     <div className="w-full flex-1 flex items-end justify-center">
                       <div
-                        className="w-full max-w-[34px] rounded-t-lg bg-gradient-to-t from-[#B88628] via-[#E8B951] to-[#F9DE91] group-hover:brightness-115 transition-all duration-300 shadow-[0_0_12px_rgba(232,185,81,0.25)]"
+                        className="w-full max-w-[30px] rounded-t-md bg-[#1D1D1F] group-hover:bg-[#0071E3] transition-colors duration-200"
                         style={{ height: `${pct}%` }}
                       />
                     </div>
-                    <div className="text-[9.5px] font-mono text-white/55">{shortDay}</div>
+                    <div className="text-[10.5px] tabular-nums text-[#86868B]">{pt.date.slice(5)}</div>
                   </div>
                 );
               })}
@@ -391,16 +368,16 @@ export function AnalyticsTab({
           )}
         </div>
 
-        {/* Channel Mix Breakdown */}
-        <div className="lg:col-span-5 rounded-2xl p-4 bg-[#0D1522] border border-white/10 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-sm font-bold text-white flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#E8B951]" /> Tỷ trọng theo Kênh bán
+        <div className="lg:col-span-5 apple-card p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-[15px] font-semibold text-[#1D1D1F]">Kênh phân phối</div>
+              <div className="text-[12px] text-[#86868B]">Tỷ trọng doanh thu theo nguồn bán</div>
             </div>
-            <span className="text-[10.5px] text-white/50">{fmtVnd(totalChannelRev)}</span>
+            <span className="text-[13px] font-semibold text-[#1D1D1F] tabular-nums">{fmtVnd(totalChannelRev)}</span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3.5">
             {(['direct', 'agency', 'sales', 'ctv'] as const).map((chKey) => {
               const row = channelBreakdown.find((c) => c.channel === chKey);
               const rev = row?.revenue ?? 0;
@@ -409,24 +386,25 @@ export function AnalyticsTab({
               const pct = totalChannelRev > 0 ? Math.round((rev / totalChannelRev) * 100) : 0;
               const meta = CHANNEL_META[chKey];
               return (
-                <div key={chKey} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="flex items-center gap-1.5 text-white/85 font-medium">
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
+                <div key={chKey} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span className="flex items-center gap-2 text-[#1D1D1F] font-medium">
+                      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: meta.color }} />
                       {meta.label}
                     </span>
-                    <span className="text-[11px] font-bold text-[#F9DE91]">
-                      {fmtVnd(rev)} <span className="text-white/50 font-normal">({pct}%)</span>
+                    <span className="tabular-nums font-semibold text-[#1D1D1F]">
+                      {fmtVnd(rev)}{' '}
+                      <span className="text-[#86868B] font-normal text-[12px]">({pct}%)</span>
                     </span>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-white/8 overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-[#ECECEF] overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{ width: `${pct}%`, backgroundColor: meta.color }}
                     />
                   </div>
-                  <div className="text-[10px] text-white/45 flex justify-between">
-                    <span>{orders} đơn hàng</span>
+                  <div className="text-[11.5px] text-[#86868B] flex justify-between tabular-nums">
+                    <span>{orders} đơn</span>
                     <span>{tickets} vé</span>
                   </div>
                 </div>
@@ -436,15 +414,13 @@ export function AnalyticsTab({
         </div>
       </div>
 
-      {/* 4-Tier Revenue & Check-in Breakdown */}
-      <div className="rounded-2xl p-4 bg-[#0D1522] border border-white/10 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="text-sm font-bold text-white flex items-center gap-2">
-            <Ticket className="w-4 h-4 text-[#E8B951]" /> Phân bổ doanh thu &amp; vé bán theo 4 hạng ghế
-          </div>
-          <span className="text-[11px] text-white/50">Tổng {kpi?.soldTickets ?? 0} vé đã phát hành</span>
+      {/* 4-Tier Breakdown */}
+      <div className="apple-card p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="text-[15px] font-semibold text-[#1D1D1F]">Phân bổ theo 4 hạng ghế</div>
+          <span className="text-[12px] text-[#86868B] tabular-nums">Tổng {kpi?.soldTickets ?? 0} vé</span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
           {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((tier) => {
             const row = (data?.tierBreakdown ?? []).find((t) => t.tier === tier);
             const sold = row?.soldTickets ?? 0;
@@ -454,26 +430,26 @@ export function AnalyticsTab({
               (kpi?.soldTickets ?? 0) > 0 ? Math.round((sold / Math.max(1, kpi?.soldTickets ?? 1)) * 100) : 0;
             const meta = TIER_META[tier];
             return (
-              <div key={tier} className="rounded-xl p-3 bg-black/35 border border-white/10 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-white">
+              <div key={tier} className="rounded-xl p-4 bg-[#FAFAFB] border border-black/[0.05] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1D1D1F]">
                     <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: meta.color }} />
-                    {meta.label}
+                    {meta.shortLabel}
                   </span>
-                  <span className="text-[10.5px] font-semibold text-white/60">{sharePct}%</span>
+                  <span className="text-[12px] text-[#86868B] tabular-nums">{sharePct}%</span>
                 </div>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-base font-bold text-[#F9DE91]">{fmtVnd(rev)}</span>
-                  <span className="text-[11px] text-white/75 font-semibold">{sold} vé</span>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-[18px] font-semibold text-[#1D1D1F] tabular-nums">{fmtVnd(rev)}</span>
+                  <span className="text-[12px] text-[#6E6E73] tabular-nums">{sold} vé</span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-[#E5E5EA] overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all duration-500"
                     style={{ width: `${Math.min(100, sharePct)}%`, backgroundColor: meta.color }}
                   />
                 </div>
-                <div className="text-[10px] text-emerald-300/80">
-                  Đã vào cửa: <b>{checked}</b> / {sold} vé
+                <div className="text-[11.5px] text-[#86868B] tabular-nums">
+                  Đã vào cửa: <strong className="text-[#1D1D1F]">{checked}</strong> / {sold}
                 </div>
               </div>
             );
@@ -481,58 +457,65 @@ export function AnalyticsTab({
         </div>
       </div>
 
-      {/* Show Breakdown Table V2 (with Voucher, Commission & Net Revenue!) */}
-      <div className="rounded-2xl bg-[#0D1522] border border-white/10 overflow-hidden">
-        <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-bold text-white">
-            <TrendingUp className="w-4 h-4 text-[#E8B951]" /> Thống kê tài chính theo từng suất diễn
-          </div>
-          <span className="text-[11px] text-white/50">876 ghế/suất</span>
+      {/* Show Financial Breakdown Table */}
+      <div className="apple-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-black/[0.06] flex items-center justify-between">
+          <div className="text-[15px] font-semibold text-[#1D1D1F]">Hiệu quả tài chính từng suất diễn</div>
+          <span className="text-[12px] text-[#86868B]">Sức chứa 876 ghế/suất</span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-black/30 text-white/60 uppercase text-[10px]">
+          <table className="w-full text-[13px] text-left">
+            <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06]">
               <tr>
-                <th className="px-4 py-2.5">Suất diễn</th>
-                <th className="px-3 py-2.5 text-right">Doanh thu</th>
-                <th className="px-3 py-2.5 text-right">Voucher</th>
-                <th className="px-3 py-2.5 text-right">Hoa hồng</th>
-                <th className="px-3 py-2.5 text-right">Thực thu ròng</th>
-                <th className="px-3 py-2.5 text-right">Vé / Vào cửa</th>
-                <th className="px-3 py-2.5 text-right">Trống</th>
-                <th className="px-3 py-2.5 text-center">Trạng thái</th>
+                <th className="px-5 py-3">Suất diễn</th>
+                <th className="px-4 py-3 text-right">Doanh thu</th>
+                <th className="px-4 py-3 text-right">Voucher</th>
+                <th className="px-4 py-3 text-right">Hoa hồng</th>
+                <th className="px-4 py-3 text-right">Thực thu ròng</th>
+                <th className="px-4 py-3 text-right">Đã bán / Vào cửa</th>
+                <th className="px-4 py-3 text-right">Còn trống</th>
+                <th className="px-5 py-3 text-right">Trạng thái</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-black/[0.05]">
               {(data?.showBreakdown ?? []).map((row) => (
-                <tr key={row.showId} className="hover:bg-white/[0.03]">
-                  <td className="px-4 py-2.5">
-                    <div className="font-semibold text-white">{row.artist}</div>
-                    <div className="text-[10.5px] text-white/50">{row.dateLabel}</div>
+                <tr key={row.showId} className="hover:bg-[#FAFAFB] transition-colors">
+                  <td className="px-5 py-3.5">
+                    <div className="font-semibold text-[#1D1D1F]">{row.artist}</div>
+                    <div className="text-[12px] text-[#86868B]">{row.dateLabel}</div>
                   </td>
-                  <td className="px-3 py-2.5 text-right font-bold text-[#F9DE91]">{fmtVnd(row.revenue)}</td>
-                  <td className="px-3 py-2.5 text-right text-pink-300">
-                    {row.discount > 0 ? `-${fmtVnd(row.discount)}` : '0đ'}
+                  <td className="px-4 py-3.5 text-right font-semibold text-[#1D1D1F]">{fmtVnd(row.revenue)}</td>
+                  <td className="px-4 py-3.5 text-right text-[#6E6E73]">
+                    {row.discount > 0 ? `−${fmtVnd(row.discount)}` : '0đ'}
                   </td>
-                  <td className="px-3 py-2.5 text-right text-amber-300">
-                    {row.commission > 0 ? `-${fmtVnd(row.commission)}` : '0đ'}
+                  <td className="px-4 py-3.5 text-right text-[#6E6E73]">
+                    {row.commission > 0 ? `−${fmtVnd(row.commission)}` : '0đ'}
                   </td>
-                  <td className="px-3 py-2.5 text-right font-bold text-emerald-300">{fmtVnd(row.netRevenue)}</td>
-                  <td className="px-3 py-2.5 text-right">
-                    <span className="font-semibold text-white">{row.soldTickets}</span>
-                    <span className="text-emerald-300 text-[10.5px] ml-1">/ {row.checkedInTickets}</span>
+                  <td className="px-4 py-3.5 text-right font-semibold text-[#248A3D]">{fmtVnd(row.netRevenue)}</td>
+                  <td className="px-4 py-3.5 text-right">
+                    <span className="font-semibold text-[#1D1D1F]">{row.soldTickets}</span>
+                    <span className="text-[#86868B] ml-1">/ {row.checkedInTickets}</span>
                   </td>
-                  <td className="px-3 py-2.5 text-right text-sky-300">{row.availableSeats}</td>
-                  <td className="px-3 py-2.5 text-center">
+                  <td className="px-4 py-3.5 text-right text-[#515154]">{row.availableSeats}</td>
+                  <td className="px-5 py-3.5 text-right">
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium ${
                         row.status === 'open'
-                          ? 'bg-emerald-500/20 text-emerald-300'
+                          ? 'bg-[#EAF8EE] text-[#248A3D]'
                           : row.status === 'paused'
-                            ? 'bg-amber-500/20 text-amber-300'
-                            : 'bg-white/10 text-white/50'
+                            ? 'bg-[#FFF4E5] text-[#B25000]'
+                            : 'bg-[#F2F2F7] text-[#6E6E73]'
                       }`}
                     >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          row.status === 'open'
+                            ? 'bg-[#34C759]'
+                            : row.status === 'paused'
+                              ? 'bg-[#FF9500]'
+                              : 'bg-[#8E8E93]'
+                        }`}
+                      />
                       {row.status === 'open' ? 'Đang mở bán' : row.status === 'paused' ? 'Tạm dừng' : 'Kết thúc'}
                     </span>
                   </td>
@@ -543,48 +526,39 @@ export function AnalyticsTab({
         </div>
       </div>
 
-      {/* 2-Column Bottom: Agency Performance Leaderboard (Direct + Override!) + Live Gate Check-in Stream */}
+      {/* Bottom 2-Column: Partner Leaderboard + Live Check-in Stream */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-2xl bg-[#0D1522] border border-white/10 overflow-hidden">
-          <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
-              <Users className="w-4 h-4 text-[#E8B951]" /> Kết quả bán vé Đại lý / Sales / CTV
-            </div>
-            <span className="text-[10px] text-white/50">Phạm vi: {ROLE_LABELS[user.role]}</span>
+        <div className="apple-card overflow-hidden">
+          <div className="px-5 py-4 border-b border-black/[0.06] flex items-center justify-between">
+            <div className="text-[15px] font-semibold text-[#1D1D1F]">Hiệu suất Đại lý &amp; CTV</div>
+            <span className="text-[12px] text-[#86868B]">Phạm vi: {ROLE_LABELS[user.role]}</span>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="bg-black/30 text-white/60 uppercase text-[10px]">
+            <table className="w-full text-[13px] text-left">
+              <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06]">
                 <tr>
-                  <th className="px-3.5 py-2">Người bán</th>
-                  <th className="px-2.5 py-2">Mã Ref</th>
-                  <th className="px-2.5 py-2 text-right">Vé</th>
-                  <th className="px-3 py-2 text-right">Doanh thu</th>
-                  <th className="px-3 py-2 text-right">HH (TT + Override)</th>
+                  <th className="px-5 py-2.5">Đối tác</th>
+                  <th className="px-3 py-2.5 text-right">Vé</th>
+                  <th className="px-4 py-2.5 text-right">Doanh số</th>
+                  <th className="px-5 py-2.5 text-right">Hoa hồng</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-black/[0.05]">
                 {(data?.agentPerformance ?? []).map((ag) => (
-                  <tr key={ag.id} className="hover:bg-white/[0.03]">
-                    <td className="px-3.5 py-2">
-                      <div className="font-semibold text-white">{ag.fullName}</div>
-                      <div className="text-[10px] text-white/50">
-                        {ROLE_LABELS[ag.role] || ag.role} (Mặc định {ag.commissionRate}%)
+                  <tr key={ag.id} className="hover:bg-[#FAFAFB]">
+                    <td className="px-5 py-3">
+                      <div className="font-medium text-[#1D1D1F]">{ag.fullName}</div>
+                      <div className="text-[11.5px] text-[#86868B]">
+                        {ROLE_LABELS[ag.role] || ag.role} • {ag.refCode} ({ag.commissionRate}%)
                       </div>
                     </td>
-                    <td className="px-2.5 py-2 font-mono text-[11px] text-[#F9DE91]">{ag.refCode}</td>
-                    <td className="px-2.5 py-2 text-right font-semibold text-white">{ag.ticketsSold ?? 0}</td>
-                    <td className="px-3 py-2 text-right">
-                      <div className="font-bold text-[#F9DE91]">{fmtVnd(ag.revenue ?? 0)}</div>
-                      {typeof ag.directRevenue === 'number' && ag.directRevenue !== (ag.revenue ?? 0) && (
-                        <div className="text-[9.5px] text-white/50">Trực tiếp: {fmtVnd(ag.directRevenue)}</div>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      <div className="font-bold text-emerald-300">{fmtVnd(ag.commission ?? 0)}</div>
+                    <td className="px-3 py-3 text-right text-[#1D1D1F] font-medium">{ag.ticketsSold ?? 0}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-[#1D1D1F]">{fmtVnd(ag.revenue ?? 0)}</td>
+                    <td className="px-5 py-3 text-right">
+                      <div className="font-semibold text-[#248A3D]">{fmtVnd(ag.commission ?? 0)}</div>
                       {(ag.overrideCommission ?? 0) > 0 && (
-                        <div className="text-[9.5px] text-purple-300">
-                          TT {fmtCompactVnd(ag.directCommission ?? 0)} + Override {fmtCompactVnd(ag.overrideCommission ?? 0)}
+                        <div className="text-[11px] text-[#6E6E73]">
+                          TT {fmtCompactVnd(ag.directCommission ?? 0)} + ĐL {fmtCompactVnd(ag.overrideCommission ?? 0)}
                         </div>
                       )}
                     </td>
@@ -595,19 +569,17 @@ export function AnalyticsTab({
           </div>
         </div>
 
-        <div className="rounded-2xl bg-[#0D1522] border border-white/10 overflow-hidden flex flex-col">
-          <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
-              <Activity className="w-4 h-4 text-emerald-400" /> Luồng soát vé vào cửa gần nhất
+        <div className="apple-card overflow-hidden flex flex-col">
+          <div className="px-5 py-4 border-b border-black/[0.06] flex items-center justify-between">
+            <div className="text-[15px] font-semibold text-[#1D1D1F] flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#6E6E73]" strokeWidth={1.75} /> Soát vé gần đây
             </div>
-            <span className="text-[10px] text-emerald-300 flex items-center gap-1">
-              <Smartphone className="w-3 h-3" /> App Huy + Quầy Web
-            </span>
+            <span className="text-[12px] text-[#86868B]">App Huy &amp; Quầy Web</span>
           </div>
-          <div className="divide-y divide-white/5 max-h-[340px] overflow-y-auto">
+          <div className="divide-y divide-black/[0.05] max-h-[340px] overflow-y-auto">
             {(data?.recentCheckins ?? []).length === 0 ? (
-              <div className="p-6 text-center text-xs text-white/45">
-                Chưa có lượt quét QR nào — khi quầy web hoặc Mobile App của anh Huy quét vé sẽ xuất hiện tại đây ngay lập tức.
+              <div className="p-10 text-center text-[13px] text-[#86868B]">
+                Chưa có lượt quét QR nào. Lịch sử soát vé từ quầy và Mobile App sẽ hiển thị tức thì tại đây.
               </div>
             ) : (
               (data?.recentCheckins ?? []).map((log) => {
@@ -616,30 +588,31 @@ export function AnalyticsTab({
                   String(log.device_id || '').toLowerCase().includes('mobile') ||
                   String(log.device_id || '').toLowerCase().includes('huy');
                 return (
-                  <div key={log.id} className="px-3.5 py-2.5 flex items-start justify-between gap-2 text-xs">
+                  <div key={log.id} className="px-5 py-3 flex items-start justify-between gap-3 text-[13px]">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase ${
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
                             isOk
-                              ? 'bg-emerald-500/20 text-emerald-300'
+                              ? 'bg-[#EAF8EE] text-[#248A3D]'
                               : log.result === 'already_checked_in'
-                                ? 'bg-red-500/20 text-red-300'
-                                : 'bg-amber-500/20 text-amber-300'
+                                ? 'bg-[#FFECEC] text-[#D70015]'
+                                : 'bg-[#FFF4E5] text-[#B25000]'
                           }`}
                         >
-                          {isOk ? 'VÀO CỬA' : log.result}
+                          {isOk ? 'Hợp lệ' : log.result}
                         </span>
-                        {log.seat_id && <span className="font-bold text-white">Ghế {log.seat_id}</span>}
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/8 text-white/75">
-                          {isMobileApp ? '📱 App Huy' : '💻 Quầy Web'} • {log.gate_name}
+                        {log.seat_id && <span className="font-semibold text-[#1D1D1F]">Ghế {log.seat_id}</span>}
+                        <span className="text-[11.5px] text-[#6E6E73] inline-flex items-center gap-1">
+                          {isMobileApp ? <Smartphone className="w-3 h-3" /> : <Monitor className="w-3 h-3" />}
+                          {isMobileApp ? 'App Huy' : 'Quầy Web'} • {log.gate_name}
                         </span>
                       </div>
-                      <div className="text-[11px] text-white/65 mt-0.5 truncate">{log.message}</div>
+                      <div className="text-[12px] text-[#6E6E73] mt-0.5 truncate">{log.message}</div>
                     </div>
-                    <div className="text-right shrink-0 text-[10px] text-white/45">
+                    <div className="text-right shrink-0 text-[11.5px] text-[#86868B] tabular-nums">
                       <div>{new Date(log.scanned_at).toLocaleTimeString('vi-VN')}</div>
-                      <div className="truncate max-w-[90px]">{log.staff_name}</div>
+                      <div className="truncate max-w-[100px]">{log.staff_name}</div>
                     </div>
                   </div>
                 );

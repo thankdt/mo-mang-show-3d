@@ -134,282 +134,149 @@
 }
 
 /* ==========================================================================
-   ADMIN PORTAL V2 — CRISP LUXURY WHITE / LIGHT MODE THEME
-   Scoped strictly to .admin-light-theme (3D/2D storefront stays cinematic dark)
+   ADMIN PORTAL V2 — APPLE HUMAN INTERFACE GUIDELINES (HIG) LIGHT SYSTEM
+   macOS / App Store Connect / Stripe aesthetic — strictly scoped to Admin
    ========================================================================== */
-.admin-light-theme {
+.admin-apple-ui {
   color-scheme: light;
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  background-color: #f5f5f7;
+  color: #1d1d1f;
 }
 
-/* Main surfaces, sidebar, headers, cards & drawers */
-.admin-light-theme .bg-\[\#060A12\] {
-  background-color: #f8fafc !important;
+.admin-apple-ui h1,
+.admin-apple-ui h2,
+.admin-apple-ui h3 {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.024em;
 }
 
-.admin-light-theme .bg-\[\#0A111D\],
-.admin-light-theme .bg-\[\#090F1A\]\/95,
-.admin-light-theme .bg-\[\#0D1522\],
-.admin-light-theme .bg-\[\#0D1522\]\/95,
-.admin-light-theme .bg-\[\#0B1220\],
-.admin-light-theme .bg-\[\#060E21\] {
-  background-color: #ffffff !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+.admin-apple-ui .tabular-nums,
+.admin-apple-ui table td,
+.admin-apple-ui .kpi-value {
+  font-variant-numeric: tabular-nums;
 }
 
-.admin-light-theme .bg-\[\#080E18\],
-.admin-light-theme .bg-\[\#09101C\],
-.admin-light-theme .bg-\[\#070C15\],
-.admin-light-theme .bg-\[\#0A1632\],
-.admin-light-theme .bg-\[\#071127\] {
-  background-color: #f8fafc !important;
-}
-
-.admin-light-theme .bg-\[\#0B172A\] {
-  background-color: #f0f9ff !important;
-}
-
-/* Warm champagne light card gradients */
-.admin-light-theme .from-\[\#16130B\],
-.admin-light-theme .from-\[\#17130E\],
-.admin-light-theme .from-\[\#1B170D\],
-.admin-light-theme .from-\[\#131926\] {
-  background-image: linear-gradient(135deg, #fffdf6 0%, #fff7e2 100%) !important;
-}
-
-/* Table headers, subtle recessed boxes & sidebar footer */
-.admin-light-theme .bg-black\/25,
-.admin-light-theme .bg-black\/30,
-.admin-light-theme .bg-black\/35,
-.admin-light-theme .bg-black\/40,
-.admin-light-theme .bg-black\/45,
-.admin-light-theme .bg-black\/50,
-.admin-light-theme .bg-black\/60 {
-  background-color: #f1f5f9 !important;
-}
-
-/* Clean soft modal/drawer scrim overlays */
-.admin-light-theme .bg-black\/75,
-.admin-light-theme .bg-black\/80,
-.admin-light-theme .bg-black\/85 {
-  background-color: rgba(15, 23, 42, 0.45) !important;
-}
-
-/* Ghost chips, tabs & buttons */
-.admin-light-theme .bg-white\/\[0\.04\],
-.admin-light-theme .bg-white\/\[0\.05\],
-.admin-light-theme .bg-white\/\[0\.06\],
-.admin-light-theme .bg-white\/\[0\.07\],
-.admin-light-theme .bg-white\/8,
-.admin-light-theme .bg-white\/10 {
-  background-color: #f1f5f9 !important;
-}
-
-.admin-light-theme .hover\:bg-white\/\[0\.03\]:hover,
-.admin-light-theme .hover\:bg-white\/\[0\.04\]:hover,
-.admin-light-theme .hover\:bg-white\/\[0\.07\]:hover {
-  background-color: #f8fafc !important;
-}
-
-.admin-light-theme .hover\:bg-white\/10:hover,
-.admin-light-theme .hover\:bg-white\/12:hover,
-.admin-light-theme .hover\:bg-white\/15:hover,
-.admin-light-theme .hover\:bg-white\/18:hover,
-.admin-light-theme .hover\:bg-white\/20:hover {
-  background-color: #e2e8f0 !important;
-}
-
-/* Form controls: crisp white inputs & dropdowns */
-.admin-light-theme input:not([type='checkbox']):not([type='radio']),
-.admin-light-theme select,
-.admin-light-theme textarea {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
-}
-
-.admin-light-theme input::placeholder,
-.admin-light-theme textarea::placeholder {
-  color: #94a3b8 !important;
-}
-
-.admin-light-theme input:focus,
-.admin-light-theme select:focus,
-.admin-light-theme textarea:focus {
-  border-color: #d99b26 !important;
-  box-shadow: 0 0 0 3px rgba(232, 185, 81, 0.22);
-}
-
-.admin-light-theme option {
+.apple-card {
   background-color: #ffffff;
-  color: #0f172a;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.02);
 }
 
-/* Borders & Dividers */
-.admin-light-theme .border-white\/5,
-.admin-light-theme .border-white\/8,
-.admin-light-theme .border-white\/10,
-.admin-light-theme .border-white\/12 {
-  border-color: #e2e8f0 !important;
+.apple-btn-primary {
+  background-color: #1d1d1f;
+  color: #ffffff;
+  border-radius: 10px;
+  font-weight: 500;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+.apple-btn-primary:hover:not(:disabled) {
+  background-color: #000000;
+}
+.apple-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
-.admin-light-theme .border-white\/15 {
-  border-color: #cbd5e1 !important;
+.apple-btn-blue {
+  background-color: #0071e3;
+  color: #ffffff;
+  border-radius: 10px;
+  font-weight: 500;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+.apple-btn-blue:hover:not(:disabled) {
+  background-color: #0077ed;
 }
 
-.admin-light-theme .hover\:border-white\/25:hover,
-.admin-light-theme .hover\:border-white\/30:hover {
-  border-color: #94a3b8 !important;
+.apple-btn-secondary {
+  background-color: #ffffff;
+  color: #1d1d1f;
+  border: 1px solid #d2d2d7;
+  border-radius: 10px;
+  font-weight: 500;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.apple-btn-secondary:hover:not(:disabled) {
+  background-color: #f5f5f7;
+  border-color: #b8b8bf;
 }
 
-.admin-light-theme .divide-white\/5 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #f1f5f9 !important;
+.apple-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background-color: #ececef;
+  border-radius: 10px;
 }
 
-/* Typography hierarchy (excluding dark blueprint viewport & colored tier pills) */
-.admin-light-theme :not(.admin-keep-dark):not(.admin-keep-dark *):not([style*='background-color']).text-white {
-  color: #0f172a !important;
+.apple-segment {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #6e6e73;
+  transition: color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+  cursor: pointer;
+}
+.apple-segment:hover {
+  color: #1d1d1f;
+}
+.apple-segment-active {
+  background-color: #ffffff;
+  color: #1d1d1f;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 1px rgba(0, 0, 0, 0.04);
 }
 
-.admin-light-theme .hover\:text-white:hover {
-  color: #0f172a !important;
+.admin-apple-ui input:not([type='checkbox']):not([type='radio']),
+.admin-apple-ui select,
+.admin-apple-ui textarea {
+  background-color: #ffffff;
+  color: #1d1d1f;
+  border: 1px solid #d2d2d7;
+  border-radius: 10px;
+  font-size: 13px;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
-.admin-light-theme .text-white\/90,
-.admin-light-theme .text-white\/85,
-.admin-light-theme .text-white\/80 {
-  color: #1e293b !important;
+.admin-apple-ui input::placeholder,
+.admin-apple-ui textarea::placeholder {
+  color: #86868b;
 }
 
-.admin-light-theme .text-white\/75,
-.admin-light-theme .text-white\/70,
-.admin-light-theme .text-white\/65 {
-  color: #334155 !important;
+.admin-apple-ui input:focus,
+.admin-apple-ui select:focus,
+.admin-apple-ui textarea:focus {
+  outline: none;
+  border-color: #0071e3;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16);
 }
 
-.admin-light-theme .text-white\/60,
-.admin-light-theme .text-white\/55,
-.admin-light-theme .text-white\/50 {
-  color: #64748b !important;
+.admin-apple-ui option {
+  background-color: #ffffff;
+  color: #1d1d1f;
 }
 
-.admin-light-theme .text-white\/45,
-.admin-light-theme .text-white\/40,
-.admin-light-theme .text-white\/25 {
-  color: #94a3b8 !important;
+/* Clean macOS scrollbars */
+.admin-apple-ui ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.admin-apple-ui ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: 999px;
+}
+.admin-apple-ui ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
 }
 
-/* Rich champagne gold text legible on white */
-.admin-light-theme .text-\[\#F9DE91\],
-.admin-light-theme .text-\[\#F9DE91\]\/85,
-.admin-light-theme .text-\[\#F9DE91\]\/80,
-.admin-light-theme .text-\[\#F9DE91\]\/75,
-.admin-light-theme .text-\[\#E8B951\],
-.admin-light-theme .text-\[\#E8B951\]\/85,
-.admin-light-theme .hover\:text-\[\#F9DE91\]:hover {
-  color: #9a6700 !important;
-}
-
-/* Gold accent pills & active buttons */
-.admin-light-theme .bg-\[\#E8B951\]\/12,
-.admin-light-theme .bg-\[\#E8B951\]\/15,
-.admin-light-theme .bg-\[\#E8B951\]\/20,
-.admin-light-theme .bg-\[\#E8B951\]\/25 {
-  background-color: #fef3c7 !important;
-}
-
-.admin-light-theme .border-\[\#E8B951\]\/25,
-.admin-light-theme .border-\[\#E8B951\]\/30,
-.admin-light-theme .border-\[\#E8B951\]\/35,
-.admin-light-theme .border-\[\#E8B951\]\/40,
-.admin-light-theme .border-\[\#E8B951\]\/45,
-.admin-light-theme .border-\[\#E8B951\]\/50 {
-  border-color: rgba(217, 155, 38, 0.42) !important;
-}
-
-/* Semantic high-contrast text colors for Light Mode */
-.admin-light-theme .text-emerald-200,
-.admin-light-theme .text-emerald-300,
-.admin-light-theme .text-emerald-400,
-.admin-light-theme .text-emerald-200\/80,
-.admin-light-theme .text-emerald-300\/80 {
-  color: #047857 !important;
-}
-
-.admin-light-theme .text-sky-200,
-.admin-light-theme .text-sky-300,
-.admin-light-theme .text-sky-400 {
-  color: #0369a1 !important;
-}
-
-.admin-light-theme .text-pink-200,
-.admin-light-theme .text-pink-300,
-.admin-light-theme .text-pink-400,
-.admin-light-theme .text-pink-200\/75,
-.admin-light-theme .text-pink-300\/80 {
-  color: #be185d !important;
-}
-
-.admin-light-theme .text-amber-200,
-.admin-light-theme .text-amber-300,
-.admin-light-theme .text-amber-400,
-.admin-light-theme .text-amber-300\/80 {
-  color: #b45309 !important;
-}
-
-.admin-light-theme .text-purple-200,
-.admin-light-theme .text-purple-300,
-.admin-light-theme .text-purple-200\/80 {
-  color: #7e22ce !important;
-}
-
-.admin-light-theme .text-red-200,
-.admin-light-theme .text-red-300,
-.admin-light-theme .text-red-400 {
-  color: #b91c1c !important;
-}
-
-.admin-light-theme .text-blue-200,
-.admin-light-theme .text-blue-400 {
-  color: #1d4ed8 !important;
-}
-
-/* Preserve crisp white text on solid colored tier badges */
-.admin-light-theme [style*='background-color'].text-white {
-  color: #ffffff !important;
-}
-
-/* Preserve crisp dark architectural 2D SVG map & QR camera viewfinder inside Light Admin */
-.admin-light-theme .admin-keep-dark {
-  background-color: #071430 !important;
-  color: #f8fafc !important;
-}
-
-.admin-light-theme .admin-keep-dark .text-white {
-  color: #ffffff !important;
-}
-
-.admin-light-theme .admin-keep-dark .text-white\/60,
-.admin-light-theme .admin-keep-dark .text-white\/65,
-.admin-light-theme .admin-keep-dark .text-white\/50 {
-  color: rgba(255, 255, 255, 0.72) !important;
-}
-
-.admin-light-theme .admin-keep-dark .text-\[\#F9DE91\] {
-  color: #f9de91 !important;
-}
-
-.admin-light-theme .admin-keep-dark .bg-black\/70,
-.admin-light-theme .admin-keep-dark .bg-\[\#070E1D\]\/92 {
-  background-color: rgba(7, 14, 29, 0.92) !important;
-}
-
-/* Subtle light scrollbars inside Admin Portal */
-.admin-light-theme ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.45);
-}
-
-.admin-light-theme ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.7);
+/* Keep architectural 2D SVG blueprint & live QR camera viewfinder crisp dark */
+.admin-apple-ui .admin-keep-dark {
+  background-color: #0a1326;
+  color: #f5f5f7;
 }

@@ -1,15 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Calendar,
   Copy,
   Edit3,
-  Percent,
   Plus,
-  Power,
   RefreshCw,
   Search,
-  Sparkles,
-  Tag,
   Trash2,
   UserCheck,
   X,
@@ -146,8 +141,8 @@ export function VouchersTab({
       applicableTiers: [...v.applicableTiers],
       validFrom: v.validFrom || '',
       validTo: v.validTo || '',
-      maxUses: v.maxUses != null ? String(v.maxUses) : '',
-      maxUsesPerPhone: v.maxUsesPerPhone != null ? String(v.maxUsesPerPhone) : '',
+      maxUses: v.maxUses && v.maxUses > 0 ? String(v.maxUses) : '',
+      maxUsesPerPhone: v.maxUsesPerPhone && v.maxUsesPerPhone > 0 ? String(v.maxUsesPerPhone) : '',
       affiliateUserId: v.affiliateUserId != null ? String(v.affiliateUserId) : '',
       active: v.active,
     });
@@ -168,8 +163,8 @@ export function VouchersTab({
       applicableTiers: form.applicableTiers,
       validFrom: form.validFrom || null,
       validTo: form.validTo || null,
-      maxUses: form.maxUses.trim() ? Number(form.maxUses) : null,
-      maxUsesPerPhone: form.maxUsesPerPhone.trim() ? Number(form.maxUsesPerPhone) : null,
+      maxUses: form.maxUses.trim() ? Number(form.maxUses) : 0,
+      maxUsesPerPhone: form.maxUsesPerPhone.trim() ? Number(form.maxUsesPerPhone) : 0,
       affiliateUserId: form.affiliateUserId ? Number(form.affiliateUserId) : null,
       active: form.active,
     };
@@ -179,7 +174,7 @@ export function VouchersTab({
       : await adminApi.createVoucher(payload);
 
     if (res.ok) {
-      flash(editingId ? `Đã cập nhật mã ${payload.code}!` : `Đã tạo mã ưu đãi ${payload.code} thành công!`);
+      flash(editingId ? `Đã cập nhật mã ${payload.code}.` : `Đã tạo mã ưu đãi ${payload.code}.`);
       setModalOpen(false);
       void load();
     } else {
@@ -204,82 +199,83 @@ export function VouchersTab({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#F9DE91]">Khuyến mãi &amp; Mã giảm giá (Voucher)</h2>
-          <p className="text-xs text-white/60 mt-0.5">
-            Tạo mã giảm % hoặc VNĐ giới hạn theo từng suất diễn, hạng ghế, khung ngày, số lượt tối đa và gắn mã Affiliate KOL/Đại lý.
+          <h1 className="text-[24px] font-semibold text-[#1D1D1F]">Mã giảm giá</h1>
+          <p className="text-[13px] text-[#6E6E73] mt-0.5">
+            Thiết lập ưu đãi theo từng suất diễn, hạng ghế, khung ngày hiệu lực và gắn mã đối tác Affiliate.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => void load()}
-            className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/12 border border-white/10 text-xs text-[#F9DE91] flex items-center gap-1.5 cursor-pointer"
+            className="apple-btn-secondary px-3 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Làm mới
+            <RefreshCw className={`w-3.5 h-3.5 text-[#6E6E73] ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
+            Làm mới
           </button>
           {isAdmin && (
             <button
               type="button"
               onClick={openCreate}
-              className="gold-cta px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="apple-btn-primary px-4 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Plus className="w-4 h-4" /> Tạo mã giảm giá mới
+              <Plus className="w-4 h-4" strokeWidth={2} /> Tạo mã giảm giá
             </button>
           )}
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-2xl p-3.5 bg-[#0D1522] border border-white/10">
-          <div className="text-[11px] text-white/55">Mã đang bật</div>
-          <div className="text-xl font-bold text-emerald-300 mt-1">
-            {summary.active} <span className="text-xs text-white/45 font-normal">/ {vouchers.length} mã</span>
+      {/* 4 Clean Monochrome KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="apple-card p-5 space-y-1.5">
+          <div className="text-[12.5px] font-medium text-[#6E6E73]">Mã đang hoạt động</div>
+          <div className="kpi-value text-[26px] font-semibold text-[#1D1D1F]">
+            {summary.active}
+            <span className="text-[14px] font-normal text-[#86868B] ml-1.5">/ {vouchers.length} mã</span>
           </div>
         </div>
-        <div className="rounded-2xl p-3.5 bg-[#0D1522] border border-white/10">
-          <div className="text-[11px] text-white/55">Tổng lượt sử dụng</div>
-          <div className="text-xl font-bold text-white mt-1">{summary.totalUses} lượt</div>
+        <div className="apple-card p-5 space-y-1.5">
+          <div className="text-[12.5px] font-medium text-[#6E6E73]">Tổng lượt áp dụng</div>
+          <div className="kpi-value text-[26px] font-semibold text-[#1D1D1F]">{summary.totalUses}</div>
         </div>
-        <div className="rounded-2xl p-3.5 bg-[#0D1522] border border-pink-500/25">
-          <div className="text-[11px] text-pink-200/75">Tổng tiền đã giảm</div>
-          <div className="text-xl font-bold text-pink-300 mt-1">{fmtVnd(summary.totalDiscount)}</div>
+        <div className="apple-card p-5 space-y-1.5">
+          <div className="text-[12.5px] font-medium text-[#6E6E73]">Ngân sách đã giảm</div>
+          <div className="kpi-value text-[26px] font-semibold text-[#1D1D1F]">{fmtVnd(summary.totalDiscount)}</div>
         </div>
-        <div className="rounded-2xl p-3.5 bg-[#0D1522] border border-[#E8B951]/35">
-          <div className="text-[11px] text-[#F9DE91]/75">Doanh thu từ Voucher</div>
-          <div className="text-xl font-bold text-[#F9DE91] mt-1">{fmtVnd(summary.totalRevenue)}</div>
+        <div className="apple-card p-5 space-y-1.5">
+          <div className="text-[12.5px] font-medium text-[#6E6E73]">Doanh thu mang về</div>
+          <div className="kpi-value text-[26px] font-semibold text-[#1D1D1F]">{fmtVnd(summary.totalRevenue)}</div>
         </div>
       </div>
 
       {toast && (
-        <div className="px-4 py-2.5 rounded-xl bg-[#E8B951]/20 border border-[#E8B951]/50 text-xs font-semibold text-[#F9DE91]">
+        <div className="px-4 py-3 rounded-xl bg-[#1D1D1F] text-white text-[13px] font-medium shadow-md">
           {toast}
         </div>
       )}
 
-      {/* Filters & Table */}
-      <div className="rounded-2xl bg-[#0D1522] border border-white/10 overflow-hidden">
-        <div className="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+      {/* Table Card */}
+      <div className="apple-card overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-black/[0.06] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#86868B] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm mã voucher hoặc mô tả..."
-                className="pl-8 pr-3 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white w-56 focus:border-[#E8B951] outline-none"
+                placeholder="Tìm mã hoặc mô tả..."
+                className="pl-9 pr-3 py-1.5 text-[13px] w-60"
               />
             </div>
             <select
               value={filterShowId}
               onChange={(e) => setFilterShowId(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white"
+              className="px-3 py-1.5 text-[13px]"
             >
-              <option value="ALL">Lọc theo tất cả show</option>
+              <option value="ALL">Tất cả suất diễn</option>
               {shows.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.artist} ({s.dateLabel})
@@ -287,83 +283,77 @@ export function VouchersTab({
               ))}
             </select>
           </div>
-          <span className="text-[11px] text-white/50">Đồng bộ trực tiếp với cổng đặt vé khách hàng</span>
+          <span className="text-[12px] text-[#86868B]">Đồng bộ trực tiếp với cổng thanh toán</span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-black/30 text-white/60 uppercase text-[10px]">
+          <table className="w-full text-[13px] text-left">
+            <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06]">
               <tr>
-                <th className="px-4 py-2.5">Mã &amp; Mô tả</th>
-                <th className="px-3 py-2.5">Mức giảm</th>
-                <th className="px-3 py-2.5">Áp dụng Show &amp; Hạng ghế</th>
-                <th className="px-3 py-2.5">Hiệu lực &amp; Điều kiện</th>
-                <th className="px-3 py-2.5 text-right">Đã dùng</th>
-                <th className="px-3 py-2.5 text-center">Trạng thái</th>
-                {isAdmin && <th className="px-4 py-2.5 text-right">Thao tác</th>}
+                <th className="px-5 py-3">Mã ưu đãi</th>
+                <th className="px-4 py-3">Mức giảm</th>
+                <th className="px-4 py-3">Phạm vi áp dụng</th>
+                <th className="px-4 py-3">Hiệu lực &amp; Điều kiện</th>
+                <th className="px-4 py-3 text-right">Đã dùng</th>
+                <th className="px-4 py-3 text-center">Trạng thái</th>
+                {isAdmin && <th className="px-5 py-3 text-right">Thao tác</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
+            <tbody className="divide-y divide-black/[0.05]">
               {filteredVouchers.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 7 : 6} className="p-8 text-center text-white/45">
+                  <td colSpan={isAdmin ? 7 : 6} className="p-10 text-center text-[#86868B]">
                     Chưa có mã giảm giá nào phù hợp bộ lọc.
                   </td>
                 </tr>
               ) : (
                 filteredVouchers.map((v) => (
-                  <tr key={v.id} className="hover:bg-white/[0.03]">
-                    <td className="px-4 py-3">
+                  <tr key={v.id} className="hover:bg-[#FAFAFB] transition-colors">
+                    <td className="px-5 py-3.5">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-[#F9DE91] text-sm">{v.code}</span>
+                        <span className="font-mono font-semibold text-[#1D1D1F] text-[13.5px]">{v.code}</span>
                         <button
                           type="button"
                           onClick={() => {
                             void navigator.clipboard?.writeText(v.code);
-                            flash(`Đã copy mã ${v.code}`);
+                            flash(`Đã sao chép mã ${v.code}`);
                           }}
-                          className="p-1 rounded bg-white/8 hover:bg-white/18 text-white/70 cursor-pointer"
-                          title="Copy mã"
+                          className="p-1 rounded-md text-[#86868B] hover:text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
+                          title="Sao chép mã"
                         >
-                          <Copy className="w-3 h-3" />
+                          <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
                         </button>
                       </div>
-                      <div className="text-[11px] text-white/65 mt-0.5">{v.label}</div>
+                      <div className="text-[12px] text-[#6E6E73] mt-0.5">{v.label}</div>
                       {v.affiliateName && (
-                        <div className="inline-flex items-center gap-1 text-[10px] text-emerald-300 mt-1">
-                          <UserCheck className="w-3 h-3" /> Gắn KOL/ĐL: {v.affiliateName} ({v.affiliateRefCode})
+                        <div className="inline-flex items-center gap-1 text-[11.5px] text-[#0071E3] mt-1">
+                          <UserCheck className="w-3 h-3" /> {v.affiliateName} ({v.affiliateRefCode})
                         </div>
                       )}
                     </td>
 
-                    <td className="px-3 py-3">
-                      <div className="font-bold text-white flex items-center gap-1">
-                        {v.discountType === 'percent' ? (
-                          <>
-                            <Percent className="w-3.5 h-3.5 text-pink-400" /> -{v.discountValue}%
-                          </>
-                        ) : (
-                          <>
-                            <Tag className="w-3.5 h-3.5 text-emerald-400" /> -{fmtVnd(v.discountValue)}
-                          </>
-                        )}
+                    <td className="px-4 py-3.5">
+                      <div className="font-semibold text-[#1D1D1F] tabular-nums">
+                        {v.discountType === 'percent' ? `−${v.discountValue}%` : `−${fmtVnd(v.discountValue)}`}
                       </div>
                       {v.maxDiscountAmount != null && v.discountType === 'percent' && (
-                        <div className="text-[10px] text-white/50">Tối đa {fmtVnd(v.maxDiscountAmount)}</div>
+                        <div className="text-[11.5px] text-[#86868B] tabular-nums">
+                          Tối đa {fmtVnd(v.maxDiscountAmount)}
+                        </div>
                       )}
                     </td>
 
-                    <td className="px-3 py-3 space-y-1">
+                    <td className="px-4 py-3.5 space-y-1.5">
                       <div className="flex flex-wrap gap-1">
                         {v.showIds.length === 0 ? (
-                          <span className="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-200 text-[10px] font-semibold">
+                          <span className="px-2 py-0.5 rounded-md bg-[#F2F2F7] text-[#3A3A3C] text-[11.5px] font-medium">
                             Tất cả suất diễn
                           </span>
                         ) : (
                           v.showIds.map((sid) => (
                             <span
                               key={sid}
-                              className="px-2 py-0.5 rounded-md bg-[#E8B951]/15 text-[#F9DE91] text-[10px] font-semibold"
+                              className="px-2 py-0.5 rounded-md bg-[#F2F2F7] text-[#1D1D1F] text-[11.5px] font-medium"
                             >
                               {showMap.get(sid)?.artist || sid}
                             </span>
@@ -372,12 +362,12 @@ export function VouchersTab({
                       </div>
                       <div className="flex flex-wrap gap-1">
                         {v.applicableTiers.length === 0 ? (
-                          <span className="text-[10px] text-white/50">Mọi hạng ghế</span>
+                          <span className="text-[11.5px] text-[#86868B]">Mọi hạng ghế</span>
                         ) : (
                           v.applicableTiers.map((t) => (
                             <span
                               key={t}
-                              className="px-1.5 py-0.5 rounded text-[9.5px] font-bold text-white"
+                              className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold text-white"
                               style={{ backgroundColor: TIER_META[t].color }}
                             >
                               {t}
@@ -387,29 +377,33 @@ export function VouchersTab({
                       </div>
                     </td>
 
-                    <td className="px-3 py-3 text-[11px] text-white/65 space-y-0.5">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-[#E8B951]" />
-                        {v.validFrom || 'Ngay'} → {v.validTo || 'Không giới hạn'}
+                    <td className="px-4 py-3.5 text-[12px] text-[#515154] space-y-0.5">
+                      <div className="tabular-nums">
+                        {v.validFrom || 'Ngay lập tức'} → {v.validTo || 'Không giới hạn'}
                       </div>
-                      <div className="text-[10px] text-white/50">
+                      <div className="text-[11.5px] text-[#86868B]">
                         {v.minSeats > 1 ? `Từ ${v.minSeats} ghế` : 'Từ 1 ghế'}
                         {v.minOrderAmount > 0 ? ` • Đơn ≥ ${fmtVnd(v.minOrderAmount)}` : ''}
-                        {v.maxUsesPerPhone ? ` • ${v.maxUsesPerPhone} lần/SĐT` : ''}
+                        {v.maxUsesPerPhone > 0 ? ` • ${v.maxUsesPerPhone} lần/SĐT` : ''}
                       </div>
                     </td>
 
-                    <td className="px-3 py-3 text-right">
-                      <div className="font-bold text-white">
+                    <td className="px-4 py-3.5 text-right">
+                      <div className="font-semibold text-[#1D1D1F] tabular-nums">
                         {v.usedCount}
-                        <span className="text-white/45 font-normal"> / {v.maxUses && v.maxUses > 0 ? v.maxUses : '∞'}</span>
+                        <span className="text-[#86868B] font-normal">
+                          {' '}
+                          / {v.maxUses && v.maxUses > 0 ? v.maxUses : '∞'}
+                        </span>
                       </div>
                       {(v.totalDiscountGiven ?? 0) > 0 && (
-                        <div className="text-[10px] text-pink-300">-{fmtVnd(v.totalDiscountGiven ?? 0)}</div>
+                        <div className="text-[11.5px] text-[#86868B] tabular-nums">
+                          −{fmtVnd(v.totalDiscountGiven ?? 0)}
+                        </div>
                       )}
                     </td>
 
-                    <td className="px-3 py-3 text-center">
+                    <td className="px-4 py-3.5 text-center">
                       {isAdmin ? (
                         <button
                           type="button"
@@ -417,18 +411,19 @@ export function VouchersTab({
                             await adminApi.updateVoucher(v.id, { active: !v.active });
                             void load();
                           }}
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium cursor-pointer transition ${
                             v.active
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
-                              : 'bg-white/10 text-white/50 border border-white/10'
+                              ? 'bg-[#EAF8EE] text-[#248A3D] hover:bg-[#DCF3E2]'
+                              : 'bg-[#F2F2F7] text-[#6E6E73] hover:bg-[#E5E5EA]'
                           }`}
                         >
-                          <Power className="w-3 h-3" /> {v.active ? 'Đang bật' : 'Tạm tắt'}
+                          <span className={`w-1.5 h-1.5 rounded-full ${v.active ? 'bg-[#34C759]' : 'bg-[#8E8E93]'}`} />
+                          {v.active ? 'Đang bật' : 'Tạm tắt'}
                         </button>
                       ) : (
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            v.active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-white/50'
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium ${
+                            v.active ? 'bg-[#EAF8EE] text-[#248A3D]' : 'bg-[#F2F2F7] text-[#6E6E73]'
                           }`}
                         >
                           {v.active ? 'Đang bật' : 'Tạm tắt'}
@@ -437,15 +432,15 @@ export function VouchersTab({
                     </td>
 
                     {isAdmin && (
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-5 py-3.5 text-right">
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => openEdit(v)}
-                            className="p-1.5 rounded-lg bg-white/8 hover:bg-white/18 text-white/80 cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-black/[0.05] cursor-pointer"
                             title="Sửa mã"
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
+                            <Edit3 className="w-4 h-4" strokeWidth={1.75} />
                           </button>
                           <button
                             type="button"
@@ -459,10 +454,10 @@ export function VouchersTab({
                                 flash(`Lỗi: ${res.error}`);
                               }
                             }}
-                            className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#6E6E73] hover:text-[#D70015] hover:bg-[#FFF2F2] cursor-pointer"
                             title="Xóa mã"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                           </button>
                         </div>
                       </td>
@@ -475,65 +470,65 @@ export function VouchersTab({
         </div>
       </div>
 
-      {/* CREATE / EDIT VOUCHER MODAL */}
+      {/* Create / Edit Voucher Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleSave}
-            className="w-full max-w-2xl rounded-2xl bg-[#0D1522] border border-[#E8B951]/45 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+            className="w-full max-w-2xl bg-white rounded-2xl border border-black/[0.08] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
           >
-            <div className="px-5 py-3.5 bg-[#080E18] border-b border-white/10 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#F9DE91] flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4" /> {editingId ? `Sửa mã ${form.code}` : 'Tạo mã giảm giá mới'}
+            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
+              <h3 className="text-[16px] font-semibold text-[#1D1D1F]">
+                {editingId ? `Chỉnh sửa mã ${form.code}` : 'Tạo mã giảm giá mới'}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Mã Voucher * (viết liền, không dấu)</label>
+            <div className="p-6 overflow-y-auto space-y-4 text-[13px]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-[#515154] block">Mã Voucher *</label>
                   <input
                     required
                     value={form.code}
                     onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase().replace(/\s+/g, '') }))}
-                    placeholder="VD: THUYCHI20, SUMMER50K"
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-[#F9DE91] font-mono font-bold"
+                    placeholder="VD: MOMANG20"
+                    className="w-full px-3 py-2 font-mono font-semibold"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Mô tả ưu đãi *</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-[#515154] block">Mô tả ưu đãi *</label>
                   <input
                     required
                     value={form.label}
                     onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
-                    placeholder="VD: Giảm 20% show Thùy Chi (tối đa 200k)"
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    placeholder="VD: Giảm 20% tối đa 200k"
+                    className="w-full px-3 py-2"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Kiểu giảm</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-[#515154] block">Loại giảm</label>
                   <select
                     value={form.discountType}
                     onChange={(e) => setForm((f) => ({ ...f, discountType: e.target.value as 'percent' | 'fixed' }))}
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    className="w-full px-3 py-2"
                   >
-                    <option value="percent">Giảm theo phần trăm (%)</option>
-                    <option value="fixed">Giảm tiền cố định (VNĐ)</option>
+                    <option value="percent">Theo phần trăm (%)</option>
+                    <option value="fixed">Số tiền cố định (VNĐ)</option>
                   </select>
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">
-                    Giá trị giảm ({form.discountType === 'percent' ? '%' : 'VNĐ'}) *
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-[#515154] block">
+                    Giá trị ({form.discountType === 'percent' ? '%' : 'VNĐ'}) *
                   </label>
                   <input
                     required
@@ -542,11 +537,11 @@ export function VouchersTab({
                     max={form.discountType === 'percent' ? 100 : undefined}
                     value={form.discountValue}
                     onChange={(e) => setForm((f) => ({ ...f, discountValue: Number(e.target.value) }))}
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-[#F9DE91] font-mono font-bold"
+                    className="w-full px-3 py-2 tabular-nums font-semibold"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Trần giảm tối đa (VNĐ, tùy chọn)</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-[#515154] block">Trần giảm tối đa (VNĐ)</label>
                   <input
                     type="number"
                     min={0}
@@ -555,44 +550,39 @@ export function VouchersTab({
                     value={form.maxDiscountAmount}
                     onChange={(e) => setForm((f) => ({ ...f, maxDiscountAmount: e.target.value }))}
                     placeholder="Không giới hạn"
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white font-mono disabled:opacity-40"
+                    className="w-full px-3 py-2 tabular-nums disabled:opacity-45"
                   />
                 </div>
               </div>
 
-              {/* Per-Show Multi-Select */}
-              <div className="rounded-xl p-3 bg-black/30 border border-white/10 space-y-2">
+              <div className="rounded-xl p-4 bg-[#FAFAFB] border border-black/[0.06] space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">Phạm vi suất diễn áp dụng</span>
-                  <label className="flex items-center gap-1.5 text-[11px] text-[#F9DE91] cursor-pointer">
+                  <span className="font-medium text-[#1D1D1F]">Phạm vi suất diễn</span>
+                  <label className="flex items-center gap-2 text-[12.5px] text-[#515154] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={form.allShows}
                       onChange={(e) => setForm((f) => ({ ...f, allShows: e.target.checked }))}
                     />
-                    Áp dụng tất cả show
+                    Áp dụng tất cả suất diễn
                   </label>
                 </div>
                 {!form.allShows && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                     {shows.map((sh) => {
                       const checked = form.showIds.includes(sh.id);
                       return (
                         <label
                           key={sh.id}
-                          className={`px-2.5 py-2 rounded-lg border flex items-center gap-2 cursor-pointer ${
+                          className={`px-3 py-2 rounded-lg border flex items-center gap-2 cursor-pointer text-[12.5px] ${
                             checked
-                              ? 'bg-[#E8B951]/15 border-[#E8B951]/50 text-[#F9DE91]'
-                              : 'bg-black/30 border-white/10 text-white/75'
+                              ? 'bg-white border-[#1D1D1F] text-[#1D1D1F] font-medium'
+                              : 'bg-white border-black/[0.08] text-[#515154]'
                           }`}
                         >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleShowId(sh.id)}
-                          />
+                          <input type="checkbox" checked={checked} onChange={() => toggleShowId(sh.id)} />
                           <span className="truncate">
-                            <b>{sh.artist}</b> — {sh.dateLabel}
+                            {sh.artist} — {sh.dateLabel}
                           </span>
                         </label>
                       );
@@ -601,11 +591,10 @@ export function VouchersTab({
                 )}
               </div>
 
-              {/* Per-Tier Chips */}
-              <div className="rounded-xl p-3 bg-black/30 border border-white/10 space-y-2">
+              <div className="rounded-xl p-4 bg-[#FAFAFB] border border-black/[0.06] space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">Hạng ghế áp dụng</span>
-                  <span className="text-[10.5px] text-white/50">Bỏ chọn hết = áp dụng mọi hạng</span>
+                  <span className="font-medium text-[#1D1D1F]">Hạng ghế áp dụng</span>
+                  <span className="text-[11.5px] text-[#86868B]">Bỏ chọn hết = mọi hạng</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((t) => {
@@ -615,10 +604,10 @@ export function VouchersTab({
                         key={t}
                         type="button"
                         onClick={() => toggleTier(t)}
-                        className={`px-3 py-1.5 rounded-xl font-bold border transition cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-medium border transition cursor-pointer ${
                           selected
-                            ? 'text-white border-white/60 shadow'
-                            : 'bg-black/40 text-white/60 border-white/12 hover:text-white'
+                            ? 'text-white border-transparent'
+                            : 'bg-white text-[#515154] border-black/15 hover:border-black/30'
                         }`}
                         style={selected ? { backgroundColor: TIER_META[t].color } : undefined}
                       >
@@ -629,78 +618,77 @@ export function VouchersTab({
                 </div>
               </div>
 
-              {/* Date Window & Quotas */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Từ ngày</label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[12px] text-[#515154] block">Từ ngày</label>
                   <input
                     type="date"
                     value={form.validFrom}
                     onChange={(e) => setForm((f) => ({ ...f, validFrom: e.target.value }))}
-                    className="w-full px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    className="w-full px-2.5 py-2"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Đến hết ngày</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] text-[#515154] block">Đến hết ngày</label>
                   <input
                     type="date"
                     value={form.validTo}
                     onChange={(e) => setForm((f) => ({ ...f, validTo: e.target.value }))}
-                    className="w-full px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    className="w-full px-2.5 py-2"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Tổng lượt tối đa</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] text-[#515154] block">Tổng lượt tối đa</label>
                   <input
                     type="number"
                     min={1}
                     value={form.maxUses}
                     onChange={(e) => setForm((f) => ({ ...f, maxUses: e.target.value }))}
                     placeholder="Không giới hạn"
-                    className="w-full px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 text-white font-mono"
+                    className="w-full px-2.5 py-2 tabular-nums"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Tối đa / SĐT</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] text-[#515154] block">Tối đa / SĐT</label>
                   <input
                     type="number"
                     min={1}
                     value={form.maxUsesPerPhone}
                     onChange={(e) => setForm((f) => ({ ...f, maxUsesPerPhone: e.target.value }))}
                     placeholder="Không giới hạn"
-                    className="w-full px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 text-white font-mono"
+                    className="w-full px-2.5 py-2 tabular-nums"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Đơn tối thiểu (VNĐ)</label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[12px] text-[#515154] block">Đơn tối thiểu (VNĐ)</label>
                   <input
                     type="number"
                     min={0}
                     step={50000}
                     value={form.minOrderAmount}
                     onChange={(e) => setForm((f) => ({ ...f, minOrderAmount: Number(e.target.value) }))}
-                    className="w-full px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 text-white font-mono"
+                    className="w-full px-3 py-2 tabular-nums"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Số ghế tối thiểu</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] text-[#515154] block">Số ghế tối thiểu</label>
                   <input
                     type="number"
                     min={1}
                     value={form.minSeats}
                     onChange={(e) => setForm((f) => ({ ...f, minSeats: Number(e.target.value) }))}
-                    className="w-full px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 text-white font-mono"
+                    className="w-full px-3 py-2 tabular-nums"
                   />
                 </div>
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Gắn Affiliate Đại lý / KOL</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] text-[#515154] block">Gắn đối tác Affiliate</label>
                   <select
                     value={form.affiliateUserId}
                     onChange={(e) => setForm((f) => ({ ...f, affiliateUserId: e.target.value }))}
-                    className="w-full px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    className="w-full px-3 py-2"
                   >
                     <option value="">Không gắn (Mã chung)</option>
                     {agents
@@ -715,15 +703,15 @@ export function VouchersTab({
               </div>
             </div>
 
-            <div className="px-5 py-3 bg-[#080E18] border-t border-white/10 flex justify-end gap-2">
+            <div className="px-6 py-4 bg-[#FAFAFB] border-t border-black/[0.06] flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-white/10 text-xs text-white cursor-pointer"
+                className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
               >
                 Hủy
               </button>
-              <button type="submit" className="gold-cta px-5 py-2 rounded-xl text-xs font-bold cursor-pointer">
+              <button type="submit" className="apple-btn-primary px-5 py-2 text-[13px] cursor-pointer">
                 {editingId ? 'Lưu cập nhật' : 'Tạo mã ưu đãi'}
               </button>
             </div>

@@ -1,26 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import {
-  Armchair,
   ArrowLeftRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Copy,
-  CreditCard,
   Download,
   Edit3,
   ExternalLink,
   Eye,
   Mail,
-  Plus,
-  QrCode,
   RefreshCw,
   Save,
   Search,
   Send,
-  Tag,
-  Ticket,
   X,
   XCircle,
 } from 'lucide-react';
@@ -46,7 +40,6 @@ function fmtVnd(n: number) {
   return `${Math.round(n || 0).toLocaleString('vi-VN')}đ`;
 }
 
-/** Neutralize Excel/Sheets CSV Formula Injection (=, +, -, @, TAB, CR) before quoting */
 function csvSafeCell(value: unknown): string {
   let str = String(value ?? '');
   if (/^[=+\-@\t\r]/.test(str)) {
@@ -63,36 +56,40 @@ function AdminSeatQrCard({ ticket }: { ticket: IssuedTicket }) {
     void QRCode.toDataURL(ticket.qrPayload, {
       width: 220,
       margin: 2,
-      color: { dark: '#0B121D', light: '#FFFDF7' },
+      color: { dark: '#1D1D1F', light: '#FFFFFF' },
     }).then(setQrUrl);
   }, [ticket.qrPayload]);
 
   return (
-    <div className="rounded-2xl p-3.5 bg-black/45 border border-white/12 space-y-2 text-center">
-      <div className="flex items-center justify-between gap-1 text-[10.5px]">
-        <span className="font-bold text-[#F9DE91]">Ghế {ticket.seatId}</span>
+    <div className="rounded-2xl p-4 bg-[#FAFAFB] border border-black/[0.07] space-y-2.5 text-center">
+      <div className="flex items-center justify-between gap-1 text-[12px]">
+        <span className="font-semibold text-[#1D1D1F]">Ghế {ticket.seatId}</span>
         <span
-          className="px-2 py-0.5 rounded-full text-white font-bold text-[10px]"
-          style={{ backgroundColor: TIER_META[ticket.tier]?.color || '#E8B951' }}
+          className="px-2 py-0.5 rounded-full text-white font-semibold text-[10.5px]"
+          style={{ backgroundColor: TIER_META[ticket.tier]?.color || '#1D1D1F' }}
         >
           {ticket.tier}
         </span>
       </div>
       {qrUrl && (
-        <div className="inline-block p-1.5 rounded-xl bg-[#FFFDF7]">
+        <div className="inline-block p-2 rounded-xl bg-white border border-black/[0.06]">
           <img src={qrUrl} alt={ticket.ticketCode} className="w-32 h-32" />
         </div>
       )}
-      <div className="font-mono text-[10.5px] font-bold text-white">{ticket.ticketCode}</div>
+      <div className="font-mono text-[11px] font-medium text-[#515154]">{ticket.ticketCode}</div>
       <div>
         {ticket.status === 'checked_in' ? (
-          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
-            ✓ Đã vào cửa ({ticket.gateName || 'Cổng'})
+          <span className="px-2.5 py-0.5 rounded-full bg-[#EAF8EE] text-[#248A3D] text-[11px] font-medium">
+            Đã vào cửa ({ticket.gateName || 'Cổng'})
           </span>
         ) : ticket.status === 'cancelled' ? (
-          <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 text-[10px] font-bold">Đã hủy</span>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#FFECEC] text-[#D70015] text-[11px] font-medium">
+            Đã hủy
+          </span>
         ) : (
-          <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-bold">Hợp lệ</span>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#EAF4FF] text-[#0071E3] text-[11px] font-medium">
+            Hợp lệ
+          </span>
         )}
       </div>
       <div className="flex items-center gap-1.5 pt-1">
@@ -100,9 +97,9 @@ function AdminSeatQrCard({ ticket }: { ticket: IssuedTicket }) {
           <a
             href={qrUrl}
             download={`Ve-${ticket.seatId}-${ticket.ticketCode}.png`}
-            className="flex-1 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10.5px] text-white font-semibold flex items-center justify-center gap-1"
+            className="flex-1 apple-btn-secondary py-1.5 text-[11.5px] inline-flex items-center justify-center gap-1"
           >
-            <Download className="w-3 h-3 text-[#F9DE91]" /> Tải QR
+            <Download className="w-3 h-3" /> Tải QR
           </a>
         )}
         <button
@@ -112,7 +109,7 @@ function AdminSeatQrCard({ ticket }: { ticket: IssuedTicket }) {
             setCopied(true);
             setTimeout(() => setCopied(false), 1800);
           }}
-          className="px-2.5 py-1.5 rounded-lg bg-white/8 hover:bg-white/18 text-[10.5px] text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+          className="apple-btn-secondary px-2.5 py-1.5 text-[11.5px] inline-flex items-center gap-1 cursor-pointer"
         >
           <Copy className="w-3 h-3" /> {copied ? 'Đã copy' : 'Copy'}
         </button>
@@ -136,7 +133,6 @@ export function TicketingTab({
   const [subTab, setSubTab] = useState<SubTab>('orders');
   const [toast, setToast] = useState<string | null>(null);
 
-  // Orders Paginated State
   const [orders, setOrders] = useState<BookingOrder[]>([]);
   const [agents, setAgents] = useState<AdminUser[]>([]);
   const [filterShow, setFilterShow] = useState('ALL');
@@ -150,7 +146,6 @@ export function TicketingTab({
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
 
-  // Order Detail Modal + Inline Edit Customer + Atomic Seat Swap
   const [selectedOrder, setSelectedOrder] = useState<BookingOrder | null>(null);
   const [editingCustomer, setEditingCustomer] = useState(false);
   const [editCustForm, setEditCustForm] = useState({ name: '', phone: '', email: '', notes: '' });
@@ -160,7 +155,6 @@ export function TicketingTab({
   const [swapNewSeats, setSwapNewSeats] = useState<string[]>([]);
   const [swapping, setSwapping] = useState(false);
 
-  // Manual Booking on 2D Map State
   const [seatShowId, setSeatShowId] = useState<string>(shows[0]?.id || '6b1285f4293eb55cec12f656');
   const [seatStatuses, setSeatStatuses] = useState<Record<string, SeatStatus>>({});
   const [seatOverrides, setSeatOverrides] = useState<Record<string, SeatOverrideRecord>>({});
@@ -234,8 +228,7 @@ export function TicketingTab({
       setSeatStatuses(res.statuses || {});
       const ovMap: Record<string, SeatOverrideRecord> = {};
       for (const ov of res.overrides || []) {
-        const key = ov.seat_id;
-        if (key) ovMap[key] = ov;
+        if (ov.seat_id) ovMap[ov.seat_id] = ov;
       }
       setSeatOverrides(ovMap);
     }
@@ -268,7 +261,7 @@ export function TicketingTab({
     if (res.ok && res.order) {
       setSelectedOrder(res.order);
       setEditingCustomer(false);
-      flash('Đã cập nhật thông tin khách hàng cho đơn và tất cả vé!');
+      flash('Đã cập nhật thông tin khách hàng.');
       void loadOrders();
     } else {
       flash(`Lỗi: ${res.error}`);
@@ -282,8 +275,7 @@ export function TicketingTab({
       setSwapStatuses(st.statuses || {});
       const ovMap: Record<string, SeatOverrideRecord> = {};
       for (const ov of st.overrides || []) {
-        const key = ov.seat_id;
-        if (key) ovMap[key] = ov;
+        if (ov.seat_id) ovMap[ov.seat_id] = ov;
       }
       setSwapOverrides(ovMap);
     }
@@ -294,7 +286,7 @@ export function TicketingTab({
   const handleConfirmSeatSwap = async () => {
     if (!selectedOrder) return;
     if (swapNewSeats.length !== selectedOrder.seatIds.length) {
-      flash(`Vui lòng chọn đúng ${selectedOrder.seatIds.length} ghế mới để đổi ngang.`);
+      flash(`Vui lòng chọn đúng ${selectedOrder.seatIds.length} ghế mới.`);
       return;
     }
     setSwapping(true);
@@ -303,7 +295,7 @@ export function TicketingTab({
     if (res.ok && res.order) {
       setSelectedOrder(res.order);
       setSwapModalOpen(false);
-      flash(`Đã đổi ghế thành công sang ${swapNewSeats.join(', ')} và tái phát hành mã QR mới!`);
+      flash(`Đã đổi sang ghế ${swapNewSeats.join(', ')} và tái cấp mã QR mới.`);
       void loadOrders();
       onShowsChanged();
     } else {
@@ -369,10 +361,10 @@ export function TicketingTab({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `don-hang-mo-mang-v2-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `don-hang-mo-mang-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    flash(`Đã xuất đầy đủ ${rowsToExport.length} đơn hàng ra file CSV!`);
+    flash(`Đã xuất ${rowsToExport.length} đơn hàng ra file CSV.`);
   };
 
   const selectedSeatShow = useMemo(
@@ -419,7 +411,7 @@ export function TicketingTab({
   const handleManualBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pickedSeats.length === 0) {
-      flash('Vui lòng chọn ít nhất 1 ghế trống trên sơ đồ 2D.');
+      flash('Vui lòng chọn ít nhất 1 ghế trống trên sơ đồ.');
       return;
     }
     setCreatingManual(true);
@@ -449,9 +441,9 @@ export function TicketingTab({
 
       if (res.payment) {
         setManualPayosModal({ order: res.order, payment: res.payment });
-        flash(`Đã tạo đơn giữ chỗ PayOS ${res.order.orderCode} — Gửi mã VietQR cho khách thanh toán!`);
+        flash(`Đã tạo đơn PayOS ${res.order.orderCode}.`);
       } else {
-        flash(`Đã xuất vé thành công cho đơn ${res.order.orderCode} (${res.order.tickets?.length} mã QR)!`);
+        flash(`Đã phát hành vé cho đơn ${res.order.orderCode}.`);
         setSelectedOrder(res.order);
       }
     } else {
@@ -470,53 +462,45 @@ export function TicketingTab({
   );
 
   return (
-    <div className="space-y-4">
-      {/* Header & Sub-Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#F9DE91]">Quản trị Đơn hàng &amp; Đặt vé hộ</h2>
-          <p className="text-xs text-white/60 mt-0.5">
-            Quản lý toàn bộ đơn đặt vé, phân trang &amp; xuất CSV đầy đủ, sửa thông tin khách, đổi ghế tái cấp QR và đặt vé trực quan trên sơ đồ 2D.
+          <h1 className="text-[24px] font-semibold text-[#1D1D1F]">Đơn hàng &amp; Đặt vé hộ</h1>
+          <p className="text-[13px] text-[#6E6E73] mt-0.5">
+            Tra cứu đơn hàng, xuất CSV, sửa thông tin khách, đổi ghế tái cấp QR và đặt vé trực tiếp trên sơ đồ 2D.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {(
-            [
-              ['orders', `Danh sách Đơn hàng (${pagination.total})`, Ticket],
-              ['manual', 'Đặt vé hộ trên Sơ đồ 2D', Armchair],
-            ] as const
-          ).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setSubTab(id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                subTab === id
-                  ? 'bg-[#E8B951] text-[#141008]'
-                  : 'bg-white/[0.05] text-white/75 hover:bg-white/10 border border-white/10'
-              }`}
-            >
-              <Icon className="w-4 h-4" /> {label}
-            </button>
-          ))}
+
+        <div className="apple-segmented">
+          <button
+            type="button"
+            onClick={() => setSubTab('orders')}
+            className={`apple-segment ${subTab === 'orders' ? 'apple-segment-active' : ''}`}
+          >
+            Danh sách đơn ({pagination.total})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubTab('manual')}
+            className={`apple-segment ${subTab === 'manual' ? 'apple-segment-active' : ''}`}
+          >
+            Đặt vé hộ trên sơ đồ 2D
+          </button>
         </div>
       </div>
 
       {toast && (
-        <div className="px-4 py-2.5 rounded-xl bg-[#E8B951]/20 border border-[#E8B951]/50 text-xs font-semibold text-[#F9DE91]">
+        <div className="px-4 py-3 rounded-xl bg-[#1D1D1F] text-white text-[13px] font-medium shadow-md">
           {toast}
         </div>
       )}
 
-      {/* =====================================================================
-          SUB-TAB 1: PAGINATED ORDERS TABLE + FULL CSV EXPORT
-         ===================================================================== */}
+      {/* SUB-TAB 1: ORDERS */}
       {subTab === 'orders' && (
-        <div className="space-y-3">
-          {/* Multi-Filter Bar */}
-          <div className="p-3 rounded-2xl bg-[#0D1522] border border-white/10 flex flex-wrap items-center gap-2 text-xs">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+        <div className="space-y-4">
+          <div className="apple-card p-4 flex flex-wrap items-center gap-2.5 text-[13px]">
+            <div className="relative flex-1 min-w-[210px]">
+              <Search className="w-4 h-4 text-[#86868B] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={1.75} />
               <input
                 value={search}
                 onChange={(e) => {
@@ -524,7 +508,7 @@ export function TicketingTab({
                   setPage(1);
                 }}
                 placeholder="Tìm mã đơn, tên khách, SĐT, mã ghế..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white focus:border-[#E8B951] outline-none"
+                className="w-full pl-9 pr-3 py-2"
               />
             </div>
 
@@ -534,7 +518,7 @@ export function TicketingTab({
                 setFilterShow(e.target.value);
                 setPage(1);
               }}
-              className="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
+              className="px-3 py-2"
             >
               <option value="ALL">Tất cả suất diễn</option>
               {shows.map((s) => (
@@ -550,7 +534,7 @@ export function TicketingTab({
                 setFilterStatus(e.target.value);
                 setPage(1);
               }}
-              className="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
+              className="px-3 py-2"
             >
               <option value="ALL">Mọi trạng thái</option>
               <option value="paid">Đã thanh toán</option>
@@ -565,7 +549,7 @@ export function TicketingTab({
                   setFilterSeller(e.target.value);
                   setPage(1);
                 }}
-                className="px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
+                className="px-3 py-2"
               >
                 <option value="ALL">Tất cả người bán</option>
                 {agents
@@ -585,9 +569,9 @@ export function TicketingTab({
                 setFromDate(e.target.value);
                 setPage(1);
               }}
-              className="px-2 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
+              className="px-2.5 py-2 text-[12.5px]"
             />
-            <span className="text-white/40">→</span>
+            <span className="text-[#86868B]">→</span>
             <input
               type="date"
               value={toDate}
@@ -595,100 +579,108 @@ export function TicketingTab({
                 setToDate(e.target.value);
                 setPage(1);
               }}
-              className="px-2 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
+              className="px-2.5 py-2 text-[12.5px]"
             />
 
             <button
               type="button"
               onClick={() => void loadOrders()}
-              className="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-[#F9DE91] cursor-pointer"
+              className="apple-btn-secondary p-2 cursor-pointer"
               title="Làm mới"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingOrders ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 text-[#6E6E73] ${loadingOrders ? 'animate-spin' : ''}`} strokeWidth={1.75} />
             </button>
 
             <button
               type="button"
               disabled={exportingCsv}
               onClick={() => void handleExportOrdersCsv()}
-              className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              className="apple-btn-secondary px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
-              <Download className="w-3.5 h-3.5" /> {exportingCsv ? 'Đang xuất...' : 'Xuất Full CSV'}
+              <Download className="w-3.5 h-3.5 text-[#6E6E73]" /> {exportingCsv ? 'Đang xuất...' : 'Xuất CSV'}
             </button>
           </div>
 
-          {/* Orders Table */}
-          <div className="rounded-2xl bg-[#0D1522] border border-white/10 overflow-hidden">
+          <div className="apple-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-black/30 text-white/60 uppercase text-[10px]">
+              <table className="w-full text-[13px] text-left">
+                <thead className="bg-[#FAFAFB] text-[#86868B] uppercase text-[11px] font-medium tracking-[0.04em] border-b border-black/[0.06] whitespace-nowrap">
                   <tr>
-                    <th className="px-3.5 py-2.5">Mã đơn &amp; Thời gian</th>
-                    <th className="px-3 py-2.5">Khách hàng</th>
-                    <th className="px-3 py-2.5">Suất diễn &amp; Ghế</th>
-                    <th className="px-3 py-2.5 text-right">Thanh toán</th>
-                    <th className="px-3 py-2.5 text-right">Hoa hồng</th>
-                    <th className="px-3 py-2.5">Người bán</th>
-                    <th className="px-3 py-2.5 text-center">Trạng thái</th>
-                    <th className="px-3.5 py-2.5 text-right">Thao tác</th>
+                    <th className="px-5 py-3">Mã đơn</th>
+                    <th className="px-4 py-3">Khách hàng</th>
+                    <th className="px-4 py-3">Suất diễn &amp; Ghế</th>
+                    <th className="px-4 py-3 text-right">Thanh toán</th>
+                    <th className="px-4 py-3 text-right">Hoa hồng</th>
+                    <th className="px-4 py-3">Người bán</th>
+                    <th className="px-4 py-3 text-center">Trạng thái</th>
+                    <th className="px-5 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-black/[0.05]">
                   {orders.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="p-8 text-center text-white/45">
+                      <td colSpan={8} className="p-10 text-center text-[#86868B]">
                         Chưa có đơn hàng nào khớp bộ lọc.
                       </td>
                     </tr>
                   ) : (
                     orders.map((o) => (
-                      <tr key={o.orderCode} className="hover:bg-white/[0.03]">
-                        <td className="px-3.5 py-2.5">
-                          <div className="font-mono font-bold text-[#F9DE91]">{o.orderCode}</div>
-                          <div className="text-[10px] text-white/45">
+                      <tr key={o.orderCode} className="hover:bg-[#FAFAFB]">
+                        <td className="px-5 py-3.5">
+                          <div className="font-mono font-semibold text-[#1D1D1F]">{o.orderCode}</div>
+                          <div className="text-[11.5px] text-[#86868B]">
                             {new Date(o.createdAt).toLocaleString('vi-VN')}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5">
-                          <div className="font-semibold text-white">{o.customerName}</div>
-                          <div className="text-[10.5px] text-white/55">{o.customerPhone}</div>
+                        <td className="px-4 py-3.5">
+                          <div className="font-medium text-[#1D1D1F]">{o.customerName}</div>
+                          <div className="text-[12px] text-[#6E6E73]">{o.customerPhone}</div>
                         </td>
-                        <td className="px-3 py-2.5">
-                          <div className="text-white/90 font-medium truncate max-w-[190px]">{o.showTitle}</div>
-                          <div className="text-[10.5px] text-[#F9DE91] font-mono">
-                            {o.seatIds.join(', ')} ({o.seatIds.length} ghế)
+                        <td className="px-4 py-3.5">
+                          <div className="text-[#1D1D1F] font-medium truncate max-w-[200px]">{o.showTitle}</div>
+                          <div className="text-[12px] text-[#6E6E73] font-mono">
+                            {o.seatIds.join(', ')} ({o.seatIds.length})
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 text-right">
-                          <div className="font-bold text-[#F9DE91]">{fmtVnd(o.total)}</div>
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="font-semibold text-[#1D1D1F]">{fmtVnd(o.total)}</div>
                           {o.discount > 0 && (
-                            <div className="text-[10px] text-pink-300">
-                              {o.voucherCode} (-{fmtVnd(o.discount)})
+                            <div className="text-[11.5px] text-[#86868B]">
+                              {o.voucherCode} (−{fmtVnd(o.discount)})
                             </div>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-right">
-                          <div className="text-emerald-300 font-semibold">{fmtVnd(o.commissionAmount ?? 0)}</div>
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="font-medium text-[#248A3D]">{fmtVnd(o.commissionAmount ?? 0)}</div>
                           {(o.agencyOverrideAmount ?? 0) > 0 && (
-                            <div className="text-[9.5px] text-purple-300">
+                            <div className="text-[11px] text-[#6E6E73]">
                               TT {fmtVnd(o.sellerCommissionAmount ?? 0)} + ĐL {fmtVnd(o.agencyOverrideAmount ?? 0)}
                             </div>
                           )}
                         </td>
-                        <td className="px-3 py-2.5">
-                          <div className="text-white/85">{o.seller?.fullName || 'Khách trực tiếp'}</div>
-                          {o.refCode && <div className="text-[10px] font-mono text-[#F9DE91]">{o.refCode}</div>}
+                        <td className="px-4 py-3.5">
+                          <div className="text-[#1D1D1F]">{o.seller?.fullName || 'Khách trực tiếp'}</div>
+                          {o.refCode && <div className="text-[11.5px] font-mono text-[#86868B]">{o.refCode}</div>}
                         </td>
-                        <td className="px-3 py-2.5 text-center">
+                        <td className="px-4 py-3.5 text-center whitespace-nowrap">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium whitespace-nowrap ${
                               o.paymentStatus === 'paid'
-                                ? 'bg-emerald-500/20 text-emerald-300'
+                                ? 'bg-[#EAF8EE] text-[#248A3D]'
                                 : o.paymentStatus === 'pending'
-                                  ? 'bg-amber-500/20 text-amber-300'
-                                  : 'bg-red-500/20 text-red-300'
+                                  ? 'bg-[#FFF4E5] text-[#B25000]'
+                                  : 'bg-[#FFECEC] text-[#D70015]'
                             }`}
                           >
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full ${
+                                o.paymentStatus === 'paid'
+                                  ? 'bg-[#34C759]'
+                                  : o.paymentStatus === 'pending'
+                                    ? 'bg-[#FF9500]'
+                                    : 'bg-[#FF3B30]'
+                              }`}
+                            />
                             {o.paymentStatus === 'paid'
                               ? 'Đã thu'
                               : o.paymentStatus === 'pending'
@@ -696,50 +688,49 @@ export function TicketingTab({
                                 : 'Đã hủy'}
                           </span>
                         </td>
-                        <td className="px-3.5 py-2.5 text-right">
-                          <div className="inline-flex items-center gap-1">
+                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1 whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => openOrderDetail(o)}
-                              className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[#F9DE91] text-[10.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                              className="apple-btn-secondary px-2.5 py-1.5 text-[12px] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                             >
-                              <Eye className="w-3 h-3" /> QR
+                              <Eye className="w-3.5 h-3.5 text-[#6E6E73] shrink-0" /> Chi tiết
                             </button>
                             {isAdmin && o.paymentStatus === 'pending' && (
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  if (!window.confirm(`Xác nhận đã nhận tiền cho đơn ${o.orderCode} và phát hành QR?`))
-                                    return;
+                                  if (!window.confirm(`Xác nhận đã thu tiền đơn ${o.orderCode} và phát hành QR?`)) return;
                                   const r = await adminApi.markOrderPaid(o.orderCode);
                                   if (r.ok) {
-                                    flash(`Đã xác nhận thanh toán & phát hành vé cho đơn ${o.orderCode}!`);
+                                    flash(`Đã xác nhận thanh toán đơn ${o.orderCode}.`);
                                     void loadOrders();
                                   } else flash(`Lỗi: ${r.error}`);
                                 }}
-                                className="p-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 cursor-pointer"
-                                title="Xác nhận đã thu tiền"
+                                className="p-1.5 rounded-lg text-[#248A3D] hover:bg-[#EAF8EE] cursor-pointer"
+                                title="Xác nhận thu tiền"
                               >
-                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <CheckCircle2 className="w-4 h-4" />
                               </button>
                             )}
                             {isAdmin && o.paymentStatus !== 'cancelled' && (
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  if (!window.confirm(`Hủy đơn ${o.orderCode} và mở bán lại các ghế ${o.seatIds.join(', ')}?`))
+                                  if (!window.confirm(`Hủy đơn ${o.orderCode} và mở lại các ghế ${o.seatIds.join(', ')}?`))
                                     return;
                                   const r = await adminApi.cancelOrder(o.orderCode);
                                   if (r.ok) {
-                                    flash(`Đã hủy đơn ${o.orderCode} và trả ghế về sơ đồ.`);
+                                    flash(`Đã hủy đơn ${o.orderCode}.`);
                                     void loadOrders();
                                     onShowsChanged();
                                   } else flash(`Lỗi: ${r.error}`);
                                 }}
-                                className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 cursor-pointer"
-                                title="Hủy đơn & giải phóng ghế"
+                                className="p-1.5 rounded-lg text-[#D70015] hover:bg-[#FFF2F2] cursor-pointer"
+                                title="Hủy đơn"
                               >
-                                <XCircle className="w-3.5 h-3.5" />
+                                <XCircle className="w-4 h-4" />
                               </button>
                             )}
                           </div>
@@ -751,18 +742,16 @@ export function TicketingTab({
               </table>
             </div>
 
-            {/* Pagination Footer */}
-            <div className="px-4 py-2.5 bg-black/25 border-t border-white/10 flex items-center justify-between text-xs">
-              <span className="text-white/55">
-                Trang <strong className="text-white">{pagination.page}</strong> / {pagination.totalPages} (Tổng{' '}
-                <strong className="text-[#F9DE91]">{pagination.total}</strong> đơn)
+            <div className="px-5 py-3 bg-[#FAFAFB] border-t border-black/[0.06] flex items-center justify-between text-[12.5px]">
+              <span className="text-[#6E6E73] tabular-nums">
+                Trang <strong className="text-[#1D1D1F]">{pagination.page}</strong> / {pagination.totalPages} ({pagination.total} đơn)
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 disabled:opacity-35 text-white flex items-center gap-1 cursor-pointer"
+                  className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Trước
                 </button>
@@ -770,7 +759,7 @@ export function TicketingTab({
                   type="button"
                   disabled={page >= pagination.totalPages}
                   onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                  className="px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 disabled:opacity-35 text-white flex items-center gap-1 cursor-pointer"
+                  className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                 >
                   Sau <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -780,15 +769,13 @@ export function TicketingTab({
         </div>
       )}
 
-      {/* =====================================================================
-          SUB-TAB 2: MANUAL BOOKING ON VISUAL 2D SEAT MAP + VOUCHER + VIP 0Đ
-         ===================================================================== */}
+      {/* SUB-TAB 2: MANUAL BOOKING */}
       {subTab === 'manual' && selectedSeatShow && (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          <div className="xl:col-span-8 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-[#0D1522] border border-white/10 text-xs">
-              <div className="flex items-center gap-2">
-                <span className="text-white/60 font-semibold">Suất diễn:</span>
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div className="xl:col-span-8 space-y-3.5">
+            <div className="apple-card p-3.5 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+              <div className="flex items-center gap-2.5">
+                <span className="text-[#6E6E73] font-medium">Suất diễn</span>
                 <select
                   value={seatShowId}
                   onChange={(e) => {
@@ -796,7 +783,7 @@ export function TicketingTab({
                     setPickedSeats([]);
                     setManualVoucherInfo(null);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-black/45 border border-white/15 text-white"
+                  className="px-3 py-1.5"
                 >
                   {shows.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -808,9 +795,9 @@ export function TicketingTab({
               <button
                 type="button"
                 onClick={() => void loadSeatMap()}
-                className="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+                className="apple-btn-secondary px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <RefreshCw className="w-3.5 h-3.5" /> Cập nhật ghế trống
+                <RefreshCw className="w-3.5 h-3.5 text-[#6E6E73]" /> Cập nhật ghế
               </button>
             </div>
 
@@ -832,99 +819,90 @@ export function TicketingTab({
             />
           </div>
 
-          {/* Right Checkout Form */}
-          <form
-            onSubmit={handleManualBooking}
-            className="xl:col-span-4 rounded-2xl p-4 bg-[#0D1522] border border-[#E8B951]/35 space-y-3 text-xs h-fit"
-          >
-            <div className="text-sm font-bold text-[#F9DE91] flex items-center gap-1.5">
-              <Plus className="w-4 h-4" /> Tạo đơn đặt vé hộ ({pickedSeats.length} ghế)
+          <form onSubmit={handleManualBooking} className="xl:col-span-4 apple-card p-5 space-y-4 text-[13px] h-fit">
+            <div className="text-[15px] font-semibold text-[#1D1D1F]">
+              Thông tin đơn đặt hộ ({pickedSeats.length} ghế)
             </div>
 
             {pickedSeats.length === 0 ? (
-              <div className="p-4 rounded-xl bg-black/30 border border-dashed border-white/15 text-center text-white/45">
-                Click vào các ghế còn trống trên sơ đồ 2D bên trái để chọn ghế cho khách.
+              <div className="p-4 rounded-xl bg-[#FAFAFB] border border-black/[0.06] text-center text-[12.5px] text-[#86868B]">
+                Chọn các ghế còn trống trên sơ đồ bên trái.
               </div>
             ) : (
-              <div className="max-h-28 overflow-y-auto p-2 rounded-xl bg-black/35 border border-white/10 space-y-1">
+              <div className="max-h-28 overflow-y-auto p-3 rounded-xl bg-[#FAFAFB] border border-black/[0.06] space-y-1.5">
                 {pickedSeats.map((id) => {
                   const s = SEATS_BY_ID[id];
                   const eff = s ? getEffectiveSeatPricing(selectedSeatShow, s, seatOverrides) : null;
                   return (
-                    <div key={id} className="flex items-center justify-between text-[11px]">
-                      <span className="font-mono font-bold text-white">
-                        {id} <span className="text-white/50 font-sans">({eff?.tier})</span>
+                    <div key={id} className="flex items-center justify-between text-[12.5px]">
+                      <span className="font-mono font-semibold text-[#1D1D1F]">
+                        {id} <span className="text-[#86868B] font-sans font-normal">({eff?.tier})</span>
                       </span>
-                      <span className="text-[#F9DE91] font-semibold">{fmtVnd(eff?.price || 0)}</span>
+                      <span className="font-semibold text-[#1D1D1F] tabular-nums">{fmtVnd(eff?.price || 0)}</span>
                     </div>
                   );
                 })}
               </div>
             )}
 
-            {/* Voucher code */}
-            <div className="space-y-1">
-              <label className="text-[10.5px] text-white/60 flex items-center gap-1">
-                <Tag className="w-3 h-3 text-[#E8B951]" /> Mã giảm giá (tùy chọn)
-              </label>
-              <div className="flex gap-1.5">
+            <div className="space-y-1.5">
+              <label className="text-[12px] text-[#515154] block">Mã giảm giá</label>
+              <div className="flex gap-2">
                 <input
                   value={manualVoucher}
                   onChange={(e) => setManualVoucher(e.target.value.toUpperCase())}
                   placeholder="Nhập mã Voucher..."
-                  className="flex-1 px-2.5 py-1.5 rounded-xl bg-black/45 border border-white/15 text-[#F9DE91] font-mono"
+                  className="flex-1 px-3 py-2 font-mono"
                 />
                 <button
                   type="button"
                   onClick={() => void handleValidateManualVoucher()}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[#F9DE91] font-semibold cursor-pointer"
+                  className="apple-btn-secondary px-3.5 py-2 text-[12.5px] cursor-pointer"
                 >
-                  Áp mã
+                  Áp dụng
                 </button>
               </div>
               {manualVoucherInfo && (
-                <div className="text-[10.5px] text-emerald-300">
-                  ✓ {manualVoucherInfo.code}: giảm {fmtVnd(manualVoucherInfo.discount)}
+                <div className="text-[12px] text-[#248A3D]">
+                  Đã áp mã {manualVoucherInfo.code} — giảm {fmtVnd(manualVoucherInfo.discount)}
                 </div>
               )}
-              {manualVoucherErr && <div className="text-[10.5px] text-red-300">{manualVoucherErr}</div>}
+              {manualVoucherErr && <div className="text-[12px] text-[#D70015]">{manualVoucherErr}</div>}
             </div>
 
-            {/* Customer Info */}
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <input
                 required
                 value={manualCust.name}
                 onChange={(e) => setManualCust((c) => ({ ...c, name: e.target.value }))}
                 placeholder="Họ tên khách hàng *"
-                className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                className="w-full px-3 py-2"
               />
               <input
                 required
                 value={manualCust.phone}
                 onChange={(e) => setManualCust((c) => ({ ...c, phone: e.target.value }))}
-                placeholder="Số điện thoại (Zalo OA) *"
-                className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                placeholder="Số điện thoại *"
+                className="w-full px-3 py-2"
               />
               <input
                 type="email"
                 value={manualCust.email}
                 onChange={(e) => setManualCust((c) => ({ ...c, email: e.target.value }))}
-                placeholder="Email nhận vé QR (Gmail)"
-                className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                placeholder="Email nhận vé QR"
+                className="w-full px-3 py-2"
               />
               <input
                 value={manualCust.note}
                 onChange={(e) => setManualCust((c) => ({ ...c, note: e.target.value }))}
-                placeholder="Ghi chú đơn (VD: Khách đặt qua hotline)"
-                className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                placeholder="Ghi chú đơn hàng"
+                className="w-full px-3 py-2"
               />
             </div>
 
-            {/* Payment Method & Seller Attribution */}
-            <div className="space-y-2 pt-1 border-t border-white/10">
-              <div>
-                <label className="text-[10.5px] text-white/60 block mb-1">Hình thức thanh toán</label>
+            <div className="space-y-2.5 pt-2 border-t border-black/[0.06]">
+              <div className="space-y-1">
+                <label className="text-[12px] text-[#515154] block">Hình thức thanh toán</label>
                 <select
                   value={manualPaymentMethod}
                   onChange={(e) =>
@@ -932,22 +910,22 @@ export function TicketingTab({
                       e.target.value as 'cash_counter' | 'bank_transfer' | 'complimentary_vip' | 'payos'
                     )
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                  className="w-full px-3 py-2"
                 >
                   {isAdmin && <option value="cash_counter">Thu tiền mặt tại quầy (Xuất QR ngay)</option>}
                   {isAdmin && <option value="bank_transfer">Chuyển khoản trực tiếp (Xuất QR ngay)</option>}
                   {isAdmin && <option value="complimentary_vip">Vé mời ngoại giao / VIP 0đ (Xuất QR ngay)</option>}
-                  <option value="payos">Tạo mã VietQR PayOS (Gửi khách chuyển khoản)</option>
+                  <option value="payos">Tạo mã VietQR PayOS (Gửi khách thanh toán)</option>
                 </select>
               </div>
 
               {isAdmin && agents.length > 0 && (
-                <div>
-                  <label className="text-[10.5px] text-white/60 block mb-1">Ghi nhận doanh số cho Đại lý / CTV (tùy chọn)</label>
+                <div className="space-y-1">
+                  <label className="text-[12px] text-[#515154] block">Ghi nhận doanh số cho đối tác</label>
                   <select
                     value={manualSellerId}
                     onChange={(e) => setManualSellerId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-white"
+                    className="w-full px-3 py-2"
                   >
                     <option value="">Đơn trực tiếp của Admin</option>
                     {agents
@@ -962,232 +940,220 @@ export function TicketingTab({
               )}
             </div>
 
-            {/* Totals */}
-            <div className="p-3 rounded-xl bg-black/35 border border-white/10 space-y-1">
-              <div className="flex justify-between text-white/60">
-                <span>Tạm tính:</span>
-                <span>{fmtVnd(pickedSubtotal)}</span>
+            <div className="p-3.5 rounded-xl bg-[#FAFAFB] border border-black/[0.06] space-y-1.5">
+              <div className="flex justify-between text-[#6E6E73]">
+                <span>Tạm tính</span>
+                <span className="tabular-nums">{fmtVnd(pickedSubtotal)}</span>
               </div>
               {manualVoucherInfo && manualPaymentMethod !== 'complimentary_vip' && (
-                <div className="flex justify-between text-emerald-300">
-                  <span>Voucher ({manualVoucherInfo.code}):</span>
-                  <span>-{fmtVnd(manualVoucherInfo.discount)}</span>
+                <div className="flex justify-between text-[#248A3D]">
+                  <span>Voucher ({manualVoucherInfo.code})</span>
+                  <span className="tabular-nums">−{fmtVnd(manualVoucherInfo.discount)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-sm font-bold text-[#F9DE91] pt-1 border-t border-white/10">
-                <span>Tổng cộng:</span>
-                <span>{fmtVnd(manualFinalTotal)}</span>
+              <div className="flex justify-between text-[15px] font-semibold text-[#1D1D1F] pt-1.5 border-t border-black/[0.06]">
+                <span>Tổng thanh toán</span>
+                <span className="tabular-nums">{fmtVnd(manualFinalTotal)}</span>
               </div>
             </div>
 
             <button
               type="submit"
               disabled={creatingManual || pickedSeats.length === 0}
-              className="gold-cta w-full py-2.5 rounded-xl font-bold disabled:opacity-45 cursor-pointer"
+              className="apple-btn-primary w-full py-2.5 text-[13.5px] disabled:opacity-45 cursor-pointer"
             >
               {creatingManual
                 ? 'Đang xử lý...'
                 : manualPaymentMethod === 'payos'
-                  ? 'Tạo mã VietQR PayOS cho khách'
-                  : 'Xuất vé QR ngay lập tức'}
+                  ? 'Tạo mã VietQR PayOS'
+                  : 'Xuất vé QR ngay'}
             </button>
           </form>
         </div>
       )}
 
-      {/* =====================================================================
-          ORDER DETAIL MODAL (QR CARDS + EDIT CUSTOMER + ATOMIC SEAT SWAP!)
-         ===================================================================== */}
+      {/* ORDER DETAIL MODAL */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-3xl rounded-2xl bg-[#0D1522] border border-[#E8B951]/45 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="px-5 py-3.5 bg-[#080E18] border-b border-white/10 flex items-center justify-between gap-2">
+        <div className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-3xl bg-white rounded-2xl border border-black/[0.08] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-[#F9DE91] flex items-center gap-2">
-                  <QrCode className="w-4 h-4" /> Chi tiết đơn {selectedOrder.orderCode}
-                </h3>
-                <p className="text-[11px] text-white/55">
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F]">Chi tiết đơn {selectedOrder.orderCode}</h3>
+                <p className="text-[12px] text-[#6E6E73]">
                   {selectedOrder.showTitle} • {selectedOrder.showDateLabel}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedOrder(null)}
-                className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-4 text-xs">
-                  {/* Customer Info + Post-Sale Actions */}
-                  <div className="rounded-xl p-3.5 bg-black/35 border border-white/10 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-bold text-white">Thông tin khách hàng &amp; Giao dịch</span>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {isAdmin && (
-                          <button
-                            type="button"
-                            onClick={() => setEditingCustomer((v) => !v)}
-                            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] text-[#F9DE91] flex items-center gap-1 cursor-pointer"
-                          >
-                            <Edit3 className="w-3 h-3" /> {editingCustomer ? 'Đóng sửa' : 'Sửa thông tin khách'}
-                          </button>
-                        )}
-                        {isAdmin && selectedOrder.paymentStatus === 'paid' && (
-                          <button
-                            type="button"
-                            onClick={() => void handleOpenSeatSwap()}
-                            className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-[11px] text-sky-200 font-semibold flex items-center gap-1 cursor-pointer"
-                          >
-                            <ArrowLeftRight className="w-3 h-3" /> Đổi ghế (Tái cấp QR)
-                          </button>
-                        )}
-                      </div>
-                    </div>
+            <div className="p-6 overflow-y-auto space-y-5 text-[13px]">
+              <div className="rounded-xl p-4 bg-[#FAFAFB] border border-black/[0.06] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-[#1D1D1F]">Thông tin khách hàng &amp; Giao dịch</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingCustomer((v) => !v)}
+                        className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" /> {editingCustomer ? 'Đóng' : 'Sửa thông tin'}
+                      </button>
+                    )}
+                    {isAdmin && selectedOrder.paymentStatus === 'paid' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleOpenSeatSwap()}
+                        className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <ArrowLeftRight className="w-3.5 h-3.5" /> Đổi ghế (Tái cấp QR)
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-                    {editingCustomer ? (
-                      <form onSubmit={handleSaveCustomerInfo} className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                        <input
-                          required
-                          value={editCustForm.name}
-                          onChange={(e) => setEditCustForm((f) => ({ ...f, name: e.target.value }))}
-                          placeholder="Họ tên"
-                          className="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-white"
-                        />
-                        <input
-                          required
-                          value={editCustForm.phone}
-                          onChange={(e) => setEditCustForm((f) => ({ ...f, phone: e.target.value }))}
-                          placeholder="Số điện thoại"
-                          className="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-white"
-                        />
-                        <input
-                          type="email"
-                          value={editCustForm.email}
-                          onChange={(e) => setEditCustForm((f) => ({ ...f, email: e.target.value }))}
-                          placeholder="Email"
-                          className="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-white"
-                        />
-                        <input
-                          value={editCustForm.notes}
-                          onChange={(e) => setEditCustForm((f) => ({ ...f, notes: e.target.value }))}
-                          placeholder="Ghi chú"
-                          className="px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-white"
-                        />
-                        <div className="sm:col-span-2 flex justify-end">
-                          <button
-                            type="submit"
-                            className="gold-cta px-4 py-1.5 rounded-lg font-bold flex items-center gap-1 cursor-pointer"
-                          >
-                            <Save className="w-3.5 h-3.5" /> Lưu thông tin khách
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-white/80">
-                        <div>
-                          Khách: <strong className="text-white">{selectedOrder.customerName}</strong>
-                        </div>
-                        <div>
-                          SĐT: <strong className="font-mono text-white">{selectedOrder.customerPhone}</strong>
-                        </div>
-                        <div>
-                          Email: <strong className="text-white">{selectedOrder.customerEmail || '—'}</strong>
-                        </div>
-                        <div>
-                          Tổng thanh toán:{' '}
-                          <strong className="text-[#F9DE91]">
-                            {fmtVnd(selectedOrder.total)}
-                            {selectedOrder.voucherCode ? ` (Mã ${selectedOrder.voucherCode})` : ''}
-                          </strong>
-                        </div>
-                        <div>
-                          Người bán: <strong className="text-white">{selectedOrder.seller?.fullName || 'Khách trực tiếp'}</strong>
-                        </div>
-                        <div>
-                          Hoa hồng:{' '}
-                          <strong className="text-emerald-300">
-                            {fmtVnd(selectedOrder.sellerCommissionAmount ?? selectedOrder.commissionAmount ?? 0)}
-                          </strong>
-                          {(selectedOrder.agencyOverrideAmount ?? 0) > 0 && (
-                            <span className="text-purple-300 ml-1">
-                              (+ Override ĐL {fmtVnd(selectedOrder.agencyOverrideAmount ?? 0)})
-                            </span>
-                          )}
-                        </div>
-                        {selectedOrder.commissionRuleSummary && (
-                          <div className="sm:col-span-2 text-[10.5px] text-white/55">
-                            Chính sách HH: {selectedOrder.commissionRuleSummary}
-                          </div>
-                        )}
+                {editingCustomer ? (
+                  <form onSubmit={handleSaveCustomerInfo} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <input
+                      required
+                      value={editCustForm.name}
+                      onChange={(e) => setEditCustForm((f) => ({ ...f, name: e.target.value }))}
+                      placeholder="Họ tên"
+                      className="px-3 py-2"
+                    />
+                    <input
+                      required
+                      value={editCustForm.phone}
+                      onChange={(e) => setEditCustForm((f) => ({ ...f, phone: e.target.value }))}
+                      placeholder="Số điện thoại"
+                      className="px-3 py-2"
+                    />
+                    <input
+                      type="email"
+                      value={editCustForm.email}
+                      onChange={(e) => setEditCustForm((f) => ({ ...f, email: e.target.value }))}
+                      placeholder="Email"
+                      className="px-3 py-2"
+                    />
+                    <input
+                      value={editCustForm.notes}
+                      onChange={(e) => setEditCustForm((f) => ({ ...f, notes: e.target.value }))}
+                      placeholder="Ghi chú"
+                      className="px-3 py-2"
+                    />
+                    <div className="sm:col-span-2 flex justify-end">
+                      <button
+                        type="submit"
+                        className="apple-btn-primary px-4 py-1.5 text-[12.5px] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Save className="w-3.5 h-3.5" /> Lưu thay đổi
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#515154]">
+                    <div>
+                      Khách hàng: <strong className="text-[#1D1D1F]">{selectedOrder.customerName}</strong>
+                    </div>
+                    <div>
+                      Số điện thoại: <strong className="font-mono text-[#1D1D1F]">{selectedOrder.customerPhone}</strong>
+                    </div>
+                    <div>
+                      Email: <strong className="text-[#1D1D1F]">{selectedOrder.customerEmail || '—'}</strong>
+                    </div>
+                    <div>
+                      Thanh toán:{' '}
+                      <strong className="text-[#1D1D1F] tabular-nums">
+                        {fmtVnd(selectedOrder.total)}
+                        {selectedOrder.voucherCode ? ` (${selectedOrder.voucherCode})` : ''}
+                      </strong>
+                    </div>
+                    <div>
+                      Người bán: <strong className="text-[#1D1D1F]">{selectedOrder.seller?.fullName || 'Khách trực tiếp'}</strong>
+                    </div>
+                    <div>
+                      Hoa hồng:{' '}
+                      <strong className="text-[#248A3D] tabular-nums">
+                        {fmtVnd(selectedOrder.sellerCommissionAmount ?? selectedOrder.commissionAmount ?? 0)}
+                      </strong>
+                      {(selectedOrder.agencyOverrideAmount ?? 0) > 0 && (
+                        <span className="text-[#5856D6] ml-1 tabular-nums">
+                          (+ ĐL {fmtVnd(selectedOrder.agencyOverrideAmount ?? 0)})
+                        </span>
+                      )}
+                    </div>
+                    {selectedOrder.commissionRuleSummary && (
+                      <div className="sm:col-span-2 text-[12px] text-[#86868B]">
+                        Quy tắc áp dụng: {selectedOrder.commissionRuleSummary}
                       </div>
                     )}
                   </div>
+                )}
+              </div>
 
-                  {/* Resend Buttons */}
-                  {selectedOrder.paymentStatus === 'paid' && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const r = await adminApi.resendTickets(selectedOrder.orderCode, null);
-                          flash(r.ok ? 'Đã gửi lại vé QR qua Gmail & Zalo OA!' : `Lỗi: ${r.error}`);
-                        }}
-                        className="px-3 py-1.5 rounded-xl bg-[#E8B951]/20 hover:bg-[#E8B951]/30 border border-[#E8B951]/45 text-[#F9DE91] font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Send className="w-3.5 h-3.5" /> Gửi lại vé Gmail &amp; Zalo OA
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const r = await adminApi.resendTickets(selectedOrder.orderCode, 'gmail');
-                          flash(r.ok ? 'Đã gửi lại vé qua Gmail!' : `Lỗi: ${r.error}`);
-                        }}
-                        className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Mail className="w-3.5 h-3.5 text-sky-400" /> Chỉ gửi lại Gmail
-                      </button>
-                    </div>
-                  )}
+              {selectedOrder.paymentStatus === 'paid' && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const r = await adminApi.resendTickets(selectedOrder.orderCode, null);
+                      flash(r.ok ? 'Đã gửi lại vé QR qua Gmail & Zalo OA.' : `Lỗi: ${r.error}`);
+                    }}
+                    className="apple-btn-primary px-3.5 py-2 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" /> Gửi lại vé Gmail &amp; Zalo OA
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const r = await adminApi.resendTickets(selectedOrder.orderCode, 'gmail');
+                      flash(r.ok ? 'Đã gửi lại vé qua Gmail.' : `Lỗi: ${r.error}`);
+                    }}
+                    className="apple-btn-secondary px-3.5 py-2 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-[#6E6E73]" /> Chỉ gửi Gmail
+                  </button>
+                </div>
+              )}
 
-                  {/* Individual Per-Seat QR Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                    {(selectedOrder.tickets || []).map((t) => (
-                      <AdminSeatQrCard key={t.ticketCode} ticket={t} />
-                    ))}
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                {(selectedOrder.tickets || []).map((t) => (
+                  <AdminSeatQrCard key={t.ticketCode} ticket={t} />
+                ))}
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* =====================================================================
-          ATOMIC SEAT SWAP MODAL (2D MAP PICKER)
-         ===================================================================== */}
+      {/* SEAT SWAP MODAL */}
       {swapModalOpen && selectedOrder && swapShowObj && (
-        <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-4xl rounded-2xl bg-[#0D1522] border border-sky-400/50 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-            <div className="px-5 py-3.5 bg-[#080E18] border-b border-white/10 flex items-center justify-between">
+        <div className="fixed inset-0 z-[70] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-4xl bg-white rounded-2xl border border-black/[0.08] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-sky-300 flex items-center gap-1.5">
-                  <ArrowLeftRight className="w-4 h-4" /> Đổi ghế cho đơn {selectedOrder.orderCode}
-                </h3>
-                <p className="text-[11px] text-white/60">
-                  Ghế hiện tại: <strong className="text-white">{selectedOrder.seatIds.join(', ')}</strong> — Vui lòng chọn đúng{' '}
-                  <strong className="text-[#F9DE91]">{selectedOrder.seatIds.length} ghế trống mới</strong> bên dưới.
+                <h3 className="text-[16px] font-semibold text-[#1D1D1F]">Đổi ghế đơn {selectedOrder.orderCode}</h3>
+                <p className="text-[12.5px] text-[#6E6E73]">
+                  Ghế hiện tại: <strong className="text-[#1D1D1F]">{selectedOrder.seatIds.join(', ')}</strong> — Chọn đúng{' '}
+                  <strong className="text-[#0071E3]">{selectedOrder.seatIds.length} ghế trống mới</strong> bên dưới.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSwapModalOpen(false)}
-                className="p-1.5 rounded-full bg-white/10 text-white cursor-pointer"
+                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-4 overflow-y-auto space-y-3">
+            <div className="p-5 overflow-y-auto">
               <AdminSeatMap2D
                 show={swapShowObj}
                 statuses={swapStatuses}
@@ -1208,16 +1174,16 @@ export function TicketingTab({
               />
             </div>
 
-            <div className="px-5 py-3 bg-[#080E18] border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div>
-                Đã chọn ghế mới ({swapNewSeats.length}/{selectedOrder.seatIds.length}):{' '}
-                <strong className="font-mono text-[#F9DE91]">{swapNewSeats.join(', ') || 'Chưa chọn'}</strong>
+            <div className="px-6 py-4 bg-[#FAFAFB] border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-[13px]">
+              <div className="text-[#6E6E73]">
+                Đã chọn ({swapNewSeats.length}/{selectedOrder.seatIds.length}):{' '}
+                <strong className="font-mono text-[#1D1D1F]">{swapNewSeats.join(', ') || 'Chưa chọn'}</strong>
               </div>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setSwapModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-white/10 text-white cursor-pointer"
+                  className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
                 >
                   Hủy
                 </button>
@@ -1225,9 +1191,9 @@ export function TicketingTab({
                   type="button"
                   disabled={swapping || swapNewSeats.length !== selectedOrder.seatIds.length}
                   onClick={() => void handleConfirmSeatSwap()}
-                  className="gold-cta px-5 py-2 rounded-xl font-bold disabled:opacity-40 cursor-pointer"
+                  className="apple-btn-primary px-5 py-2 text-[13px] disabled:opacity-40 cursor-pointer"
                 >
-                  {swapping ? 'Đang đổi ghế & cấp QR mới...' : 'Xác nhận đổi ghế'}
+                  {swapping ? 'Đang đổi ghế...' : 'Xác nhận đổi ghế'}
                 </button>
               </div>
             </div>
@@ -1235,34 +1201,31 @@ export function TicketingTab({
         </div>
       )}
 
-      {/* =====================================================================
-          PAYOS VIETQR MODAL FOR AGENT / STAFF MANUAL BOOKING
-         ===================================================================== */}
+      {/* PAYOS VIETQR MODAL */}
       {manualPayosModal && (
-        <div className="fixed inset-0 z-[65] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#0D1522] border border-[#E8B951]/45 p-5 space-y-3 text-xs shadow-2xl">
+        <div className="fixed inset-0 z-[65] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.08] p-6 space-y-4 text-[13px] shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#F9DE91] flex items-center gap-1.5">
-                <CreditCard className="w-4 h-4" /> Mã VietQR PayOS — {manualPayosModal.order.orderCode}
-              </h3>
+              <h3 className="text-[16px] font-semibold text-[#1D1D1F]">VietQR PayOS — {manualPayosModal.order.orderCode}</h3>
               <button
                 type="button"
                 onClick={() => setManualPayosModal(null)}
-                className="p-1.5 rounded-full bg-white/10 text-white cursor-pointer"
+                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="rounded-xl p-3 bg-white text-center">
+            <div className="rounded-xl p-4 bg-[#FAFAFB] border border-black/[0.06] text-center">
               <img src={manualPayosModal.payment.qrImageUrl} alt="VietQR PayOS" className="w-52 mx-auto" />
             </div>
-            <div className="p-3 rounded-xl bg-black/35 border border-white/10 space-y-1">
-              <div>
-                Số tiền: <strong className="text-emerald-300">{fmtVnd(manualPayosModal.payment.bankInfo.amount)}</strong>
+            <div className="p-3.5 rounded-xl bg-[#FAFAFB] border border-black/[0.06] space-y-1">
+              <div className="flex justify-between">
+                <span className="text-[#6E6E73]">Số tiền</span>
+                <strong className="text-[#1D1D1F] tabular-nums">{fmtVnd(manualPayosModal.payment.bankInfo.amount)}</strong>
               </div>
-              <div>
-                Nội dung CK:{' '}
-                <strong className="font-mono text-[#F9DE91]">{manualPayosModal.payment.bankInfo.transferContent}</strong>
+              <div className="flex justify-between">
+                <span className="text-[#6E6E73]">Nội dung CK</span>
+                <strong className="font-mono text-[#1D1D1F]">{manualPayosModal.payment.bankInfo.transferContent}</strong>
               </div>
             </div>
             {manualPayosModal.payment.checkoutUrl && (
@@ -1270,9 +1233,9 @@ export function TicketingTab({
                 href={manualPayosModal.payment.checkoutUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center gap-1.5"
+                className="apple-btn-primary w-full py-2.5 text-[13px] inline-flex items-center justify-center gap-1.5"
               >
-                <ExternalLink className="w-3.5 h-3.5 text-[#F9DE91]" /> Mở link thanh toán PayOS
+                <ExternalLink className="w-3.5 h-3.5" /> Mở link thanh toán PayOS
               </a>
             )}
           </div>
