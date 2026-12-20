@@ -1,4 +1,5 @@
 import {
+  getHuyAdminUrl,
   huyCancelOrder,
   huyCreateOrderAndPayosPayment,
   huyGetCurrentHold,
@@ -15,6 +16,7 @@ import {
   huySuggestSeats,
   huyValidatePromotion,
   isHuyBackendActive,
+  setRuntimeHuyAdminUrl,
 } from '@/services/huyApiClient';
 import {
   connectHuyShowSocket,
@@ -32,7 +34,7 @@ import type {
 
 const API_BASE = '/api';
 
-export { isHuyBackendActive };
+export { getHuyAdminUrl, isHuyBackendActive, setRuntimeHuyAdminUrl };
 
 /** Detect static-only demo hosts (GitHub Pages / Netlify / Vercel static) when Huy API is NOT configured */
 export function isStaticDemoHost(): boolean {

@@ -7,6 +7,7 @@ import {
   confirmDemoOrderApi,
   fetchLiveShows,
   fetchShowSeatStates,
+  getHuyAdminUrl,
   isHuyBackendActive,
   lookupReferralSeller,
   recoverActiveSeatHold,
@@ -301,7 +302,14 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   appliedVoucherInfo: null,
   orders: loadSavedOrders(),
 
-  setActiveNav: (nav) =>
+  setActiveNav: (nav) => {
+    if (nav === 'admin' && isHuyBackendActive()) {
+      const huyAdminUrl = getHuyAdminUrl();
+      if (huyAdminUrl && typeof window !== 'undefined') {
+        window.location.assign(huyAdminUrl);
+        return;
+      }
+    }
     set((s) => {
       if (nav === 'seats') {
         return {
@@ -324,7 +332,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
           fov: overview.fov ?? 56,
         },
       };
-    }),
+    });
+  },
   setSidebarTab: (tab) => set({ sidebarTab: tab }),
   setMapPanelOpen: (open) => set({ isMapPanelOpen: open }),
   toggleMapPanel: () => set((s) => ({ isMapPanelOpen: !s.isMapPanelOpen })),

@@ -324,6 +324,7 @@ export interface HuyGuestResendResponse {
 const SESSION_ID_KEY = 'mm_session_id';
 const RUNTIME_API_URL_KEY = 'mm_huy_api_url';
 const RUNTIME_SOCKET_URL_KEY = 'mm_huy_socket_url';
+const RUNTIME_ADMIN_URL_KEY = 'mm_huy_admin_url';
 const ORDER_TOKENS_KEY = 'mm_huy_order_tokens_v1';
 
 interface StoredOrderToken {
@@ -335,11 +336,23 @@ interface StoredOrderToken {
   createdAt: string;
 }
 
-let runtimeConfigOverride: { apiUrl?: string | null; socketUrl?: string | null } | null = null;
+let runtimeConfigOverride: { apiUrl?: string | null; socketUrl?: string | null; adminUrl?: string | null } | null = null;
 
 /** Programmatic configuration hook (useful for tests or runtime switching) */
-export function configureHuyApi(cfg: { apiUrl?: string | null; socketUrl?: string | null } | null): void {
+export function configureHuyApi(
+  cfg: { apiUrl?: string | null; socketUrl?: string | null; adminUrl?: string | null } | null,
+): void {
   runtimeConfigOverride = cfg;
+}
+
+export function setRuntimeHuyAdminUrl(url: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!url || !url.trim()) sessionStorage.removeItem(RUNTIME_ADMIN_URL_KEY);
+    else sessionStorage.setItem(RUNTIME_ADMIN_URL_KEY, url.trim().replace(/\/+$/, ''));
+  } catch {
+    // ignore storage errors
+  }
 }
 
 function captureRuntimeApiFromUrl(): void {
@@ -348,10 +361,12 @@ function captureRuntimeApiFromUrl(): void {
     const params = new URLSearchParams(window.location.search);
     const paramApi = (params.get('huyApi') || params.get('apiUrl') || '').trim();
     const paramSocket = (params.get('huySocket') || params.get('socketUrl') || '').trim();
+    const paramAdmin = (params.get('huyAdmin') || params.get('adminUrl') || '').trim();
     if (paramApi) {
       if (paramApi.toLowerCase() === 'off' || paramApi.toLowerCase() === 'local') {
         sessionStorage.removeItem(RUNTIME_API_URL_KEY);
         sessionStorage.removeItem(RUNTIME_SOCKET_URL_KEY);
+        sessionStorage.removeItem(RUNTIME_ADMIN_URL_KEY);
       } else {
         sessionStorage.setItem(RUNTIME_API_URL_KEY, paramApi.replace(/\/+$/, ''));
       }
@@ -361,6 +376,13 @@ function captureRuntimeApiFromUrl(): void {
         sessionStorage.removeItem(RUNTIME_SOCKET_URL_KEY);
       } else {
         sessionStorage.setItem(RUNTIME_SOCKET_URL_KEY, paramSocket.replace(/\/+$/, ''));
+      }
+    }
+    if (paramAdmin) {
+      if (paramAdmin.toLowerCase() === 'off') {
+        sessionStorage.removeItem(RUNTIME_ADMIN_URL_KEY);
+      } else {
+        sessionStorage.setItem(RUNTIME_ADMIN_URL_KEY, paramAdmin.replace(/\/+$/, ''));
       }
     }
   } catch {
@@ -418,6 +440,41 @@ export function getHuySocketBaseUrl(): string {
 
 export function isHuyBackendActive(): boolean {
   return Boolean(getHuyApiBaseUrl());
+}
+
+/**
+ * Resolves Huy's official unified Admin + POS + Check-in PWA URL (Option 1 — Single Admin Portal).
+ * Priority: programmatic override -> ?huyAdmin= / sessionStorage -> VITE_HUY_ADMIN_URL -> localhost:3001 when API is on :4000.
+ */
+export function getHuyAdminUrl(): string | null {
+  if (!isHuyBackendActive()) return null;
+  if (runtimeConfigOverride?.adminUrl !== undefined) {
+    return runtimeConfigOverride.adminUrl ? runtimeConfigOverride.adminUrl.replace(/\/+$/, '') : null;
+  }
+  captureRuntimeApiFromUrl();
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = sessionStorage.getItem(RUNTIME_ADMIN_URL_KEY);
+      if (stored) return stored.replace(/\/+$/, '');
+    } catch {
+      // ignore
+    }
+  }
+  const envAdmin = import.meta.env.VITE_HUY_ADMIN_URL?.trim();
+  if (envAdmin) return envAdmin.replace(/\/+$/, '');
+
+  const apiBase = getHuyApiBaseUrl();
+  if (apiBase) {
+    try {
+      const u = new URL(apiBase, typeof window !== 'undefined' ? window.location.origin : 'http://localhost:4000');
+      if ((u.hostname === 'localhost' || u.hostname === '127.0.0.1') && u.port === '4000') {
+        return `${u.protocol}//${u.hostname}:3001`;
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  }
+  return null;
 }
 
 /** Per-tab browser session ID per FRONTEND-INTEGRATION.md §1.5 */

@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
-import { AlertTriangle, CreditCard, Minimize2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CreditCard, ExternalLink, Minimize2, QrCode, ShieldCheck } from 'lucide-react';
 import { BottomPresetStrip } from '@/components/layout/BottomPresetStrip';
 import { MobileExperience } from '@/components/layout/MobileExperience';
 import { RightBookingSidebar } from '@/components/layout/RightBookingSidebar';
@@ -8,7 +8,13 @@ import { LoadingOverlay } from '@/components/ui/LoadingOverlay';
 import { ALL_SEATS } from '@/data/seatsData';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { SeatViewHud } from '@/features/seat-view/SeatViewHud';
-import { connectSeatSyncSocket, fetchOrderStatusApi } from '@/services/bookingApi';
+import {
+  connectSeatSyncSocket,
+  fetchOrderStatusApi,
+  getHuyAdminUrl,
+  isHuyBackendActive,
+  setRuntimeHuyAdminUrl,
+} from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 
 // Lazy-load the 1.4MB Three.js/R3F 3D engine so Mobile & Desktop UI + Show Posters paint instantaneously (< 0.2s)!
@@ -57,6 +63,95 @@ class WebGLErrorBoundary extends Component<
     }
     return this.props.children;
   }
+}
+
+function HuyAdminHandoffOverlay({ onBack }: { onBack: () => void }) {
+  const resolvedUrl = getHuyAdminUrl();
+  const [customUrl, setCustomUrl] = useState(resolvedUrl || 'https://admin.momangshow.vn');
+
+  useEffect(() => {
+    if (resolvedUrl && typeof window !== 'undefined') {
+      window.location.replace(resolvedUrl);
+    }
+  }, [resolvedUrl]);
+
+  const handleOpenCustom = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = customUrl.trim().replace(/\/+$/, '');
+    if (!cleaned || !/^https?:\/\//i.test(cleaned)) return;
+    setRuntimeHuyAdminUrl(cleaned);
+    window.location.assign(cleaned);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-[#070B12]/95 backdrop-blur-xl flex items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-2xl bg-[#0D1524] border border-[#E8B951]/45 p-6 shadow-2xl space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#E8B951]/18 border border-[#E8B951]/45 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-5 h-5 text-[#F9DE91]" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-[#F9DE91]">Cổng Quản trị &amp; Soát vé Chính thức</h2>
+            <p className="text-xs text-[#A1A8B3]">
+              Hệ thống đang đồng bộ trực tiếp với Backend trung tâm Mơ Màng Show.
+            </p>
+          </div>
+        </div>
+
+        {resolvedUrl ? (
+          <div className="space-y-2.5 text-xs text-white/80">
+            <p>
+              Đang chuyển hướng tới trang quản trị tập trung tại{' '}
+              <span className="font-mono text-[#F9DE91] break-all">{resolvedUrl}</span>...
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              <a
+                href={resolvedUrl}
+                className="flex-1 gold-cta px-4 py-2.5 rounded-xl font-bold text-center inline-flex items-center justify-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5" /> Mở Cổng Quản trị
+              </a>
+              <a
+                href={`${resolvedUrl}/checkin`}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-center inline-flex items-center justify-center gap-1.5"
+              >
+                <QrCode className="w-3.5 h-3.5 text-[#F9DE91]" /> Mở App Soát vé
+              </a>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleOpenCustom} className="space-y-3 text-xs">
+            <p className="text-white/75 leading-relaxed">
+              Chưa khai báo biến <code className="text-[#F9DE91]">VITE_HUY_ADMIN_URL</code>. Nhập địa chỉ Cổng Quản trị
+              chính thức (Next.js Admin &amp; Soát vé) để mở ngay:
+            </p>
+            <input
+              type="url"
+              required
+              value={customUrl}
+              onChange={(e) => setCustomUrl(e.target.value)}
+              placeholder="https://admin.momangshow.vn"
+              className="w-full px-3 py-2.5 rounded-xl bg-black/45 border border-white/15 text-xs text-white font-mono focus:border-[#E8B951] outline-none"
+            />
+            <button
+              type="submit"
+              className="w-full gold-cta px-4 py-2.5 rounded-xl font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> Lưu &amp; Mở Cổng Quản trị
+            </button>
+          </form>
+        )}
+
+        <button
+          type="button"
+          onClick={onBack}
+          className="w-full py-2 rounded-xl bg-white/[0.06] hover:bg-white/12 text-xs text-white/75 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> Quay lại sân khấu 3D
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -120,6 +215,13 @@ export function App() {
     if (typeof window === 'undefined') return;
 
     if (window.location.pathname === '/admin' || window.location.hash === '#admin') {
+      if (isHuyBackendActive()) {
+        const huyAdminUrl = getHuyAdminUrl();
+        if (huyAdminUrl) {
+          window.location.replace(huyAdminUrl);
+          return;
+        }
+      }
       setActiveNav('admin');
       return;
     }
@@ -283,11 +385,14 @@ export function App() {
       {isMobileViewport && <MobileExperience />}
 
       {/* 7. LAZY-LOADED MODALS, ADMIN PORTAL & EDITORIAL OVERLAYS (zero initial bundle parse cost!) */}
-      {activeNav === 'admin' && (
-        <Suspense fallback={null}>
-          <AdminPortal />
-        </Suspense>
-      )}
+      {activeNav === 'admin' &&
+        (isHuyBackendActive() ? (
+          <HuyAdminHandoffOverlay onBack={() => setActiveNav('seats')} />
+        ) : (
+          <Suspense fallback={null}>
+            <AdminPortal />
+          </Suspense>
+        ))}
       {activeNav !== 'seats' && activeNav !== 'admin' && (
         <Suspense fallback={null}>
           <SecondaryViews />

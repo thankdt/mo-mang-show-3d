@@ -13,11 +13,12 @@ Web 3D (`mo-mang-show-3d`) hỗ trợ chạy song song 2 chế độ:
      VITE_API_MODE=huy
      VITE_API_URL=http://localhost:4000/api/v1
      VITE_SOCKET_URL=http://localhost:4000
+     VITE_HUY_ADMIN_URL=http://localhost:3001
      ```
-     *(Trên Production sau Nginx có thể đặt `VITE_API_URL=/api/v1` và `VITE_SOCKET_URL=` để đi cùng domain).*
+     *(Trên Production sau Nginx đặt `VITE_API_URL=/api/v1`, `VITE_SOCKET_URL=`, `VITE_HUY_ADMIN_URL=https://admin.momangshow.vn`. Khi chạy ở chế độ Huy, nút **Quản trị** / đường dẫn `/admin` trên Web 3D sẽ chuyển thẳng sang Cổng Quản trị & Soát vé tập trung của Huy — Hướng 1, dùng chung 1 Admin duy nhất).*
   2. Khởi chạy Web 3D (`npm run dev` hoặc `npm run build`).
   3. **Test nóng không cần build lại:** Truyền trực tiếp tham số trên URL trình duyệt (hoạt động cả trên bản đã deploy):
-     `https://thankdt.github.io/mo-mang-show-3d/?huyApi=https://<api-domain>/api/v1`
+     `https://thankdt.github.io/mo-mang-show-3d/?huyApi=https://<api-domain>/api/v1&huyAdmin=https://admin.momangshow.vn`
      *(Tắt chế độ ghi đè bằng `?huyApi=off`).*
   4. **Đảm bảo `CORS_ORIGINS` trên Backend Huy** bao gồm origin của Web 3D (ví dụ `http://localhost:5173,https://thankdt.github.io,https://momangshow.vn`).
 

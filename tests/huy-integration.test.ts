@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_SEATS } from '@/data/seatsData';
 import {
   configureHuyApi,
+  getHuyAdminUrl,
   getTrackedHold,
   huyCancelOrder,
   huyCreateOrderAndPayosPayment,
@@ -54,6 +55,17 @@ describe('Huy NestJS /api/v1 Integration Adapter (All 11 Steps)', () => {
 
   it('activates Huy mode cleanly when configured and maps all Huy seat statuses accurately', () => {
     expect(isHuyBackendActive()).toBe(true);
+    expect(getHuyAdminUrl()).toBe('http://localhost:3001');
+    configureHuyApi({
+      apiUrl: 'https://api.momangshow.vn/api/v1',
+      adminUrl: 'https://admin.momangshow.vn/',
+    });
+    expect(getHuyAdminUrl()).toBe('https://admin.momangshow.vn');
+    configureHuyApi({ apiUrl: null });
+    expect(isHuyBackendActive()).toBe(false);
+    expect(getHuyAdminUrl()).toBeNull();
+    configureHuyApi({ apiUrl: 'http://localhost:4000/api/v1', socketUrl: 'http://localhost:4000' });
+
     expect(mapHuySeatStatus('AVAILABLE')).toBe('available');
     expect(mapHuySeatStatus('HELD')).toBe('reserved');
     expect(mapHuySeatStatus('SOLD')).toBe('sold');

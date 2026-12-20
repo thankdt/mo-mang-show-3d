@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
   /** Base URL of Huy's Socket.IO server, e.g. http://localhost:4000 or https://api.momangshow.vn */
   readonly VITE_SOCKET_URL?: string;
+  /** URL of Huy's Unified Admin + POS + Check-in PWA portal, e.g. http://localhost:3001 or https://admin.momangshow.vn */
+  readonly VITE_HUY_ADMIN_URL?: string;
 }
 
 interface ImportMeta {
