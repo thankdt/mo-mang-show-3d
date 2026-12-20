@@ -50,7 +50,7 @@ export function MoMangLogo({
           textAnchor="middle"
           fill={isLight ? '#B47B12' : '#F9DE91'}
           style={{
-            fontFamily: '"Be Vietnam Pro", sans-serif',
+            fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif',
             fontSize: '14px',
             fontWeight: 700,
             letterSpacing: '2.6px',

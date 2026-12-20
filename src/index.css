@@ -12,8 +12,16 @@
     padding: 0;
     background-color: #050912;
     color: #f5f5f5;
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', system-ui, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
+}
+
+/* Unify .font-mono across Storefront & Admin -> same Apple SF Pro / Inter with aligned tabular numerals (ZERO Consolas clash!) */
+.font-mono {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Inter', system-ui, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.015em;
 }
 
 /* ==========================================================================
@@ -148,11 +156,19 @@
   color: #0f172a;
 }
 
+.admin-apple-ui button,
+.admin-apple-ui input,
+.admin-apple-ui select,
+.admin-apple-ui textarea,
+.admin-apple-ui option {
+  font-family: inherit;
+}
+
 .admin-apple-ui h1,
 .admin-apple-ui h2,
 .admin-apple-ui h3 {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
-  letter-spacing: -0.025em;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.02em;
   color: #0f172a;
 }
 
