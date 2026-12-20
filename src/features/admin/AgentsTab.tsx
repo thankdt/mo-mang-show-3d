@@ -1016,9 +1016,11 @@ export function AgentsTab({
                       <button
                         type="button"
                         onClick={() => openPayoutModal(ag)}
-                        className="apple-btn-primary w-full min-h-[40px] py-2 text-[12.5px] cursor-pointer"
+                        className={`w-full min-h-[40px] py-2 text-[12.5px] cursor-pointer ${
+                          (ag.balanceDue ?? 0) > 0 ? 'apple-btn-primary' : 'apple-btn-secondary'
+                        }`}
                       >
-                        Lập phiếu quyết toán
+                        {(ag.balanceDue ?? 0) > 0 ? 'Lập phiếu quyết toán' : 'Ghi nhận phiếu chi'}
                       </button>
                     )}
                   </div>

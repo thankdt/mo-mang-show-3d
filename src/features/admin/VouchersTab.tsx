@@ -330,9 +330,10 @@ export function VouchersTab({
                           void navigator.clipboard?.writeText(v.code);
                           flash(`Đã sao chép mã ${v.code}`);
                         }}
-                        className="p-1 rounded-md text-[#475569] hover:text-[#0071E3] hover:bg-[#EFF6FF]"
+                        className="w-8 h-8 rounded-lg text-[#475569] hover:text-[#0071E3] hover:bg-[#EFF6FF] inline-flex items-center justify-center cursor-pointer"
+                        aria-label={`Sao chép mã ${v.code}`}
                       >
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-4 h-4" />
                       </button>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${

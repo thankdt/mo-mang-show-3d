@@ -933,33 +933,33 @@ export function ShowsPricingTab({
           <button
             type="button"
             onClick={() => setSheet('matrix')}
-            className={`apple-segment inline-flex items-center justify-center gap-1.5 ${
+            className={`apple-segment !px-2 sm:!px-3 inline-flex items-center justify-center gap-1.5 ${
               sheet === 'matrix' ? 'apple-segment-active' : ''
             }`}
           >
-            <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+            <FileSpreadsheet className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
             <span className="sm:hidden">Suất diễn ({shows.length})</span>
             <span className="hidden sm:inline">1. Bảng giá Suất diễn ({shows.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setSheet('seats')}
-            className={`apple-segment inline-flex items-center justify-center gap-1.5 ${
+            className={`apple-segment !px-2 sm:!px-3 inline-flex items-center justify-center gap-1.5 ${
               sheet === 'seats' ? 'apple-segment-active' : ''
             }`}
           >
-            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <Layers className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
             <span className="sm:hidden">Khu &amp; Ghế</span>
             <span className="hidden sm:inline">2. Giá theo Khu &amp; 876 Ghế</span>
           </button>
           <button
             type="button"
             onClick={() => setSheet('phases')}
-            className={`apple-segment inline-flex items-center justify-center gap-1.5 ${
+            className={`apple-segment !px-2 sm:!px-3 inline-flex items-center justify-center gap-1.5 ${
               sheet === 'phases' ? 'apple-segment-active' : ''
             }`}
           >
-            <Calendar className="w-3.5 h-3.5 shrink-0" />
+            <Calendar className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
             <span className="sm:hidden">Đợt giá ({shows.reduce((sum, s) => sum + (s.pricePhases?.length ?? 0), 0)})</span>
             <span className="hidden sm:inline">
               3. Đợt giá theo ngày ({shows.reduce((sum, s) => sum + (s.pricePhases?.length ?? 0), 0)})
@@ -1786,9 +1786,9 @@ export function ShowsPricingTab({
           {seatMode === 'seats' && (
             <div className="apple-card overflow-hidden">
               {/* Filter Bar */}
-              <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative">
+              <div className="p-3.5 sm:px-4 sm:py-3 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
+                <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+                  <div className="relative w-full sm:w-48">
                     <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={2} />
                     <input
                       value={seatSearch}
@@ -1797,7 +1797,7 @@ export function ShowsPricingTab({
                         setSeatPage(1);
                       }}
                       placeholder="Tìm mã ghế (VD: A1-05)..."
-                      className="pl-9 pr-3 py-1.5 w-48 text-[13px]"
+                      className="pl-9 pr-3 py-1.5 w-full text-[13px]"
                     />
                   </div>
                   <select
@@ -1806,7 +1806,7 @@ export function ShowsPricingTab({
                       setSeatZoneFilter(e.target.value);
                       setSeatPage(1);
                     }}
-                    className="px-2.5 py-1.5 text-[13px]"
+                    className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
                   >
                     <option value="ALL">Tất cả khu (876)</option>
                     {MACRO_ZONES.map((z) => (
@@ -1815,35 +1815,37 @@ export function ShowsPricingTab({
                       </option>
                     ))}
                   </select>
-                  <select
-                    value={seatTierFilter}
-                    onChange={(e) => {
-                      setSeatTierFilter(e.target.value as TicketTier | 'ALL');
-                      setSeatPage(1);
-                    }}
-                    className="px-2.5 py-1.5 text-[13px]"
-                  >
-                    <option value="ALL">Mọi hạng</option>
-                    {TIERS.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={seatStatusFilter}
-                    onChange={(e) => {
-                      setSeatStatusFilter(e.target.value as typeof seatStatusFilter);
-                      setSeatPage(1);
-                    }}
-                    className="px-2.5 py-1.5 text-[13px]"
-                  >
-                    <option value="ALL">Mọi trạng thái</option>
-                    <option value="available">Còn trống</option>
-                    <option value="sold">Đã bán</option>
-                    <option value="unavailable">Đang khóa</option>
-                    <option value="custom">Có giá/hạng riêng</option>
-                  </select>
+                  <div className="grid grid-cols-2 sm:contents gap-2">
+                    <select
+                      value={seatTierFilter}
+                      onChange={(e) => {
+                        setSeatTierFilter(e.target.value as TicketTier | 'ALL');
+                        setSeatPage(1);
+                      }}
+                      className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
+                    >
+                      <option value="ALL">Mọi hạng</option>
+                      {TIERS.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={seatStatusFilter}
+                      onChange={(e) => {
+                        setSeatStatusFilter(e.target.value as typeof seatStatusFilter);
+                        setSeatPage(1);
+                      }}
+                      className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
+                    >
+                      <option value="ALL">Mọi trạng thái</option>
+                      <option value="available">Còn trống</option>
+                      <option value="sold">Đã bán</option>
+                      <option value="unavailable">Đang khóa</option>
+                      <option value="custom">Có giá/hạng riêng</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div className="text-[12.5px] font-semibold text-[#334155] tabular-nums">
@@ -2280,7 +2282,7 @@ export function ShowsPricingTab({
                     type="button"
                     disabled={seatPage <= 1}
                     onClick={() => setSeatPage((p) => Math.max(1, p - 1))}
-                    className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                    className="apple-btn-secondary min-h-[36px] px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" /> Trước
                   </button>
@@ -2288,7 +2290,7 @@ export function ShowsPricingTab({
                     type="button"
                     disabled={seatPage >= totalSeatPages}
                     onClick={() => setSeatPage((p) => Math.min(totalSeatPages, p + 1))}
-                    className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                    className="apple-btn-secondary min-h-[36px] px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
                   >
                     Sau <ChevronRight className="w-3.5 h-3.5" />
                   </button>
@@ -2308,7 +2310,7 @@ export function ShowsPricingTab({
             <form onSubmit={handleAddPricePhase} className="apple-card p-4 space-y-3">
               <div className="text-[14px] font-bold text-[#0F172A]">Thêm nhanh đợt giá theo ngày (Early Bird / Cao điểm)</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
-                <div className="lg:col-span-3 space-y-1">
+                <div className="lg:col-span-4 space-y-1">
                   <label className="text-[11.5px] font-semibold text-[#334155] block">Suất diễn *</label>
                   <select
                     required
@@ -2323,7 +2325,7 @@ export function ShowsPricingTab({
                     ))}
                   </select>
                 </div>
-                <div className="lg:col-span-3 space-y-1">
+                <div className="lg:col-span-4 space-y-1">
                   <label className="text-[11.5px] font-semibold text-[#334155] block">Tên đợt giá *</label>
                   <input
                     required
@@ -2353,15 +2355,6 @@ export function ShowsPricingTab({
                     className="w-full px-2.5 py-1.5 text-[12.5px]"
                   />
                 </div>
-                <div className="lg:col-span-2">
-                  <button
-                    type="submit"
-                    disabled={savingPhase}
-                    className="apple-btn-primary w-full py-2 text-[13px] cursor-pointer whitespace-nowrap"
-                  >
-                    {savingPhase ? 'Đang lưu...' : '+ Thêm đợt'}
-                  </button>
-                </div>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
@@ -2373,19 +2366,34 @@ export function ShowsPricingTab({
                     ['Economy', 'priceEconomy'],
                   ] as const
                 ).map(([t, key]) => (
-                  <div key={key} className="flex items-center gap-2 p-2 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1]">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: TIER_META[t].color }} />
-                    <span className="text-[12px] font-bold text-[#334155] shrink-0">{t}</span>
+                  <div
+                    key={key}
+                    className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 p-2.5 sm:p-2 rounded-lg bg-[#F8FAFC] border border-[#CBD5E1]"
+                  >
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: TIER_META[t].color }} />
+                      <span className="text-[12px] font-bold text-[#334155]">{t}</span>
+                    </div>
                     <input
                       type="number"
                       min={0}
                       step={10000}
                       value={phaseForm[key]}
                       onChange={(e) => setPhaseForm((f) => ({ ...f, [key]: Number(e.target.value) }))}
-                      className="excel-cell-input text-right !py-1"
+                      className="excel-cell-input text-right !py-1.5 sm:!py-1"
                     />
                   </div>
                 ))}
+              </div>
+
+              <div className="flex justify-end pt-1">
+                <button
+                  type="submit"
+                  disabled={savingPhase}
+                  className="apple-btn-primary w-full sm:w-auto min-h-[42px] sm:min-h-0 px-5 py-2 text-[13px] cursor-pointer whitespace-nowrap"
+                >
+                  {savingPhase ? 'Đang lưu...' : '+ Thêm đợt giá'}
+                </button>
               </div>
             </form>
           )}

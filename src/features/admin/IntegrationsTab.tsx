@@ -219,9 +219,10 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                         void navigator.clipboard?.writeText(webhookUrl);
                         flash('Đã sao chép PayOS Webhook URL.');
                       }}
-                      className="p-1 rounded-md text-[#334155] hover:text-[#0071E3] hover:bg-[#EFF6FF] shrink-0 cursor-pointer"
+                      className="w-8 h-8 rounded-lg text-[#334155] hover:text-[#0071E3] hover:bg-[#EFF6FF] inline-flex items-center justify-center shrink-0 cursor-pointer"
+                      aria-label="Sao chép Webhook URL"
                     >
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="w-4 h-4" />
                     </button>
                   </div>
                 </div>

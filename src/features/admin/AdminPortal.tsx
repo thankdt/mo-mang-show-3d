@@ -349,7 +349,7 @@ export function AdminPortal() {
               <button
                 type="button"
                 onClick={handleBackToStorefront}
-                className="text-[13px] font-semibold text-[#334155] hover:text-[#0071E3] inline-flex items-center gap-1.5 transition cursor-pointer"
+                className="min-h-[38px] px-2.5 py-1.5 rounded-lg text-[13px] font-semibold text-[#334155] hover:text-[#0071E3] hover:bg-[#F1F5F9] inline-flex items-center gap-1.5 transition cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" strokeWidth={2} /> Về trang đặt vé
               </button>
@@ -458,7 +458,7 @@ export function AdminPortal() {
     analytics: 'Tổng quan',
     shows: 'Suất diễn',
     orders: 'Đơn hàng',
-    customers: 'Khách hàng',
+    customers: 'Khách',
     vouchers: 'Ưu đãi',
     agents: 'Đại lý',
     checkin: 'Soát vé',
@@ -756,7 +756,7 @@ export function AdminPortal() {
                     }`}
                   >
                     <Icon className="w-[19px] h-[19px] shrink-0" strokeWidth={active ? 2.3 : 1.85} />
-                    <span className={`text-[10.5px] leading-tight truncate max-w-full ${active ? 'font-bold' : 'font-medium'}`}>
+                    <span className={`text-[10px] min-[380px]:text-[10.5px] leading-tight truncate max-w-full ${active ? 'font-bold' : 'font-medium'}`}>
                       {MOBILE_SHORT_LABELS[item.id]}
                     </span>
                   </button>
@@ -772,7 +772,7 @@ export function AdminPortal() {
                 }`}
               >
                 <Menu className="w-[19px] h-[19px] shrink-0" strokeWidth={isOverflowTabActive ? 2.3 : 1.85} />
-                <span className={`text-[10.5px] leading-tight ${isOverflowTabActive ? 'font-bold' : 'font-medium'}`}>
+                <span className={`text-[10px] min-[380px]:text-[10.5px] leading-tight ${isOverflowTabActive ? 'font-bold' : 'font-medium'}`}>
                   Thêm
                 </span>
               </button>

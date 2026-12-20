@@ -349,7 +349,7 @@ export function AnalyticsTab({
               <button
                 type="button"
                 onClick={() => setChartMetric('revenue')}
-                className={`apple-segment !py-1 !px-3 !text-[12.5px] ${
+                className={`apple-segment min-h-[34px] sm:min-h-0 !py-1.5 sm:!py-1 !px-3 !text-[12.5px] ${
                   chartMetric === 'revenue' ? 'apple-segment-active' : ''
                 }`}
               >
@@ -358,7 +358,7 @@ export function AnalyticsTab({
               <button
                 type="button"
                 onClick={() => setChartMetric('tickets')}
-                className={`apple-segment !py-1 !px-3 !text-[12.5px] ${
+                className={`apple-segment min-h-[34px] sm:min-h-0 !py-1.5 sm:!py-1 !px-3 !text-[12.5px] ${
                   chartMetric === 'tickets' ? 'apple-segment-active' : ''
                 }`}
               >

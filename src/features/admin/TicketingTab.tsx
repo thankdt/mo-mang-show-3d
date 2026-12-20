@@ -554,7 +554,7 @@ export function TicketingTab({
                   }}
                   className="w-full sm:w-auto px-3 py-2"
                 >
-                  <option value="ALL">Mọi người bán</option>
+                  <option value="ALL">Người bán</option>
                   {agents
                     .filter((a) => a.role !== 'checkin')
                     .map((a) => (
@@ -875,9 +875,9 @@ export function TicketingTab({
       {subTab === 'manual' && selectedSeatShow && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
           <div className="xl:col-span-8 space-y-3.5">
-            <div className="apple-card p-3.5 flex items-center justify-between gap-2.5 text-[13px]">
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <span className="text-[#334155] font-semibold shrink-0">Suất diễn</span>
+            <div className="apple-card p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[13px]">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+                <span className="text-[12px] sm:text-[13px] text-[#334155] font-semibold shrink-0">Suất diễn</span>
                 <select
                   value={seatShowId}
                   onChange={(e) => {
@@ -885,7 +885,7 @@ export function TicketingTab({
                     setPickedSeats([]);
                     setManualVoucherInfo(null);
                   }}
-                  className="px-3 py-1.5 min-w-0 flex-1 max-w-[320px]"
+                  className="w-full sm:flex-1 sm:max-w-[340px] px-3 py-2 sm:py-1.5 min-w-0 font-semibold"
                 >
                   {shows.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -897,7 +897,7 @@ export function TicketingTab({
               <button
                 type="button"
                 onClick={() => void loadSeatMap()}
-                className="apple-btn-secondary px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                className="apple-btn-secondary w-full sm:w-auto min-h-[40px] sm:min-h-0 px-3 py-1.5 text-[12.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-[#334155]" /> Cập nhật ghế
               </button>

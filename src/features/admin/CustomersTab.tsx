@@ -436,29 +436,29 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => void load()}
-            className="apple-btn-secondary px-3 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="apple-btn-secondary flex-1 sm:flex-initial min-h-[38px] px-2.5 sm:px-3 py-2 text-[12.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <RefreshCw className={`w-4 h-4 text-[#334155] ${loading ? 'animate-spin' : ''}`} strokeWidth={2} />
+            <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#334155] ${loading ? 'animate-spin' : ''}`} strokeWidth={2} />
             Làm mới
           </button>
           <button
             type="button"
             disabled={exportingCsv}
             onClick={() => void handleExportCustomersCsv()}
-            className="apple-btn-ink px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+            className="apple-btn-ink flex-1 sm:flex-initial min-h-[38px] px-2.5 sm:px-3.5 py-2 text-[12.5px] sm:text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
           >
-            <Download className="w-4 h-4" /> {exportingCsv ? 'Đang xuất...' : 'Xuất Excel'}
+            <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> {exportingCsv ? 'Đang xuất...' : 'Xuất Excel'}
           </button>
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="apple-btn-primary px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="apple-btn-primary w-full sm:w-auto min-h-[40px] sm:min-h-0 px-3.5 py-2 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <Plus className="w-4 h-4" strokeWidth={2.2} /> Thêm khách
+            <Plus className="w-4 h-4" strokeWidth={2.2} /> Thêm khách hàng
           </button>
         </div>
       </div>
@@ -610,7 +610,7 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
                 }}
                 className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
               >
-                <option value="ALL">Mọi nhóm khách</option>
+                <option value="ALL">Mọi nhóm</option>
                 <option value="paid">Đã mua (≥ 1)</option>
                 <option value="repeat">Quay lại (≥ 2)</option>
                 <option value="vip">Khách VIP</option>
@@ -957,7 +957,7 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+              className="apple-btn-secondary min-h-[36px] px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" /> Trước
             </button>
@@ -965,7 +965,7 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
               type="button"
               disabled={page >= pagination.totalPages}
               onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-              className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+              className="apple-btn-secondary min-h-[36px] px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
             >
               Sau <ChevronRight className="w-3.5 h-3.5" />
             </button>
