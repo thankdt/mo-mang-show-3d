@@ -8,6 +8,11 @@ import type {
   BookingOrder,
   CommissionPayoutRecord,
   CommissionRuleRecord,
+  CustomerCareChannel,
+  CustomerCareLog,
+  CustomerCareStatus,
+  CustomerCrmRecord,
+  CustomerCrmSummary,
   IssuedTicket,
   NotificationLogRecord,
   PayOSPaymentInfo,
@@ -388,33 +393,102 @@ export const adminApi = {
       { method: 'POST', body: JSON.stringify({ channel }) }
     ),
 
-  // CRM Customers V2
-  getCustomers: (params: { q?: string; page?: number; pageSize?: number } | string = '') => {
+  // CRM Customers V2 (Full purchase frequency, shows attended & CSKH care logs)
+  getCustomers: (
+    params:
+      | {
+          q?: string;
+          showId?: string;
+          segment?: string;
+          careStatus?: string;
+          tier?: string;
+          sortBy?: string;
+          page?: number;
+          pageSize?: number;
+          exportAll?: boolean;
+        }
+      | string = ''
+  ) => {
     const p = typeof params === 'string' ? { q: params } : params;
     const qs = new URLSearchParams();
     if (p.q) qs.set('q', p.q);
+    if (p.showId && p.showId !== 'ALL') qs.set('showId', p.showId);
+    if (p.segment && p.segment !== 'ALL') qs.set('segment', p.segment);
+    if (p.careStatus && p.careStatus !== 'ALL') qs.set('careStatus', p.careStatus);
+    if (p.tier && p.tier !== 'ALL') qs.set('tier', p.tier);
+    if (p.sortBy) qs.set('sortBy', p.sortBy);
     if (p.page) qs.set('page', String(p.page));
     if (p.pageSize) qs.set('pageSize', String(p.pageSize));
+    if (p.exportAll) qs.set('exportAll', 'true');
     return apiFetch<{
       ok: boolean;
-      customers: Array<{
-        id: number;
-        full_name: string;
-        phone: string;
-        email: string;
-        total_orders: number;
-        total_spent: number;
-        last_order_at: string;
-      }>;
+      customers: CustomerCrmRecord[];
+      summary?: CustomerCrmSummary;
+      staffOptions?: Array<{ id: number; fullName: string; role: UserRole }>;
       totalCount: number;
       page: number;
       pageSize: number;
       totalPages: number;
+      error?: string;
     }>(`/api/admin/customers?${qs.toString()}`);
   },
 
+  createCustomer: (payload: {
+    fullName: string;
+    phone: string;
+    email?: string;
+    careStatus?: CustomerCareStatus;
+    tags?: string;
+    careNotes?: string;
+    assignedToUserId?: number | null;
+    nextFollowUpAt?: string | null;
+  }) =>
+    apiFetch<{ ok: boolean; customer?: CustomerCrmRecord; error?: string }>('/api/admin/customers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateCustomer: (
+    customerId: number,
+    payload: {
+      fullName?: string;
+      phone?: string;
+      email?: string;
+      careStatus?: CustomerCareStatus;
+      tags?: string;
+      careNotes?: string;
+      assignedToUserId?: number | null;
+      nextFollowUpAt?: string | null;
+      markContacted?: boolean;
+    }
+  ) =>
+    apiFetch<{ ok: boolean; customer?: CustomerCrmRecord; error?: string }>(`/api/admin/customers/${customerId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
   getCustomerOrders: (customerId: number) =>
-    apiFetch<{ ok: boolean; orders: BookingOrder[] }>(`/api/admin/customers/${customerId}/orders`),
+    apiFetch<{
+      ok: boolean;
+      customer?: CustomerCrmRecord;
+      orders: BookingOrder[];
+      careLogs?: CustomerCareLog[];
+      error?: string;
+    }>(`/api/admin/customers/${customerId}/orders`),
+
+  addCustomerCareLog: (
+    customerId: number,
+    payload: {
+      channel: CustomerCareChannel;
+      content: string;
+      outcomeStatus?: CustomerCareStatus | '';
+      nextFollowUpAt?: string | null;
+    }
+  ) =>
+    apiFetch<{ ok: boolean; log?: CustomerCareLog; customer?: CustomerCrmRecord; error?: string }>(
+      `/api/admin/customers/${customerId}/care-logs`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
 
   // Agents V2 (Show + Date Range Scoped Metrics & Full Edit)
   getAgents: (params: { showId?: string; fromDate?: string; toDate?: string } = {}) => {

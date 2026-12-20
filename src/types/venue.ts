@@ -342,3 +342,71 @@ export interface BookingOrder {
   tickets?: IssuedTicket[];
   notifications?: NotificationLogRecord[];
 }
+
+export type CustomerCareStatus = 'new' | 'contacted' | 'follow_up' | 'vip' | 'do_not_disturb';
+export type CustomerCareChannel = 'call' | 'zalo' | 'email' | 'invite_show' | 'note';
+
+export interface CustomerShowPurchase {
+  showId: string;
+  artist: string;
+  title: string;
+  dateLabel: string;
+  paidOrders: number;
+  totalOrders: number;
+  tickets: number;
+  spent: number;
+  lastOrderAt: string;
+}
+
+export interface CustomerCareLog {
+  id: number;
+  customer_id: number;
+  channel: CustomerCareChannel;
+  content: string;
+  outcome_status: string;
+  next_follow_up_at: string | null;
+  staff_user_id: number | null;
+  staff_name: string;
+  created_at: string;
+}
+
+export interface CustomerCrmRecord {
+  id: number;
+  full_name: string;
+  phone: string;
+  email: string;
+  total_orders: number;
+  total_orders_all: number;
+  pending_orders: number;
+  cancelled_orders: number;
+  total_tickets: number;
+  checked_in_tickets: number;
+  total_spent: number;
+  shows_count: number;
+  shows_bought: CustomerShowPurchase[];
+  favorite_tier: TicketTier | null;
+  care_status: CustomerCareStatus;
+  care_notes: string;
+  tags: string;
+  assigned_to_user_id: number | null;
+  assigned_to_name: string | null;
+  last_contacted_at: string | null;
+  next_follow_up_at: string | null;
+  care_logs_count: number;
+  source: string;
+  first_order_at: string | null;
+  last_order_at: string | null;
+  created_at: string;
+}
+
+export interface CustomerCrmSummary {
+  totalCustomers: number;
+  paidCustomers: number;
+  repeatCustomers: number;
+  vipCustomers: number;
+  leadCustomers: number;
+  totalPaidTickets: number;
+  totalSpentAll: number;
+  needCareCount: number;
+  overdueFollowUpCount: number;
+}

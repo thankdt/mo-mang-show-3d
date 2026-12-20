@@ -1761,72 +1761,470 @@ export function createAdminRouter() {
   });
 
   // =========================================================================
-  // CRM: PAGINATED CUSTOMERS + ORDER HISTORY DRAWER
+  // CRM V2: FULL CUSTOMER DATABASE, PURCHASE HISTORY BY SHOW & CSKH CARE LOGS
   // =========================================================================
-  router.get('/customers', requireAuth(MANAGEMENT_ROLES), (req, res) => {
-    const q = String(req.query.q || '').trim();
-    const page = Math.max(1, Number(req.query.page || 1));
-    const pageSize = Math.min(100, Math.max(10, Number(req.query.pageSize || 25)));
-    const offset = (page - 1) * pageSize;
-    const like = `%${q}%`;
-    const visibleIds = getVisibleSellerIds(req.user);
+  const VALID_CARE_STATUSES = ['new', 'contacted', 'follow_up', 'vip', 'do_not_disturb'];
+  const VALID_CARE_CHANNELS = ['call', 'zalo', 'email', 'invite_show', 'note'];
 
-    if (visibleIds === null) {
-      const where = q ? 'WHERE full_name LIKE ? OR phone LIKE ? OR email LIKE ?' : '';
-      const params = q ? [like, like, like] : [];
-      const totalCount = Number(db.prepare(`SELECT COUNT(*) as c FROM customers ${where}`).get(...params)?.c || 0);
-      const rows = db
-        .prepare(`SELECT * FROM customers ${where} ORDER BY last_order_at DESC LIMIT ? OFFSET ?`)
-        .all(...params, pageSize, offset);
-      return res.json({
-        ok: true,
-        customers: rows,
-        totalCount,
-        page,
-        pageSize,
-        totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
-      });
-    }
+  function enrichCustomersList(customerRows, reqUser) {
+    if (!customerRows || customerRows.length === 0) return [];
+    const custIds = customerRows.map((c) => c.id);
+    const idPlaceholders = custIds.map(() => '?').join(',');
+    const scope = buildSellerScopeClause(reqUser, 'o');
 
-    const scope = buildSellerScopeClause(req.user, 'o');
-    const where = [scope.clause];
-    const params = [...scope.params];
-    if (q) {
-      where.push('(c.full_name LIKE ? OR c.phone LIKE ? OR c.email LIKE ?)');
-      params.push(like, like, like);
-    }
-    const totalCount = Number(
-      db
-        .prepare(`SELECT COUNT(DISTINCT c.id) as c FROM customers c INNER JOIN orders o ON o.customer_id = c.id WHERE ${where.join(' AND ')}`)
-        .get(...params)?.c || 0
-    );
-    const rows = db
+    const orderRows = db
       .prepare(`
-        SELECT DISTINCT c.*
-        FROM customers c
-        INNER JOIN orders o ON o.customer_id = c.id
-        WHERE ${where.join(' AND ')}
-        ORDER BY c.last_order_at DESC
-        LIMIT ? OFFSET ?
+        SELECT o.order_code, o.customer_id, o.show_id, o.seat_count, o.total, o.payment_status, o.created_at, o.paid_at,
+               s.artist as show_artist, s.title as show_title, s.date_label as show_date_label
+        FROM orders o
+        LEFT JOIN shows s ON s.id = o.show_id
+        WHERE o.customer_id IN (${idPlaceholders}) AND ${scope.clause}
+        ORDER BY o.created_at DESC
       `)
-      .all(...params, pageSize, offset);
+      .all(...custIds, ...scope.params);
+
+    const ticketRows = db
+      .prepare(`
+        SELECT o.customer_id, t.tier, t.status, t.show_id
+        FROM tickets t
+        INNER JOIN orders o ON o.order_code = t.order_code
+        WHERE o.customer_id IN (${idPlaceholders}) AND ${scope.clause} AND t.status != 'cancelled'
+      `)
+      .all(...custIds, ...scope.params);
+
+    const careCountRows = db
+      .prepare(`
+        SELECT customer_id, COUNT(*) as cnt, MAX(created_at) as last_log_at
+        FROM customer_care_logs
+        WHERE customer_id IN (${idPlaceholders})
+        GROUP BY customer_id
+      `)
+      .all(...custIds);
+
+    const staffMap = new Map(
+      db.prepare('SELECT id, full_name, role FROM users').all().map((u) => [u.id, u])
+    );
+
+    const ordersByCust = new Map();
+    for (const o of orderRows) {
+      const list = ordersByCust.get(o.customer_id) || [];
+      list.push(o);
+      ordersByCust.set(o.customer_id, list);
+    }
+
+    const ticketsByCust = new Map();
+    for (const t of ticketRows) {
+      const list = ticketsByCust.get(t.customer_id) || [];
+      list.push(t);
+      ticketsByCust.set(t.customer_id, list);
+    }
+
+    const careMap = new Map(careCountRows.map((r) => [r.customer_id, r]));
+
+    return customerRows.map((c) => {
+      const cOrders = ordersByCust.get(c.id) || [];
+      const cTickets = ticketsByCust.get(c.id) || [];
+      const careInfo = careMap.get(c.id);
+
+      let paidOrdersCount = 0;
+      let pendingOrdersCount = 0;
+      let cancelledOrdersCount = 0;
+      let totalPaidTickets = 0;
+      let totalSpent = 0;
+      let firstOrderAt = null;
+      let lastOrderAt = c.last_order_at || c.created_at;
+
+      const showsMap = new Map();
+
+      for (const o of cOrders) {
+        if (!firstOrderAt || o.created_at < firstOrderAt) firstOrderAt = o.created_at;
+        if (!lastOrderAt || o.created_at > lastOrderAt) lastOrderAt = o.created_at;
+
+        const isPaid = o.payment_status === 'paid';
+        if (isPaid) {
+          paidOrdersCount++;
+          totalPaidTickets += Number(o.seat_count || 0);
+          totalSpent += Number(o.total || 0);
+        } else if (o.payment_status === 'pending') {
+          pendingOrdersCount++;
+        } else {
+          cancelledOrdersCount++;
+        }
+
+        const existingShow = showsMap.get(o.show_id);
+        if (existingShow) {
+          existingShow.totalOrders += 1;
+          if (isPaid) {
+            existingShow.paidOrders += 1;
+            existingShow.tickets += Number(o.seat_count || 0);
+            existingShow.spent += Number(o.total || 0);
+          }
+          if (o.created_at > existingShow.lastOrderAt) {
+            existingShow.lastOrderAt = o.created_at;
+          }
+        } else {
+          showsMap.set(o.show_id, {
+            showId: o.show_id,
+            artist: o.show_artist || 'Suất diễn',
+            title: o.show_title || o.show_artist || o.show_id,
+            dateLabel: o.show_date_label || '',
+            paidOrders: isPaid ? 1 : 0,
+            totalOrders: 1,
+            tickets: isPaid ? Number(o.seat_count || 0) : 0,
+            spent: isPaid ? Number(o.total || 0) : 0,
+            lastOrderAt: o.created_at,
+          });
+        }
+      }
+
+      const tierCounts = {};
+      let checkedInTickets = 0;
+      for (const t of cTickets) {
+        if (t.status === 'checked_in') checkedInTickets++;
+        if (t.tier) tierCounts[t.tier] = (tierCounts[t.tier] || 0) + 1;
+      }
+      const favoriteTier =
+        Object.entries(tierCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+
+      const showsBought = Array.from(showsMap.values()).sort((a, b) =>
+        String(b.lastOrderAt).localeCompare(String(a.lastOrderAt))
+      );
+
+      const assignee = c.assigned_to_user_id ? staffMap.get(c.assigned_to_user_id) : null;
+
+      return {
+        id: c.id,
+        full_name: c.full_name,
+        phone: c.phone,
+        email: c.email || '',
+        total_orders: paidOrdersCount,
+        total_orders_all: cOrders.length,
+        pending_orders: pendingOrdersCount,
+        cancelled_orders: cancelledOrdersCount,
+        total_tickets: totalPaidTickets,
+        checked_in_tickets: checkedInTickets,
+        total_spent: totalSpent,
+        shows_count: showsBought.filter((s) => s.paidOrders > 0).length,
+        shows_bought: showsBought,
+        favorite_tier: favoriteTier,
+        care_status: c.care_status || 'new',
+        care_notes: c.care_notes || '',
+        tags: c.tags || '',
+        assigned_to_user_id: c.assigned_to_user_id ?? null,
+        assigned_to_name: assignee ? assignee.full_name : null,
+        last_contacted_at: c.last_contacted_at || careInfo?.last_log_at || null,
+        next_follow_up_at: c.next_follow_up_at || null,
+        care_logs_count: Number(careInfo?.cnt || 0),
+        source: c.source || 'web',
+        first_order_at: firstOrderAt,
+        last_order_at: lastOrderAt,
+        created_at: c.created_at,
+      };
+    });
+  }
+
+  router.get('/customers', requireAuth(MANAGEMENT_ROLES), (req, res) => {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const showId = String(req.query.showId || 'ALL');
+    const segment = String(req.query.segment || 'ALL');
+    const careStatus = String(req.query.careStatus || 'ALL');
+    const tier = String(req.query.tier || 'ALL');
+    const sortBy = String(req.query.sortBy || 'last_order');
+    const exportAll = req.query.exportAll === 'true';
+    const page = Math.max(1, Number(req.query.page || 1));
+    const pageSize = exportAll ? 5000 : Math.min(100, Math.max(10, Number(req.query.pageSize || 25)));
+
+    const visibleIds = getVisibleSellerIds(req.user);
+    let rawRows;
+    if (visibleIds === null) {
+      rawRows = db.prepare('SELECT * FROM customers ORDER BY last_order_at DESC, id DESC').all();
+    } else {
+      const scope = buildSellerScopeClause(req.user, 'o');
+      rawRows = db
+        .prepare(`
+          SELECT DISTINCT c.*
+          FROM customers c
+          LEFT JOIN orders o ON o.customer_id = c.id
+          WHERE (${scope.clause}) OR c.assigned_to_user_id = ?
+          ORDER BY c.last_order_at DESC, c.id DESC
+        `)
+        .all(...scope.params, req.user.id);
+    }
+
+    const enrichedAll = enrichCustomersList(rawRows, req.user);
+    const todayYmd = getVietnamDateStr();
+
+    // Global CRM KPI Summary across all accessible customers
+    const summary = {
+      totalCustomers: enrichedAll.length,
+      paidCustomers: enrichedAll.filter((c) => c.total_orders >= 1).length,
+      repeatCustomers: enrichedAll.filter((c) => c.total_orders >= 2).length,
+      vipCustomers: enrichedAll.filter((c) => c.total_orders >= 3 || c.total_spent >= 3_000_000 || c.care_status === 'vip').length,
+      leadCustomers: enrichedAll.filter((c) => c.total_orders === 0).length,
+      totalPaidTickets: enrichedAll.reduce((s, c) => s + c.total_tickets, 0),
+      totalSpentAll: enrichedAll.reduce((s, c) => s + c.total_spent, 0),
+      needCareCount: enrichedAll.filter((c) => c.care_status === 'new' || c.care_status === 'follow_up').length,
+      overdueFollowUpCount: enrichedAll.filter(
+        (c) => c.next_follow_up_at && String(c.next_follow_up_at).slice(0, 10) <= todayYmd && c.care_status !== 'do_not_disturb'
+      ).length,
+    };
+
+    // Apply CRM filters
+    const filtered = enrichedAll.filter((c) => {
+      if (q) {
+        const hay = `${c.full_name} ${c.phone} ${c.email} ${c.tags} ${c.care_notes} ${c.shows_bought.map((s) => s.artist).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (showId !== 'ALL') {
+        if (!c.shows_bought.some((s) => s.showId === showId)) return false;
+      }
+      if (careStatus !== 'ALL') {
+        if (careStatus === 'need_care') {
+          if (c.care_status !== 'new' && c.care_status !== 'follow_up') return false;
+        } else if (c.care_status !== careStatus) {
+          return false;
+        }
+      }
+      if (tier !== 'ALL' && c.favorite_tier !== tier) return false;
+      if (segment === 'paid' && c.total_orders < 1) return false;
+      if (segment === 'repeat' && c.total_orders < 2) return false;
+      if (segment === 'vip' && c.total_orders < 3 && c.total_spent < 3_000_000 && c.care_status !== 'vip') return false;
+      if (segment === 'lead' && c.total_orders > 0) return false;
+      return true;
+    });
+
+    // Sort
+    filtered.sort((a, b) => {
+      if (sortBy === 'orders_desc') return b.total_orders - a.total_orders || b.total_spent - a.total_spent;
+      if (sortBy === 'spent_desc') return b.total_spent - a.total_spent || b.total_orders - a.total_orders;
+      if (sortBy === 'tickets_desc') return b.total_tickets - a.total_tickets || b.total_spent - a.total_spent;
+      if (sortBy === 'follow_up') {
+        const af = a.next_follow_up_at || '9999-12-31';
+        const bf = b.next_follow_up_at || '9999-12-31';
+        return af.localeCompare(bf);
+      }
+      return String(b.last_order_at || '').localeCompare(String(a.last_order_at || ''));
+    });
+
+    const totalCount = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+    const safePage = Math.min(page, totalPages);
+    const offset = (safePage - 1) * pageSize;
+    const paged = exportAll ? filtered : filtered.slice(offset, offset + pageSize);
+
+    const staffOptions = db
+      .prepare("SELECT id, full_name as fullName, role FROM users WHERE active = 1 AND role != 'checkin' ORDER BY id ASC")
+      .all();
+
     return res.json({
       ok: true,
-      customers: rows,
+      customers: paged,
+      summary,
+      staffOptions,
       totalCount,
-      page,
+      page: safePage,
       pageSize,
-      totalPages: Math.max(1, Math.ceil(totalCount / pageSize)),
+      totalPages,
     });
+  });
+
+  router.post('/customers', requireAuth(MANAGEMENT_ROLES), (req, res) => {
+    const b = req.body || {};
+    const fullName = String(b.fullName || '').trim();
+    const phone = String(b.phone || '').trim();
+    const email = String(b.email || '').trim();
+    if (!fullName || phone.length < 8) {
+      return res.status(400).json({ ok: false, error: 'Vui lòng nhập đầy đủ họ tên và số điện thoại hợp lệ.' });
+    }
+    const careStatus = VALID_CARE_STATUSES.includes(b.careStatus) ? b.careStatus : 'new';
+    const tags = String(b.tags || '').trim();
+    const careNotes = String(b.careNotes || '').trim();
+    const nextFollowUpAt = b.nextFollowUpAt ? String(b.nextFollowUpAt).slice(0, 10) : null;
+    const assignedToUserId =
+      b.assignedToUserId != null && b.assignedToUserId !== '' ? Number(b.assignedToUserId) : req.user.id;
+    const now = new Date().toISOString();
+
+    const existing = db.prepare('SELECT id FROM customers WHERE phone = ?').get(phone);
+    let cid;
+    if (existing) {
+      db.prepare(`
+        UPDATE customers
+        SET full_name = ?,
+            email = CASE WHEN ? != '' THEN ? ELSE email END,
+            care_status = ?,
+            tags = ?,
+            care_notes = ?,
+            assigned_to_user_id = ?,
+            next_follow_up_at = ?,
+            updated_at = ?
+        WHERE id = ?
+      `).run(fullName, email, email, careStatus, tags, careNotes, assignedToUserId, nextFollowUpAt, now, existing.id);
+      cid = existing.id;
+    } else {
+      const ins = db
+        .prepare(`
+          INSERT INTO customers (
+            full_name, phone, email, total_orders, total_spent, last_order_at, created_at,
+            care_status, care_notes, tags, assigned_to_user_id, next_follow_up_at, source, updated_at
+          ) VALUES (?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, 'manual', ?)
+        `)
+        .run(fullName, phone, email, now, now, careStatus, careNotes, tags, assignedToUserId, nextFollowUpAt, now);
+      cid = Number(ins.lastInsertRowid);
+    }
+
+    logAdminAudit({
+      actor: req.user,
+      action: existing ? 'update' : 'create',
+      entityType: 'customer',
+      entityId: String(cid),
+      summary: `${existing ? 'Cập nhật' : 'Thêm mới'} hồ sơ khách hàng ${fullName} (${phone})`,
+    });
+    broadcastEvent({ type: 'customers_update', customerId: cid }, 'staff');
+    const row = db.prepare('SELECT * FROM customers WHERE id = ?').get(cid);
+    res.json({ ok: true, customer: enrichCustomersList([row], req.user)[0] });
+  });
+
+  router.put('/customers/:id', requireAuth(MANAGEMENT_ROLES), (req, res) => {
+    const id = Number(req.params.id);
+    const existing = db.prepare('SELECT * FROM customers WHERE id = ?').get(id);
+    if (!existing) return res.status(404).json({ ok: false, error: 'Không tìm thấy khách hàng.' });
+
+    const b = req.body || {};
+    const fullName = b.fullName !== undefined ? String(b.fullName).trim() : existing.full_name;
+    const phone = b.phone !== undefined ? String(b.phone).trim() : existing.phone;
+    const email = b.email !== undefined ? String(b.email).trim() : existing.email;
+    if (!fullName || phone.length < 8) {
+      return res.status(400).json({ ok: false, error: 'Họ tên và SĐT không được để trống.' });
+    }
+    const careStatus =
+      b.careStatus !== undefined && VALID_CARE_STATUSES.includes(b.careStatus)
+        ? b.careStatus
+        : existing.care_status || 'new';
+    const careNotes = b.careNotes !== undefined ? String(b.careNotes).trim() : existing.care_notes || '';
+    const tags = b.tags !== undefined ? String(b.tags).trim() : existing.tags || '';
+    const assignedToUserId =
+      b.assignedToUserId !== undefined
+        ? b.assignedToUserId === '' || b.assignedToUserId === null
+          ? null
+          : Number(b.assignedToUserId)
+        : existing.assigned_to_user_id;
+    const nextFollowUpAt =
+      b.nextFollowUpAt !== undefined
+        ? b.nextFollowUpAt
+          ? String(b.nextFollowUpAt).slice(0, 10)
+          : null
+        : existing.next_follow_up_at;
+    const now = new Date().toISOString();
+    const lastContactedAt =
+      b.markContacted || (b.careStatus && b.careStatus !== existing.care_status && b.careStatus !== 'new')
+        ? now
+        : existing.last_contacted_at;
+
+    try {
+      db.prepare(`
+        UPDATE customers
+        SET full_name = ?, phone = ?, email = ?, care_status = ?, care_notes = ?, tags = ?,
+            assigned_to_user_id = ?, next_follow_up_at = ?, last_contacted_at = ?, updated_at = ?
+        WHERE id = ?
+      `).run(
+        fullName,
+        phone,
+        email,
+        careStatus,
+        careNotes,
+        tags,
+        assignedToUserId,
+        nextFollowUpAt,
+        lastContactedAt,
+        now,
+        id
+      );
+    } catch (err) {
+      if (String(err.message).includes('UNIQUE')) {
+        return res.status(409).json({ ok: false, error: 'Số điện thoại này đã thuộc về một hồ sơ khách hàng khác.' });
+      }
+      return res.status(500).json({ ok: false, error: err.message });
+    }
+
+    logAdminAudit({
+      actor: req.user,
+      action: 'update',
+      entityType: 'customer',
+      entityId: String(id),
+      summary: `Cập nhật CSKH khách ${fullName} (${phone}) — trạng thái: ${careStatus}`,
+    });
+    broadcastEvent({ type: 'customers_update', customerId: id }, 'staff');
+    const fresh = db.prepare('SELECT * FROM customers WHERE id = ?').get(id);
+    res.json({ ok: true, customer: enrichCustomersList([fresh], req.user)[0] });
   });
 
   router.get('/customers/:id/orders', requireAuth(MANAGEMENT_ROLES), (req, res) => {
     const id = Number(req.params.id);
+    const custRow = db.prepare('SELECT * FROM customers WHERE id = ?').get(id);
+    if (!custRow) return res.status(404).json({ ok: false, error: 'Không tìm thấy khách hàng.' });
     const scope = buildSellerScopeClause(req.user, 'o');
     const rows = db
-      .prepare(`SELECT o.* FROM orders o WHERE o.customer_id = ? AND ${scope.clause} ORDER BY o.created_at DESC LIMIT 50`)
+      .prepare(`SELECT o.* FROM orders o WHERE o.customer_id = ? AND ${scope.clause} ORDER BY o.created_at DESC LIMIT 100`)
       .all(id, ...scope.params);
-    res.json({ ok: true, orders: serializeOrdersBatch(rows, { includeViewToken: true }) });
+    const careLogs = db
+      .prepare('SELECT * FROM customer_care_logs WHERE customer_id = ? ORDER BY id DESC LIMIT 100')
+      .all(id);
+    res.json({
+      ok: true,
+      customer: enrichCustomersList([custRow], req.user)[0],
+      orders: serializeOrdersBatch(rows, { includeViewToken: true }),
+      careLogs,
+    });
+  });
+
+  router.post('/customers/:id/care-logs', requireAuth(MANAGEMENT_ROLES), (req, res) => {
+    const id = Number(req.params.id);
+    const cust = db.prepare('SELECT * FROM customers WHERE id = ?').get(id);
+    if (!cust) return res.status(404).json({ ok: false, error: 'Không tìm thấy khách hàng.' });
+
+    const b = req.body || {};
+    const channel = VALID_CARE_CHANNELS.includes(b.channel) ? b.channel : 'call';
+    const content = String(b.content || '').trim();
+    if (!content) {
+      return res.status(400).json({ ok: false, error: 'Vui lòng nhập nội dung trao đổi / chăm sóc.' });
+    }
+    const outcomeStatus =
+      b.outcomeStatus && VALID_CARE_STATUSES.includes(b.outcomeStatus) ? b.outcomeStatus : '';
+    const nextFollowUpAt = b.nextFollowUpAt ? String(b.nextFollowUpAt).slice(0, 10) : null;
+    const now = new Date().toISOString();
+
+    const ins = db
+      .prepare(`
+        INSERT INTO customer_care_logs (customer_id, channel, content, outcome_status, next_follow_up_at, staff_user_id, staff_name, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `)
+      .run(id, channel, content, outcomeStatus, nextFollowUpAt, req.user.id, req.user.full_name || req.user.username, now);
+
+    db.prepare(`
+      UPDATE customers
+      SET last_contacted_at = ?,
+          care_status = CASE WHEN ? != '' THEN ? ELSE CASE WHEN care_status = 'new' THEN 'contacted' ELSE care_status END END,
+          next_follow_up_at = COALESCE(?, next_follow_up_at),
+          updated_at = ?
+      WHERE id = ?
+    `).run(now, outcomeStatus, outcomeStatus, nextFollowUpAt, now, id);
+
+    logAdminAudit({
+      actor: req.user,
+      action: 'care_log',
+      entityType: 'customer',
+      entityId: String(id),
+      summary: `Chăm sóc [${channel}] khách ${cust.full_name} (${cust.phone}): ${content.slice(0, 80)}`,
+    });
+    broadcastEvent({ type: 'customers_update', customerId: id }, 'staff');
+
+    const log = db.prepare('SELECT * FROM customer_care_logs WHERE id = ?').get(Number(ins.lastInsertRowid));
+    const freshCust = db.prepare('SELECT * FROM customers WHERE id = ?').get(id);
+    res.json({
+      ok: true,
+      log,
+      customer: enrichCustomersList([freshCust], req.user)[0],
+    });
   });
 
   // =========================================================================

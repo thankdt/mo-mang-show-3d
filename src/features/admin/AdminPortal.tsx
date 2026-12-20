@@ -54,9 +54,9 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'analytics', label: 'Tổng quan', icon: Activity, group: 'operations', roles: ['admin', 'agency', 'sales', 'ctv'] },
   { id: 'shows', label: 'Suất diễn & Giá vé', icon: CalendarDays, group: 'operations', roles: ['admin'] },
   { id: 'orders', label: 'Đơn hàng & Đặt hộ', icon: Ticket, group: 'operations', roles: ['admin', 'agency', 'sales', 'ctv'] },
+  { id: 'customers', label: 'Khách hàng (CRM)', icon: Contact2, group: 'operations', roles: ['admin', 'agency', 'sales', 'ctv'] },
   { id: 'vouchers', label: 'Mã giảm giá', icon: Tag, group: 'operations', roles: ['admin', 'agency', 'sales', 'ctv'] },
   { id: 'agents', label: 'Đại lý & Chiết khấu', icon: Users, group: 'partners', roles: ['admin', 'agency', 'sales', 'ctv'] },
-  { id: 'customers', label: 'Khách hàng', icon: Contact2, group: 'partners', roles: ['admin', 'agency', 'sales', 'ctv'] },
   { id: 'checkin', label: 'Soát vé tại cổng', icon: QrCode, group: 'partners', roles: ['admin', 'checkin', 'agency', 'sales'] },
   { id: 'integrations', label: 'Cấu hình & Nhật ký', icon: Settings, group: 'system', roles: ['admin'] },
 ];
@@ -166,6 +166,7 @@ export function AdminPortal() {
           'vouchers_update',
           'commission_rules_update',
           'payouts_update',
+          'customers_update',
         ].includes(msg.type)
       ) {
         scheduleLiveTick();
@@ -568,7 +569,7 @@ export function AdminPortal() {
             )}
             {activeTab === 'vouchers' && <VouchersTab shows={shows} liveTick={liveTick} user={user} />}
             {activeTab === 'agents' && <AgentsTab user={user} shows={shows} liveTick={liveTick} />}
-            {activeTab === 'customers' && <CustomersTab liveTick={liveTick} />}
+            {activeTab === 'customers' && <CustomersTab shows={shows} liveTick={liveTick} />}
             {activeTab === 'checkin' && <CheckinTab shows={shows} liveTick={liveTick} user={user} />}
             {activeTab === 'integrations' && <IntegrationsTab user={user} liveTick={liveTick} />}
           </div>

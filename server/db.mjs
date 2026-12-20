@@ -529,11 +529,24 @@ export function initDatabase() {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS customer_care_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      channel TEXT NOT NULL DEFAULT 'call' CHECK(channel IN ('call','zalo','email','invite_show','note')),
+      content TEXT NOT NULL,
+      outcome_status TEXT DEFAULT '',
+      next_follow_up_at TEXT DEFAULT NULL,
+      staff_user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      staff_name TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_vouchers_code ON vouchers(code);
     CREATE INDEX IF NOT EXISTS idx_comm_rules_active ON commission_rules(active, show_id, target_role);
     CREATE INDEX IF NOT EXISTS idx_payouts_user ON commission_payouts(user_id, show_id);
     CREATE INDEX IF NOT EXISTS idx_price_phases_show ON show_price_phases(show_id, active);
     CREATE INDEX IF NOT EXISTS idx_audit_created ON admin_audit_logs(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_care_logs_customer ON customer_care_logs(customer_id, created_at DESC);
   `);
 
   // Safe schema migrations for existing SQLite databases
@@ -553,6 +566,31 @@ export function initDatabase() {
   ensureColumn('orders', 'voucher_id', 'INTEGER DEFAULT NULL');
   ensureColumn('shows', 'show_date', "TEXT DEFAULT ''");
   ensureColumn('seat_overrides', 'price_override', 'INTEGER DEFAULT NULL');
+  ensureColumn('customers', 'care_status', "TEXT NOT NULL DEFAULT 'new'");
+  ensureColumn('customers', 'care_notes', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn('customers', 'tags', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn('customers', 'assigned_to_user_id', 'INTEGER DEFAULT NULL');
+  ensureColumn('customers', 'last_contacted_at', 'TEXT DEFAULT NULL');
+  ensureColumn('customers', 'next_follow_up_at', 'TEXT DEFAULT NULL');
+  ensureColumn('customers', 'source', "TEXT NOT NULL DEFAULT 'web'");
+  ensureColumn('customers', 'updated_at', "TEXT DEFAULT ''");
+
+  // Backfill any orders missing customer links so every customer phone/email ever entered is tracked in CRM
+  const orphanOrders = db
+    .prepare("SELECT order_code, customer_name, customer_phone, customer_email, created_at FROM orders WHERE customer_id IS NULL AND customer_phone != ''")
+    .all();
+  if (orphanOrders.length > 0) {
+    for (const o of orphanOrders) {
+      const cid = upsertCustomer({
+        fullName: o.customer_name,
+        phone: o.customer_phone,
+        email: o.customer_email,
+      });
+      if (cid) {
+        db.prepare('UPDATE orders SET customer_id = ? WHERE order_code = ?').run(cid, o.order_code);
+      }
+    }
+  }
 
   // Backfill seller_commission_amount for pre-V2 orders that had commission_amount > 0
   db.exec(`

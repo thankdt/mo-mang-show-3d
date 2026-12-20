@@ -21,6 +21,7 @@ const ENTITY_LABELS: Record<string, string> = {
   commission_rule: 'Chính sách HH',
   payout: 'Quyết toán HH',
   order: 'Đơn hàng',
+  customer: 'Khách hàng (CRM)',
   user: 'Tài khoản',
   settings: 'Cấu hình',
 };
