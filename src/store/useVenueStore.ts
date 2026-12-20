@@ -179,7 +179,11 @@ interface VenueState {
   captureReferralFromUrl: () => Promise<void>;
   recordPaidOrder: (order: BookingOrder) => void;
   syncServerShowState: (showId: string) => Promise<void>;
-  applyRemoteStatusUpdate: (showId: string, statuses: Record<string, SeatStatus>) => void;
+  applyRemoteStatusUpdate: (
+    showId: string,
+    statuses: Record<string, SeatStatus>,
+    overrides?: SeatOverrideRecord[]
+  ) => void;
 
   focusSeat: (seatId: string | null, moveCamera?: boolean) => void;
   enterSeatView: (seatId?: string) => void;
@@ -508,14 +512,28 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     }));
   },
 
-  applyRemoteStatusUpdate: (showId, statuses) => {
-    set((s) => ({
-      backendConnected: true,
-      seatStatusesByShow: {
-        ...s.seatStatusesByShow,
-        [showId]: { ...statuses },
-      },
-    }));
+  applyRemoteStatusUpdate: (showId, statuses, overrides) => {
+    set((s) => {
+      let nextOverridesByShow = s.seatOverridesByShow;
+      if (Array.isArray(overrides)) {
+        const ovMap: Record<string, SeatOverrideRecord> = {};
+        for (const ov of overrides) {
+          if (ov.seat_id) ovMap[ov.seat_id] = ov;
+        }
+        nextOverridesByShow = {
+          ...s.seatOverridesByShow,
+          [showId]: ovMap,
+        };
+      }
+      return {
+        backendConnected: true,
+        seatStatusesByShow: {
+          ...s.seatStatusesByShow,
+          [showId]: { ...statuses },
+        },
+        seatOverridesByShow: nextOverridesByShow,
+      };
+    });
   },
 
   focusSeat: (seatId, moveCamera = false) => {
@@ -661,13 +679,15 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   findAdjacentSeats: (count) => {
     const state = get();
     const statusMap = state.seatStatusesByShow[state.selectedShowId] ?? {};
+    const overridesMap = state.seatOverridesByShow[state.selectedShowId] ?? {};
     const targetTier = state.filterTier;
     const targetZone = state.filterZone;
 
     // Group seats by groupCode in seatNumber order
     const byGroup = new Map<string, typeof ALL_SEATS>();
     for (const s of ALL_SEATS) {
-      if (targetTier !== 'ALL' && s.tier !== targetTier) continue;
+      const effTier = overridesMap[s.id]?.tier_override || s.tier;
+      if (targetTier !== 'ALL' && effTier !== targetTier) continue;
       if (targetZone !== 'ALL' && s.zoneLabel !== targetZone) continue;
       const arr = byGroup.get(s.groupCode) ?? [];
       arr.push(s);

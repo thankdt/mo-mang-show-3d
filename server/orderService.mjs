@@ -101,11 +101,15 @@ export function getShowSeatStatuses(showId) {
 }
 
 export function broadcastShowSeats(showId) {
+  const overrides = db
+    .prepare('SELECT seat_id, status, tier_override, price_override, note FROM seat_overrides WHERE show_id = ?')
+    .all(showId);
   broadcastEvent(
     {
       type: 'seat_update',
       showId,
       statuses: getShowSeatStatuses(showId),
+      overrides,
     },
     'public'
   );
@@ -678,6 +682,7 @@ export async function finalizePaidOrder(
     },
     'staff'
   );
+  broadcastEvent({ type: 'customers_update', customerId: order.customer_id }, 'staff');
 
   let notifications = [];
   if (triggerNotifications) {
@@ -699,9 +704,21 @@ export async function finalizePaidOrder(
 
 export function cancelOrderAndReleaseSeats(orderCode, reason = '') {
   const order = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
-  if (!order) return { ok: false, error: 'Không tìm thấy đơn đặt vé.' };
+  if (!order) return { ok: false, httpStatus: 404, error: 'Không tìm thấy đơn đặt vé.' };
   if (order.payment_status === 'cancelled') {
     return { ok: true, order: serializeOrderWithDetails(order) };
+  }
+
+  // Guard: NEVER allow cancelling an order whose guests have ALREADY checked in at the gate!
+  const checkedInSeats = db
+    .prepare("SELECT seat_id FROM tickets WHERE order_code = ? AND status = 'checked_in'")
+    .all(orderCode);
+  if (checkedInSeats.length > 0) {
+    return {
+      ok: false,
+      httpStatus: 409,
+      error: `Không thể hủy đơn vì ghế ${checkedInSeats.map((x) => x.seat_id).join(', ')} đã check-in vào cửa. Vui lòng Hoàn tác check-in trước.`,
+    };
   }
 
   const wasPaid = order.payment_status === 'paid';
@@ -740,11 +757,14 @@ export function cancelOrderAndReleaseSeats(orderCode, reason = '') {
     } catch {
       // ignore
     }
-    return { ok: false, error: err.message };
+    return { ok: false, httpStatus: 500, error: err.message };
   }
 
   broadcastShowSeats(order.show_id);
   broadcastEvent({ type: 'order_update', action: 'cancelled', orderCode, showId: order.show_id }, 'staff');
+  if (wasPaid) {
+    broadcastEvent({ type: 'customers_update', customerId: order.customer_id }, 'staff');
+  }
   const fresh = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
   return { ok: true, order: serializeOrderWithDetails(fresh) };
 }

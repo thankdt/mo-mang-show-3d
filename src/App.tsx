@@ -162,7 +162,7 @@ export function App() {
     void syncServerShowState(selectedShowId);
     const disconnect = connectSeatSyncSocket((msg) => {
       if (msg.type === 'seat_update' && msg.showId && msg.statuses) {
-        applyRemoteStatusUpdate(msg.showId, msg.statuses);
+        applyRemoteStatusUpdate(msg.showId, msg.statuses, msg.overrides);
       } else if (msg.type === 'shows_update') {
         void refreshShowsFromServer();
       }

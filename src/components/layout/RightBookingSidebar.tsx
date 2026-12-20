@@ -92,13 +92,14 @@ export function RightBookingSidebar({
   const filteredSeats = useMemo(() => {
     const q = searchQuery.trim().toUpperCase();
     return ALL_SEATS.filter((s) => {
+      const effTier = overrides?.[s.id]?.tier_override || s.tier;
       if (filterZone !== 'ALL' && s.zoneLabel !== filterZone) return false;
-      if (filterTier !== 'ALL' && s.tier !== filterTier) return false;
+      if (filterTier !== 'ALL' && effTier !== filterTier) return false;
       if (onlyAvailable && (statuses[s.id] ?? 'available') !== 'available') return false;
       if (q && !s.id.toUpperCase().includes(q) && !s.zoneLabel.toUpperCase().includes(q)) return false;
       return true;
     });
-  }, [filterZone, filterTier, onlyAvailable, searchQuery, statuses]);
+  }, [filterZone, filterTier, onlyAvailable, searchQuery, statuses, overrides]);
 
   const displayPrice = useMemo(() => {
     if (cartSeatIds.length > 0) {

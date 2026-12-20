@@ -68,6 +68,20 @@ function canAccessOrder(user, orderRow) {
   );
 }
 
+function canAccessCustomer(user, customerRow) {
+  if (!user || !customerRow) return false;
+  const visible = getVisibleSellerIds(user);
+  if (visible === null) return true;
+  if (customerRow.assigned_to_user_id && visible.includes(customerRow.assigned_to_user_id)) {
+    return true;
+  }
+  const scope = buildSellerScopeClause(user, 'o');
+  const linked = db
+    .prepare(`SELECT 1 as ok FROM orders o WHERE o.customer_id = ? AND ${scope.clause} LIMIT 1`)
+    .get(customerRow.id, ...scope.params);
+  return Boolean(linked);
+}
+
 /** Collect all seller IDs under a given user node (self + descendants) */
 function getTeamIdsForUser(userRow, allUsers) {
   const ids = new Set([userRow.id]);
@@ -98,11 +112,20 @@ function appendDateRange(whereArr, paramsArr, colExpr, fromDate, toDate) {
 }
 
 /** Compute per-agent direct revenue, team revenue, direct earned commission & agency override earned commission */
-function computeAgentMetrics(agentRows, allUsers, paidOrders) {
+function computeAgentMetrics(agentRows, allUsers, paidOrders, { showId = 'ALL' } = {}) {
   const payoutsByUser = new Map();
-  const pRows = db
-    .prepare("SELECT user_id, COALESCE(SUM(amount), 0) as paid_out FROM commission_payouts WHERE status = 'paid' GROUP BY user_id")
-    .all();
+  const pRows =
+    showId && showId !== 'ALL'
+      ? db
+          .prepare(
+            "SELECT user_id, COALESCE(SUM(amount), 0) as paid_out FROM commission_payouts WHERE status = 'paid' AND show_id = ? GROUP BY user_id"
+          )
+          .all(showId)
+      : db
+          .prepare(
+            "SELECT user_id, COALESCE(SUM(amount), 0) as paid_out FROM commission_payouts WHERE status = 'paid' GROUP BY user_id"
+          )
+          .all();
   for (const r of pRows) payoutsByUser.set(r.user_id, Number(r.paid_out || 0));
 
   return agentRows.map((u) => {
@@ -275,14 +298,33 @@ export function createAdminRouter() {
     );
     const lockMap = new Map(
       db
-        .prepare('SELECT show_id, COUNT(*) as c FROM seat_locks WHERE expires_at > ? GROUP BY show_id')
+        .prepare(`
+          SELECT sl.show_id, COUNT(*) as c
+          FROM seat_locks sl
+          WHERE sl.expires_at > ?
+            AND NOT EXISTS (
+              SELECT 1 FROM tickets t WHERE t.show_id = sl.show_id AND t.seat_id = sl.seat_id AND t.status != 'cancelled'
+            )
+          GROUP BY sl.show_id
+        `)
         .all(nowMs)
         .map((r) => [r.show_id, Number(r.c)])
     );
     const unavailMap = new Map(
       db
-        .prepare("SELECT show_id, COUNT(*) as c FROM seat_overrides WHERE status = 'unavailable' GROUP BY show_id")
-        .all()
+        .prepare(`
+          SELECT so.show_id, COUNT(*) as c
+          FROM seat_overrides so
+          WHERE so.status = 'unavailable'
+            AND NOT EXISTS (
+              SELECT 1 FROM tickets t WHERE t.show_id = so.show_id AND t.seat_id = so.seat_id AND t.status != 'cancelled'
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM seat_locks sl WHERE sl.show_id = so.show_id AND sl.seat_id = so.seat_id AND sl.expires_at > ?
+            )
+          GROUP BY so.show_id
+        `)
+        .all(nowMs)
         .map((r) => [r.show_id, Number(r.c)])
     );
 
@@ -379,7 +421,7 @@ export function createAdminRouter() {
       `)
       .all(...orderParams);
 
-    const agentPerformance = computeAgentMetrics(agentRows, allUsers, paidOrdersForAgents);
+    const agentPerformance = computeAgentMetrics(agentRows, allUsers, paidOrdersForAgents, { showId });
 
     // Recent gate check-ins
     const checkinWhere = [scope.clause];
@@ -484,6 +526,13 @@ export function createAdminRouter() {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
     const showDate = b.showDate || extractIsoDateFromLabel(b.dateLabel) || getVietnamDateStr();
+    const pVvip = Number(b.tierPrices?.VVIP ?? b.priceVvip ?? 650000);
+    const pVip = Number(b.tierPrices?.VIP ?? b.priceVip ?? 520000);
+    const pStd = Number(b.tierPrices?.Standard ?? b.priceStandard ?? 390000);
+    const pEco = Number(b.tierPrices?.Economy ?? b.priceEconomy ?? 280000);
+    if ([pVvip, pVip, pStd, pEco].some((n) => !Number.isFinite(n) || n < 0)) {
+      return res.status(400).json({ ok: false, error: 'Giá vé các hạng phải là số >= 0.' });
+    }
     const now = new Date().toISOString();
 
     db.prepare(`
@@ -510,10 +559,10 @@ export function createAdminRouter() {
       String(b.accentColor || '#E8B951'),
       String(b.artistInitials || String(b.artist).slice(0, 2).toUpperCase()),
       Number(b.soldSeedOffset || 17),
-      Number(b.tierPrices?.VVIP ?? b.priceVvip ?? 650000),
-      Number(b.tierPrices?.VIP ?? b.priceVip ?? 520000),
-      Number(b.tierPrices?.Standard ?? b.priceStandard ?? 390000),
-      Number(b.tierPrices?.Economy ?? b.priceEconomy ?? 280000),
+      Math.round(pVvip),
+      Math.round(pVip),
+      Math.round(pStd),
+      Math.round(pEco),
       b.status || 'open',
       now,
       now
@@ -539,6 +588,13 @@ export function createAdminRouter() {
     const b = req.body || {};
     const nextDateLabel = b.dateLabel ?? existing.date_label;
     const nextShowDate = b.showDate ?? existing.show_date ?? extractIsoDateFromLabel(nextDateLabel);
+    const pVvip = Number(b.tierPrices?.VVIP ?? b.priceVvip ?? existing.price_vvip);
+    const pVip = Number(b.tierPrices?.VIP ?? b.priceVip ?? existing.price_vip);
+    const pStd = Number(b.tierPrices?.Standard ?? b.priceStandard ?? existing.price_standard);
+    const pEco = Number(b.tierPrices?.Economy ?? b.priceEconomy ?? existing.price_economy);
+    if ([pVvip, pVip, pStd, pEco].some((n) => !Number.isFinite(n) || n < 0)) {
+      return res.status(400).json({ ok: false, error: 'Giá vé các hạng phải là số >= 0.' });
+    }
 
     db.prepare(`
       UPDATE shows
@@ -558,10 +614,10 @@ export function createAdminRouter() {
       b.genre ?? existing.genre,
       b.description ?? existing.description,
       b.accentColor ?? existing.accent_color,
-      Number(b.tierPrices?.VVIP ?? b.priceVvip ?? existing.price_vvip),
-      Number(b.tierPrices?.VIP ?? b.priceVip ?? existing.price_vip),
-      Number(b.tierPrices?.Standard ?? b.priceStandard ?? existing.price_standard),
-      Number(b.tierPrices?.Economy ?? b.priceEconomy ?? existing.price_economy),
+      Math.round(pVvip),
+      Math.round(pVip),
+      Math.round(pStd),
+      Math.round(pEco),
       b.status ?? existing.status,
       new Date().toISOString(),
       showId
@@ -650,6 +706,9 @@ export function createAdminRouter() {
     const { showId } = req.params;
     const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(showId);
     if (!show) return res.status(404).json({ ok: false, error: 'Không tìm thấy suất diễn.' });
+    if (req.user.role !== 'admin' && show.status !== 'open') {
+      return res.status(400).json({ ok: false, error: 'Suất diễn này đang tạm dừng hoặc đã kết thúc — không thể đặt hộ.' });
+    }
 
     const orderCnt = db.prepare('SELECT COUNT(*) as c FROM orders WHERE show_id = ?').get(showId).c;
     if (orderCnt > 0) {
@@ -680,6 +739,9 @@ export function createAdminRouter() {
     const { showId } = req.params;
     const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(showId);
     if (!show) return res.status(404).json({ ok: false, error: 'Không tìm thấy suất diễn.' });
+    if (req.user.role !== 'admin' && show.status !== 'open') {
+      return res.status(400).json({ ok: false, error: 'Suất diễn này đang tạm dừng hoặc đã kết thúc — không thể đặt hộ.' });
+    }
     const { dataUrl } = req.body || {};
     const m = String(dataUrl || '').match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
     if (!m) {
@@ -715,9 +777,24 @@ export function createAdminRouter() {
     const { showId } = req.params;
     const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(showId);
     if (!show) return res.status(404).json({ ok: false, error: 'Không tìm thấy suất diễn.' });
+    if (req.user.role !== 'admin' && show.status !== 'open') {
+      return res.status(400).json({ ok: false, error: 'Suất diễn này đang tạm dừng hoặc đã kết thúc — không thể đặt hộ.' });
+    }
     const b = req.body || {};
     if (!b.name || !b.validFrom || !b.validTo) {
       return res.status(400).json({ ok: false, error: 'Vui lòng nhập tên đợt giá, ngày bắt đầu và ngày kết thúc.' });
+    }
+    const validFrom = String(b.validFrom).slice(0, 10);
+    const validTo = String(b.validTo).slice(0, 10);
+    if (validFrom > validTo) {
+      return res.status(400).json({ ok: false, error: 'Ngày bắt đầu đợt giá không được lớn hơn ngày kết thúc.' });
+    }
+    const pVvip = Number(b.tierPrices?.VVIP ?? b.priceVvip ?? show.price_vvip);
+    const pVip = Number(b.tierPrices?.VIP ?? b.priceVip ?? show.price_vip);
+    const pStd = Number(b.tierPrices?.Standard ?? b.priceStandard ?? show.price_standard);
+    const pEco = Number(b.tierPrices?.Economy ?? b.priceEconomy ?? show.price_economy);
+    if ([pVvip, pVip, pStd, pEco].some((n) => !Number.isFinite(n) || n < 0)) {
+      return res.status(400).json({ ok: false, error: 'Giá vé đợt giá phải là số >= 0.' });
     }
     const now = new Date().toISOString();
     const ins = db
@@ -728,12 +805,12 @@ export function createAdminRouter() {
       .run(
         showId,
         String(b.name).trim(),
-        String(b.validFrom).slice(0, 10),
-        String(b.validTo).slice(0, 10),
-        Number(b.tierPrices?.VVIP ?? b.priceVvip ?? show.price_vvip),
-        Number(b.tierPrices?.VIP ?? b.priceVip ?? show.price_vip),
-        Number(b.tierPrices?.Standard ?? b.priceStandard ?? show.price_standard),
-        Number(b.tierPrices?.Economy ?? b.priceEconomy ?? show.price_economy),
+        validFrom,
+        validTo,
+        Math.round(pVvip),
+        Math.round(pVip),
+        Math.round(pStd),
+        Math.round(pEco),
         now
       );
     logAdminAudit({
@@ -873,8 +950,13 @@ export function createAdminRouter() {
     }
     const discountType = b.discountType === 'fixed' ? 'fixed' : 'percent';
     const discountValue = Number(b.discountValue || 0);
-    if (discountValue <= 0 || (discountType === 'percent' && discountValue > 100)) {
+    if (!Number.isFinite(discountValue) || discountValue <= 0 || (discountType === 'percent' && discountValue > 100)) {
       return res.status(400).json({ ok: false, error: 'Giá trị giảm không hợp lệ (1–100% hoặc > 0đ).' });
+    }
+    const validFrom = b.validFrom ? String(b.validFrom).slice(0, 10) : null;
+    const validTo = b.validTo ? String(b.validTo).slice(0, 10) : null;
+    if (validFrom && validTo && validFrom > validTo) {
+      return res.status(400).json({ ok: false, error: 'Ngày bắt đầu mã giảm giá không được sau ngày kết thúc.' });
     }
     const showIds = Array.isArray(b.showIds) ? b.showIds.filter(Boolean) : [];
     const applicableTiers = Array.isArray(b.applicableTiers)
@@ -921,6 +1003,7 @@ export function createAdminRouter() {
         entityId: code,
         summary: `Tạo mã giảm giá ${code} (${discountType === 'percent' ? `${discountValue}%` : `${discountValue.toLocaleString('vi-VN')}đ`}, ${showIds.length ? `${showIds.length} show` : 'Mọi show'})`,
       });
+      broadcastEvent({ type: 'vouchers_update', code }, 'staff');
       res.json({ ok: true, voucher: serializeVoucherRow(created) });
     } catch (err) {
       res.status(409).json({ ok: false, error: `Mã giảm giá "${code}" đã tồn tại (${err.message}).` });
@@ -935,6 +1018,14 @@ export function createAdminRouter() {
     const code = b.code ? String(b.code).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') : existing.code;
     const discountType = b.discountType ? (b.discountType === 'fixed' ? 'fixed' : 'percent') : existing.discount_type;
     const discountValue = b.discountValue !== undefined ? Number(b.discountValue) : existing.discount_value;
+    if (!Number.isFinite(discountValue) || discountValue <= 0 || (discountType === 'percent' && discountValue > 100)) {
+      return res.status(400).json({ ok: false, error: 'Giá trị giảm không hợp lệ (1–100% hoặc > 0đ).' });
+    }
+    const nextValidFrom = b.validFrom !== undefined ? (b.validFrom ? String(b.validFrom).slice(0, 10) : null) : existing.valid_from;
+    const nextValidTo = b.validTo !== undefined ? (b.validTo ? String(b.validTo).slice(0, 10) : null) : existing.valid_to;
+    if (nextValidFrom && nextValidTo && nextValidFrom > nextValidTo) {
+      return res.status(400).json({ ok: false, error: 'Ngày bắt đầu mã giảm giá không được sau ngày kết thúc.' });
+    }
 
     const showIdsJson = Array.isArray(b.showIds) ? JSON.stringify(b.showIds.filter(Boolean)) : existing.show_ids_json;
     const tiersJson = Array.isArray(b.applicableTiers)
@@ -980,6 +1071,7 @@ export function createAdminRouter() {
         entityId: code,
         summary: `Cập nhật mã giảm giá ${code} (active=${Boolean(updated.active)})`,
       });
+      broadcastEvent({ type: 'vouchers_update', code }, 'staff');
       res.json({ ok: true, voucher: serializeVoucherRow(updated) });
     } catch (err) {
       res.status(409).json({ ok: false, error: `Không thể cập nhật mã giảm giá (${err.message}).` });
@@ -998,6 +1090,7 @@ export function createAdminRouter() {
       entityId: existing.code,
       summary: `Xóa mã giảm giá ${existing.code}`,
     });
+    broadcastEvent({ type: 'vouchers_update', code: existing.code }, 'staff');
     res.json({ ok: true });
   });
 
@@ -1055,8 +1148,13 @@ export function createAdminRouter() {
     const b = req.body || {};
     const name = String(b.name || '').trim();
     const ratePercent = Number(b.ratePercent ?? -1);
-    if (!name || ratePercent < 0 || ratePercent > 60) {
+    if (!name || !Number.isFinite(ratePercent) || ratePercent < 0 || ratePercent > 60) {
       return res.status(400).json({ ok: false, error: 'Vui lòng nhập tên chính sách và mức % chiết khấu hợp lệ (0–60%).' });
+    }
+    const validFrom = b.validFrom ? String(b.validFrom).slice(0, 10) : null;
+    const validTo = b.validTo ? String(b.validTo).slice(0, 10) : null;
+    if (validFrom && validTo && validFrom > validTo) {
+      return res.status(400).json({ ok: false, error: 'Ngày bắt đầu chính sách không được sau ngày kết thúc.' });
     }
     const targetUserId = b.targetUserId ? Number(b.targetUserId) : null;
     const targetRole = targetUserId
@@ -1099,6 +1197,7 @@ export function createAdminRouter() {
       entityId: String(ins.lastInsertRowid),
       summary: `Tạo chính sách chiết khấu "${name}" (${ratePercent}% • show=${showId} • tier=${tier})`,
     });
+    broadcastEvent({ type: 'commission_rules_update' }, 'staff');
     res.json({ ok: true, id: Number(ins.lastInsertRowid) });
   });
 
@@ -1115,6 +1214,16 @@ export function createAdminRouter() {
         ? b.targetRole
         : existing.target_role;
 
+    const nextRatePercent = b.ratePercent !== undefined ? Number(b.ratePercent) : existing.rate_percent;
+    if (!Number.isFinite(nextRatePercent) || nextRatePercent < 0 || nextRatePercent > 60) {
+      return res.status(400).json({ ok: false, error: 'Mức % chiết khấu không hợp lệ (0–60%).' });
+    }
+    const nextRuleFrom = b.validFrom !== undefined ? (b.validFrom ? String(b.validFrom).slice(0, 10) : null) : existing.valid_from;
+    const nextRuleTo = b.validTo !== undefined ? (b.validTo ? String(b.validTo).slice(0, 10) : null) : existing.valid_to;
+    if (nextRuleFrom && nextRuleTo && nextRuleFrom > nextRuleTo) {
+      return res.status(400).json({ ok: false, error: 'Ngày bắt đầu chính sách không được sau ngày kết thúc.' });
+    }
+
     db.prepare(`
       UPDATE commission_rules
       SET name = ?, target_role = ?, target_user_id = ?, show_id = ?, tier = ?,
@@ -1126,9 +1235,9 @@ export function createAdminRouter() {
       targetUserId,
       b.showId !== undefined ? String(b.showId || 'ALL') : existing.show_id,
       b.tier !== undefined && ['ALL', 'VVIP', 'VIP', 'Standard', 'Economy'].includes(b.tier) ? b.tier : existing.tier,
-      b.ratePercent !== undefined ? Number(b.ratePercent) : existing.rate_percent,
-      b.validFrom !== undefined ? (b.validFrom ? String(b.validFrom).slice(0, 10) : null) : existing.valid_from,
-      b.validTo !== undefined ? (b.validTo ? String(b.validTo).slice(0, 10) : null) : existing.valid_to,
+      nextRatePercent,
+      nextRuleFrom,
+      nextRuleTo,
       b.priority !== undefined ? Number(b.priority) : existing.priority,
       b.active !== undefined ? (b.active ? 1 : 0) : existing.active,
       b.notes !== undefined ? String(b.notes) : existing.notes,
@@ -1143,6 +1252,7 @@ export function createAdminRouter() {
       entityId: String(id),
       summary: `Cập nhật chính sách chiết khấu #${id}`,
     });
+    broadcastEvent({ type: 'commission_rules_update' }, 'staff');
     res.json({ ok: true });
   });
 
@@ -1158,6 +1268,7 @@ export function createAdminRouter() {
       entityId: String(id),
       summary: `Xóa chính sách chiết khấu "${existing.name}"`,
     });
+    broadcastEvent({ type: 'commission_rules_update' }, 'staff');
     res.json({ ok: true });
   });
 
@@ -1231,7 +1342,7 @@ export function createAdminRouter() {
       `)
       .all(...params);
 
-    const ledger = computeAgentMetrics(targetUsers, allUsers, paidOrders);
+    const ledger = computeAgentMetrics(targetUsers, allUsers, paidOrders, { showId });
 
     const pWhere = ['1=1'];
     const pParams = [];
@@ -1280,7 +1391,30 @@ export function createAdminRouter() {
     const amount = Math.round(Number(b.amount || 0));
     const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
     if (!userRow) return res.status(404).json({ ok: false, error: 'Không tìm thấy tài khoản đại lý/CTV.' });
-    if (amount <= 0) return res.status(400).json({ ok: false, error: 'Số tiền quyết toán phải lớn hơn 0đ.' });
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({ ok: false, error: 'Số tiền quyết toán phải lớn hơn 0đ.' });
+    }
+
+    // Overpayment guard: compute live remaining commission balance unless Admin explicitly marks advance payment
+    if (!b.allowAdvance) {
+      const targetShowId = String(b.showId || 'ALL');
+      const allUsers = db.prepare('SELECT * FROM users').all();
+      const paidOrdersAll = db
+        .prepare(`
+          SELECT o.seller_user_id, o.agency_user_id, o.seat_count, o.total,
+                 o.commission_amount, o.seller_commission_amount, o.agency_override_amount
+          FROM orders o
+          WHERE o.payment_status = 'paid' ${targetShowId !== 'ALL' ? 'AND o.show_id = ?' : ''}
+        `)
+        .all(...(targetShowId !== 'ALL' ? [targetShowId] : []));
+      const metrics = computeAgentMetrics([userRow], allUsers, paidOrdersAll, { showId: targetShowId })[0];
+      if (metrics && amount > metrics.balanceDue) {
+        return res.status(400).json({
+          ok: false,
+          error: `Số tiền quyết toán (${amount.toLocaleString('vi-VN')}đ) vượt quá công nợ hoa hồng còn lại (${metrics.balanceDue.toLocaleString('vi-VN')}đ).`,
+        });
+      }
+    }
 
     const now = new Date().toISOString();
     const ins = db
@@ -1311,6 +1445,7 @@ export function createAdminRouter() {
       summary: `Quyết toán ${amount.toLocaleString('vi-VN')}đ hoa hồng cho ${userRow.full_name} (${userRow.ref_code})`,
       details: { userId, amount, method: b.method, referenceCode: b.referenceCode },
     });
+    broadcastEvent({ type: 'payouts_update', userId }, 'staff');
     res.json({ ok: true, id: Number(ins.lastInsertRowid) });
   });
 
@@ -1391,6 +1526,9 @@ export function createAdminRouter() {
 
     const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(showId);
     if (!show) return res.status(404).json({ ok: false, error: 'Không tìm thấy suất diễn.' });
+    if (req.user.role !== 'admin' && show.status !== 'open') {
+      return res.status(400).json({ ok: false, error: 'Suất diễn này đang tạm dừng hoặc đã kết thúc — không thể đặt hộ.' });
+    }
 
     const seatCheck = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 20 });
     if (!seatCheck.ok) return res.status(400).json({ ok: false, error: seatCheck.error });
@@ -1423,6 +1561,12 @@ export function createAdminRouter() {
 
     const finalTotal = isComplimentary ? 0 : pricing.total;
     const finalDiscount = isComplimentary ? pricing.subtotal : pricing.discount;
+    const effectivePaidNow = shouldMarkPaidNow || finalTotal === 0;
+    const effectiveMethod = isComplimentary
+      ? 'complimentary_vip'
+      : finalTotal === 0 && !shouldMarkPaidNow
+        ? 'voucher_100'
+        : resolvedMethod;
 
     db.exec('BEGIN IMMEDIATE');
     try {
@@ -1454,8 +1598,15 @@ export function createAdminRouter() {
         INSERT INTO seat_locks (show_id, seat_id, holder_id, order_code, expires_at)
         VALUES (?, ?, ?, ?, ?)
       `);
+      const clearLockedOv = db.prepare(
+        "UPDATE seat_overrides SET status = 'available' WHERE show_id = ? AND seat_id = ? AND status = 'unavailable'"
+      );
       for (const seatId of seatIds) {
         lockStmt.run(showId, seatId, `staff_${req.user.id}`, orderCode, expiresAt);
+        // When Admin issues tickets on previously internal-locked seats, clear 'unavailable' flag to avoid double-counting!
+        if (req.user.role === 'admin') {
+          clearLockedOv.run(showId, seatId);
+        }
       }
       db.exec('COMMIT');
     } catch (err) {
@@ -1488,7 +1639,7 @@ export function createAdminRouter() {
     const customerId = upsertCustomer({ fullName: cleanName, phone: cleanPhone, email: cleanEmail });
 
     let payosPayment = null;
-    if (!shouldMarkPaidNow) {
+    if (!effectivePaidNow) {
       payosPayment = await createPayOSPayment({
         payosOrderCode,
         orderCode,
@@ -1534,7 +1685,7 @@ export function createAdminRouter() {
       pricing.subtotal,
       finalDiscount,
       finalTotal,
-      resolvedMethod,
+      effectiveMethod,
       payosPayment?.checkoutUrl || '',
       payosPayment?.qrCode || '',
       payosPayment?.paymentLinkId || '',
@@ -1554,10 +1705,10 @@ export function createAdminRouter() {
       new Date().toISOString()
     );
 
-    if (shouldMarkPaidNow) {
+    if (effectivePaidNow) {
       const finalized = await finalizePaidOrder(orderCode, {
-        reference: `${resolvedMethod.toUpperCase()}-${req.user.username.toUpperCase()}`,
-        paymentMethod: resolvedMethod,
+        reference: `${effectiveMethod.toUpperCase()}-${req.user.username.toUpperCase()}`,
+        paymentMethod: effectiveMethod,
         triggerNotifications: true,
         backgroundNotify: true,
       });
@@ -1566,7 +1717,7 @@ export function createAdminRouter() {
         action: 'create_manual_order',
         entityType: 'order',
         entityId: orderCode,
-        summary: `Xuất vé tại quầy ${orderCode} (${seatIds.join(', ')}) — ${finalTotal.toLocaleString('vi-VN')}đ (${resolvedMethod})`,
+        summary: `Xuất vé tại quầy ${orderCode} (${seatIds.join(', ')}) — ${finalTotal.toLocaleString('vi-VN')}đ (${effectiveMethod})`,
       });
       return res.status(finalized.ok ? 200 : 409).json(finalized);
     }
@@ -1606,13 +1757,16 @@ export function createAdminRouter() {
       return res.status(400).json({ ok: false, error: 'Họ tên và số điện thoại không được để trống.' });
     }
 
+    const newCustomerId = upsertCustomer({ fullName: cleanName, phone: cleanPhone, email: cleanEmail });
     db.prepare(`
-      UPDATE orders SET customer_name = ?, customer_phone = ?, customer_email = ?, notes = ? WHERE order_code = ?
-    `).run(cleanName, cleanPhone, cleanEmail, cleanNotes, orderCode);
+      UPDATE orders
+      SET customer_id = COALESCE(?, customer_id),
+          customer_name = ?, customer_phone = ?, customer_email = ?, notes = ?
+      WHERE order_code = ?
+    `).run(newCustomerId, cleanName, cleanPhone, cleanEmail, cleanNotes, orderCode);
     db.prepare(`
       UPDATE tickets SET customer_name = ?, customer_phone = ?, customer_email = ? WHERE order_code = ?
     `).run(cleanName, cleanPhone, cleanEmail, orderCode);
-    upsertCustomer({ fullName: cleanName, phone: cleanPhone, email: cleanEmail });
 
     logAdminAudit({
       actor: req.user,
@@ -1621,6 +1775,7 @@ export function createAdminRouter() {
       entityId: orderCode,
       summary: `Cập nhật thông tin khách đơn ${orderCode}: ${cleanName} / ${cleanPhone}`,
     });
+    broadcastEvent({ type: 'customers_update', customerId: newCustomerId }, 'staff');
     const fresh = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
     res.json({ ok: true, order: serializeOrderWithDetails(fresh, { includeViewToken: true }) });
   });
@@ -1638,6 +1793,12 @@ export function createAdminRouter() {
     const seatCheck = normalizeAndValidateSeatIds(req.body?.newSeatIds, { maxSeats: 20 });
     if (!seatCheck.ok) return res.status(400).json({ ok: false, error: seatCheck.error });
     const newSeats = seatCheck.seatIds;
+    if (newSeats.length !== oldSeats.length) {
+      return res.status(400).json({
+        ok: false,
+        error: `Phải chọn đúng ${oldSeats.length} ghế mới để đổi ngang số lượng vé của đơn ${orderCode} (bạn đang chọn ${newSeats.length}).`,
+      });
+    }
     const oldSet = new Set(oldSeats);
 
     // Ensure none of the old tickets have already checked in!
@@ -1656,6 +1817,16 @@ export function createAdminRouter() {
     try {
       for (const sId of newSeats) {
         if (oldSet.has(sId)) continue;
+        const ov = db
+          .prepare('SELECT status FROM seat_overrides WHERE show_id = ? AND seat_id = ?')
+          .get(order.show_id, sId);
+        if (ov && ov.status === 'unavailable') {
+          db.exec('ROLLBACK');
+          return res.status(409).json({
+            ok: false,
+            error: `Ghế mới ${sId} đang bị khóa nội bộ (unavailable) — vui lòng mở khóa trước khi đổi.`,
+          });
+        }
         const sold = db
           .prepare("SELECT order_code FROM tickets WHERE show_id = ? AND seat_id = ? AND status != 'cancelled'")
           .get(order.show_id, sId);
@@ -1731,7 +1902,7 @@ export function createAdminRouter() {
         summary: `Xác nhận thu tiền & phát hành QR đơn ${req.params.orderCode}`,
       });
     }
-    res.status(out.ok ? 200 : 400).json(out);
+    res.status(out.ok ? 200 : out.httpStatus || 400).json(out);
   });
 
   router.post('/orders/:orderCode/cancel', requireAuth(['admin']), (req, res) => {
@@ -1746,7 +1917,7 @@ export function createAdminRouter() {
         details: { reason: req.body?.reason || 'Admin hủy đơn' },
       });
     }
-    res.status(out.ok ? 200 : 400).json(out);
+    res.status(out.ok ? 200 : out.httpStatus || 400).json(out);
   });
 
   router.post('/orders/:orderCode/resend-tickets', requireAuth(['admin', 'agency', 'sales']), async (req, res) => {
@@ -2012,9 +2183,16 @@ export function createAdminRouter() {
     const offset = (safePage - 1) * pageSize;
     const paged = exportAll ? filtered : filtered.slice(offset, offset + pageSize);
 
-    const staffOptions = db
-      .prepare("SELECT id, full_name as fullName, role FROM users WHERE active = 1 AND role != 'checkin' ORDER BY id ASC")
-      .all();
+    const staffOptions =
+      visibleIds === null
+        ? db
+            .prepare("SELECT id, full_name as fullName, role FROM users WHERE active = 1 AND role != 'checkin' ORDER BY id ASC")
+            .all()
+        : db
+            .prepare(
+              `SELECT id, full_name as fullName, role FROM users WHERE active = 1 AND id IN (${visibleIds.map(() => '?').join(',')}) ORDER BY id ASC`
+            )
+            .all(...visibleIds);
 
     return res.json({
       ok: true,
@@ -2044,9 +2222,15 @@ export function createAdminRouter() {
       b.assignedToUserId != null && b.assignedToUserId !== '' ? Number(b.assignedToUserId) : req.user.id;
     const now = new Date().toISOString();
 
-    const existing = db.prepare('SELECT id FROM customers WHERE phone = ?').get(phone);
+    const existing = db.prepare('SELECT * FROM customers WHERE phone = ?').get(phone);
     let cid;
     if (existing) {
+      if (!canAccessCustomer(req.user, existing)) {
+        return res.status(403).json({
+          ok: false,
+          error: 'Số điện thoại này đã thuộc hồ sơ khách hàng do nhánh khác quản lý.',
+        });
+      }
       db.prepare(`
         UPDATE customers
         SET full_name = ?,
@@ -2088,6 +2272,9 @@ export function createAdminRouter() {
     const id = Number(req.params.id);
     const existing = db.prepare('SELECT * FROM customers WHERE id = ?').get(id);
     if (!existing) return res.status(404).json({ ok: false, error: 'Không tìm thấy khách hàng.' });
+    if (!canAccessCustomer(req.user, existing)) {
+      return res.status(403).json({ ok: false, error: 'Bạn không có quyền chỉnh sửa hồ sơ khách thuộc nhánh khác.' });
+    }
 
     const b = req.body || {};
     const fullName = b.fullName !== undefined ? String(b.fullName).trim() : existing.full_name;
@@ -2162,6 +2349,9 @@ export function createAdminRouter() {
     const id = Number(req.params.id);
     const custRow = db.prepare('SELECT * FROM customers WHERE id = ?').get(id);
     if (!custRow) return res.status(404).json({ ok: false, error: 'Không tìm thấy khách hàng.' });
+    if (!canAccessCustomer(req.user, custRow)) {
+      return res.status(403).json({ ok: false, error: 'Bạn không có quyền xem hồ sơ khách thuộc nhánh khác.' });
+    }
     const scope = buildSellerScopeClause(req.user, 'o');
     const rows = db
       .prepare(`SELECT o.* FROM orders o WHERE o.customer_id = ? AND ${scope.clause} ORDER BY o.created_at DESC LIMIT 100`)
@@ -2181,6 +2371,9 @@ export function createAdminRouter() {
     const id = Number(req.params.id);
     const cust = db.prepare('SELECT * FROM customers WHERE id = ?').get(id);
     if (!cust) return res.status(404).json({ ok: false, error: 'Không tìm thấy khách hàng.' });
+    if (!canAccessCustomer(req.user, cust)) {
+      return res.status(403).json({ ok: false, error: 'Bạn không có quyền ghi nhật ký CSKH cho khách thuộc nhánh khác.' });
+    }
 
     const b = req.body || {};
     const channel = VALID_CARE_CHANNELS.includes(b.channel) ? b.channel : 'call';
@@ -2256,7 +2449,7 @@ export function createAdminRouter() {
       `)
       .all(...params);
 
-    const enriched = computeAgentMetrics(rows, allUsers, paidOrdersAll).map((a) => {
+    const enriched = computeAgentMetrics(rows, allUsers, paidOrdersAll, { showId }).map((a) => {
       const parent = a.parentId ? byId.get(a.parentId) : null;
       return { ...a, parentName: parent?.full_name || null };
     });

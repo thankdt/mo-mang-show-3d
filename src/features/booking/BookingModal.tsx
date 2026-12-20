@@ -353,8 +353,13 @@ export function BookingModal() {
       return;
     }
 
-    if (!res.ok || !res.order || !res.payment) {
+    if (!res.ok || !res.order) {
       setErrorMsg(res.error || 'Không thể khởi tạo giao dịch PayOS.');
+      return;
+    }
+    if (res.instantPaid || res.order.paymentStatus === 'paid' || !res.payment) {
+      recordPaidOrder(res.order);
+      setCompletedOrder(res.order);
       return;
     }
     setPendingCheckout({ order: res.order, payment: res.payment });
@@ -408,7 +413,11 @@ export function BookingModal() {
                     : 'Xác nhận giữ chỗ & Thanh toán PayOS'}
               </h2>
               <p className="text-[10.5px] sm:text-[11px] text-[#A1A8B3] truncate">
-                {show.title} • {show.dateLabel} ({show.timeLabel})
+                {completedOrder
+                  ? `${completedOrder.showTitle} • ${completedOrder.showDateLabel} (${completedOrder.showTimeLabel})`
+                  : pendingOrder
+                    ? `${pendingOrder.showTitle} • ${pendingOrder.showDateLabel} (${pendingOrder.showTimeLabel})`
+                    : `${show.title} • ${show.dateLabel} (${show.timeLabel})`}
               </p>
             </div>
           </div>

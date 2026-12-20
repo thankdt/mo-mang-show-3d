@@ -164,8 +164,9 @@ export async function createPayOSOrderApi(payload: {
   refCode?: string | null;
 }): Promise<{
   ok: boolean;
+  instantPaid?: boolean;
   order?: BookingOrder;
-  payment?: PayOSPaymentInfo;
+  payment?: PayOSPaymentInfo | null;
   error?: string;
   offlineFallback?: boolean;
 }> {
@@ -261,6 +262,7 @@ export function connectSeatSyncSocket(
     type: string;
     showId?: string;
     statuses?: Record<string, SeatStatus>;
+    overrides?: SeatOverrideRecord[];
     [key: string]: unknown;
   }) => void,
   authToken?: string | null

@@ -13,7 +13,7 @@
  */
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
-import { db, getActivePricePhaseForShow, inferSeatMeta } from './db.mjs';
+import { db, getActivePricePhaseForShow, getVietnamDateStr, inferSeatMeta } from './db.mjs';
 
 const DEFAULT_QR_SECRET = 'momang-show-qr-hmac-secret-change-on-vps-2026';
 const QR_SECRET = process.env.QR_SIGNING_SECRET || DEFAULT_QR_SECRET;
@@ -128,13 +128,20 @@ export function issueTicketsForOrder(orderCode) {
   const seatIds = JSON.parse(order.seat_ids_json || '[]');
   const now = new Date().toISOString();
 
-  const activePhase = show ? getActivePricePhaseForShow(show.id) : null;
+  // Resolve price phase from order creation date (VN UTC+7) so midnight phase cutovers never mismatch order subtotal!
+  const orderCreatedMs = Date.parse(order.created_at || '');
+  const orderYmd = Number.isFinite(orderCreatedMs) ? getVietnamDateStr(orderCreatedMs) : getVietnamDateStr();
+  const activePhase = show ? getActivePricePhaseForShow(show.id, orderYmd) : null;
   const tierPriceMap = {
     VVIP: activePhase?.price_vvip ?? show?.price_vvip ?? 550000,
     VIP: activePhase?.price_vip ?? show?.price_vip ?? 450000,
     Standard: activePhase?.price_standard ?? show?.price_standard ?? 350000,
     Economy: activePhase?.price_economy ?? show?.price_economy ?? 250000,
   };
+  const isZeroCostOrder =
+    order.payment_method === 'complimentary_vip' ||
+    order.payment_method === 'voucher_100' ||
+    Number(order.total || 0) === 0;
 
   const insTicket = db.prepare(`
     INSERT INTO tickets (
@@ -150,10 +157,11 @@ export function issueTicketsForOrder(orderCode) {
       .prepare('SELECT tier_override, price_override FROM seat_overrides WHERE show_id = ? AND seat_id = ?')
       .get(order.show_id, seatId);
     const tier = override?.tier_override || meta.tier;
-    const price =
-      override?.price_override != null && Number(override.price_override) >= 0
+    const baseSeatPrice =
+      override?.price_override != null && Number(override.price_override) > 0
         ? Number(override.price_override)
         : (tierPriceMap[tier] ?? 350000);
+    const price = isZeroCostOrder ? 0 : baseSeatPrice;
     const ticketCode = generateTicketCode(seatId);
     const { qrPayload, qrSignature } = buildSignedQrPayload({
       ticketCode,

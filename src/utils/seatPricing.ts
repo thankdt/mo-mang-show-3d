@@ -23,7 +23,7 @@ export function getEffectiveSeatPricing(
   const effectiveTier: TicketTier =
     rawTierOverride && show.tierPrices[rawTierOverride] != null ? rawTierOverride : seat.tier;
   const rawPriceOverride = ov?.price_override ?? null;
-  const hasCustomPrice = rawPriceOverride != null && Number(rawPriceOverride) >= 0;
+  const hasCustomPrice = rawPriceOverride != null && Number(rawPriceOverride) > 0;
   const effectivePrice = hasCustomPrice ? Number(rawPriceOverride) : show.tierPrices[effectiveTier];
 
   return {

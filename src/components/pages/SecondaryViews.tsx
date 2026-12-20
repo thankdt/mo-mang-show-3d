@@ -34,7 +34,7 @@ function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
         </div>
       )}
       <div className="min-w-0 flex-1 text-xs space-y-0.5">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center flex-wrap gap-1.5">
           <span className="font-bold text-white">Ghế {ticket.seatId}</span>
           <span
             className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold text-white"
@@ -42,6 +42,16 @@ function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
           >
             {ticket.tier}
           </span>
+          {ticket.status === 'checked_in' && (
+            <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-500/20 text-emerald-300">
+              Đã check-in
+            </span>
+          )}
+          {ticket.status === 'cancelled' && (
+            <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-red-500/20 text-red-300">
+              Đã hủy
+            </span>
+          )}
         </div>
         <div className="text-[10.5px] text-white/60">Khu {ticket.zoneLabel}</div>
         <div className="font-mono text-[10px] text-[#F9DE91] truncate">{ticket.ticketCode}</div>

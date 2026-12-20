@@ -4,6 +4,7 @@ import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
+import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 
 interface InteractiveSeatMap2DProps {
   compact?: boolean;
@@ -18,6 +19,7 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
   const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
+  const overrides = useVenueStore((s) => s.seatOverridesByShow[s.selectedShowId]);
   const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
   const hoveredSeatId = useVenueStore((s) => s.hoveredSeatId);
@@ -67,14 +69,15 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
     let total = 0;
     let available = 0;
     for (const s of ALL_SEATS) {
-      if (filterTier !== 'ALL' && s.tier !== filterTier) continue;
+      const effTier = overrides?.[s.id]?.tier_override || s.tier;
+      if (filterTier !== 'ALL' && effTier !== filterTier) continue;
       if (filterZone !== 'ALL' && s.zoneLabel !== filterZone) continue;
       if (queryNorm && !s.id.toUpperCase().includes(queryNorm)) continue;
       total++;
       if ((statuses[s.id] ?? 'available') === 'available') available++;
     }
     return { total, available };
-  }, [statuses, filterTier, filterZone, queryNorm]);
+  }, [statuses, overrides, filterTier, filterZone, queryNorm]);
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
@@ -369,17 +372,18 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
             {/* === ALL 868 EXACT INTERACTIVE SVG SEATS FROM 2778.png === */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
+              const eff = getEffectiveSeatPricing(show, seat, overrides);
               const isInCart = cartSet.has(seat.id);
               const isActive = activeSeatId === seat.id;
               const isHovered = hoveredSeatId === seat.id;
 
               const matchesFilter =
-                (filterTier === 'ALL' || seat.tier === filterTier) &&
+                (filterTier === 'ALL' || eff.tier === filterTier) &&
                 (filterZone === 'ALL' || seat.zoneLabel === filterZone) &&
                 (!onlyAvailable || status === 'available') &&
                 (!queryNorm || seat.id.toUpperCase().includes(queryNorm));
 
-              const tierColor = TIER_META[seat.tier].color;
+              const tierColor = TIER_META[eff.tier].color;
               const fill = isInCart
                 ? '#F9DE91'
                 : status === 'sold'
@@ -441,14 +445,16 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
                       strokeWidth="0.8"
                     />
                   )}
-                  <title>{`${seat.id} (${seat.zoneLabel} • ${seat.tier}) — ${
+                  <title>{`${seat.id} (${seat.zoneLabel} • ${eff.tier} • ${eff.price.toLocaleString('vi-VN')}đ) — ${
                     isInCart
                       ? 'Đang chọn'
                       : status === 'available'
                         ? 'Còn trống (Click chọn • Double-click ngồi thử)'
                         : status === 'sold'
                           ? 'Đã bán'
-                          : 'Đang giữ chỗ'
+                          : status === 'unavailable'
+                            ? 'Tạm khóa'
+                            : 'Đang giữ chỗ'
                   }`}</title>
                 </g>
               );

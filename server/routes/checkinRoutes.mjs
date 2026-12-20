@@ -580,11 +580,17 @@ export function createCheckinRouter() {
     const code = String(req.params.ticketCode || '').trim();
     const row = db.prepare('SELECT * FROM tickets WHERE ticket_code = ?').get(code);
     if (!row) return res.status(404).json({ ok: false, error: 'Không tìm thấy vé.' });
+    if (row.status !== 'checked_in') {
+      return res.status(409).json({
+        ok: false,
+        error: `Chỉ có thể hoàn tác cho vé đang ở trạng thái đã vào cửa (hiện tại: ${row.status}).`,
+      });
+    }
     db.prepare(`
       UPDATE tickets
       SET status = 'valid', checked_in_at = NULL, checked_in_by = NULL,
           checked_in_by_name = NULL, checked_in_device = NULL, gate_name = NULL
-      WHERE ticket_code = ?
+      WHERE ticket_code = ? AND status = 'checked_in'
     `).run(code);
 
     recordScanLog({

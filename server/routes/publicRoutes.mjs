@@ -105,15 +105,35 @@ export function createPublicRouter() {
   router.get('/shows', (_req, res) => {
     purgeExpiredLocksAndOrders();
     const rows = db.prepare('SELECT * FROM shows ORDER BY created_at ASC').all();
+    const nowMs = Date.now();
     const soldRows = db
       .prepare("SELECT show_id, COUNT(*) as c FROM tickets WHERE status != 'cancelled' GROUP BY show_id")
       .all();
     const lockRows = db
-      .prepare('SELECT show_id, COUNT(*) as c FROM seat_locks WHERE expires_at > ? GROUP BY show_id')
-      .all(Date.now());
+      .prepare(`
+        SELECT sl.show_id, COUNT(*) as c
+        FROM seat_locks sl
+        WHERE sl.expires_at > ?
+          AND NOT EXISTS (
+            SELECT 1 FROM tickets t WHERE t.show_id = sl.show_id AND t.seat_id = sl.seat_id AND t.status != 'cancelled'
+          )
+        GROUP BY sl.show_id
+      `)
+      .all(nowMs);
     const ovRows = db
-      .prepare("SELECT show_id, COUNT(*) as c FROM seat_overrides WHERE status = 'unavailable' GROUP BY show_id")
-      .all();
+      .prepare(`
+        SELECT so.show_id, COUNT(*) as c
+        FROM seat_overrides so
+        WHERE so.status = 'unavailable'
+          AND NOT EXISTS (
+            SELECT 1 FROM tickets t WHERE t.show_id = so.show_id AND t.seat_id = so.seat_id AND t.status != 'cancelled'
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM seat_locks sl WHERE sl.show_id = so.show_id AND sl.seat_id = so.seat_id AND sl.expires_at > ?
+          )
+        GROUP BY so.show_id
+      `)
+      .all(nowMs);
 
     const soldMap = new Map(soldRows.map((r) => [r.show_id, Number(r.c)]));
     const lockMap = new Map(lockRows.map((r) => [r.show_id, Number(r.c)]));
@@ -386,28 +406,43 @@ export function createPublicRouter() {
       broadcastShowSeats(showId);
       return res.status(400).json({ ok: false, error: pricing.voucherError || 'Mã giảm giá không hợp lệ.' });
     }
-    const payosPayment = await createPayOSPayment({
-      payosOrderCode,
-      orderCode,
-      viewToken,
-      amount: pricing.total,
-      description: `${orderCode} MOMANG`,
-      buyerName: cleanName,
-      buyerEmail: cleanEmail,
-      buyerPhone: cleanPhone,
-      items: pricing.lineItems.map((it) => ({
-        name: `Ve ${it.seatId} (${it.tier})`,
-        quantity: 1,
-        price: it.price,
-      })),
-      expiredAtSec: Math.floor(expiresAt / 1000),
-    });
 
-    // Roll back our atomic pre-locks cleanly if Live PayOS rejected the request!
-    if (!payosPayment.ok) {
+    const payosCfg = getPayOSConfig();
+    const isZeroVoucherOrder = pricing.total === 0;
+    if (!isZeroVoucherOrder && pricing.total < 2000 && payosCfg.isLive) {
       db.prepare('DELETE FROM seat_locks WHERE show_id = ? AND order_code = ?').run(showId, orderCode);
       broadcastShowSeats(showId);
-      return res.status(502).json({ ok: false, error: payosPayment.error || 'Lỗi khởi tạo PayOS.' });
+      return res.status(400).json({
+        ok: false,
+        error: `Giá trị thanh toán qua PayOS tối thiểu là 2.000đ (hiện tại ${pricing.total.toLocaleString('vi-VN')}đ).`,
+      });
+    }
+
+    let payosPayment = null;
+    if (!isZeroVoucherOrder) {
+      payosPayment = await createPayOSPayment({
+        payosOrderCode,
+        orderCode,
+        viewToken,
+        amount: pricing.total,
+        description: `${orderCode} MOMANG`,
+        buyerName: cleanName,
+        buyerEmail: cleanEmail,
+        buyerPhone: cleanPhone,
+        items: pricing.lineItems.map((it) => ({
+          name: `Ve ${it.seatId} (${it.tier})`,
+          quantity: 1,
+          price: it.price,
+        })),
+        expiredAtSec: Math.floor(expiresAt / 1000),
+      });
+
+      // Roll back our atomic pre-locks cleanly if Live PayOS rejected the request!
+      if (!payosPayment.ok) {
+        db.prepare('DELETE FROM seat_locks WHERE show_id = ? AND order_code = ?').run(showId, orderCode);
+        broadcastShowSeats(showId);
+        return res.status(502).json({ ok: false, error: payosPayment.error || 'Lỗi khởi tạo PayOS.' });
+      }
     }
 
     // PHASE 3: Persist order row with dynamic multi-tier commission breakdown (Direct + Agency Override!)
@@ -435,7 +470,7 @@ export function createPublicRouter() {
         commission_amount, seller_commission_amount, agency_override_amount,
         commission_rate_applied, agency_rate_applied, commission_rule_summary,
         source, view_token, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'payos', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'web', ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'web', ?, ?)
     `).run(
       orderCode,
       payosOrderCode,
@@ -451,9 +486,10 @@ export function createPublicRouter() {
       pricing.subtotal,
       pricing.discount,
       pricing.total,
-      payosPayment.checkoutUrl || '',
-      payosPayment.qrCode || '',
-      payosPayment.paymentLinkId || '',
+      isZeroVoucherOrder ? 'voucher_100' : 'payos',
+      payosPayment?.checkoutUrl || '',
+      payosPayment?.qrCode || '',
+      payosPayment?.paymentLinkId || '',
       expiresAt,
       attribution.sellerUserId,
       attribution.agencyUserId,
@@ -468,6 +504,25 @@ export function createPublicRouter() {
       new Date().toISOString()
     );
 
+    // 100%-discount voucher (0đ): bypass PayOS & immediately finalize + issue signed QR tickets!
+    if (isZeroVoucherOrder) {
+      const finalized = await finalizePaidOrder(orderCode, {
+        reference: `VOUCHER100-${pricing.voucherCode || 'FREE'}`,
+        paymentMethod: 'voucher_100',
+        triggerNotifications: true,
+        backgroundNotify: true,
+      });
+      if (!finalized.ok) {
+        return res.status(409).json(finalized);
+      }
+      return res.json({
+        ok: true,
+        instantPaid: true,
+        order: finalized.order,
+        payment: null,
+      });
+    }
+
     broadcastShowSeats(showId);
     const orderRow = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(orderCode);
     return res.json({
@@ -476,7 +531,7 @@ export function createPublicRouter() {
       payment: {
         provider: 'payos',
         mode: payosPayment.mode,
-        allowSimulation: getPayOSConfig().allowSimulation && process.env.NODE_ENV !== 'production',
+        allowSimulation: payosCfg.allowSimulation && process.env.NODE_ENV !== 'production',
         checkoutUrl: payosPayment.checkoutUrl,
         qrCode: payosPayment.qrCode,
         qrImageUrl: payosPayment.qrImageUrl,
