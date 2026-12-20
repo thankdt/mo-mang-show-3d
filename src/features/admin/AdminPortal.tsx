@@ -411,7 +411,7 @@ export function AdminPortal() {
             {showDemoQuickFill && (
               <div className="pt-4 border-t border-[#E2E8F0] space-y-2.5">
                 <div className="text-[12px] text-[#475569] font-semibold">Chọn nhanh tài khoản thử nghiệm (Demo)</div>
-                <div className="grid grid-cols-5 gap-1.5">
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                   {DEMO_ACCOUNTS.map((acc) => (
                     <button
                       key={acc.u}
@@ -420,7 +420,7 @@ export function AdminPortal() {
                         setUsername(acc.u);
                         setPassword(acc.p);
                       }}
-                      className={`py-2 px-1.5 rounded-lg text-[12px] font-semibold border text-center transition cursor-pointer whitespace-nowrap ${
+                      className={`py-2.5 px-2 rounded-lg text-[12px] font-semibold border text-center transition cursor-pointer whitespace-nowrap ${
                         username === acc.u
                           ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-sm'
                           : 'bg-[#F8FAFC] text-[#1E293B] border-[#CBD5E1] hover:bg-[#EDF2F7] hover:border-[#94A3B8]'
@@ -441,6 +441,29 @@ export function AdminPortal() {
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(user.role));
   const groups: NavItem['group'][] = ['operations', 'partners', 'system'];
   const currentItem = visibleItems.find((i) => i.id === activeTab) ?? visibleItems[0];
+
+  // Mobile Bottom Tab Bar: 4 primary quick tabs based on role + 5th "Thêm" button opening the full drawer
+  const mobileQuickOrder: AdminSection[] =
+    user.role === 'checkin'
+      ? ['checkin']
+      : user.role === 'admin'
+        ? ['analytics', 'orders', 'customers', 'shows']
+        : ['analytics', 'orders', 'customers', 'agents'];
+  const mobileQuickItems = mobileQuickOrder
+    .map((id) => visibleItems.find((item) => item.id === id))
+    .filter((item): item is NavItem => Boolean(item));
+  const isOverflowTabActive = !mobileQuickItems.some((item) => item.id === activeTab);
+
+  const MOBILE_SHORT_LABELS: Record<AdminSection, string> = {
+    analytics: 'Tổng quan',
+    shows: 'Suất diễn',
+    orders: 'Đơn hàng',
+    customers: 'Khách hàng',
+    vouchers: 'Ưu đãi',
+    agents: 'Đại lý',
+    checkin: 'Soát vé',
+    integrations: 'Cấu hình',
+  };
   const userInitials = user.fullName
     .split(/\s+/)
     .slice(-2)
@@ -574,11 +597,14 @@ export function AdminPortal() {
         {renderSidebarNav(sidebarCollapsed)}
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Slide-Over Drawer (smooth GPU slide + backdrop fade) */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[60] lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px]" onClick={() => setMobileMenuOpen(false)} />
-          <aside className="relative z-10 w-64 max-w-[82vw] h-full shadow-2xl border-r border-[#CBD5E1]">
+          <div
+            className="admin-backdrop-enter fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="admin-drawer-enter relative z-10 w-[276px] max-w-[84vw] h-full shadow-2xl border-r border-[#CBD5E1]">
             {renderSidebarNav(false, () => setMobileMenuOpen(false))}
           </aside>
         </div>
@@ -586,18 +612,18 @@ export function AdminPortal() {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden bg-[#EDF2F7]">
-        {/* Sharp High-Contrast Top Bar */}
-        <header className="shrink-0 h-[60px] px-5 sm:px-8 bg-white border-b border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Sharp High-Contrast Top Bar (compact 54px on Mobile, 60px on Desktop) */}
+        <header className="shrink-0 h-[54px] lg:h-[60px] px-3.5 sm:px-6 lg:px-8 bg-white border-b border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 -ml-2 rounded-lg text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer"
+              className="lg:hidden w-9 h-9 -ml-1 rounded-xl text-[#0F172A] hover:bg-[#F1F5F9] active:scale-95 flex items-center justify-center transition cursor-pointer shrink-0"
               aria-label="Mở menu"
             >
-              <Menu className="w-5 h-5" strokeWidth={2} />
+              <Menu className="w-5 h-5" strokeWidth={2.1} />
             </button>
-            <div className="flex items-center gap-2 text-[13.5px] min-w-0">
+            <div className="flex items-center gap-2 text-[14px] lg:text-[13.5px] min-w-0">
               <span className="text-[#475569] font-medium hidden sm:inline">Mơ Màng Show</span>
               <span className="text-[#94A3B8] hidden sm:inline">/</span>
               <span
@@ -609,25 +635,26 @@ export function AdminPortal() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#6EE7B7] text-[12px] font-semibold text-[#047857]">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#6EE7B7] text-[11px] sm:text-[12px] font-semibold text-[#047857]">
               <span className="w-2 h-2 rounded-full bg-[#10B981]" />
-              <span>Đồng bộ trực tiếp</span>
+              <span className="hidden sm:inline">Đồng bộ trực tiếp</span>
+              <span className="sm:hidden">Live</span>
             </div>
             <button
               type="button"
               onClick={handleBackToStorefront}
-              className="lg:hidden apple-btn-secondary px-3 py-1.5 text-[12px] inline-flex items-center gap-1 cursor-pointer"
+              className="lg:hidden apple-btn-secondary px-2.5 py-1.5 text-[12px] inline-flex items-center gap-1 cursor-pointer active:scale-95"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> 3D
             </button>
           </div>
         </header>
 
-        {/* Scrollable Workspace — Keep-Alive Lazy Panes + GPU-Composited Apple Entrance! */}
+        {/* Scrollable Workspace — Extra bottom clearance on mobile for Bottom Tab Bar! */}
         <main
           ref={mainScrollRef}
-          className="flex-1 min-h-0 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7 [contain:layout_style]"
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3.5 pt-4 pb-24 sm:px-6 sm:pt-5 lg:px-8 lg:py-7 [contain:layout_style]"
         >
           <div className="max-w-[1380px] mx-auto">
             {visitedTabs.includes('analytics') && (
@@ -706,6 +733,52 @@ export function AdminPortal() {
             )}
           </div>
         </main>
+
+        {/* Native iOS-Style Sticky Mobile Bottom Tab Bar (< 1024px) */}
+        {visibleItems.length > 1 && (
+          <nav
+            aria-label="Điều hướng nhanh quản trị"
+            className="admin-mobile-tabbar lg:hidden fixed bottom-0 inset-x-0 z-40 px-2 pt-1.5"
+          >
+            <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto">
+              {mobileQuickItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => switchTab(item.id)}
+                    className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition active:scale-95 cursor-pointer min-h-[48px] ${
+                      active
+                        ? 'text-[#0071E3] bg-[#EFF6FF]'
+                        : 'text-[#475569] hover:text-[#0F172A]'
+                    }`}
+                  >
+                    <Icon className="w-[19px] h-[19px] shrink-0" strokeWidth={active ? 2.3 : 1.85} />
+                    <span className={`text-[10.5px] leading-tight truncate max-w-full ${active ? 'font-bold' : 'font-medium'}`}>
+                      {MOBILE_SHORT_LABELS[item.id]}
+                    </span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl transition active:scale-95 cursor-pointer min-h-[48px] ${
+                  isOverflowTabActive || mobileMenuOpen
+                    ? 'text-[#0071E3] bg-[#EFF6FF]'
+                    : 'text-[#475569] hover:text-[#0F172A]'
+                }`}
+              >
+                <Menu className="w-[19px] h-[19px] shrink-0" strokeWidth={isOverflowTabActive ? 2.3 : 1.85} />
+                <span className={`text-[10.5px] leading-tight ${isOverflowTabActive ? 'font-bold' : 'font-medium'}`}>
+                  Thêm
+                </span>
+              </button>
+            </div>
+          </nav>
+        )}
       </div>
     </div>
   );

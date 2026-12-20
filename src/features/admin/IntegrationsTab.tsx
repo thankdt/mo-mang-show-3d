@@ -358,7 +358,58 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                 <RefreshCw className="w-3.5 h-3.5 text-[#334155]" /> Làm mới
               </button>
             </div>
-            <div className="overflow-x-auto">
+            {/* Mobile Notification Log Cards (< md) */}
+            <div className="md:hidden divide-y divide-[#E2E8F0]">
+              {logs.length === 0 ? (
+                <div className="p-8 text-center text-[13px] text-[#475569] font-medium">
+                  Chưa có nhật ký gửi vé nào.
+                </div>
+              ) : (
+                logs.map((l) => {
+                  const orderCode = l.order_code || l.orderCode || '';
+                  return (
+                    <div key={l.id} className="p-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono font-bold text-[13.5px] text-[#0F172A]">{orderCode}</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[11px] font-semibold text-[#0F172A]">
+                            {l.channel === 'gmail' ? 'Gmail' : 'Zalo OA'}
+                          </span>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                            l.status === 'sent'
+                              ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                              : l.status === 'simulated'
+                                ? 'bg-[#FFFBEB] border-[#FCD34D] text-[#B45309]'
+                                : 'bg-[#FEF2F2] border-[#FCA5A5] text-[#B91C1C]'
+                          }`}
+                        >
+                          {l.status === 'sent' ? 'Đã gửi' : l.status === 'simulated' ? 'Sandbox' : 'Lỗi'}
+                        </span>
+                      </div>
+                      <div className="text-[12px] font-mono text-[#334155] truncate">{l.recipient}</div>
+                      <div className="text-[11.5px] text-[#64748B] line-clamp-2">
+                        {l.error_message || l.provider_response || l.payload_preview}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await adminApi.resendTickets(orderCode, l.channel);
+                          flash(`Đã gửi lại kênh ${l.channel} cho đơn ${orderCode}.`);
+                          void load();
+                        }}
+                        className="apple-btn-secondary w-full py-2 text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Send className="w-3.5 h-3.5 text-[#0071E3]" /> Gửi lại {l.channel === 'gmail' ? 'Gmail' : 'Zalo OA'}
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-[13.5px] text-left">
                 <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>

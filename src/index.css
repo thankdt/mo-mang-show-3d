@@ -287,7 +287,37 @@
   border-radius: 10px;
   font-size: 13.5px;
   font-weight: 500;
+  max-width: 100%;
+  min-width: 0;
   transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+/* Mobile-first ergonomics: crisp touch targets, horizontal segmented scroll & zero overflow */
+@media (max-width: 767px) {
+  .admin-apple-ui input:not([type='checkbox']):not([type='radio']),
+  .admin-apple-ui select,
+  .admin-apple-ui textarea {
+    font-size: 15px;
+    min-height: 40px;
+  }
+
+  .admin-apple-ui .apple-segmented {
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .admin-apple-ui .apple-segmented::-webkit-scrollbar {
+    display: none;
+  }
+  .admin-apple-ui .apple-segment {
+    flex: 1 0 auto;
+    white-space: nowrap;
+    text-align: center;
+    padding: 7px 11px;
+    font-size: 12.5px;
+  }
 }
 
 .admin-apple-ui input:not([type='checkbox']):not([type='radio']):hover,
@@ -485,10 +515,48 @@
   transform: scale(0.975);
 }
 
+@keyframes adminDrawerIn {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes adminBackdropIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.admin-drawer-enter {
+  animation: adminDrawerIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.admin-backdrop-enter {
+  animation: adminBackdropIn 180ms ease both;
+}
+
+.admin-mobile-tabbar {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-top: 1px solid #cbd5e1;
+  box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.08);
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .admin-tab-pane-active,
   .admin-crumb-enter,
-  .admin-nav-indicator {
+  .admin-nav-indicator,
+  .admin-drawer-enter,
+  .admin-backdrop-enter {
     animation: none;
   }
   .admin-nav-btn:active {

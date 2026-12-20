@@ -986,21 +986,21 @@ export function ShowsPricingTab({
       {sheet === 'matrix' && (
         <div className="apple-card overflow-hidden">
           {/* Excel Toolbar */}
-          <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
+          <div className="px-3.5 sm:px-4 py-3 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-60">
                 <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={2} />
                 <input
                   value={matrixSearch}
                   onChange={(e) => setMatrixSearch(e.target.value)}
                   placeholder="Tìm nghệ sĩ, suất diễn, ngày..."
-                  className="pl-9 pr-3 py-1.5 w-60 text-[13px]"
+                  className="w-full pl-9 pr-3 py-1.5 text-[13px]"
                 />
               </div>
               <select
                 value={matrixStatusFilter}
                 onChange={(e) => setMatrixStatusFilter(e.target.value as 'ALL' | 'open' | 'sold_out' | 'paused' | 'ended')}
-                className="px-3 py-1.5 text-[13px]"
+                className="w-full sm:w-auto px-3 py-1.5 text-[13px]"
               >
                 <option value="ALL">Mọi trạng thái</option>
                 <option value="open">Đang mở bán</option>
@@ -1016,14 +1016,145 @@ export function ShowsPricingTab({
             <button
               type="button"
               onClick={handleExportShowsMatrixCsv}
-              className="apple-btn-ink px-3.5 py-1.5 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              className="apple-btn-ink w-full sm:w-auto px-3.5 py-2 sm:py-1.5 text-[12.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" /> Xuất Excel (.csv)
             </button>
           </div>
 
-          {/* Excel Grid */}
-          <div className="overflow-x-auto">
+          {/* Mobile Touch-First Pricing Cards (< md — ZERO awkward horizontal scrolling!) */}
+          <div className="md:hidden divide-y divide-[#E2E8F0]">
+            {filteredMatrixShows.length === 0 ? (
+              <div className="p-8 text-center text-[13px] text-[#475569] font-medium">
+                Chưa có suất diễn nào khớp bộ lọc.
+              </div>
+            ) : (
+              filteredMatrixShows.map((sh) => {
+                const draft = getShowEffectiveDraft(sh);
+                const dirty = isShowRowDirty(sh);
+                const saving = !!savingShowIds[sh.id];
+                const sold = sh.soldCount ?? 0;
+                const avail = sh.availableCount ?? Math.max(0, 876 - sold);
+                const lc = getShowLifecycle(sh, avail);
+                const occ = Math.round((sold / 876) * 100);
+                return (
+                  <div key={sh.id} className={`p-3.5 space-y-3 ${dirty ? 'bg-[#FFFBEB]' : 'bg-white'}`}>
+                    <div className="flex items-start gap-3">
+                      <button
+                        type="button"
+                        onClick={() => isAdmin && triggerPosterUpload(sh.id)}
+                        className="relative w-14 h-16 rounded-xl overflow-hidden border border-[#CBD5E1] shrink-0 bg-[#F1F5F9]"
+                      >
+                        <img src={assetUrl(sh.posterImage)} alt={sh.artist} className="w-full h-full object-cover" />
+                        {isAdmin && (
+                          <span className="absolute bottom-0 inset-x-0 bg-slate-900/65 text-white text-[9px] font-bold py-0.5 text-center">
+                            Đổi ảnh
+                          </span>
+                        )}
+                      </button>
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="font-bold text-[14px] text-[#0F172A] leading-snug truncate">{sh.artist}</div>
+                        <div className="text-[12px] text-[#475569] truncate">{sh.dateLabel} • {sh.timeLabel}</div>
+                        <div className="flex items-center gap-2 pt-0.5">
+                          <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold ${lc.lightBadgeClass}`}>
+                            {lc.label}
+                          </span>
+                          <span className="text-[11.5px] font-semibold text-[#334155] tabular-nums">
+                            {sold}/876 • Còn {avail}
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-[#E2E8F0] overflow-hidden">
+                          <div className={`h-full ${avail === 0 ? 'bg-[#DC2626]' : 'bg-[#0071E3]'}`} style={{ width: `${occ}%` }} />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Status + 2x2 Tier Price Grid */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="col-span-2">
+                        <label className="text-[11px] font-semibold text-[#475569] block mb-1">Trạng thái suất diễn</label>
+                        <select
+                          disabled={!isAdmin}
+                          value={draft.status}
+                          onChange={(e) =>
+                            updateShowDraftField(sh, 'status', e.target.value as 'open' | 'paused' | 'ended')
+                          }
+                          className="w-full px-3 py-2 text-[13px]"
+                        >
+                          <option value="open">Đang mở bán</option>
+                          <option value="paused">Tạm dừng</option>
+                          <option value="ended">Đã kết thúc</option>
+                        </select>
+                      </div>
+                      {TIERS.map((t) => (
+                        <div key={t} className="space-y-1">
+                          <label className="text-[11px] font-semibold text-[#334155] flex items-center gap-1">
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: TIER_META[t].color }} />
+                            Giá {t} (đ)
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            step={10000}
+                            disabled={!isAdmin}
+                            value={draft[t]}
+                            onChange={(e) => updateShowDraftField(sh, t, Number(e.target.value))}
+                            className="w-full px-2.5 py-1.5 text-[13px] font-bold tabular-nums"
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Quick Mobile Actions */}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      {dirty && isAdmin && (
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={() => void handleSaveSingleShowRow(sh)}
+                          className="apple-btn-primary flex-1 py-2 px-3 text-[12.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Save className="w-3.5 h-3.5" /> {saving ? 'Đang lưu...' : 'Lưu giá mới'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveShowId(sh.id);
+                          setSheet('seats');
+                        }}
+                        className="apple-btn-secondary flex-1 py-2 px-3 text-[12px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                      >
+                        <Layers className="w-3.5 h-3.5 text-[#0071E3]" /> Giá theo ghế
+                      </button>
+                      {isAdmin && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(sh)}
+                            className="apple-btn-secondary py-2 px-3 text-[12px] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" /> Sửa
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDuplicateShow(sh)}
+                            className="apple-btn-secondary p-2 cursor-pointer"
+                            title="Nhân bản"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Excel Grid (md+) */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="excel-table text-left">
               <thead>
                 <tr>
@@ -2047,10 +2178,10 @@ export function ShowsPricingTab({
       {/* CREATE / EDIT SHOW MODAL                                            */}
       {/* =================================================================== */}
       {showModalOpen && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form
             onSubmit={handleSaveShowModal}
-            className="w-full max-w-2xl bg-white rounded-2xl border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+            className="w-full max-w-2xl bg-white rounded-t-2xl sm:rounded-2xl border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col pb-safe sm:pb-0"
           >
             <div className="px-6 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between">
               <h3 className="text-[16.5px] font-bold text-[#0F172A]">

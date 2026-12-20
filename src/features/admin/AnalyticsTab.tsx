@@ -125,21 +125,21 @@ export function AnalyticsTab({
       : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Crisp Page Title & Controls Row */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[24px] font-bold text-[#0F172A]">Tổng quan kinh doanh</h1>
-          <p className="text-[13.5px] text-[#475569] mt-1">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[20px] sm:text-[24px] font-bold text-[#0F172A]">Tổng quan kinh doanh</h1>
+          <p className="text-[12.5px] sm:text-[13.5px] text-[#475569] mt-0.5 sm:mt-1">
             Doanh thu thực thu sau khuyến mãi, chiết khấu đại lý và tình hình vào cửa theo thời gian thực.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 w-full lg:w-auto shrink-0">
           <select
             value={selectedShowId}
             onChange={(e) => setSelectedShowId(e.target.value)}
-            className="px-3.5 py-2 text-[13.5px] min-w-[210px]"
+            className="flex-1 lg:flex-none px-3 py-2 text-[13px] min-w-0 lg:min-w-[210px]"
           >
             <option value="ALL">Tất cả suất diễn ({shows.length})</option>
             {shows.map((sh) => (
@@ -152,16 +152,16 @@ export function AnalyticsTab({
           <button
             type="button"
             onClick={() => void load()}
-            className="apple-btn-secondary px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+            className="apple-btn-secondary px-3 sm:px-3.5 py-2 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
           >
             <RefreshCw className={`w-4 h-4 text-[#334155] ${loading ? 'animate-spin' : ''}`} strokeWidth={2} />
-            Làm mới
+            <span className="hidden sm:inline">Làm mới</span>
           </button>
         </div>
       </div>
 
       {/* Period Filter Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 sm:gap-3">
         <div className="apple-segmented">
           {(
             [
@@ -182,7 +182,7 @@ export function AnalyticsTab({
           ))}
         </div>
 
-        <div className="flex items-center gap-2 text-[13px]">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 text-[13px] w-full sm:w-auto">
           <input
             type="date"
             value={fromDate}
@@ -191,9 +191,9 @@ export function AnalyticsTab({
               setDatePreset('custom');
             }}
             aria-label="Từ ngày"
-            className="px-3 py-1.5 text-[13px]"
+            className="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 text-[13px]"
           />
-          <span className="text-[#475569] font-medium">đến</span>
+          <span className="hidden sm:inline text-[#475569] font-medium">đến</span>
           <input
             type="date"
             value={toDate}
@@ -202,62 +202,62 @@ export function AnalyticsTab({
               setDatePreset('custom');
             }}
             aria-label="Đến ngày"
-            className="px-3 py-1.5 text-[13px]"
+            className="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 text-[13px]"
           />
           {(fromDate || toDate) && (
             <button
               type="button"
               onClick={() => applyPreset('all')}
-              className="text-[13px] font-semibold text-[#0071E3] hover:underline cursor-pointer ml-1"
+              className="col-span-2 sm:col-span-1 text-[13px] font-semibold text-[#0071E3] hover:underline cursor-pointer text-left sm:ml-1"
             >
-              Đặt lại
+              Đặt lại ngày
             </button>
           )}
         </div>
       </div>
 
-      {/* 4 High-Contrast Executive KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="apple-card p-5 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-[#334155]">Doanh thu đã thu</span>
-            <span className="w-9 h-9 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center shrink-0">
-              <Wallet className="w-[18px] h-[18px]" strokeWidth={2} />
+      {/* 4 High-Contrast Executive KPI Cards (2×2 compact grid on Mobile!) */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="apple-card p-3.5 sm:p-5 flex flex-col justify-between gap-2 sm:gap-3">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[11.5px] sm:text-[13px] font-semibold text-[#334155] leading-tight">Doanh thu đã thu</span>
+            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center shrink-0">
+              <Wallet className="w-3.5 h-3.5 sm:w-[18px] sm:h-[18px]" strokeWidth={2} />
             </span>
           </div>
-          <div className="kpi-value text-[28px] font-bold tracking-[-0.03em] text-[#0F172A]">
+          <div className="kpi-value text-[19px] sm:text-[28px] font-bold tracking-[-0.03em] text-[#0F172A] truncate">
             {fmtVnd(kpi?.paidRevenue ?? 0)}
           </div>
-          <div className="text-[12.5px] text-[#475569] font-medium tabular-nums pt-2 border-t border-[#E2E8F0]">
-            {kpi?.paidOrders ?? 0} đơn đã thu • Chờ PayOS{' '}
+          <div className="text-[11px] sm:text-[12.5px] text-[#475569] font-medium tabular-nums pt-1.5 sm:pt-2 border-t border-[#E2E8F0] leading-snug">
+            {kpi?.paidOrders ?? 0} đơn • Chờ{' '}
             <span className="text-[#0F172A] font-semibold">{fmtVnd(kpi?.pendingRevenue ?? 0)}</span>
           </div>
         </div>
 
-        <div className="apple-card p-5 flex flex-col justify-between gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-[#334155]">Thực thu ròng</span>
-            <span className="w-9 h-9 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] flex items-center justify-center shrink-0">
-              <TrendingUp className="w-[18px] h-[18px]" strokeWidth={2} />
+        <div className="apple-card p-3.5 sm:p-5 flex flex-col justify-between gap-2 sm:gap-3">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[11.5px] sm:text-[13px] font-semibold text-[#334155] leading-tight">Thực thu ròng</span>
+            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] flex items-center justify-center shrink-0">
+              <TrendingUp className="w-3.5 h-3.5 sm:w-[18px] sm:h-[18px]" strokeWidth={2} />
             </span>
           </div>
-          <div className="kpi-value text-[28px] font-bold tracking-[-0.03em] text-[#047857]">
+          <div className="kpi-value text-[19px] sm:text-[28px] font-bold tracking-[-0.03em] text-[#047857] truncate">
             {fmtVnd(kpi?.netRevenue ?? 0)}
           </div>
-          <div className="text-[12.5px] text-[#475569] font-medium tabular-nums pt-2 border-t border-[#E2E8F0]">
-            Voucher −{fmtVnd(kpi?.totalVoucherDiscount ?? 0)} • HH −{fmtVnd(kpi?.totalCommission ?? 0)}
+          <div className="text-[11px] sm:text-[12.5px] text-[#475569] font-medium tabular-nums pt-1.5 sm:pt-2 border-t border-[#E2E8F0] leading-snug">
+            KM −{fmtVnd(kpi?.totalVoucherDiscount ?? 0)} • HH −{fmtVnd(kpi?.totalCommission ?? 0)}
           </div>
         </div>
 
-        <div className="apple-card p-5 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-semibold text-[#334155]">Vé đã phát hành</span>
-            <span className="w-9 h-9 rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] text-[#4338CA] flex items-center justify-center shrink-0">
-              <Ticket className="w-[18px] h-[18px]" strokeWidth={2} />
+        <div className="apple-card p-3.5 sm:p-5 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[11.5px] sm:text-[13px] font-semibold text-[#334155] leading-tight">Vé phát hành</span>
+            <span className="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] text-[#4338CA] flex items-center justify-center shrink-0">
+              <Ticket className="w-3.5 h-3.5 sm:w-[18px] sm:h-[18px]" strokeWidth={2} />
             </span>
           </div>
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="kpi-value text-[28px] font-bold tracking-[-0.03em] text-[#0F172A]">
+          <div className="flex items-baseline justify-between gap-1.5">
+            <div className="kpi-value text-[19px] sm:text-[28px] font-bold tracking-[-0.03em] text-[#0F172A]">
               {kpi?.soldTickets ?? 0}
               <span className="text-[15px] font-semibold text-[#64748B] ml-1.5">/ {kpi?.capacity ?? 876}</span>
             </div>

@@ -418,11 +418,11 @@ export function AgentsTab({
           </div>
 
           {/* Filter Strip */}
-          <div className="flex flex-wrap items-center gap-2.5 text-[13px]">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 text-[13px]">
             <select
               value={filterShowId}
               onChange={(e) => setFilterShowId(e.target.value)}
-              className="px-3 py-2 text-[13px]"
+              className="w-full sm:w-auto px-3 py-2 text-[13px]"
             >
               <option value="ALL">Doanh số: Tất cả suất diễn</option>
               {shows.map((s) => (
@@ -431,19 +431,23 @@ export function AgentsTab({
                 </option>
               ))}
             </select>
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="px-3 py-2 text-[13px]"
-            />
-            <span className="text-[#475569] font-medium text-[13px]">đến</span>
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="px-3 py-2 text-[13px]"
-            />
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                aria-label="Từ ngày"
+                className="w-full sm:w-auto px-2.5 sm:px-3 py-2 text-[13px]"
+              />
+              <span className="hidden sm:inline text-[#475569] font-medium text-[13px]">đến</span>
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                aria-label="Đến ngày"
+                className="w-full sm:w-auto px-2.5 sm:px-3 py-2 text-[13px]"
+              />
+            </div>
             {(filterShowId !== 'ALL' || fromDate || toDate) && (
               <button
                 type="button"
@@ -452,15 +456,82 @@ export function AgentsTab({
                   setFromDate('');
                   setToDate('');
                 }}
-                className="text-[13px] font-semibold text-[#0071E3] hover:underline cursor-pointer"
+                className="text-[13px] font-semibold text-[#0071E3] hover:underline cursor-pointer text-left"
               >
-                Đặt lại
+                Đặt lại bộ lọc
               </button>
             )}
           </div>
 
           <div className="apple-card overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* Mobile Partner Cards (< md) */}
+            <div className="md:hidden divide-y divide-[#E2E8F0]">
+              {agents.map((ag) => (
+                <div key={ag.id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[14px] text-[#0F172A] truncate">{ag.fullName}</div>
+                      <div className="text-[12px] text-[#475569] truncate">
+                        @{ag.username} {ag.phone ? `• ${ag.phone}` : ''}
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border border-black/10 ${ROLE_META[ag.role].pill}`}>
+                          {ROLE_META[ag.role].label} ({ag.commissionRate}%)
+                        </span>
+                        <span className="font-mono text-[11.5px] font-bold text-[#0F172A] bg-[#F1F5F9] px-2 py-0.5 rounded">
+                          {ag.refCode}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-bold text-[14px] text-[#0F172A] tabular-nums">{fmtVnd(ag.revenue ?? 0)}</div>
+                      <div className="text-[11px] text-[#475569] tabular-nums">{ag.ticketsSold ?? 0} vé</div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-2.5 text-[12px]">
+                    <div>
+                      <div className="text-[11px] text-[#64748B]">Hoa hồng tổng</div>
+                      <div className="font-bold text-[#047857] tabular-nums">{fmtVnd(ag.commission ?? 0)}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[11px] text-[#64748B]">Còn phải trả</div>
+                      <div className="font-bold text-[#B45309] tabular-nums">{fmtVnd(ag.balanceDue ?? 0)}</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => copyRefLink(ag.refCode || ag.username)}
+                      className="apple-btn-secondary flex-1 py-2 text-[12px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" /> Link Ref
+                    </button>
+                    {isAdmin && (ag.balanceDue ?? 0) > 0 && ag.role !== 'admin' && ag.role !== 'checkin' && (
+                      <button
+                        type="button"
+                        onClick={() => openPayoutModal(ag)}
+                        className="apple-btn-primary px-3 py-2 text-[12px] cursor-pointer"
+                      >
+                        Quyết toán
+                      </button>
+                    )}
+                    {(isAdmin || (user.role === 'agency' && ag.id !== user.id)) && (
+                      <button
+                        type="button"
+                        onClick={() => openEditAgent(ag)}
+                        className="apple-btn-secondary px-3 py-2 text-[12px] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" /> Sửa
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-[13px] text-left">
                 <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>

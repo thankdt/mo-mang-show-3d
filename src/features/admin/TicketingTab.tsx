@@ -498,8 +498,8 @@ export function TicketingTab({
       {/* SUB-TAB 1: ORDERS */}
       {subTab === 'orders' && (
         <div className="space-y-4">
-          <div className="apple-card p-4 flex flex-wrap items-center gap-2.5 text-[13px]">
-            <div className="relative flex-1 min-w-[210px]">
+          <div className="apple-card p-3.5 sm:p-4 grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 text-[13px]">
+            <div className="relative w-full sm:flex-1 sm:min-w-[210px]">
               <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={2} />
               <input
                 value={search}
@@ -518,7 +518,7 @@ export function TicketingTab({
                 setFilterShow(e.target.value);
                 setPage(1);
               }}
-              className="px-3 py-2"
+              className="w-full sm:w-auto px-3 py-2"
             >
               <option value="ALL">Tất cả suất diễn</option>
               {shows.map((s) => (
@@ -528,81 +528,184 @@ export function TicketingTab({
               ))}
             </select>
 
-            <select
-              value={filterStatus}
-              onChange={(e) => {
-                setFilterStatus(e.target.value);
-                setPage(1);
-              }}
-              className="px-3 py-2"
-            >
-              <option value="ALL">Mọi trạng thái</option>
-              <option value="paid">Đã thanh toán</option>
-              <option value="pending">Chờ PayOS</option>
-              <option value="cancelled">Đã hủy / Hết hạn</option>
-            </select>
-
-            {(user.role === 'admin' || user.role === 'agency') && agents.length > 0 && (
+            <div className="grid grid-cols-2 sm:contents gap-2">
               <select
-                value={filterSeller}
+                value={filterStatus}
                 onChange={(e) => {
-                  setFilterSeller(e.target.value);
+                  setFilterStatus(e.target.value);
                   setPage(1);
                 }}
-                className="px-3 py-2"
+                className="w-full sm:w-auto px-3 py-2"
               >
-                <option value="ALL">Tất cả người bán</option>
-                {agents
-                  .filter((a) => a.role !== 'checkin')
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.fullName} ({a.refCode})
-                    </option>
-                  ))}
+                <option value="ALL">Mọi trạng thái</option>
+                <option value="paid">Đã thanh toán</option>
+                <option value="pending">Chờ PayOS</option>
+                <option value="cancelled">Đã hủy / Hết hạn</option>
               </select>
-            )}
 
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
-                setPage(1);
-              }}
-              className="px-3 py-2 text-[13px]"
-            />
-            <span className="text-[#475569] font-semibold">→</span>
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => {
-                setToDate(e.target.value);
-                setPage(1);
-              }}
-              className="px-3 py-2 text-[13px]"
-            />
+              {(user.role === 'admin' || user.role === 'agency') && agents.length > 0 && (
+                <select
+                  value={filterSeller}
+                  onChange={(e) => {
+                    setFilterSeller(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full sm:w-auto px-3 py-2"
+                >
+                  <option value="ALL">Tất cả người bán</option>
+                  {agents
+                    .filter((a) => a.role !== 'checkin')
+                    .map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.fullName} ({a.refCode})
+                      </option>
+                    ))}
+                </select>
+              )}
+            </div>
 
-            <button
-              type="button"
-              onClick={() => void loadOrders()}
-              className="apple-btn-secondary p-2 cursor-pointer"
-              title="Làm mới"
-            >
-              <RefreshCw className={`w-4 h-4 text-[#334155] ${loadingOrders ? 'animate-spin' : ''}`} strokeWidth={2} />
-            </button>
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
+              <input
+                type="date"
+                value={fromDate}
+                onChange={(e) => {
+                  setFromDate(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Từ ngày"
+                className="w-full sm:w-auto px-2.5 sm:px-3 py-2 text-[13px]"
+              />
+              <span className="hidden sm:inline text-[#475569] font-semibold">→</span>
+              <input
+                type="date"
+                value={toDate}
+                onChange={(e) => {
+                  setToDate(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Đến ngày"
+                className="w-full sm:w-auto px-2.5 sm:px-3 py-2 text-[13px]"
+              />
+            </div>
 
-            <button
-              type="button"
-              disabled={exportingCsv}
-              onClick={() => void handleExportOrdersCsv()}
-              className="apple-btn-ink px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <Download className="w-4 h-4" /> {exportingCsv ? 'Đang xuất...' : 'Xuất CSV'}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void loadOrders()}
+                className="apple-btn-secondary px-3 py-2 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                title="Làm mới"
+              >
+                <RefreshCw className={`w-4 h-4 text-[#334155] ${loadingOrders ? 'animate-spin' : ''}`} strokeWidth={2} />
+                <span className="sm:hidden text-[12.5px]">Làm mới</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={exportingCsv}
+                onClick={() => void handleExportOrdersCsv()}
+                className="apple-btn-ink flex-1 sm:flex-none px-3.5 py-2 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Download className="w-4 h-4" /> {exportingCsv ? 'Đang xuất...' : 'Xuất CSV'}
+              </button>
+            </div>
           </div>
 
           <div className="apple-card overflow-hidden">
-            <div className="overflow-x-auto">
+            {/* Mobile Stacked Order Cards (< md) */}
+            <div className="md:hidden divide-y divide-[#E2E8F0]">
+              {orders.length === 0 ? (
+                <div className="p-8 text-center text-[13px] text-[#475569] font-medium">
+                  Chưa có đơn hàng nào khớp bộ lọc.
+                </div>
+              ) : (
+                orders.map((o) => (
+                  <div
+                    key={o.orderCode}
+                    onClick={() => openOrderDetail(o)}
+                    className="p-3.5 space-y-2.5 active:bg-[#F8FAFC] cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-bold text-[14px] text-[#0F172A]">{o.orderCode}</span>
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                              o.paymentStatus === 'paid'
+                                ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                                : o.paymentStatus === 'pending'
+                                  ? 'bg-[#FFFBEB] border-[#FCD34D] text-[#B45309]'
+                                  : 'bg-[#FEF2F2] border-[#FCA5A5] text-[#B91C1C]'
+                            }`}
+                          >
+                            {o.paymentStatus === 'paid'
+                              ? 'Đã thu'
+                              : o.paymentStatus === 'pending'
+                                ? 'Chờ PayOS'
+                                : 'Đã hủy'}
+                          </span>
+                        </div>
+                        <div className="text-[11.5px] text-[#64748B] mt-0.5">
+                          {new Date(o.createdAt).toLocaleDateString('vi-VN')}{' '}
+                          {new Date(o.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="font-bold text-[14.5px] text-[#0F172A] tabular-nums">{fmtVnd(o.total)}</div>
+                        <div className="text-[11px] font-semibold text-[#047857] tabular-nums">
+                          HH {fmtVnd(o.commissionAmount ?? 0)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2 space-y-1 text-[12.5px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-[#0F172A] truncate">{o.customerName}</span>
+                        <a
+                          href={`tel:${o.customerPhone}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="font-mono font-semibold text-[#0071E3] shrink-0"
+                        >
+                          {o.customerPhone}
+                        </a>
+                      </div>
+                      <div className="text-[12px] text-[#334155] truncate">{o.showTitle}</div>
+                      <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                        <span className="font-mono font-semibold text-[#0F172A] truncate">
+                          Ghế: {o.seatIds.join(', ')} ({o.seatIds.length})
+                        </span>
+                        <span className="text-[#475569] shrink-0">{o.seller?.fullName || 'Trực tiếp'}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-0.5" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => openOrderDetail(o)}
+                        className="apple-btn-secondary flex-1 py-2 text-[12.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-[#0071E3]" /> Xem chi tiết &amp; QR
+                      </button>
+                      {isAdmin && o.paymentStatus === 'pending' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await adminApi.markOrderPaid(o.orderCode);
+                            flash(`Đã xác nhận thu tiền đơn ${o.orderCode}`);
+                            void loadOrders();
+                          }}
+                          className="apple-btn-primary px-3.5 py-2 text-[12.5px] inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Thu tiền
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Orders Table (md+) */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-[12.5px] text-left">
                 <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>

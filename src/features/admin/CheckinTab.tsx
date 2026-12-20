@@ -231,11 +231,11 @@ export function CheckinTab({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="grid grid-cols-1 sm:flex sm:items-center gap-2 sm:flex-wrap w-full lg:w-auto">
           <select
             value={selectedShowId}
             onChange={(e) => setSelectedShowId(e.target.value)}
-            className="px-3 py-2 text-[13px]"
+            className="w-full sm:w-auto px-3 py-2 text-[13px]"
           >
             <option value="ALL">Tất cả suất diễn</option>
             {shows.map((sh) => (
@@ -244,28 +244,30 @@ export function CheckinTab({
               </option>
             ))}
           </select>
-          <input
-            value={gateName}
-            onChange={(e) => setGateName(e.target.value)}
-            placeholder="Tên cổng"
-            className="w-36 px-3 py-2 text-[13px]"
-          />
-          <button
-            type="button"
-            onClick={() => setSoundEnabled((s) => !s)}
-            className={`px-3 py-2 rounded-[10px] border text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition ${
-              soundEnabled
-                ? 'bg-[#ECFDF5] border-[#6EE7B7] text-[#047857]'
-                : 'bg-white border-[#CBD5E1] text-[#334155]'
-            }`}
-          >
-            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            {soundEnabled ? 'Âm báo: Bật' : 'Âm báo: Tắt'}
-          </button>
+          <div className="grid grid-cols-2 sm:contents gap-2">
+            <input
+              value={gateName}
+              onChange={(e) => setGateName(e.target.value)}
+              placeholder="Tên cổng"
+              className="w-full sm:w-36 px-3 py-2 text-[13px]"
+            />
+            <button
+              type="button"
+              onClick={() => setSoundEnabled((s) => !s)}
+              className={`w-full sm:w-auto px-3 py-2 rounded-[10px] border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition ${
+                soundEnabled
+                  ? 'bg-[#ECFDF5] border-[#6EE7B7] text-[#047857]'
+                  : 'bg-white border-[#CBD5E1] text-[#334155]'
+              }`}
+            >
+              {soundEnabled ? <Volume2 className="w-4 h-4 shrink-0" /> : <VolumeX className="w-4 h-4 shrink-0" />}
+              <span>{soundEnabled ? 'Âm: Bật' : 'Âm: Tắt'}</span>
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => setShowHuyApiDoc((v) => !v)}
-            className="apple-btn-secondary px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+            className="apple-btn-secondary w-full sm:w-auto px-3.5 py-2 text-[13px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Smartphone className="w-4 h-4 text-[#0071E3]" /> API App anh Huy
           </button>
@@ -485,7 +487,70 @@ export function CheckinTab({
             />
           </div>
         </div>
-        <div className="overflow-x-auto">
+        {/* Mobile Gate Check-in Cards (< md) */}
+        <div className="md:hidden divide-y divide-[#E2E8F0]">
+          {tickets.length === 0 ? (
+            <div className="p-8 text-center text-[13px] text-[#475569] font-medium">
+              Chưa có vé điện tử nào cho suất diễn này.
+            </div>
+          ) : (
+            tickets.map((t) => (
+              <div key={t.ticketCode} className="p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-[14.5px] text-[#0F172A]">
+                      Ghế {t.seatId} • {t.tier}
+                    </div>
+                    <div className="text-[12px] font-mono text-[#475569] truncate">
+                      {t.ticketCode} • Đơn {t.orderCode}
+                    </div>
+                  </div>
+                  {t.status === 'checked_in' ? (
+                    <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#86EFAC] text-[#047857] text-[11px] font-bold">
+                      Đã vào cửa
+                    </span>
+                  ) : t.status === 'cancelled' ? (
+                    <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[#FEF2F2] border border-[#FCA5A5] text-[#B91C1C] text-[11px] font-bold">
+                      Đã hủy
+                    </span>
+                  ) : (
+                    <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] text-[11px] font-bold">
+                      Chưa vào
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[#0F172A] truncate">{t.customerName}</div>
+                    <div className="text-[#475569] font-mono text-[12px]">{t.customerPhone}</div>
+                  </div>
+                  {t.status === 'valid' ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleScanValue(t.ticketCode, true)}
+                      className="apple-btn-primary px-4 py-2 text-[12.5px] shrink-0 cursor-pointer"
+                    >
+                      Xác nhận vào
+                    </button>
+                  ) : t.status === 'checked_in' && user.role === 'admin' ? (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await adminApi.undoCheckin(t.ticketCode);
+                        void loadTickets();
+                      }}
+                      className="apple-btn-secondary px-3 py-2 text-[12px] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" /> Hoàn tác
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-[13.5px] text-left">
             <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
               <tr>

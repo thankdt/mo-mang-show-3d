@@ -462,8 +462,8 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
         </div>
       </div>
 
-      {/* 4 Interactive CRM KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+      {/* 4 Interactive CRM KPI Cards (2x2 compact grid on Mobile!) */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5">
         <button
           type="button"
           onClick={() => {
@@ -471,17 +471,17 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
             setCareStatusFilter('ALL');
             setPage(1);
           }}
-          className="apple-card p-4 text-left hover:border-[#0071E3] transition cursor-pointer space-y-1.5"
+          className="apple-card p-3 sm:p-4 text-left hover:border-[#0071E3] transition cursor-pointer space-y-1 sm:space-y-1.5"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[12.5px] font-semibold text-[#334155]">Tổng hồ sơ khách hàng</span>
-            <span className="w-8 h-8 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center">
-              <Users className="w-4 h-4" strokeWidth={2} />
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11.5px] sm:text-[12.5px] font-semibold text-[#334155] leading-tight">Tổng khách hàng</span>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center shrink-0">
+              <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2} />
             </span>
           </div>
-          <div className="kpi-value text-[26px] font-bold text-[#0F172A]">{summary?.totalCustomers ?? 0}</div>
-          <div className="text-[12px] font-medium text-[#475569] tabular-nums">
-            Đã mua <strong className="text-[#047857]">{summary?.paidCustomers ?? 0}</strong> • Lead chưa TT{' '}
+          <div className="kpi-value text-[21px] sm:text-[26px] font-bold text-[#0F172A]">{summary?.totalCustomers ?? 0}</div>
+          <div className="text-[11px] sm:text-[12px] font-medium text-[#475569] tabular-nums">
+            Mua <strong className="text-[#047857]">{summary?.paidCustomers ?? 0}</strong> • Lead{' '}
             <strong className="text-[#B45309]">{summary?.leadCustomers ?? 0}</strong>
           </div>
         </button>
@@ -493,22 +493,22 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
             setCareStatusFilter('ALL');
             setPage(1);
           }}
-          className="apple-card p-4 text-left hover:border-[#0071E3] transition cursor-pointer space-y-1.5"
+          className="apple-card p-3 sm:p-4 text-left hover:border-[#0071E3] transition cursor-pointer space-y-1 sm:space-y-1.5"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[12.5px] font-semibold text-[#334155]">Khách quay lại (≥ 2 lần)</span>
-            <span className="w-8 h-8 rounded-lg bg-[#ECFDF5] border border-[#86EFAC] text-[#047857] flex items-center justify-center">
-              <Repeat className="w-4 h-4" strokeWidth={2} />
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11.5px] sm:text-[12.5px] font-semibold text-[#334155] leading-tight">Khách quay lại</span>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#ECFDF5] border border-[#86EFAC] text-[#047857] flex items-center justify-center shrink-0">
+              <Repeat className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2} />
             </span>
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="kpi-value text-[26px] font-bold text-[#047857]">{summary?.repeatCustomers ?? 0}</span>
-            <span className="px-1.5 py-0.5 rounded bg-[#ECFDF5] border border-[#86EFAC] text-[11px] font-bold text-[#047857] tabular-nums">
-              {repeatPct}% giữ chân
+          <div className="flex items-baseline gap-1.5 flex-wrap">
+            <span className="kpi-value text-[21px] sm:text-[26px] font-bold text-[#047857]">{summary?.repeatCustomers ?? 0}</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#ECFDF5] border border-[#86EFAC] text-[10px] sm:text-[11px] font-bold text-[#047857] tabular-nums">
+              {repeatPct}%
             </span>
           </div>
-          <div className="text-[12px] font-medium text-[#475569] tabular-nums">
-            Khách VIP thân thiết: <strong className="text-[#0F172A]">{summary?.vipCustomers ?? 0}</strong>
+          <div className="text-[11px] sm:text-[12px] font-medium text-[#475569] tabular-nums">
+            Khách VIP: <strong className="text-[#0F172A]">{summary?.vipCustomers ?? 0}</strong>
           </div>
         </button>
 
@@ -519,19 +519,19 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
             setCareStatusFilter('ALL');
             setPage(1);
           }}
-          className="apple-card p-4 text-left hover:border-[#0071E3] transition cursor-pointer space-y-1.5"
+          className="apple-card p-3 sm:p-4 text-left hover:border-[#0071E3] transition cursor-pointer space-y-1 sm:space-y-1.5"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[12.5px] font-semibold text-[#334155]">Tổng vé &amp; Chi tiêu CRM</span>
-            <span className="w-8 h-8 rounded-lg bg-[#EEF2FF] border border-[#C7D2FE] text-[#4338CA] flex items-center justify-center">
-              <Ticket className="w-4 h-4" strokeWidth={2} />
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11.5px] sm:text-[12.5px] font-semibold text-[#334155] leading-tight">Tổng vé &amp; Chi tiêu</span>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#EEF2FF] border border-[#C7D2FE] text-[#4338CA] flex items-center justify-center shrink-0">
+              <Ticket className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2} />
             </span>
           </div>
-          <div className="kpi-value text-[26px] font-bold text-[#0F172A]">
-            {summary?.totalPaidTickets ?? 0} <span className="text-[14px] font-semibold text-[#475569]">vé</span>
+          <div className="kpi-value text-[21px] sm:text-[26px] font-bold text-[#0F172A]">
+            {summary?.totalPaidTickets ?? 0} <span className="text-[12px] sm:text-[14px] font-semibold text-[#475569]">vé</span>
           </div>
-          <div className="text-[12px] font-medium text-[#475569] tabular-nums">
-            Tổng chi tiêu: <strong className="text-[#047857]">{fmtVnd(summary?.totalSpentAll ?? 0)}</strong>
+          <div className="text-[11px] sm:text-[12px] font-medium text-[#475569] tabular-nums truncate">
+            Chi: <strong className="text-[#047857]">{fmtVnd(summary?.totalSpentAll ?? 0)}</strong>
           </div>
         </button>
 
@@ -542,17 +542,17 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
             setCareStatusFilter('need_care');
             setPage(1);
           }}
-          className="apple-card p-4 text-left hover:border-[#0071E3] transition cursor-pointer space-y-1.5"
+          className="apple-card p-3 sm:p-4 text-left hover:border-[#0071E3] transition cursor-pointer space-y-1 sm:space-y-1.5"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-[12.5px] font-semibold text-[#334155]">Cần chăm sóc / Gọi lại</span>
-            <span className="w-8 h-8 rounded-lg bg-[#FFFBEB] border border-[#FCD34D] text-[#B45309] flex items-center justify-center">
-              <HeartHandshake className="w-4 h-4" strokeWidth={2} />
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11.5px] sm:text-[12.5px] font-semibold text-[#334155] leading-tight">Cần chăm sóc</span>
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#FFFBEB] border border-[#FCD34D] text-[#B45309] flex items-center justify-center shrink-0">
+              <HeartHandshake className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2} />
             </span>
           </div>
-          <div className="kpi-value text-[26px] font-bold text-[#B45309]">{summary?.needCareCount ?? 0}</div>
-          <div className="text-[12px] font-medium text-[#475569] tabular-nums">
-            Đến hạn hẹn gọi lại:{' '}
+          <div className="kpi-value text-[21px] sm:text-[26px] font-bold text-[#B45309]">{summary?.needCareCount ?? 0}</div>
+          <div className="text-[11px] sm:text-[12px] font-medium text-[#475569] tabular-nums">
+            Hẹn gọi:{' '}
             <strong className={(summary?.overdueFollowUpCount ?? 0) > 0 ? 'text-[#B91C1C]' : 'text-[#0F172A]'}>
               {summary?.overdueFollowUpCount ?? 0}
             </strong>
@@ -569,9 +569,9 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
       {/* Main CRM Table Card */}
       <div className="apple-card overflow-hidden">
         {/* Multi-Dimensional Telesales Filter Bar */}
-        <div className="p-3.5 bg-[#F8FAFC] border-b border-[#CBD5E1] space-y-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[200px]">
+        <div className="p-3.5 bg-[#F8FAFC] border-b border-[#CBD5E1] space-y-2">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
+            <div className="relative w-full sm:flex-1 sm:min-w-[200px]">
               <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={2} />
               <input
                 value={search}
@@ -579,7 +579,7 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Tìm họ tên, SĐT, Email, show đã mua, ghi chú..."
+                placeholder="Tìm họ tên, SĐT, Email, show đã mua..."
                 className="w-full pl-9 pr-3 py-1.5 text-[13px]"
               />
             </div>
@@ -590,7 +590,7 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
                 setShowFilter(e.target.value);
                 setPage(1);
               }}
-              className="px-2.5 py-1.5 text-[13px] max-w-[215px]"
+              className="w-full sm:w-auto px-2.5 py-1.5 text-[13px] sm:max-w-[215px]"
             >
               <option value="ALL">Lọc theo Show: Tất cả</option>
               {shows.map((s) => (
@@ -600,42 +600,44 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
               ))}
             </select>
 
-            <select
-              value={segmentFilter}
-              onChange={(e) => {
-                setSegmentFilter(e.target.value);
-                setPage(1);
-              }}
-              className="px-2.5 py-1.5 text-[13px]"
-            >
-              <option value="ALL">Mọi tần suất mua</option>
-              <option value="paid">Đã mua vé (≥ 1 lần)</option>
-              <option value="repeat">Khách quay lại (≥ 2 lần)</option>
-              <option value="vip">Khách VIP (≥ 3 lần / ≥ 3tr)</option>
-              <option value="lead">Chưa thanh toán (Lead bỏ giỏ)</option>
-            </select>
+            <div className="grid grid-cols-2 sm:contents gap-2">
+              <select
+                value={segmentFilter}
+                onChange={(e) => {
+                  setSegmentFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
+              >
+                <option value="ALL">Mọi tần suất mua</option>
+                <option value="paid">Đã mua (≥ 1)</option>
+                <option value="repeat">Quay lại (≥ 2)</option>
+                <option value="vip">Khách VIP</option>
+                <option value="lead">Lead chưa TT</option>
+              </select>
 
-            <select
-              value={careStatusFilter}
-              onChange={(e) => {
-                setCareStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              className="px-2.5 py-1.5 text-[13px]"
-            >
-              <option value="ALL">Mọi trạng thái CSKH</option>
-              <option value="need_care">Cần chăm sóc (Mới + Gọi lại)</option>
-              <option value="new">Chưa chăm sóc</option>
-              <option value="follow_up">Cần gọi lại</option>
-              <option value="contacted">Đã liên hệ</option>
-              <option value="vip">Khách VIP</option>
-              <option value="do_not_disturb">Không làm phiền</option>
-            </select>
+              <select
+                value={careStatusFilter}
+                onChange={(e) => {
+                  setCareStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
+              >
+                <option value="ALL">Mọi trạng thái</option>
+                <option value="need_care">Cần chăm sóc</option>
+                <option value="new">Chưa chăm sóc</option>
+                <option value="follow_up">Cần gọi lại</option>
+                <option value="contacted">Đã liên hệ</option>
+                <option value="vip">Khách VIP</option>
+                <option value="do_not_disturb">Không làm phiền</option>
+              </select>
+            </div>
 
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="px-2.5 py-1.5 text-[13px]"
+              className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
             >
               <option value="last_order">Sắp xếp: Mới nhất</option>
               <option value="orders_desc">Số lần mua nhiều nhất</option>
@@ -646,8 +648,108 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
           </div>
         </div>
 
-        {/* Full-Width High-Contrast CRM Table (Zero Overflow @ 1280px) */}
-        <div className="overflow-x-auto">
+        {/* Mobile Telesales CSKH Cards (< md) */}
+        <div className="md:hidden divide-y divide-[#E2E8F0]">
+          {customers.length === 0 ? (
+            <div className="p-8 text-center text-[13px] text-[#475569] font-medium">
+              Chưa có hồ sơ khách hàng nào khớp bộ lọc hiện tại.
+            </div>
+          ) : (
+            customers.map((c) => {
+              const statusMeta = CARE_STATUS_META[c.care_status] || CARE_STATUS_META.new;
+              const zaloPhone = normalizePhoneForZalo(c.phone);
+              return (
+                <div
+                  key={c.id}
+                  onClick={() => void openCustomerDrawer(c, 'history')}
+                  className="p-3.5 space-y-2.5 active:bg-[#F8FAFC] cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-[14px] text-[#0F172A] truncate">{c.full_name}</span>
+                        {c.total_orders >= 3 || c.total_spent >= 3_000_000 || c.care_status === 'vip' ? (
+                          <span className="px-1.5 py-0.5 rounded bg-[#0F172A] text-[#FDE68A] text-[10px] font-bold">VIP</span>
+                        ) : c.total_orders >= 2 ? (
+                          <span className="px-1.5 py-0.5 rounded bg-[#ECFDF5] border border-[#86EFAC] text-[#047857] text-[10px] font-bold">
+                            Quay lại
+                          </span>
+                        ) : c.total_orders === 0 ? (
+                          <span className="px-1.5 py-0.5 rounded bg-[#FFFBEB] border border-[#FCD34D] text-[#B45309] text-[10px] font-bold">
+                            Lead
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="text-[12.5px] font-mono font-semibold text-[#334155] mt-0.5">{c.phone}</div>
+                      {c.email && <div className="text-[11.5px] text-[#64748B] truncate">{c.email}</div>}
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-bold text-[14px] text-[#047857] tabular-nums">{fmtVnd(c.total_spent)}</div>
+                      <div className="text-[11.5px] font-semibold text-[#334155] tabular-nums">
+                        {c.total_orders} lần • {c.total_tickets} vé
+                      </div>
+                    </div>
+                  </div>
+
+                  {c.shows_bought.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {c.shows_bought.slice(0, 3).map((sh) => (
+                        <span
+                          key={sh.showId}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                            sh.paidOrders > 0
+                              ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8]'
+                              : 'bg-[#F8FAFC] border-[#CBD5E1] text-[#475569]'
+                          }`}
+                        >
+                          {sh.artist} {sh.paidOrders > 0 ? `(${sh.tickets}v)` : '(chưa TT)'}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                    <select
+                      value={c.care_status}
+                      onChange={(e) => void handleQuickStatusChange(c, e.target.value as CustomerCareStatus)}
+                      className={`flex-1 min-w-0 px-2.5 py-1.5 text-[12px] font-semibold ${statusMeta.selectText}`}
+                    >
+                      <option value="new">Chưa chăm sóc</option>
+                      <option value="contacted">Đã liên hệ</option>
+                      <option value="follow_up">Cần gọi lại</option>
+                      <option value="vip">Khách VIP</option>
+                      <option value="do_not_disturb">Không làm phiền</option>
+                    </select>
+                    <a
+                      href={`tel:${c.phone}`}
+                      className="apple-btn-secondary px-2.5 py-2 text-[12px] inline-flex items-center gap-1 shrink-0"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-[#047857]" /> Gọi
+                    </a>
+                    <a
+                      href={`https://zalo.me/${zaloPhone}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-2.5 py-2 rounded-[10px] bg-[#ECFEFF] border border-[#A5F3FC] text-[#0E7490] text-[12px] font-bold shrink-0"
+                    >
+                      Zalo
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void openCustomerDrawer(c, 'care')}
+                      className="apple-btn-primary px-3 py-2 text-[12px] inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                    >
+                      <HeartHandshake className="w-3.5 h-3.5" /> CSKH
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Full-Width High-Contrast CRM Table (Desktop md+) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-[12.5px] text-left">
             <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
               <tr>
