@@ -286,7 +286,16 @@ export interface ShowEvent {
   pricePhases?: ShowPricePhase[];
   overrideCount?: number;
   soldCount?: number;
+  lockedCount?: number;
+  unavailableCount?: number;
+  availableCount?: number;
   status?: 'open' | 'paused' | 'ended';
+  effectiveStatus?: 'open' | 'sold_out' | 'all_held' | 'paused' | 'ended';
+  statusLabel?: string;
+  isSoldOut?: boolean;
+  isAllHeld?: boolean;
+  isBookable?: boolean;
+  endAtIso?: string | null;
   /** Initial deterministic availability seed for preview */
   soldSeedOffset: number;
   accentColor: string;

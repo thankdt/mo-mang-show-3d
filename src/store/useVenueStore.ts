@@ -12,6 +12,7 @@ import {
   requestSeatHold,
 } from '@/services/bookingApi';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getShowLifecycle } from '@/utils/showLifecycle';
 import type {
   BookingOrder,
   CameraMode,
@@ -436,12 +437,21 @@ export const useVenueStore = create<VenueState>((set, get) => ({
           nextStatuses[sh.id] = s.backendConnected ? {} : buildInitialShowStatuses(sh.soldSeedOffset ?? 17);
         }
       }
+      const currentFound = liveShows.find((x) => x.id === s.selectedShowId);
+      const bestOpenShow =
+        liveShows.find((x) => getShowLifecycle(x).isBookable) ??
+        liveShows.find((x) => getShowLifecycle(x).effectiveStatus !== 'ended') ??
+        liveShows[0];
+      // Before customer manually picks a show, always land on the nearest open/bookable show (never an ended show!)
+      const nextSelectedId =
+        currentFound && (s.hasPickedShow || getShowLifecycle(currentFound).isBookable)
+          ? currentFound.id
+          : bestOpenShow.id;
+
       return {
         shows: liveShows,
         seatStatusesByShow: nextStatuses,
-        selectedShowId: liveShows.some((x) => x.id === s.selectedShowId)
-          ? s.selectedShowId
-          : liveShows[0].id,
+        selectedShowId: nextSelectedId,
       };
     });
   },
@@ -614,6 +624,14 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     if (!seat) return;
 
     const showId = state.selectedShowId;
+    const currentShow = state.shows.find((x) => x.id === showId);
+    if (currentShow) {
+      const lc = getShowLifecycle(currentShow);
+      if (lc.isClosed) {
+        set({ toastMessage: lc.noticeText || 'Suất diễn này hiện đã đóng mở bán.' });
+        return;
+      }
+    }
     const statusMap = state.seatStatusesByShow[showId] ?? {};
     const isInCart = state.cartSeatIds.includes(seatId);
 

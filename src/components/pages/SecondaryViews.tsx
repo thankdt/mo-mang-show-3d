@@ -18,6 +18,7 @@ import { ALL_SEATS, SEAT_GROUPS } from '@/data/seatsData';
 import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
+import { getShowLifecycle } from '@/utils/showLifecycle';
 import type { BookingOrder, IssuedTicket } from '@/types/venue';
 
 function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
@@ -288,6 +289,7 @@ export function SecondaryViews() {
                 <div className="space-y-3">
                   {shows.map((sh) => {
                     const isSelected = sh.id === selectedShowId;
+                    const lc = getShowLifecycle(sh);
                     return (
                       <div
                         key={sh.id}
@@ -295,7 +297,7 @@ export function SecondaryViews() {
                           isSelected
                             ? 'bg-[#E8B951]/14 border-[#E8B951]/65'
                             : 'bg-[#0B1220]/68 border-white/12 hover:border-white/25'
-                        }`}
+                        } ${lc.effectiveStatus === 'ended' ? 'opacity-70' : ''}`}
                       >
                         <div className="md:w-[240px] shrink-0 bg-[#080D14]">
                           <img
@@ -308,6 +310,9 @@ export function SecondaryViews() {
                           <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-base font-bold text-white">{sh.title}</span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${lc.darkBadgeClass}`}>
+                                {lc.shortBadge}
+                              </span>
                               {isSelected && (
                                 <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#E8B951] text-[#141008] font-bold">
                                   Đang xem trên 3D
@@ -350,9 +355,17 @@ export function SecondaryViews() {
                                 selectShow(sh.id);
                                 setActiveNav('seats');
                               }}
-                              className="gold-cta shrink-0 px-4 py-2 rounded-xl text-xs font-bold"
+                              className={
+                                lc.isBookable
+                                  ? 'gold-cta shrink-0 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer'
+                                  : 'shrink-0 px-4 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-white/80 border border-white/15 cursor-pointer'
+                              }
                             >
-                              Chọn ghế đêm này
+                              {lc.isBookable
+                                ? 'Chọn ghế đêm này'
+                                : lc.effectiveStatus === 'sold_out'
+                                  ? 'Hết vé — Xem sơ đồ 3D'
+                                  : `${lc.label} — Xem 3D`}
                             </button>
                           </div>
                         </div>

@@ -12,8 +12,10 @@ import {
   db,
   extractIsoDateFromLabel,
   getSetting,
+  getShowEndTimestampMs,
   getVietnamDateStr,
   hashPassword,
+  isShowPastEndTime,
   logAdminAudit,
   normalizeAndValidateSeatIds,
   serializeShowRow,
@@ -30,6 +32,9 @@ import {
   calculateCommissionBreakdown,
   calculateOrderPricing,
   cancelOrderAndReleaseSeats,
+  computeShowAvailabilityMap,
+  deriveShowEffectiveStatus,
+  enrichShowWithLifecycle,
   finalizePaidOrder,
   generateOrderCodes,
   purgeExpiredLocksAndOrders,
@@ -371,6 +376,13 @@ export function createAdminRouter() {
       const unavailableSeats = unavailMap.get(sh.id) || 0;
       const revenue = Number(oStats?.revenue || 0);
       const commission = Number(oStats?.commission || 0);
+      const availableSeats = Math.max(0, TOTAL_SEATS_PER_SHOW - venueSold - lockedSeats - unavailableSeats);
+      const effectiveStatus = deriveShowEffectiveStatus(sh, {
+        soldCount: venueSold,
+        lockedCount: lockedSeats,
+        unavailableCount: unavailableSeats,
+        availableCount: availableSeats,
+      });
       return {
         showId: sh.id,
         title: sh.title,
@@ -378,6 +390,8 @@ export function createAdminRouter() {
         dateLabel: sh.date_label,
         showDate: sh.show_date || '',
         status: sh.status,
+        effectiveStatus,
+        isSoldOut: effectiveStatus === 'sold_out',
         revenue,
         discount: Number(oStats?.discount || 0),
         commission,
@@ -387,7 +401,7 @@ export function createAdminRouter() {
         checkedInTickets: Number(tStats?.checkedInTickets || 0),
         lockedSeats,
         unavailableSeats,
-        availableSeats: Math.max(0, TOTAL_SEATS_PER_SHOW - venueSold - lockedSeats - unavailableSeats),
+        availableSeats,
         capacity: TOTAL_SEATS_PER_SHOW,
       };
     });
@@ -490,6 +504,7 @@ export function createAdminRouter() {
   // 03. SHOWS, MULTI-LAYER PRICING PHASES, POSTER UPLOAD & SEAT OVERRIDES
   // =========================================================================
   router.get('/shows', requireAuth(MANAGEMENT_ROLES), (_req, res) => {
+    purgeExpiredLocksAndOrders();
     const rows = db.prepare('SELECT * FROM shows ORDER BY show_date ASC, created_at ASC').all();
     const ovCounts = new Map(
       db
@@ -497,16 +512,10 @@ export function createAdminRouter() {
         .all()
         .map((r) => [r.show_id, Number(r.c)])
     );
-    const soldCounts = new Map(
-      db
-        .prepare("SELECT show_id, COUNT(*) as c FROM tickets WHERE status != 'cancelled' GROUP BY show_id")
-        .all()
-        .map((r) => [r.show_id, Number(r.c)])
-    );
+    const availMap = computeShowAvailabilityMap(Date.now());
     const shows = rows.map((r) => ({
-      ...serializeShowRow(r, { includePhases: true }),
+      ...enrichShowWithLifecycle(r, availMap.get(r.id), { includePhases: true }),
       overrideCount: ovCounts.get(r.id) || 0,
-      soldCount: soldCounts.get(r.id) || 0,
     }));
     res.json({ ok: true, shows });
   });
@@ -588,6 +597,17 @@ export function createAdminRouter() {
     const b = req.body || {};
     const nextDateLabel = b.dateLabel ?? existing.date_label;
     const nextShowDate = b.showDate ?? existing.show_date ?? extractIsoDateFromLabel(nextDateLabel);
+    const nextTimeLabel = b.timeLabel ?? existing.time_label;
+    const nextStatus = b.status ?? existing.status;
+    const candidateRow = { show_date: nextShowDate, date_label: nextDateLabel, time_label: nextTimeLabel };
+    if (nextStatus === 'open' && isShowPastEndTime(candidateRow)) {
+      const endMs = getShowEndTimestampMs(candidateRow);
+      const endText = endMs ? new Date(endMs + 7 * 3600_000).toISOString().slice(0, 16).replace('T', ' ') : nextDateLabel;
+      return res.status(400).json({
+        ok: false,
+        error: `Suất diễn đã qua giờ kết thúc (${endText} giờ VN) nên không thể mở bán lại — hãy đổi sang ngày diễn mới nếu muốn mở bán.`,
+      });
+    }
     const pVvip = Number(b.tierPrices?.VVIP ?? b.priceVvip ?? existing.price_vvip);
     const pVip = Number(b.tierPrices?.VIP ?? b.priceVip ?? existing.price_vip);
     const pStd = Number(b.tierPrices?.Standard ?? b.priceStandard ?? existing.price_standard);

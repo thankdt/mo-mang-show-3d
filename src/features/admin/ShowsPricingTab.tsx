@@ -27,6 +27,7 @@ import { adminApi } from '@/services/adminApi';
 import { fetchShowSeatStates } from '@/services/bookingApi';
 import { assetUrl } from '@/utils/assetUrl';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getShowLifecycle } from '@/utils/showLifecycle';
 import type {
   AdminUser,
   SeatOverrideRecord,
@@ -116,7 +117,7 @@ export function ShowsPricingTab({
 
   // Sheet 1: Master Show Excel Matrix state
   const [matrixSearch, setMatrixSearch] = useState('');
-  const [matrixStatusFilter, setMatrixStatusFilter] = useState<'ALL' | 'open' | 'paused' | 'ended'>('ALL');
+  const [matrixStatusFilter, setMatrixStatusFilter] = useState<'ALL' | 'open' | 'sold_out' | 'paused' | 'ended'>('ALL');
   const [rowDrafts, setRowDrafts] = useState<Record<string, ShowRowDraft>>({});
   const [savingShowIds, setSavingShowIds] = useState<Record<string, boolean>>({});
   const [savingAllMatrix, setSavingAllMatrix] = useState(false);
@@ -288,8 +289,13 @@ export function ShowsPricingTab({
   const filteredMatrixShows = useMemo(() => {
     const q = matrixSearch.trim().toLowerCase();
     return shows.filter((sh) => {
+      const lc = getShowLifecycle(sh);
       const st = (sh.status as 'open' | 'paused' | 'ended') || 'open';
-      if (matrixStatusFilter !== 'ALL' && st !== matrixStatusFilter) return false;
+      if (matrixStatusFilter === 'sold_out') {
+        if (lc.effectiveStatus !== 'sold_out' && lc.effectiveStatus !== 'all_held') return false;
+      } else if (matrixStatusFilter !== 'ALL' && st !== matrixStatusFilter) {
+        return false;
+      }
       if (
         q &&
         !sh.artist.toLowerCase().includes(q) &&
@@ -993,14 +999,18 @@ export function ShowsPricingTab({
               </div>
               <select
                 value={matrixStatusFilter}
-                onChange={(e) => setMatrixStatusFilter(e.target.value as 'ALL' | 'open' | 'paused' | 'ended')}
+                onChange={(e) => setMatrixStatusFilter(e.target.value as 'ALL' | 'open' | 'sold_out' | 'paused' | 'ended')}
                 className="px-3 py-1.5 text-[13px]"
               >
                 <option value="ALL">Mọi trạng thái</option>
                 <option value="open">Đang mở bán</option>
+                <option value="sold_out">Hết vé / Giữ hết chỗ</option>
                 <option value="paused">Tạm dừng</option>
                 <option value="ended">Đã kết thúc</option>
               </select>
+              <span className="hidden xl:inline-flex items-center px-2.5 py-1 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[11.5px] font-medium text-[#1D4ED8]">
+                Tự đóng sau giờ diễn &amp; tự bật Hết vé khi đủ 876 ghế
+              </span>
             </div>
 
             <button
@@ -1045,6 +1055,8 @@ export function ShowsPricingTab({
                     const dirty = isShowRowDirty(sh);
                     const saving = !!savingShowIds[sh.id];
                     const sold = sh.soldCount ?? 0;
+                    const avail = sh.availableCount ?? Math.max(0, 876 - sold);
+                    const lc = getShowLifecycle(sh, avail);
                     const occ = Math.round((sold / 876) * 100);
                     return (
                       <tr key={sh.id} className={dirty ? 'excel-row-dirty' : ''}>
@@ -1109,14 +1121,25 @@ export function ShowsPricingTab({
                             <option value="paused">Tạm dừng</option>
                             <option value="ended">Kết thúc</option>
                           </select>
+                          {(lc.effectiveStatus === 'sold_out' || lc.effectiveStatus === 'all_held') && (
+                            <div className={`mt-1 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${lc.lightBadgeClass}`}>
+                              {lc.label}
+                            </div>
+                          )}
                         </td>
                         <td className="text-right">
                           <div className="font-bold text-[#0F172A] tabular-nums text-[12.5px]">
                             {sold}
                             <span className="text-[#64748B] font-normal">/876</span>
                           </div>
+                          <div className="text-[10.5px] font-medium text-[#475569] tabular-nums">
+                            Còn {avail}
+                          </div>
                           <div className="w-full h-1.5 rounded-full bg-[#E2E8F0] mt-1 overflow-hidden">
-                            <div className="h-full bg-[#0071E3]" style={{ width: `${occ}%` }} />
+                            <div
+                              className={`h-full ${avail === 0 ? 'bg-[#DC2626]' : 'bg-[#0071E3]'}`}
+                              style={{ width: `${occ}%` }}
+                            />
                           </div>
                         </td>
                         {TIERS.map((t) => (

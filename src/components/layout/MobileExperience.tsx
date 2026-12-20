@@ -35,6 +35,7 @@ import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getShowLifecycle } from '@/utils/showLifecycle';
 import type { GraphicsQuality, NavSection } from '@/types/venue';
 
 const MOOD_LABEL = {
@@ -235,8 +236,12 @@ export function MobileExperience() {
           {/* Scrollable Editorial Poster Show Cards */}
           <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3.5 space-y-3.5 pb-safe">
             {shows.map((sh, idx) => {
-              const availableCount = availableByShow[sh.id] ?? ALL_SEATS.length;
-              const isFeatured = idx === 0;
+              const availableCount =
+                typeof sh.availableCount === 'number'
+                  ? sh.availableCount
+                  : (availableByShow[sh.id] ?? ALL_SEATS.length);
+              const lc = getShowLifecycle(sh, availableCount);
+              const isFeatured = lc.isBookable && shows.findIndex((x) => getShowLifecycle(x).isBookable) === idx;
               return (
                 <button
                   key={sh.id}
@@ -246,7 +251,7 @@ export function MobileExperience() {
                     isFeatured
                       ? 'bg-gradient-to-b from-[#171310]/95 to-[#0D1018]/95 border-[#E8B951]/55'
                       : 'bg-[#0E121C]/92 border-white/12'
-                  }`}
+                  } ${lc.effectiveStatus === 'ended' ? 'opacity-70' : ''}`}
                 >
                   {/* Wide Poster Hero with Instant Warm Twilight Gradient & High-Priority Async WebP Decode */}
                   <div
@@ -280,8 +285,10 @@ export function MobileExperience() {
                       >
                         {isFeatured ? '★ Sắp diễn ra' : sh.genre}
                       </span>
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-black/65 backdrop-blur-md border border-white/15 text-emerald-300">
-                        Còn {availableCount}/{ALL_SEATS.length} ghế
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-semibold backdrop-blur-md ${lc.darkBadgeClass}`}
+                      >
+                        {lc.isBookable ? `Còn ${availableCount}/${ALL_SEATS.length} ghế` : lc.label}
                       </span>
                     </div>
 
@@ -321,8 +328,20 @@ export function MobileExperience() {
                           {sh.tierPrices.Economy.toLocaleString('vi-VN')}đ – {sh.tierPrices.VVIP.toLocaleString('vi-VN')}đ
                         </div>
                       </div>
-                      <span className="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F3CE74] text-[#141008] text-[11.5px] font-bold flex items-center gap-1 shadow-[0_6px_18px_rgba(232,185,81,0.3)]">
-                        <span>Chọn show này</span>
+                      <span
+                        className={`shrink-0 px-3.5 py-2 rounded-xl text-[11.5px] font-bold flex items-center gap-1 ${
+                          lc.isBookable
+                            ? 'bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F3CE74] text-[#141008] shadow-[0_6px_18px_rgba(232,185,81,0.3)]'
+                            : 'bg-white/10 text-white/75 border border-white/15'
+                        }`}
+                      >
+                        <span>
+                          {lc.isBookable
+                            ? 'Chọn show này'
+                            : lc.effectiveStatus === 'sold_out'
+                              ? 'Hết vé • Xem 3D'
+                              : lc.label}
+                        </span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
                     </div>
@@ -776,7 +795,7 @@ export function MobileExperience() {
                 <div className="text-[10px] uppercase tracking-[0.2em] text-[#E8B951] font-semibold">
                   Mơ Màng Show Tam Đảo
                 </div>
-                <h3 className="text-sm font-bold text-white">Chọn đêm nhạc (5 show)</h3>
+                <h3 className="text-sm font-bold text-white">Chọn đêm nhạc ({shows.length} show)</h3>
               </div>
               <button
                 type="button"
@@ -790,6 +809,7 @@ export function MobileExperience() {
             <div className="p-3 space-y-2 overflow-y-auto">
               {shows.map((sh) => {
                 const selected = sh.id === selectedShowId;
+                const lc = getShowLifecycle(sh, availableByShow[sh.id]);
                 return (
                   <button
                     key={sh.id}
@@ -804,7 +824,7 @@ export function MobileExperience() {
                       selected
                         ? 'bg-[#E8B951]/20 border border-[#E8B951]/55'
                         : 'bg-white/[0.04] border border-white/10'
-                    }`}
+                    } ${lc.effectiveStatus === 'ended' ? 'opacity-65' : ''}`}
                   >
                     <img
                       src={assetUrl(sh.posterImage)}
@@ -812,7 +832,12 @@ export function MobileExperience() {
                       className="w-16 h-11 rounded-xl object-cover shrink-0 border border-white/15"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-white truncate">{sh.artist}</div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-bold text-white truncate">{sh.artist}</span>
+                        <span className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}>
+                          {lc.shortBadge}
+                        </span>
+                      </div>
                       <div className="flex items-center gap-1 text-[10.5px] text-[#F9DE91] mt-0.5">
                         <Calendar className="w-3 h-3 shrink-0" />
                         <span className="truncate">{sh.dateLabel} • {sh.timeLabel}</span>

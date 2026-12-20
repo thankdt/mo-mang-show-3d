@@ -8,15 +8,21 @@ import crypto from 'node:crypto';
 import {
   db,
   getActivePricePhaseForShow,
+  getShowEndTimestampMs,
   getVietnamDateStr,
   inferSeatMeta,
+  isShowPastEndTime,
+  logAdminAudit,
   rollbackCustomerSpend,
+  serializeShowRow,
+  TOTAL_VENUE_SEATS,
   upsertCustomer,
 } from './db.mjs';
 import { issueTicketsForOrder, serializeTicketRow } from './qrTickets.mjs';
 import { sendOrderNotifications } from './notifications.mjs';
 
 let broadcaster = () => {};
+const lastEffectiveStatusByShow = new Map();
 
 export function setBroadcaster(fn) {
   broadcaster = fn;
@@ -35,8 +41,136 @@ export function broadcastEvent(eventObj, audience = 'staff') {
   }
 }
 
+/**
+ * Automatically transitions any show past its Vietnam (UTC+7) end time to status = 'ended'
+ * and clears leftover temporary seat locks while preserving all historical orders/tickets/check-ins.
+ */
+export function autoCloseEndedShows(nowMs = Date.now()) {
+  const candidates = db.prepare("SELECT * FROM shows WHERE status IN ('open', 'paused')").all();
+  const closedIds = [];
+  const nowIso = new Date(nowMs).toISOString();
+
+  for (const sh of candidates) {
+    if (!isShowPastEndTime(sh, nowMs)) continue;
+    db.prepare("UPDATE shows SET status = 'ended', updated_at = ? WHERE id = ?").run(nowIso, sh.id);
+    db.prepare('DELETE FROM seat_locks WHERE show_id = ?').run(sh.id);
+    const endMs = getShowEndTimestampMs(sh);
+    const endNote = endMs ? new Date(endMs + 7 * 3600_000).toISOString().slice(0, 16).replace('T', ' ') : sh.date_label;
+    logAdminAudit({
+      actor: { id: null, full_name: 'Hệ thống tự động', role: 'system' },
+      action: 'auto_end',
+      entityType: 'show',
+      entityId: sh.id,
+      summary: `Tự động chuyển suất diễn "${sh.title}" sang Đã kết thúc (quá ${endNote} giờ VN)`,
+      details: { showDate: sh.show_date, timeLabel: sh.time_label },
+    });
+    closedIds.push(sh.id);
+    lastEffectiveStatusByShow.set(sh.id, 'ended');
+  }
+
+  if (closedIds.length > 0) {
+    broadcastEvent({ type: 'shows_update', reason: 'auto_ended', showIds: closedIds }, 'public');
+    broadcastEvent({ type: 'order_update', reason: 'show_auto_ended', showIds: closedIds }, 'staff');
+  }
+  return closedIds;
+}
+
+/**
+ * Single batched 3-query non-overlapping seat availability map across all shows.
+ * Guarantees soldCount + lockedCount + unavailableCount + availableCount === 876 for EVERY show!
+ */
+export function computeShowAvailabilityMap(nowMs = Date.now()) {
+  const soldRows = db
+    .prepare("SELECT show_id, COUNT(*) as c FROM tickets WHERE status != 'cancelled' GROUP BY show_id")
+    .all();
+  const lockRows = db
+    .prepare(`
+      SELECT sl.show_id, COUNT(*) as c
+      FROM seat_locks sl
+      WHERE sl.expires_at > ?
+        AND NOT EXISTS (
+          SELECT 1 FROM tickets t WHERE t.show_id = sl.show_id AND t.seat_id = sl.seat_id AND t.status != 'cancelled'
+        )
+      GROUP BY sl.show_id
+    `)
+    .all(nowMs);
+  const ovRows = db
+    .prepare(`
+      SELECT so.show_id, COUNT(*) as c
+      FROM seat_overrides so
+      WHERE so.status = 'unavailable'
+        AND NOT EXISTS (
+          SELECT 1 FROM tickets t WHERE t.show_id = so.show_id AND t.seat_id = so.seat_id AND t.status != 'cancelled'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM seat_locks sl WHERE sl.show_id = so.show_id AND sl.seat_id = so.seat_id AND sl.expires_at > ?
+        )
+      GROUP BY so.show_id
+    `)
+    .all(nowMs);
+
+  const soldMap = new Map(soldRows.map((r) => [r.show_id, Number(r.c)]));
+  const lockMap = new Map(lockRows.map((r) => [r.show_id, Number(r.c)]));
+  const ovMap = new Map(ovRows.map((r) => [r.show_id, Number(r.c)]));
+
+  return {
+    get(showId) {
+      const soldCount = soldMap.get(showId) || 0;
+      const lockedCount = lockMap.get(showId) || 0;
+      const unavailableCount = ovMap.get(showId) || 0;
+      const availableCount = Math.max(0, TOTAL_VENUE_SEATS - soldCount - lockedCount - unavailableCount);
+      return { soldCount, lockedCount, unavailableCount, availableCount };
+    },
+  };
+}
+
+/**
+ * Compute real-time effective lifecycle status of a show:
+ * - 'ended'    : past end time (auto-closed) or manually ended
+ * - 'paused'   : manually paused by Admin
+ * - 'all_held' : open, 0 seats free right now, but >= 1 seat is only temporarily held for PayOS checkout (auto-reopens if expired!)
+ * - 'sold_out' : open, 0 seats free and 0 held (all 876 seats sold or locked — auto-reopens if cancelled/unlocked!)
+ * - 'open'     : open & has available seats ready for booking
+ */
+export function deriveShowEffectiveStatus(showRow, counts) {
+  const baseStatus = showRow?.status || 'open';
+  if (baseStatus === 'ended') return 'ended';
+  if (baseStatus === 'paused') return 'paused';
+  if (counts.availableCount <= 0) {
+    return counts.lockedCount > 0 ? 'all_held' : 'sold_out';
+  }
+  return 'open';
+}
+
+const EFFECTIVE_STATUS_LABELS = {
+  open: 'Đang mở bán',
+  sold_out: 'Hết vé',
+  all_held: 'Đang giữ hết chỗ',
+  paused: 'Tạm dừng',
+  ended: 'Đã kết thúc',
+};
+
+export function enrichShowWithLifecycle(showRow, counts, opts = {}) {
+  const dto = serializeShowRow(showRow, opts);
+  const effectiveStatus = deriveShowEffectiveStatus(showRow, counts);
+  return {
+    ...dto,
+    soldCount: counts.soldCount,
+    lockedCount: counts.lockedCount,
+    unavailableCount: counts.unavailableCount,
+    availableCount: counts.availableCount,
+    effectiveStatus,
+    statusLabel: EFFECTIVE_STATUS_LABELS[effectiveStatus] || 'Đang mở bán',
+    isSoldOut: effectiveStatus === 'sold_out',
+    isAllHeld: effectiveStatus === 'all_held',
+    isBookable: effectiveStatus === 'open',
+  };
+}
+
 export function purgeExpiredLocksAndOrders() {
   const now = Date.now();
+  autoCloseEndedShows(now);
+
   const expiredLocks = db
     .prepare('SELECT DISTINCT show_id FROM seat_locks WHERE expires_at <= ?')
     .all(now);
@@ -104,15 +238,44 @@ export function broadcastShowSeats(showId) {
   const overrides = db
     .prepare('SELECT seat_id, status, tier_override, price_override, note FROM seat_overrides WHERE show_id = ?')
     .all(showId);
+  const statuses = getShowSeatStatuses(showId);
   broadcastEvent(
     {
       type: 'seat_update',
       showId,
-      statuses: getShowSeatStatuses(showId),
+      statuses,
       overrides,
     },
     'public'
   );
+
+  // Detect live open <-> all_held <-> sold_out transitions and notify every Storefront & Admin tab immediately!
+  const showRow = db.prepare('SELECT id, status FROM shows WHERE id = ?').get(showId);
+  if (showRow) {
+    let soldCount = 0;
+    let lockedCount = 0;
+    let unavailableCount = 0;
+    for (const st of Object.values(statuses)) {
+      if (st === 'sold') soldCount++;
+      else if (st === 'reserved') lockedCount++;
+      else if (st === 'unavailable') unavailableCount++;
+    }
+    const availableCount = Math.max(0, TOTAL_VENUE_SEATS - soldCount - lockedCount - unavailableCount);
+    const nextEff = deriveShowEffectiveStatus(showRow, { soldCount, lockedCount, unavailableCount, availableCount });
+    const prevEff = lastEffectiveStatusByShow.get(showId);
+    lastEffectiveStatusByShow.set(showId, nextEff);
+    if (prevEff && prevEff !== nextEff) {
+      broadcastEvent(
+        {
+          type: 'shows_update',
+          showId,
+          reason: 'availability_transition',
+          effectiveStatus: nextEff,
+        },
+        'public'
+      );
+    }
+  }
 }
 
 export function serializeVoucherRow(v) {

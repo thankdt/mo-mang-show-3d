@@ -157,6 +157,53 @@ export function extractIsoDateFromLabel(label) {
   return `${yyyy}-${mm}-${dd}`;
 }
 
+export const TOTAL_VENUE_SEATS = 876;
+
+/**
+ * Compute exact Vietnam (UTC+7) end timestamp (epoch ms) of a show from show_date/date_label + time_label.
+ * Supports ranges like "20:00 – 22:30", "19:30 - 23:00", or overnight shows "21:00 – 00:30" (+1 day).
+ * Returns null if show has no parseable date.
+ */
+export function getShowEndTimestampMs(showRow) {
+  if (!showRow) return null;
+  const ymd = String(showRow.show_date || extractIsoDateFromLabel(showRow.date_label) || '').trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+
+  const times = Array.from(String(showRow.time_label || '').matchAll(/(\d{1,2})\s*[:hH]\s*(\d{2})/g)).map((m) => ({
+    h: Math.min(23, Math.max(0, Number(m[1]))),
+    min: Math.min(59, Math.max(0, Number(m[2]))),
+  }));
+
+  let endH = 23;
+  let endMin = 59;
+  let nextDay = false;
+  if (times.length >= 2) {
+    const start = times[0];
+    const end = times[times.length - 1];
+    endH = end.h;
+    endMin = end.min;
+    if (end.h * 60 + end.min <= start.h * 60 + start.min) {
+      nextDay = true;
+    }
+  } else if (times.length === 1) {
+    // Single start time -> default show duration 3h (capped at 23:59)
+    const totalMins = Math.min(23 * 60 + 59, times[0].h * 60 + times[0].min + 180);
+    endH = Math.floor(totalMins / 60);
+    endMin = totalMins % 60;
+  }
+
+  const hh = String(endH).padStart(2, '0');
+  const mm = String(endMin).padStart(2, '0');
+  const baseMs = Date.parse(`${ymd}T${hh}:${mm}:00+07:00`);
+  if (!Number.isFinite(baseMs)) return null;
+  return baseMs + (nextDay ? 86_400_000 : 0);
+}
+
+export function isShowPastEndTime(showRow, nowMs = Date.now()) {
+  const endMs = getShowEndTimestampMs(showRow);
+  return endMs !== null && nowMs > endMs;
+}
+
 export const VOUCHERS = {
   MOMANG10: { code: 'MOMANG10', type: 'percent', value: 10, label: 'Giảm 10% đơn đặt vé' },
   TAMDAO50K: { code: 'TAMDAO50K', type: 'fixed', value: 50000, label: 'Giảm 50.000đ trực tiếp' },
@@ -791,6 +838,7 @@ export function serializeShowRow(row, { includePhases = false } = {}) {
       }
     : baseTierPrices;
 
+  const endMs = getShowEndTimestampMs(row);
   const out = {
     id: row.id,
     slug: row.slug,
@@ -800,6 +848,7 @@ export function serializeShowRow(row, { includePhases = false } = {}) {
     dateLabel: row.date_label,
     showDate: row.show_date || extractIsoDateFromLabel(row.date_label) || '',
     timeLabel: row.time_label,
+    endAtIso: endMs ? new Date(endMs).toISOString() : null,
     checkInLabel: row.check_in_label,
     venue: row.venue,
     hotline: row.hotline,

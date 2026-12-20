@@ -16,6 +16,7 @@ import { SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getShowLifecycle } from '@/utils/showLifecycle';
 import { assetUrl } from '@/utils/assetUrl';
 import type { LightingMood, NavSection } from '@/types/venue';
 
@@ -124,22 +125,23 @@ export function TopNavBar() {
           </button>
 
           {showDropdownOpen && (
-            <div className="absolute left-0 top-full mt-2 w-[340px] spatial-glass rounded-2xl p-2 space-y-1 z-50">
+            <div className="absolute left-0 top-full mt-2 w-[360px] spatial-glass rounded-2xl p-2 space-y-1 z-50 max-h-[72vh] overflow-y-auto">
               <div className="flex items-center justify-between px-2.5 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#E8B951] font-semibold">
-                <span>5 Đêm nhạc sắp diễn ra</span>
+                <span>Lịch diễn ({shows.length} đêm nhạc)</span>
                 <button
                   type="button"
                   onClick={() => {
                     setShowDropdownOpen(false);
                     setActiveNav('schedule');
                   }}
-                  className="text-white/70 hover:text-[#F9DE91] normal-case tracking-normal font-medium"
+                  className="text-white/70 hover:text-[#F9DE91] normal-case tracking-normal font-medium cursor-pointer"
                 >
                   Xem lịch →
                 </button>
               </div>
               {shows.map((sh) => {
                 const selected = sh.id === selectedShowId;
+                const lc = getShowLifecycle(sh);
                 return (
                   <button
                     key={sh.id}
@@ -148,11 +150,11 @@ export function TopNavBar() {
                       selectShow(sh.id);
                       setShowDropdownOpen(false);
                     }}
-                    className={`w-full text-left p-1.5 rounded-xl flex items-center gap-2.5 transition ${
+                    className={`w-full text-left p-1.5 rounded-xl flex items-center gap-2.5 transition cursor-pointer ${
                       selected
                         ? 'bg-[#E8B951]/18 border border-[#E8B951]/45'
                         : 'hover:bg-white/[0.07] border border-transparent'
-                    }`}
+                    } ${lc.effectiveStatus === 'ended' ? 'opacity-65' : ''}`}
                   >
                     <img
                       src={assetUrl(sh.posterImage)}
@@ -160,8 +162,15 @@ export function TopNavBar() {
                       className="w-14 h-9 rounded-lg object-cover shrink-0 border border-white/15"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-semibold text-white truncate">{sh.artist}</div>
-                      <div className="flex items-center gap-1 text-[10px] text-[#F9DE91] truncate">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-semibold text-white truncate">{sh.artist}</span>
+                        <span
+                          className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}
+                        >
+                          {lc.shortBadge}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1 text-[10px] text-[#F9DE91] truncate mt-0.5">
                         <Calendar className="w-2.5 h-2.5 shrink-0" />
                         <span>{sh.dateLabel}</span>
                       </div>

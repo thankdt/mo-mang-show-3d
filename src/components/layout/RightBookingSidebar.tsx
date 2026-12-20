@@ -21,6 +21,7 @@ import { DEMO_SHOWS } from '@/data/showsData';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { useVenueStore } from '@/store/useVenueStore';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getShowLifecycle } from '@/utils/showLifecycle';
 import type { TicketTier } from '@/types/venue';
 
 function formatCountdown(msRemaining: number): string {
@@ -87,6 +88,7 @@ export function RightBookingSidebar({
   }, [holdExpiresAt, expireHoldIfNeeded]);
 
   const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
+  const showLifecycle = getShowLifecycle(show);
   const activeSeat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
 
   const filteredSeats = useMemo(() => {
@@ -176,6 +178,13 @@ export function RightBookingSidebar({
 
       {/* Scrollable Body */}
       <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-3">
+        {/* Live Show Lifecycle Notice Banner (Ended / Paused / Sold Out / All Held) */}
+        {showLifecycle.noticeText && (
+          <div className={`px-3 py-2 rounded-xl text-[11px] font-medium leading-snug ${showLifecycle.darkBadgeClass}`}>
+            <strong className="font-bold mr-1">[{showLifecycle.label}]</strong>
+            {showLifecycle.noticeText}
+          </div>
+        )}
         {/* Search + 2 Adjacent Seats + Tier Filters */}
         <div className="space-y-2">
           <div className="flex items-center gap-1.5">
@@ -508,14 +517,17 @@ export function RightBookingSidebar({
         </div>
         <button
           type="button"
+          disabled={!showLifecycle.isBookable && cartSeatIds.length === 0}
           onClick={() => void handleBookNow()}
-          className="gold-cta w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer"
+          className="gold-cta w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
         >
           <Ticket className="w-4 h-4" />
           <span>
             {cartSeatIds.length > 0
               ? `Tiến hành đặt vé (${cartSeatIds.length} ghế)`
-              : 'Tự động gợi ý ghế đẹp & Đặt vé'}
+              : !showLifecycle.isBookable
+                ? showLifecycle.label
+                : 'Tự động gợi ý ghế đẹp & Đặt vé'}
           </span>
         </button>
       </div>

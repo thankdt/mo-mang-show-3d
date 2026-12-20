@@ -22,6 +22,8 @@ import {
   calculateCommissionBreakdown,
   calculateOrderPricing,
   cancelOrderAndReleaseSeats,
+  computeShowAvailabilityMap,
+  enrichShowWithLifecycle,
   finalizePaidOrder,
   generateOrderCodes,
   getShowSeatStatuses,
@@ -100,58 +102,13 @@ export function createPublicRouter() {
   });
 
   // =========================================================================
-  // PUBLIC SHOWS & REFERRAL LOOKUP (Single batched SQL counts — zero N+1!)
+  // PUBLIC SHOWS & REFERRAL LOOKUP (Auto-end check + live sold-out lifecycle!)
   // =========================================================================
   router.get('/shows', (_req, res) => {
     purgeExpiredLocksAndOrders();
-    const rows = db.prepare('SELECT * FROM shows ORDER BY created_at ASC').all();
-    const nowMs = Date.now();
-    const soldRows = db
-      .prepare("SELECT show_id, COUNT(*) as c FROM tickets WHERE status != 'cancelled' GROUP BY show_id")
-      .all();
-    const lockRows = db
-      .prepare(`
-        SELECT sl.show_id, COUNT(*) as c
-        FROM seat_locks sl
-        WHERE sl.expires_at > ?
-          AND NOT EXISTS (
-            SELECT 1 FROM tickets t WHERE t.show_id = sl.show_id AND t.seat_id = sl.seat_id AND t.status != 'cancelled'
-          )
-        GROUP BY sl.show_id
-      `)
-      .all(nowMs);
-    const ovRows = db
-      .prepare(`
-        SELECT so.show_id, COUNT(*) as c
-        FROM seat_overrides so
-        WHERE so.status = 'unavailable'
-          AND NOT EXISTS (
-            SELECT 1 FROM tickets t WHERE t.show_id = so.show_id AND t.seat_id = so.seat_id AND t.status != 'cancelled'
-          )
-          AND NOT EXISTS (
-            SELECT 1 FROM seat_locks sl WHERE sl.show_id = so.show_id AND sl.seat_id = so.seat_id AND sl.expires_at > ?
-          )
-        GROUP BY so.show_id
-      `)
-      .all(nowMs);
-
-    const soldMap = new Map(soldRows.map((r) => [r.show_id, Number(r.c)]));
-    const lockMap = new Map(lockRows.map((r) => [r.show_id, Number(r.c)]));
-    const ovMap = new Map(ovRows.map((r) => [r.show_id, Number(r.c)]));
-
-    const shows = rows.map((row) => {
-      const s = serializeShowRow(row);
-      const soldCount = soldMap.get(row.id) || 0;
-      const lockedCount = lockMap.get(row.id) || 0;
-      const unavailableCount = ovMap.get(row.id) || 0;
-      return {
-        ...s,
-        soldCount,
-        lockedCount,
-        unavailableCount,
-        availableCount: Math.max(0, TOTAL_VENUE_SEATS - soldCount - lockedCount - unavailableCount),
-      };
-    });
+    const rows = db.prepare('SELECT * FROM shows ORDER BY show_date ASC, created_at ASC').all();
+    const availMap = computeShowAvailabilityMap(Date.now());
+    const shows = rows.map((row) => enrichShowWithLifecycle(row, availMap.get(row.id)));
     res.json({ ok: true, shows });
   });
 
@@ -232,6 +189,17 @@ export function createPublicRouter() {
     }
 
     purgeExpiredLocksAndOrders();
+    const showRow = db.prepare('SELECT id, status FROM shows WHERE id = ?').get(showId);
+    if (!showRow) return res.status(404).json({ ok: false, error: 'Không tìm thấy suất diễn.' });
+    if (seatIds.length > 0 && showRow.status !== 'open') {
+      return res.status(400).json({
+        ok: false,
+        error:
+          showRow.status === 'ended'
+            ? 'Đêm diễn này đã kết thúc.'
+            : 'Suất diễn này hiện đang tạm dừng mở bán.',
+      });
+    }
     const now = Date.now();
     const expiresAt = now + HOLD_TTL_MS;
 
@@ -331,10 +299,17 @@ export function createPublicRouter() {
       refCode,
     } = req.body || {};
 
+    purgeExpiredLocksAndOrders();
     const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(showId);
     if (!show) return res.status(404).json({ ok: false, error: 'Không tìm thấy suất diễn.' });
     if (show.status !== 'open') {
-      return res.status(400).json({ ok: false, error: 'Suất diễn này hiện đang tạm đóng bán vé.' });
+      return res.status(400).json({
+        ok: false,
+        error:
+          show.status === 'ended'
+            ? 'Đêm diễn này đã kết thúc — không thể đặt vé.'
+            : 'Suất diễn này hiện đang tạm đóng bán vé.',
+      });
     }
     const seatCheck = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 10 });
     if (!seatCheck.ok) return res.status(400).json({ ok: false, error: seatCheck.error });
@@ -348,6 +323,17 @@ export function createPublicRouter() {
     }
 
     purgeExpiredLocksAndOrders();
+    const showRow = db.prepare('SELECT id, status FROM shows WHERE id = ?').get(showId);
+    if (!showRow) return res.status(404).json({ ok: false, error: 'Không tìm thấy suất diễn.' });
+    if (seatIds.length > 0 && showRow.status !== 'open') {
+      return res.status(400).json({
+        ok: false,
+        error:
+          showRow.status === 'ended'
+            ? 'Đêm diễn này đã kết thúc.'
+            : 'Suất diễn này hiện đang tạm dừng mở bán.',
+      });
+    }
     const now = Date.now();
     const actorUser = extractBearerUser(req);
     const { orderCode, payosOrderCode, viewToken } = generateOrderCodes();

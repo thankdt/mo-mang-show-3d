@@ -100,7 +100,12 @@ setBroadcaster((eventObj, audience = 'staff') => {
   }
 });
 
-// Background sweep releasing expired holds & unpaid pending orders every 10s
+// Run initial lifecycle & lock sweep on startup, then every 10s
+try {
+  purgeExpiredLocksAndOrders();
+} catch (err) {
+  console.error('[Startup Sweep] Error:', err.message);
+}
 setInterval(() => {
   try {
     purgeExpiredLocksAndOrders();
