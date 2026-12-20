@@ -5,23 +5,30 @@ import { EffectComposer, Bloom, SMAA } from '@react-three/postprocessing';
 import { EdgeDetectionMode, ShaderPass, SMAAPreset } from 'postprocessing';
 
 /**
- * Lazy-loaded ULTRA-tier postprocessing pipeline (`@react-three/postprocessing` + `postprocessing` = 158 KB).
- * Keeping this in a separate async chunk means default PC (HIGH) & Mobile visitors NEVER download or parse
- * the 158 KB postprocessing library on initial page load!
+ * Cinema-grade postprocessing pipeline:
+ * - On HIGH (Desktop PC default): Native hardware 4x MSAA + lightweight 4-level optical Bloom
+ *   (restores 100% of the dreamy golden Tam Đảo concert aura with zero SMAA/Vignette shader overhead!)
+ * - On ULTRA: Full 7-level Bloom + SMAA ULTRA.
+ * - On Apple Silicon Metal / Mobile: NaN sanitize pass + SMAA HIGH.
  */
 export function UltraPostFX({
   bloomThreshold,
   bloomIntensity,
+  isUltra,
+  isMobile,
 }: {
   bloomThreshold: number;
   bloomIntensity: number;
+  isUltra: boolean;
+  isMobile: boolean;
 }) {
   const { gl } = useThree();
   const isApplePlatform = useMemo(() => {
     if (typeof navigator === 'undefined') return false;
     return /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
   }, []);
-  const composerMsaa = isApplePlatform ? 0 : 4;
+  const composerMsaa = isApplePlatform || isMobile ? 0 : 4;
+  const useSmaa = isApplePlatform || isUltra;
 
   const sanitizePass = useMemo(() => {
     const isWebGL2 = gl.capabilities.isWebGL2;
@@ -56,14 +63,21 @@ export function UltraPostFX({
       {isApplePlatform ? <primitive object={sanitizePass} /> : <></>}
       <Bloom
         mipmapBlur
-        levels={7}
-        resolutionScale={0.75}
+        levels={isUltra ? 7 : 4}
+        resolutionScale={isUltra ? 0.75 : 0.45}
         luminanceThreshold={bloomThreshold}
         luminanceSmoothing={0.36}
-        intensity={bloomIntensity * 0.82}
+        intensity={bloomIntensity * 0.85}
         radius={0.54}
       />
-      <SMAA preset={SMAAPreset.ULTRA} edgeDetectionMode={EdgeDetectionMode.COLOR} />
+      {useSmaa ? (
+        <SMAA
+          preset={isUltra ? SMAAPreset.ULTRA : SMAAPreset.HIGH}
+          edgeDetectionMode={EdgeDetectionMode.COLOR}
+        />
+      ) : (
+        <></>
+      )}
     </EffectComposer>
   );
 }

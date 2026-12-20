@@ -1299,6 +1299,8 @@ export const MountainTerrain = memo(function MountainTerrain() {
               }
 
               gl_FragColor = vec4(col, 1.0);
+              #include <tonemapping_fragment>
+              #include <colorspace_fragment>
             }
           `}
         />
@@ -1425,6 +1427,8 @@ export const MountainTerrain = memo(function MountainTerrain() {
                 vec3 col = mix(uMistColor, uPeakColor * treeLine, smoothstep(0.22, 0.88, h));
                 float alpha = smoothstep(0.0, 0.28, h) * uAlpha;
                 gl_FragColor = vec4(col, alpha);
+                #include <tonemapping_fragment>
+                #include <colorspace_fragment>
               }
             `}
           />

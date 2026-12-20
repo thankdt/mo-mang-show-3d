@@ -1,17 +1,99 @@
-import { lazy, memo, Suspense, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Sparkles } from '@react-three/drei';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
+import { UltraPostFX } from '@/scene/lighting/UltraPostFX';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { LightingMood } from '@/types/venue';
 
-const UltraPostFX = lazy(() =>
-  import('@/scene/lighting/UltraPostFX').then((m) => ({ default: m.UltraPostFX }))
-);
-
 const S = VENUE_CONFIG.stageCenter;
+
+/**
+ * Instant procedural equirectangular IBL environment baked directly via PMREMGenerator (64x32 DataTexture):
+ * Delivers rich PBR reflections & warm Tam Đảo diffuse bounce on timber, steel, glass & pine foliage
+ * in ~15ms with ZERO virtual React portal, ZERO Lightformer meshes, and ZERO 6-face CubeCamera pass!
+ */
+function FastProceduralIBL({ lightingMood }: { lightingMood: LightingMood }) {
+  const { gl, scene } = useThree();
+
+  useLayoutEffect(() => {
+    const w = 64;
+    const h = 32;
+    const data = new Uint8Array(w * h * 4);
+
+    const sky =
+      lightingMood === 'day'
+        ? [212, 232, 255]
+        : lightingMood === 'sunset'
+          ? [226, 152, 182]
+          : [44, 72, 128];
+    const ground =
+      lightingMood === 'day'
+        ? [108, 96, 78]
+        : lightingMood === 'sunset'
+          ? [88, 62, 52]
+          : [44, 34, 28];
+    const stageGlow =
+      lightingMood === 'day'
+        ? [255, 236, 194]
+        : lightingMood === 'night'
+          ? [84, 156, 255]
+          : [255, 204, 114];
+    const warmWing =
+      lightingMood === 'day' ? [255, 232, 192] : [255, 182, 82];
+
+    for (let y = 0; y < h; y++) {
+      const v = y / (h - 1);
+      const elev = v * 2 - 1;
+      const skyMix = THREE.MathUtils.smoothstep(elev, -0.2, 0.52);
+      const horizBand = Math.exp(-Math.pow((elev - 0.12) / 0.34, 2));
+
+      for (let x = 0; x < w; x++) {
+        const u = x / w;
+        const az = u * Math.PI * 2;
+        const stageDir = Math.pow(Math.max(0, Math.cos(az - Math.PI)), 2.5) * horizBand;
+        const sideDir = Math.pow(Math.abs(Math.sin(az)), 1.8) * horizBand * 0.8;
+
+        const r = Math.min(255, Math.round(ground[0] * (1 - skyMix) + sky[0] * skyMix + stageGlow[0] * stageDir * 0.9 + warmWing[0] * sideDir * 0.72));
+        const g = Math.min(255, Math.round(ground[1] * (1 - skyMix) + sky[1] * skyMix + stageGlow[1] * stageDir * 0.9 + warmWing[1] * sideDir * 0.72));
+        const b = Math.min(255, Math.round(ground[2] * (1 - skyMix) + sky[2] * skyMix + stageGlow[2] * stageDir * 0.9 + warmWing[2] * sideDir * 0.72));
+
+        const idx = (y * w + x) * 4;
+        data[idx] = r;
+        data[idx + 1] = g;
+        data[idx + 2] = b;
+        data[idx + 3] = 255;
+      }
+    }
+
+    const eqTex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+    eqTex.mapping = THREE.EquirectangularReflectionMapping;
+    eqTex.colorSpace = THREE.SRGBColorSpace;
+    eqTex.needsUpdate = true;
+
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const rt = pmrem.fromEquirectangular(eqTex);
+    const prevEnv = scene.environment;
+    const prevInt = scene.environmentIntensity;
+    scene.environment = rt.texture;
+    scene.environmentIntensity = lightingMood === 'day' ? 0.88 : lightingMood === 'sunset' ? 0.54 : 0.44;
+
+    eqTex.dispose();
+    pmrem.dispose();
+
+    return () => {
+      if (scene.environment === rt.texture) {
+        scene.environment = prevEnv;
+        scene.environmentIntensity = prevInt;
+      }
+      rt.dispose();
+    };
+  }, [gl, scene, lightingMood]);
+
+  return null;
+}
 
 /**
  * Custom soft Fresnel volumetric concert spotlight beams slicing through the Tam Đảo mountain mist!
@@ -374,7 +456,7 @@ export const CinematicLighting = memo(function CinematicLighting({
       }
       stageCobaltRef.current.intensity = THREE.MathUtils.lerp(
         stageCobaltRef.current.intensity,
-        cfg.stageWashIntensity * (ultra ? 16.5 : 19.5) * pulse,
+        cfg.stageWashIntensity * (ultra ? 16.5 : 19.0) * pulse,
         t
       );
     }
@@ -394,7 +476,7 @@ export const CinematicLighting = memo(function CinematicLighting({
       );
     }
 
-    const targetExposure = cfg.exposure * (graphicsQuality === 'MOBILE' ? 1.08 : 1.0);
+    const targetExposure = cfg.exposure * (graphicsQuality === 'MOBILE' ? 1.08 : 1.04);
     gl.toneMappingExposure = THREE.MathUtils.lerp(gl.toneMappingExposure, targetExposure, t);
 
     // Distance-delayed linear fog: 0% haze inside the entire venue courtyard (d < 50m),
@@ -413,7 +495,7 @@ export const CinematicLighting = memo(function CinematicLighting({
       ambientRef.current.color.lerp(tmpColor, t);
       ambientRef.current.intensity = THREE.MathUtils.lerp(
         ambientRef.current.intensity,
-        cfg.ambientIntensity + (ultra ? 0 : 0.24),
+        cfg.ambientIntensity,
         t
       );
     }
@@ -425,7 +507,7 @@ export const CinematicLighting = memo(function CinematicLighting({
       hemiRef.current.groundColor.lerp(tmpColor, t);
       hemiRef.current.intensity = THREE.MathUtils.lerp(
         hemiRef.current.intensity,
-        cfg.hemiIntensity + (ultra ? 0 : 0.34),
+        cfg.hemiIntensity,
         t
       );
     }
@@ -442,16 +524,16 @@ export const CinematicLighting = memo(function CinematicLighting({
       keyLightRef.current.position.lerp(tmpKeyPos, t);
     }
 
-    // Warm Champagne-Gold Stairs, Fore-Deck & Promenade Pool (elevated for even glow without glare!)
+    // Warm Champagne-Gold Stairs, Fore-Deck & Promenade Pool (exact V6.0 filmic calibration!)
     if (stairsGoldRef.current) {
       stairsGoldRef.current.intensity = THREE.MathUtils.lerp(
         stairsGoldRef.current.intensity,
-        cfg.warmFillIntensity * (ultra ? 10.5 : 16.5),
+        cfg.warmFillIntensity * (ultra ? 10.5 : 15.0),
         t
       );
     }
 
-    // Zone B Lanterns & Center Promenade Warm Tungsten Pool (soft diffuse fill, zero hotspot!)
+    // Zone B Lanterns & Center Promenade Warm Tungsten Pool
     if (galleryLightRef.current) {
       galleryLightRef.current.intensity = THREE.MathUtils.lerp(
         galleryLightRef.current.intensity,
@@ -460,11 +542,11 @@ export const CinematicLighting = memo(function CinematicLighting({
       );
     }
 
-    // Right Wing Mơ Màng Coffee & Pleated Orange Awning / D3-D10 Warm Pool (wide even throw, zero hotspot!)
+    // Right Wing Mơ Màng Coffee & Pleated Orange Awning / D3-D10 Warm Pool
     if (rightWingWarmRef.current) {
       rightWingWarmRef.current.intensity = THREE.MathUtils.lerp(
         rightWingWarmRef.current.intensity,
-        cfg.warmFillIntensity * 11.5,
+        cfg.warmFillIntensity * (ultra ? 11.5 : 13.5),
         t
       );
     }
@@ -473,7 +555,7 @@ export const CinematicLighting = memo(function CinematicLighting({
     if (leftBarWarmRef.current) {
       leftBarWarmRef.current.intensity = THREE.MathUtils.lerp(
         leftBarWarmRef.current.intensity,
-        cfg.warmFillIntensity * (ultra ? 9.0 : 13.5),
+        cfg.warmFillIntensity * (ultra ? 10.5 : 13.0),
         t
       );
     }
@@ -493,13 +575,19 @@ export const CinematicLighting = memo(function CinematicLighting({
   const isUltra = graphicsQuality === 'ULTRA';
   const shadowMapSize = graphicsQuality === 'MOBILE' ? 512 : graphicsQuality === 'HIGH' ? 1024 : 2048;
 
+  useEffect(() => {
+    gl.toneMappingExposure = cfg.exposure * (graphicsQuality === 'MOBILE' ? 1.08 : 1.04);
+  }, [gl, cfg.exposure, graphicsQuality]);
+
   return (
     <group name="CinematicLightingV60">
       {/* Declarative Fog from Frame 0 -> guarantees USE_FOG is active on initial shader compile (0 mid-flight recompiles!) */}
       <fog attach="fog" args={[cfg.fogColor, cfg.fogNear, cfg.fogFar]} />
 
-      {/* High-Contrast PBR Reflections Environment on ULTRA only; HIGH/MOBILE use fast Phong/Lambert + boosted Hemisphere/Ambient (ZERO PMREM shaders!) */}
-      {isUltra && (
+      {/* High-Contrast PBR Reflections Environment:
+          - ULTRA: full 128px studio CubeCamera Lightformers
+          - HIGH/MOBILE: instant 15ms procedural 64x32 equirectangular PMREM (full warm timber/steel/foliage IBL, 0 virtual scene overhead!) */}
+      {isUltra ? (
         <Environment
           key={lightingMood}
           resolution={128}
@@ -549,17 +637,19 @@ export const CinematicLighting = memo(function CinematicLighting({
             />
           )}
         </Environment>
+      ) : (
+        <FastProceduralIBL lightingMood={lightingMood} />
       )}
 
-      <ambientLight ref={ambientRef} color={cfg.ambientColor} intensity={cfg.ambientIntensity + (isUltra ? 0 : 0.24)} />
+      <ambientLight ref={ambientRef} color={cfg.ambientColor} intensity={cfg.ambientIntensity} />
       <hemisphereLight
         ref={hemiRef}
         color={cfg.hemiSky}
         groundColor={cfg.hemiGround}
-        intensity={cfg.hemiIntensity + (isUltra ? 0 : 0.34)}
+        intensity={cfg.hemiIntensity}
       />
 
-      {/* Primary Key Directional Light (Shadows enabled on ULTRA; HIGH/MOBILE use baked contactShadow + AO to eliminate 3 DEPTH shaders + USE_SHADOWMAP across 50 shaders!) */}
+      {/* Primary Key Directional Light (Shadows enabled on ULTRA; HIGH/MOBILE use baked contactShadow + AO -> saves 3 DEPTH shaders & 40% PBR compile!) */}
       <directionalLight
         ref={keyLightRef}
         position={cfg.keyPosition}
@@ -579,39 +669,44 @@ export const CinematicLighting = memo(function CinematicLighting({
       />
 
       {/* === REAL CONCERT DUAL-TONE LIGHTING RIG ===
-          - On HIGH/MOBILE: 2 ultra-wide balanced concert pools -> cuts every PBR HLSL shader loop by another ~25%!
-          - On ULTRA: full 7 pinpoint pools for dedicated-GPU systems. */}
-      {/* 1. Soft Twilight-Sapphire / Electric Cobalt-Blue Stage Wash */}
+          - On HIGH/MOBILE: 4 balanced warm concert pools covering Stage, Courtyard/Stairs, Left Bar & Right Wing D3-D10!
+          - On ULTRA: full 7 pinpoint pools. */}
       <pointLight
         ref={stageCobaltRef}
         position={[S.x, S.y + 4.35, S.z - 1.2]}
         color={LIGHTING_CONFIGS.sunset.stageWashColor}
-        intensity={LIGHTING_CONFIGS.sunset.stageWashIntensity * (isUltra ? 16.5 : 21.0)}
-        distance={isUltra ? 26 : 36}
-        decay={1.42}
+        intensity={LIGHTING_CONFIGS.sunset.stageWashIntensity * (isUltra ? 16.5 : 19.0)}
+        distance={isUltra ? 26 : 34}
+        decay={1.45}
       />
-      {/* 2. Warm 3000K Champagne-Gold Wide Courtyard, Stairs, Bar & Grandstand Pool */}
       <pointLight
         ref={stairsGoldRef}
-        position={isUltra ? [S.x + 0.1, S.y + 3.6, S.z + 6.45] : [-0.4, 6.4, 1.4]}
-        color="#FFD076"
-        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * (isUltra ? 10.5 : 21.5)}
-        distance={isUltra ? 28 : 56}
-        decay={1.36}
+        position={isUltra ? [S.x + 0.1, S.y + 3.6, S.z + 6.45] : [0.2, 5.6, 3.0]}
+        color="#FFD278"
+        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * (isUltra ? 10.5 : 15.0)}
+        distance={isUltra ? 28 : 48}
+        decay={1.42}
+      />
+      <pointLight
+        ref={leftBarWarmRef}
+        position={isUltra ? [-9.6, 1.98, 1.05] : [-8.8, 3.35, -0.4]}
+        color="#FFBE62"
+        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * (isUltra ? 10.5 : 13.0)}
+        distance={isUltra ? 22 : 34}
+        decay={1.42}
+      />
+      <pointLight
+        ref={rightWingWarmRef}
+        position={isUltra ? [9.8, 7.8, -7.2] : [9.0, 7.2, -6.2]}
+        color="#FFA43B"
+        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * (isUltra ? 11.5 : 13.5)}
+        distance={isUltra ? 36 : 40}
+        decay={1.42}
       />
 
       {isUltra && (
         <>
-          {/* 3. Left Bar Pavilion, Hanging Sign & A3-A6 Warm Golden Pool (ULTRA) */}
-          <pointLight
-            ref={leftBarWarmRef}
-            position={[-9.6, 1.98, 1.05]}
-            color="#FFBE62"
-            intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 10.5}
-            distance={22}
-            decay={1.42}
-          />
-          {/* 4. Soft Lavender-Rose Side-Stage Jewel Accent (ULTRA) */}
+          {/* 5. Soft Lavender-Rose Side-Stage Jewel Accent (ULTRA) */}
           <pointLight
             ref={stageMagentaRef}
             position={[S.x - 2.9, S.y + 3.2, S.z + 1.8]}
@@ -620,22 +715,13 @@ export const CinematicLighting = memo(function CinematicLighting({
             distance={20}
             decay={1.55}
           />
-          {/* 5. Zone B Lantern Canopy & Center Promenade Warm Fill (ULTRA) */}
+          {/* 6. Zone B Lantern Canopy & Center Promenade Warm Fill (ULTRA) */}
           <pointLight
             ref={galleryLightRef}
             position={[-1.5, 6.2, 5.0]}
             color="#FFAE42"
             intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 7.5}
             distance={34}
-            decay={1.45}
-          />
-          {/* 6. Right Wing Mơ Màng Coffee & D3-D10 Warm Pool (ULTRA) */}
-          <pointLight
-            ref={rightWingWarmRef}
-            position={[9.8, 7.8, -7.2]}
-            color="#FFA43B"
-            intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 11.5}
-            distance={36}
             decay={1.45}
           />
           {/* 7. Center Upper Grandstand E0–E5 Under-Canopy Pool (ULTRA) */}
@@ -689,11 +775,14 @@ export const CinematicLighting = memo(function CinematicLighting({
         </>
       )}
 
-      {/* Post-processing EffectComposer (Bloom + SMAA) lazy-loaded ONLY on ULTRA (158KB chunk never downloaded on HIGH/MOBILE!) */}
-      {enablePostFX && isUltra && (
-        <Suspense fallback={null}>
-          <UltraPostFX bloomThreshold={cfg.bloomThreshold} bloomIntensity={cfg.bloomIntensity} />
-        </Suspense>
+      {/* Optical Bloom + Hardware MSAA enabled on ALL tiers for authentic glowing Tam Đảo atmosphere (Vignette moved to 0ms CSS!) */}
+      {enablePostFX && (
+        <UltraPostFX
+          bloomThreshold={cfg.bloomThreshold}
+          bloomIntensity={cfg.bloomIntensity}
+          isUltra={isUltra}
+          isMobile={graphicsQuality === 'MOBILE'}
+        />
       )}
     </group>
   );

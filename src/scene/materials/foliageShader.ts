@@ -30,13 +30,14 @@ export interface FoliageMaterialOptions {
  * - Subtle warm amber upward stage/step-LED bounce & organic botanical hue micro-variation
  * - Strictly NaN-safe GLSL (safe for Apple Silicon Metal + MipmapBlur Bloom!)
  */
-export function createBotanicalShaderMaterial(opts: FoliageMaterialOptions): THREE.MeshLambertMaterial {
+export function createBotanicalShaderMaterial(opts: FoliageMaterialOptions): THREE.MeshStandardMaterial {
   const {
     map,
     color,
     mode,
     isDay,
     alphaTest = map ? 0.32 : 0,
+    roughness = mode === 'garland' ? 0.88 : 0.78,
     windStrength =
       mode === 'hanging' ? 0.042 : mode === 'canopy' ? 0.052 : mode === 'garland' ? 0.012 : 0.028,
     sssIntensity = isDay ? 0.26 : 0.42,
@@ -44,14 +45,16 @@ export function createBotanicalShaderMaterial(opts: FoliageMaterialOptions): THR
     vertexColors = false,
   } = opts;
 
-  // Matte botanical foliage/pine needles/hydrangeas/ivy have zero metallic specular reflection;
-  // MeshLambertMaterial + our custom backlit Fresnel SSS & wind sway produces identical lush velvety
-  // visuals while compiling 5x faster on Windows Direct3D11/ANGLE and collapsing 6 shaders -> 2!
-  const mat = new THREE.MeshLambertMaterial({
+  // Real MeshStandardMaterial with unified DoubleSide & single customProgramCacheKey so foliage
+  // receives full PMREM IBL & warm Tam Đảo concert light (never pitch-black silhouettes!) while
+  // compiling only 2 shared shader programs across the entire venue!
+  const mat = new THREE.MeshStandardMaterial({
     ...(map ? { map } : {}),
     color: new THREE.Color(color),
     ...(alphaTest > 0 ? { alphaTest } : {}),
     side: THREE.DoubleSide,
+    roughness,
+    metalness: 0.0,
     vertexColors,
   });
 
@@ -59,8 +62,8 @@ export function createBotanicalShaderMaterial(opts: FoliageMaterialOptions): THR
   const sssCol = new THREE.Color(sssColor);
 
   // All mode/isDay/windStrength/SSS values are passed as GLSL uniforms (identical shader source!),
-  // so sharing one program cache key collapses ~25 redundant HLSL compiles down to 2 lightweight Lambert programs!
-  mat.customProgramCacheKey = () => 'momang-botanical-lambert-v3';
+  // so sharing one program cache key collapses ~25 redundant HLSL compiles down to 2 shared programs!
+  mat.customProgramCacheKey = () => 'momang-botanical-pbr-v4';
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uWindTime = FOLIAGE_WIND_UNIFORM;

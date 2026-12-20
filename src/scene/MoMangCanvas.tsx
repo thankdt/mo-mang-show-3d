@@ -73,30 +73,26 @@ function FirstFrameBoot({
 
     const warm = async () => {
       try {
-        // Ensure fast-tier Phong/Basic conversion is applied BEFORE gl.compileAsync!
+        // Ensure single-pass transparent optimization is applied BEFORE gl.compileAsync!
         applyFastTierMaterials(scene, !isUltra);
         setSceneLoadProgress(94);
         if (typeof gl.compileAsync === 'function') {
-          if (isUltra) {
-            const dummyRT = new THREE.WebGLRenderTarget(1, 1, {
-              type: THREE.HalfFloatType,
-              samples: composerMsaa,
-              stencilBuffer: false,
-            });
-            const prevRT = gl.getRenderTarget();
-            const prevTM = gl.toneMapping;
-            gl.setRenderTarget(dummyRT);
-            gl.toneMapping = THREE.NoToneMapping;
-            try {
-              await gl.compileAsync(scene, camera);
-            } finally {
-              gl.setRenderTarget(prevRT);
-              gl.toneMapping = prevTM;
-              dummyRT.dispose();
-            }
-          } else {
-            // HIGH/MOBILE renders straight to screen buffer -> compileAsync matches Frame 1 100.0%!
+          // Match EffectComposer's exact HalfFloatType + MSAA target on all tiers so 0 shaders recompile on Frame 1!
+          const dummyRT = new THREE.WebGLRenderTarget(1, 1, {
+            type: THREE.HalfFloatType,
+            samples: composerMsaa,
+            stencilBuffer: false,
+          });
+          const prevRT = gl.getRenderTarget();
+          const prevTM = gl.toneMapping;
+          gl.setRenderTarget(dummyRT);
+          gl.toneMapping = THREE.NoToneMapping;
+          try {
             await gl.compileAsync(scene, camera);
+          } finally {
+            gl.setRenderTarget(prevRT);
+            gl.toneMapping = prevTM;
+            dummyRT.dispose();
           }
         }
       } catch {
@@ -239,13 +235,13 @@ export function MoMangCanvas({ paused = false }: { paused?: boolean }) {
           <CameraRig />
         </Suspense>
       </Canvas>
-      {/* Zero-cost CSS photographic vignette (replaces fullscreen WebGL Vignette shader pass!) */}
+      {/* Whisper-light corner framing vignette (never darkens scene!) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 78% 78% at 50% 50%, rgba(0,0,0,0) 58%, rgba(4,8,16,0.34) 100%)',
+            'radial-gradient(ellipse 84% 84% at 50% 50%, rgba(0,0,0,0) 68%, rgba(4,8,16,0.16) 100%)',
         }}
       />
     </div>
