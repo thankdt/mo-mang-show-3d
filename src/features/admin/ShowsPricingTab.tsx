@@ -24,6 +24,7 @@ import {
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, MACRO_ZONES } from '@/data/seatsData';
 import { adminApi } from '@/services/adminApi';
+import { AdminModalPortal } from './AdminModalPortal';
 import { fetchShowSeatStates } from '@/services/bookingApi';
 import { assetUrl } from '@/utils/assetUrl';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
@@ -932,32 +933,37 @@ export function ShowsPricingTab({
           <button
             type="button"
             onClick={() => setSheet('matrix')}
-            className={`apple-segment inline-flex items-center gap-1.5 ${
+            className={`apple-segment inline-flex items-center justify-center gap-1.5 ${
               sheet === 'matrix' ? 'apple-segment-active' : ''
             }`}
           >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            1. Bảng giá Suất diễn ({shows.length})
+            <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Suất diễn ({shows.length})</span>
+            <span className="hidden sm:inline">1. Bảng giá Suất diễn ({shows.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setSheet('seats')}
-            className={`apple-segment inline-flex items-center gap-1.5 ${
+            className={`apple-segment inline-flex items-center justify-center gap-1.5 ${
               sheet === 'seats' ? 'apple-segment-active' : ''
             }`}
           >
-            <Layers className="w-3.5 h-3.5" />
-            2. Giá theo Khu &amp; 876 Ghế
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Khu &amp; Ghế</span>
+            <span className="hidden sm:inline">2. Giá theo Khu &amp; 876 Ghế</span>
           </button>
           <button
             type="button"
             onClick={() => setSheet('phases')}
-            className={`apple-segment inline-flex items-center gap-1.5 ${
+            className={`apple-segment inline-flex items-center justify-center gap-1.5 ${
               sheet === 'phases' ? 'apple-segment-active' : ''
             }`}
           >
-            <Calendar className="w-3.5 h-3.5" />
-            3. Đợt giá theo ngày ({shows.reduce((sum, s) => sum + (s.pricePhases?.length ?? 0), 0)})
+            <Calendar className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">Đợt giá ({shows.reduce((sum, s) => sum + (s.pricePhases?.length ?? 0), 0)})</span>
+            <span className="hidden sm:inline">
+              3. Đợt giá theo ngày ({shows.reduce((sum, s) => sum + (s.pricePhases?.length ?? 0), 0)})
+            </span>
           </button>
         </div>
 
@@ -1380,41 +1386,43 @@ export function ShowsPricingTab({
       {sheet === 'seats' && activeShow && (
         <div className="space-y-4">
           {/* Show & Mode Toolbar */}
-          <div className="apple-card p-3.5 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[12.5px] font-bold text-[#334155]">Suất:</span>
-              <select
-                value={activeShow.id}
-                onChange={(e) => {
-                  setActiveShowId(e.target.value);
-                  setSelectedSeatIds([]);
-                  setZoneDrafts({});
-                  setSeatDrafts({});
-                  setSeatPage(1);
-                }}
-                className="px-2.5 py-1.5 text-[13px] min-w-[205px] max-w-[240px] font-semibold"
-              >
-                {shows.map((sh) => (
-                  <option key={sh.id} value={sh.id}>
-                    {sh.artist} — {sh.dateLabel}
-                  </option>
-                ))}
-              </select>
+          <div className="apple-card p-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-[12.5px] font-bold text-[#334155] shrink-0">Suất:</span>
+                <select
+                  value={activeShow.id}
+                  onChange={(e) => {
+                    setActiveShowId(e.target.value);
+                    setSelectedSeatIds([]);
+                    setZoneDrafts({});
+                    setSeatDrafts({});
+                    setSeatPage(1);
+                  }}
+                  className="flex-1 sm:flex-initial px-2.5 py-1.5 text-[13px] sm:min-w-[205px] sm:max-w-[240px] font-semibold"
+                >
+                  {shows.map((sh) => (
+                    <option key={sh.id} value={sh.id}>
+                      {sh.artist} — {sh.dateLabel}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               <div className="apple-segmented">
                 <button
                   type="button"
                   onClick={() => setSeatMode('zones')}
-                  className={`apple-segment !py-1 !px-2.5 !text-[12px] ${seatMode === 'zones' ? 'apple-segment-active' : ''}`}
+                  className={`apple-segment !py-1.5 sm:!py-1 !px-2.5 !text-[12px] ${seatMode === 'zones' ? 'apple-segment-active' : ''}`}
                 >
                   Theo Khu ({MACRO_ZONES.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setSeatMode('seats')}
-                  className={`apple-segment !py-1 !px-2.5 !text-[12px] ${seatMode === 'seats' ? 'apple-segment-active' : ''}`}
+                  className={`apple-segment !py-1.5 sm:!py-1 !px-2.5 !text-[12px] ${seatMode === 'seats' ? 'apple-segment-active' : ''}`}
                 >
-                  Chi tiết từng ghế (876)
+                  Từng ghế (876)
                 </button>
               </div>
             </div>
@@ -1422,7 +1430,7 @@ export function ShowsPricingTab({
             <button
               type="button"
               onClick={handleExportSeatsCsv}
-              className="apple-btn-ink px-3 py-1.5 text-[12px] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+              className="apple-btn-ink w-full sm:w-auto min-h-[40px] sm:min-h-0 px-3 py-1.5 text-[12.5px] sm:text-[12px] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" /> Xuất Excel
             </button>
@@ -1440,7 +1448,165 @@ export function ShowsPricingTab({
                 </span>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Zone Pricing Cards (< md) */}
+              <div className="md:hidden divide-y divide-[#E2E8F0]">
+                {zoneSummaries.map((z) => {
+                  const draft = zoneDrafts[z.zoneLabel] ?? { tier: '', price: '', note: '' };
+                  const isDirty = !!(draft.tier || draft.price.trim());
+                  const busy = savingZone === z.zoneLabel;
+                  return (
+                    <div key={z.zoneLabel} className={`p-3.5 space-y-2.5 ${isDirty ? 'bg-[#FFFBEB]' : ''}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-bold text-[14.5px] text-[#0F172A]">Khu {z.zoneLabel}</div>
+                          <div className="text-[11.5px] font-medium text-[#475569]">
+                            {z.total} ghế • {z.groups.slice(0, 4).join(', ')}
+                            {z.groups.length > 4 ? '…' : ''}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-[13.5px] font-bold text-[#0F172A] tabular-nums">
+                            {z.minPrice === z.maxPrice
+                              ? fmtVnd(z.minPrice)
+                              : `${Math.round(z.minPrice / 1000)}k – ${Math.round(z.maxPrice / 1000)}k`}
+                          </div>
+                          <div className="flex flex-wrap justify-end gap-1 mt-0.5">
+                            {z.tiers.map((t) => (
+                              <span
+                                key={t}
+                                className="px-1.5 py-0.5 rounded text-[10px] font-bold text-white"
+                                style={{ backgroundColor: TIER_META[t].color }}
+                              >
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 flex-wrap text-[11.5px] tabular-nums">
+                        <span className="px-2 py-0.5 rounded bg-[#ECFDF5] border border-[#86EFAC] text-[#047857] font-bold">
+                          Trống {z.available}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-[#F1F5F9] border border-[#CBD5E1] text-[#334155] font-semibold">
+                          Bán {z.sold}
+                        </span>
+                        {z.locked > 0 && (
+                          <span className="px-2 py-0.5 rounded bg-[#FEF2F2] border border-[#FCA5A5] text-[#B91C1C] font-bold">
+                            Khóa {z.locked}
+                          </span>
+                        )}
+                        {z.customCount > 0 && (
+                          <span className="px-2 py-0.5 rounded bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] font-bold">
+                            {z.customCount} giá riêng
+                          </span>
+                        )}
+                      </div>
+
+                      {isAdmin && (
+                        <div className="grid grid-cols-2 gap-2">
+                          <select
+                            value={draft.tier}
+                            onChange={(e) =>
+                              setZoneDrafts((prev) => ({
+                                ...prev,
+                                [z.zoneLabel]: { ...draft, tier: e.target.value as TicketTier | '' },
+                              }))
+                            }
+                            className="w-full px-2.5 py-2 text-[12.5px]"
+                          >
+                            <option value="">Hạng mặc định</option>
+                            {TIERS.map((t) => (
+                              <option key={t} value={t}>
+                                {t} ({Math.round(activeShow.tierPrices[t] / 1000)}k)
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="number"
+                            min={0}
+                            step={10000}
+                            value={draft.price}
+                            onChange={(e) =>
+                              setZoneDrafts((prev) => ({
+                                ...prev,
+                                [z.zoneLabel]: { ...draft, price: e.target.value },
+                              }))
+                            }
+                            placeholder="Giá riêng (đ)..."
+                            className="w-full px-2.5 py-2 text-[12.5px] text-right tabular-nums"
+                          />
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-2">
+                        {isAdmin && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busy || !isDirty}
+                              onClick={() => void handleZoneAction(z.zoneLabel, z.editableSeatIds, 'save')}
+                              className="apple-btn-primary flex-1 min-h-[38px] px-3 py-1.5 text-[12.5px] disabled:opacity-35 cursor-pointer"
+                            >
+                              Lưu khu
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy || z.editableSeatIds.length === 0}
+                              onClick={() =>
+                                void handleZoneAction(
+                                  z.zoneLabel,
+                                  z.editableSeatIds,
+                                  z.locked >= z.editableSeatIds.length ? 'unlock' : 'lock'
+                                )
+                              }
+                              className={`min-h-[38px] px-3 py-1.5 rounded-[10px] border text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+                                z.locked > 0
+                                  ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                                  : 'bg-[#FEF2F2] border-[#FCA5A5] text-[#B91C1C]'
+                              }`}
+                            >
+                              {z.locked >= z.editableSeatIds.length ? (
+                                <>
+                                  <Unlock className="w-3.5 h-3.5" /> Mở
+                                </>
+                              ) : (
+                                <>
+                                  <Lock className="w-3.5 h-3.5" /> Khóa
+                                </>
+                              )}
+                            </button>
+                            {z.customCount > 0 && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => void handleZoneAction(z.zoneLabel, z.editableSeatIds, 'reset')}
+                                className="apple-btn-secondary min-h-[38px] px-2.5 py-1.5 cursor-pointer"
+                                title="Reset giá mặc định"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSeatZoneFilter(z.zoneLabel);
+                            setSeatPage(1);
+                            setSeatMode('seats');
+                          }}
+                          className="apple-btn-secondary min-h-[38px] px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        >
+                          Xem ghế <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="excel-table text-left">
                   <thead>
                     <tr>
@@ -1760,8 +1926,144 @@ export function ShowsPricingTab({
                 </div>
               )}
 
-              {/* 876-Seat Excel Grid */}
-              <div className="overflow-x-auto">
+              {/* Mobile 876-Seat Cards (< md) */}
+              <div className="md:hidden divide-y divide-[#E2E8F0]">
+                {pagedSeats.length === 0 ? (
+                  <div className="p-8 text-center text-[13px] text-[#475569] font-medium">
+                    Không tìm thấy ghế nào khớp bộ lọc.
+                  </div>
+                ) : (
+                  pagedSeats.map((seat) => {
+                    const st = seatStatuses[seat.id] ?? 'available';
+                    const isSold = st === 'sold';
+                    const eff = getEffectiveSeatPricing(activeShow, seat, seatOverrides);
+                    const draft = getSeatDraft(seat.id);
+                    const hasDraft = !!seatDrafts[seat.id];
+                    const checked = selectedSeatIds.includes(seat.id);
+                    return (
+                      <div key={seat.id} className={`p-3.5 space-y-2.5 ${hasDraft ? 'bg-[#FFFBEB]' : ''}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="flex items-center gap-2.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              disabled={isSold}
+                              checked={checked}
+                              onChange={(e) => {
+                                if (e.target.checked) setSelectedSeatIds((p) => [...p, seat.id]);
+                                else setSelectedSeatIds((p) => p.filter((x) => x !== seat.id));
+                              }}
+                              className="w-4 h-4"
+                            />
+                            <span className="font-mono font-bold text-[14.5px] text-[#0F172A]">{seat.id}</span>
+                            <span className="text-[12px] font-medium text-[#475569]">Khu {seat.zoneLabel}</span>
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                                st === 'available'
+                                  ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                                  : st === 'sold'
+                                    ? 'bg-[#F1F5F9] border-[#CBD5E1] text-[#334155]'
+                                    : st === 'reserved'
+                                      ? 'bg-[#FFFBEB] border-[#FCD34D] text-[#B45309]'
+                                      : 'bg-[#FEF2F2] border-[#FCA5A5] text-[#B91C1C]'
+                              }`}
+                            >
+                              {st === 'available' ? 'Trống' : st === 'sold' ? 'Đã bán' : st === 'reserved' ? 'Đang giữ' : 'Khóa'}
+                            </span>
+                            <span className="font-bold text-[13.5px] text-[#0F172A] tabular-nums">{fmtVnd(eff.price)}</span>
+                          </div>
+                        </div>
+
+                        {isAdmin && !isSold && (
+                          <>
+                            <div className="grid grid-cols-2 gap-2">
+                              <select
+                                value={draft.tier}
+                                onChange={(e) =>
+                                  setSeatDrafts((p) => ({
+                                    ...p,
+                                    [seat.id]: { ...draft, tier: e.target.value as TicketTier | '' },
+                                  }))
+                                }
+                                className="w-full px-2.5 py-1.5 text-[12.5px]"
+                              >
+                                <option value="">Gốc ({seat.tier})</option>
+                                {TIERS.map((t) => (
+                                  <option key={t} value={t}>
+                                    {t}
+                                  </option>
+                                ))}
+                              </select>
+                              <input
+                                type="number"
+                                min={0}
+                                step={10000}
+                                value={draft.price}
+                                onChange={(e) =>
+                                  setSeatDrafts((p) => ({
+                                    ...p,
+                                    [seat.id]: { ...draft, price: e.target.value },
+                                  }))
+                                }
+                                placeholder={`Giá (${activeShow.tierPrices[eff.tier]})`}
+                                className="w-full px-2.5 py-1.5 text-[12.5px] text-right tabular-nums"
+                              />
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {hasDraft && (
+                                <button
+                                  type="button"
+                                  disabled={savingSeatOp}
+                                  onClick={() => void handleSaveSingleSeat(seat.id)}
+                                  className="apple-btn-primary flex-1 min-h-[38px] px-3 py-1.5 text-[12.5px] cursor-pointer"
+                                >
+                                  Lưu ghế
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                disabled={savingSeatOp}
+                                onClick={() =>
+                                  void handleSeatBulkAction([seat.id], st === 'unavailable' ? 'unlock' : 'lock')
+                                }
+                                className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-[10px] border text-[12px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                                  st === 'unavailable'
+                                    ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                                    : 'bg-[#FEF2F2] border-[#FCA5A5] text-[#B91C1C]'
+                                }`}
+                              >
+                                {st === 'unavailable' ? (
+                                  <>
+                                    <Unlock className="w-3.5 h-3.5" /> Mở bán lại
+                                  </>
+                                ) : (
+                                  <>
+                                    <Lock className="w-3.5 h-3.5" /> Khóa ghế
+                                  </>
+                                )}
+                              </button>
+                              {(eff.hasCustomPrice || eff.hasCustomTier) && (
+                                <button
+                                  type="button"
+                                  disabled={savingSeatOp}
+                                  onClick={() => void handleSeatBulkAction([seat.id], 'reset')}
+                                  className="apple-btn-secondary min-h-[38px] px-3 py-1.5 text-[12px] inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" /> Reset
+                                </button>
+                              )}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* 876-Seat Excel Grid (Desktop md+) */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="excel-table text-left">
                   <thead>
                     <tr>
@@ -2104,7 +2406,63 @@ export function ShowsPricingTab({
                 ))}
               </select>
             </div>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Price Phases Cards (< md) */}
+            <div className="md:hidden divide-y divide-[#E2E8F0]">
+              {allPhasesRows.length === 0 ? (
+                <div className="p-8 text-center text-[13px] text-[#475569] font-medium">
+                  Chưa có đợt giá theo ngày nào. Hệ thống đang áp dụng bảng giá gốc 4 hạng.
+                </div>
+              ) : (
+                allPhasesRows.map(({ show, phase, isActiveNow }) => (
+                  <div key={`${show.id}-${phase.id}`} className="p-3.5 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-[14px] text-[#0F172A] truncate">{phase.name}</div>
+                        <div className="text-[12px] font-semibold text-[#0071E3] truncate">{show.artist}</div>
+                        <div className="text-[11.5px] font-mono text-[#475569] mt-0.5">
+                          {phase.validFrom} → {phase.validTo}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                            isActiveNow
+                              ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                              : 'bg-[#F1F5F9] border-[#CBD5E1] text-[#475569]'
+                          }`}
+                        >
+                          {isActiveNow ? 'Đang chạy' : 'Lên lịch'}
+                        </span>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeletePhase(show.id, phase)}
+                            className="p-1.5 rounded-lg text-[#DC2626] bg-[#FEF2F2] border border-[#FCA5A5] cursor-pointer"
+                            aria-label="Xóa đợt giá"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-2.5 text-[12px] tabular-nums">
+                      {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((t) => (
+                        <div key={t} className="flex items-center justify-between gap-1">
+                          <span className="flex items-center gap-1 text-[#475569] font-semibold">
+                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: TIER_META[t].color }} />
+                            {t}
+                          </span>
+                          <strong className="text-[#0F172A]">{fmtVnd(phase.tierPrices[t])}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="excel-table text-left">
                 <thead>
                   <tr>
@@ -2175,28 +2533,37 @@ export function ShowsPricingTab({
       )}
 
       {/* =================================================================== */}
-      {/* CREATE / EDIT SHOW MODAL                                            */}
+      {/* CREATE / EDIT SHOW MODAL — Full-Size iOS Bottom Sheet on Mobile     */}
       {/* =================================================================== */}
       {showModalOpen && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <form
-            onSubmit={handleSaveShowModal}
-            className="w-full max-w-2xl bg-white rounded-t-2xl sm:rounded-2xl border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col pb-safe sm:pb-0"
-          >
-            <div className="px-6 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between">
-              <h3 className="text-[16.5px] font-bold text-[#0F172A]">
-                {editingShowId ? 'Chỉnh sửa suất diễn' : 'Thêm suất diễn mới'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowModalOpen(false)}
-                className="p-1.5 rounded-full text-[#334155] hover:bg-[#E2E8F0] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        <AdminModalPortal onClose={() => setShowModalOpen(false)}>
+          <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+              onClick={() => setShowModalOpen(false)}
+            />
+            <form
+              onSubmit={handleSaveShowModal}
+              className="admin-sheet-enter relative z-10 w-full sm:max-w-2xl bg-white rounded-t-[26px] sm:rounded-2xl border-t sm:border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
+            >
+              <div className="sm:hidden pt-2.5 pb-1 bg-[#F8FAFC]">
+                <div className="admin-sheet-handle" />
+              </div>
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between shrink-0">
+                <h3 className="text-[16.5px] font-bold text-[#0F172A]">
+                  {editingShowId ? 'Chỉnh sửa suất diễn' : 'Thêm suất diễn mới'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowModalOpen(false)}
+                  className="w-9 h-9 rounded-full bg-[#E2E8F0]/80 text-[#0F172A] hover:bg-[#CBD5E1] flex items-center justify-center cursor-pointer"
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 text-[13px]">
+              <div className="flex-1 min-h-0 overflow-y-auto admin-scroll-body p-4 sm:p-6 space-y-4 text-[13px]">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1">
                   <label className="text-[12.5px] font-semibold text-[#334155] block">Tên chương trình *</label>
@@ -2414,30 +2781,31 @@ export function ShowsPricingTab({
               </div>
             </div>
 
-            <div className="px-6 py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowModalOpen(false)}
-                className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={savingShowModal}
-                className="apple-btn-primary px-5 py-2 text-[13px] cursor-pointer disabled:opacity-50"
-              >
-                {savingShowModal
-                  ? pendingPosterDataUrl
-                    ? 'Đang lưu & tải poster...'
-                    : 'Đang lưu...'
-                  : editingShowId
-                    ? 'Lưu thay đổi'
-                    : 'Tạo suất diễn'}
-              </button>
-            </div>
-          </form>
-        </div>
+              <div className="px-4 sm:px-6 pt-3.5 pb-safe sm:py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] grid grid-cols-2 sm:flex sm:justify-end gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowModalOpen(false)}
+                  className="apple-btn-secondary min-h-[44px] sm:min-h-0 px-4 py-2 text-[13.5px] sm:text-[13px] cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingShowModal}
+                  className="apple-btn-primary min-h-[44px] sm:min-h-0 px-5 py-2 text-[13.5px] sm:text-[13px] cursor-pointer disabled:opacity-50"
+                >
+                  {savingShowModal
+                    ? pendingPosterDataUrl
+                      ? 'Đang tải poster...'
+                      : 'Đang lưu...'
+                    : editingShowId
+                      ? 'Lưu thay đổi'
+                      : 'Tạo suất diễn'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </AdminModalPortal>
       )}
     </div>
   );

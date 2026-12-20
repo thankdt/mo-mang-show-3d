@@ -22,6 +22,7 @@ import { TIER_META } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import { AdminSeatMap2D } from '@/features/admin/AdminSeatMap2D';
 import { adminApi } from '@/services/adminApi';
+import { AdminModalPortal } from './AdminModalPortal';
 import { fetchShowSeatStates, validateVoucherApi } from '@/services/bookingApi';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 import type {
@@ -484,7 +485,8 @@ export function TicketingTab({
             onClick={() => setSubTab('manual')}
             className={`apple-segment ${subTab === 'manual' ? 'apple-segment-active' : ''}`}
           >
-            Đặt vé hộ trên sơ đồ 2D
+            <span className="sm:hidden">Đặt vé hộ 2D</span>
+            <span className="hidden sm:inline">Đặt vé hộ trên sơ đồ 2D</span>
           </button>
         </div>
       </div>
@@ -552,7 +554,7 @@ export function TicketingTab({
                   }}
                   className="w-full sm:w-auto px-3 py-2"
                 >
-                  <option value="ALL">Tất cả người bán</option>
+                  <option value="ALL">Mọi người bán</option>
                   {agents
                     .filter((a) => a.role !== 'checkin')
                     .map((a) => (
@@ -1072,274 +1074,327 @@ export function TicketingTab({
         </div>
       )}
 
-      {/* ORDER DETAIL MODAL */}
+      {/* ORDER DETAIL MODAL — Full-Size iOS Bottom Sheet on Mobile */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-3xl bg-white rounded-2xl border border-black/[0.08] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between gap-2">
-              <div>
-                <h3 className="text-[16px] font-semibold text-[#1D1D1F]">Chi tiết đơn {selectedOrder.orderCode}</h3>
-                <p className="text-[12px] text-[#6E6E73]">
-                  {selectedOrder.showTitle} • {selectedOrder.showDateLabel}
-                </p>
+        <AdminModalPortal onClose={() => setSelectedOrder(null)}>
+          <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+              onClick={() => setSelectedOrder(null)}
+            />
+            <div className="admin-sheet-enter relative z-10 w-full sm:max-w-3xl bg-white rounded-t-[26px] sm:rounded-2xl border-t sm:border border-[#CBD5E1] shadow-2xl overflow-hidden h-[92dvh] sm:h-auto sm:max-h-[90vh] flex flex-col">
+              <div className="sm:hidden pt-2.5 pb-1 bg-[#F8FAFC]">
+                <div className="admin-sheet-handle" />
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedOrder(null)}
-                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6 overflow-y-auto space-y-5 text-[13px]">
-              <div className="rounded-xl p-4 bg-[#FAFAFB] border border-black/[0.06] space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-[#1D1D1F]">Thông tin khách hàng &amp; Giao dịch</span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => setEditingCustomer((v) => !v)}
-                        className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" /> {editingCustomer ? 'Đóng' : 'Sửa thông tin'}
-                      </button>
-                    )}
-                    {isAdmin && selectedOrder.paymentStatus === 'paid' && (
-                      <button
-                        type="button"
-                        onClick={() => void handleOpenSeatSwap()}
-                        className="apple-btn-secondary px-2.5 py-1 text-[12px] inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <ArrowLeftRight className="w-3.5 h-3.5" /> Đổi ghế (Tái cấp QR)
-                      </button>
-                    )}
-                  </div>
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between gap-2 shrink-0">
+                <div className="min-w-0">
+                  <h3 className="text-[16px] font-bold text-[#0F172A] truncate">Chi tiết đơn {selectedOrder.orderCode}</h3>
+                  <p className="text-[12px] text-[#475569] truncate">
+                    {selectedOrder.showTitle} • {selectedOrder.showDateLabel}
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  className="w-9 h-9 rounded-full bg-[#E2E8F0]/80 text-[#0F172A] hover:bg-[#CBD5E1] flex items-center justify-center shrink-0 cursor-pointer"
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
-                {editingCustomer ? (
-                  <form onSubmit={handleSaveCustomerInfo} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                    <input
-                      required
-                      value={editCustForm.name}
-                      onChange={(e) => setEditCustForm((f) => ({ ...f, name: e.target.value }))}
-                      placeholder="Họ tên"
-                      className="px-3 py-2"
-                    />
-                    <input
-                      required
-                      value={editCustForm.phone}
-                      onChange={(e) => setEditCustForm((f) => ({ ...f, phone: e.target.value }))}
-                      placeholder="Số điện thoại"
-                      className="px-3 py-2"
-                    />
-                    <input
-                      type="email"
-                      value={editCustForm.email}
-                      onChange={(e) => setEditCustForm((f) => ({ ...f, email: e.target.value }))}
-                      placeholder="Email"
-                      className="px-3 py-2"
-                    />
-                    <input
-                      value={editCustForm.notes}
-                      onChange={(e) => setEditCustForm((f) => ({ ...f, notes: e.target.value }))}
-                      placeholder="Ghi chú"
-                      className="px-3 py-2"
-                    />
-                    <div className="sm:col-span-2 flex justify-end">
-                      <button
-                        type="submit"
-                        className="apple-btn-primary px-4 py-1.5 text-[12.5px] inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Save className="w-3.5 h-3.5" /> Lưu thay đổi
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#515154]">
-                    <div>
-                      Khách hàng: <strong className="text-[#1D1D1F]">{selectedOrder.customerName}</strong>
-                    </div>
-                    <div>
-                      Số điện thoại: <strong className="font-mono text-[#1D1D1F]">{selectedOrder.customerPhone}</strong>
-                    </div>
-                    <div>
-                      Email: <strong className="text-[#1D1D1F]">{selectedOrder.customerEmail || '—'}</strong>
-                    </div>
-                    <div>
-                      Thanh toán:{' '}
-                      <strong className="text-[#1D1D1F] tabular-nums">
-                        {fmtVnd(selectedOrder.total)}
-                        {selectedOrder.voucherCode ? ` (${selectedOrder.voucherCode})` : ''}
-                      </strong>
-                    </div>
-                    <div>
-                      Người bán: <strong className="text-[#1D1D1F]">{selectedOrder.seller?.fullName || 'Khách trực tiếp'}</strong>
-                    </div>
-                    <div>
-                      Hoa hồng:{' '}
-                      <strong className="text-[#248A3D] tabular-nums">
-                        {fmtVnd(selectedOrder.sellerCommissionAmount ?? selectedOrder.commissionAmount ?? 0)}
-                      </strong>
-                      {(selectedOrder.agencyOverrideAmount ?? 0) > 0 && (
-                        <span className="text-[#5856D6] ml-1 tabular-nums">
-                          (+ ĐL {fmtVnd(selectedOrder.agencyOverrideAmount ?? 0)})
-                        </span>
+              <div className="flex-1 min-h-0 overflow-y-auto admin-scroll-body p-4 sm:p-6 space-y-4 sm:space-y-5 text-[13px]">
+                <div className="rounded-xl p-3.5 sm:p-4 bg-[#F8FAFC] border border-[#CBD5E1] space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-[#0F172A]">Thông tin khách hàng &amp; Giao dịch</span>
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingCustomer((v) => !v)}
+                          className="apple-btn-secondary flex-1 sm:flex-initial min-h-[36px] px-2.5 py-1 text-[12px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" /> {editingCustomer ? 'Đóng sửa' : 'Sửa thông tin'}
+                        </button>
+                      )}
+                      {isAdmin && selectedOrder.paymentStatus === 'paid' && (
+                        <button
+                          type="button"
+                          onClick={() => void handleOpenSeatSwap()}
+                          className="apple-btn-secondary flex-1 sm:flex-initial min-h-[36px] px-2.5 py-1 text-[12px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <ArrowLeftRight className="w-3.5 h-3.5" /> Đổi ghế (QR mới)
+                        </button>
                       )}
                     </div>
-                    {selectedOrder.commissionRuleSummary && (
-                      <div className="sm:col-span-2 text-[12px] text-[#86868B]">
-                        Quy tắc áp dụng: {selectedOrder.commissionRuleSummary}
+                  </div>
+
+                  {editingCustomer ? (
+                    <form onSubmit={handleSaveCustomerInfo} className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                      <input
+                        required
+                        value={editCustForm.name}
+                        onChange={(e) => setEditCustForm((f) => ({ ...f, name: e.target.value }))}
+                        placeholder="Họ tên"
+                        className="px-3 py-2"
+                      />
+                      <input
+                        required
+                        value={editCustForm.phone}
+                        onChange={(e) => setEditCustForm((f) => ({ ...f, phone: e.target.value }))}
+                        placeholder="Số điện thoại"
+                        className="px-3 py-2"
+                      />
+                      <input
+                        type="email"
+                        value={editCustForm.email}
+                        onChange={(e) => setEditCustForm((f) => ({ ...f, email: e.target.value }))}
+                        placeholder="Email"
+                        className="px-3 py-2"
+                      />
+                      <input
+                        value={editCustForm.notes}
+                        onChange={(e) => setEditCustForm((f) => ({ ...f, notes: e.target.value }))}
+                        placeholder="Ghi chú"
+                        className="px-3 py-2"
+                      />
+                      <div className="sm:col-span-2 flex justify-end">
+                        <button
+                          type="submit"
+                          className="apple-btn-primary w-full sm:w-auto min-h-[42px] sm:min-h-0 px-4 py-1.5 text-[13px] inline-flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <Save className="w-3.5 h-3.5" /> Lưu thay đổi
+                        </button>
                       </div>
-                    )}
+                    </form>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#475569]">
+                      <div>
+                        Khách hàng: <strong className="text-[#0F172A]">{selectedOrder.customerName}</strong>
+                      </div>
+                      <div>
+                        Số điện thoại: <strong className="font-mono text-[#0F172A]">{selectedOrder.customerPhone}</strong>
+                      </div>
+                      <div className="truncate">
+                        Email: <strong className="text-[#0F172A]">{selectedOrder.customerEmail || '—'}</strong>
+                      </div>
+                      <div>
+                        Thanh toán:{' '}
+                        <strong className="text-[#0F172A] tabular-nums">
+                          {fmtVnd(selectedOrder.total)}
+                          {selectedOrder.voucherCode ? ` (${selectedOrder.voucherCode})` : ''}
+                        </strong>
+                      </div>
+                      <div>
+                        Người bán: <strong className="text-[#0F172A]">{selectedOrder.seller?.fullName || 'Khách trực tiếp'}</strong>
+                      </div>
+                      <div>
+                        Hoa hồng:{' '}
+                        <strong className="text-[#047857] tabular-nums">
+                          {fmtVnd(selectedOrder.sellerCommissionAmount ?? selectedOrder.commissionAmount ?? 0)}
+                        </strong>
+                        {(selectedOrder.agencyOverrideAmount ?? 0) > 0 && (
+                          <span className="text-[#4338CA] ml-1 tabular-nums">
+                            (+ ĐL {fmtVnd(selectedOrder.agencyOverrideAmount ?? 0)})
+                          </span>
+                        )}
+                      </div>
+                      {selectedOrder.commissionRuleSummary && (
+                        <div className="sm:col-span-2 text-[12px] text-[#64748B]">
+                          Quy tắc áp dụng: {selectedOrder.commissionRuleSummary}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {selectedOrder.paymentStatus === 'paid' && (
+                  <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const r = await adminApi.resendTickets(selectedOrder.orderCode, null);
+                        flash(r.ok ? 'Đã gửi lại vé QR qua Gmail & Zalo OA.' : `Lỗi: ${r.error}`);
+                      }}
+                      className="apple-btn-primary min-h-[42px] sm:min-h-0 px-3.5 py-2 text-[13px] sm:text-[12.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" /> Gửi lại vé Gmail &amp; Zalo OA
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const r = await adminApi.resendTickets(selectedOrder.orderCode, 'gmail');
+                        flash(r.ok ? 'Đã gửi lại vé qua Gmail.' : `Lỗi: ${r.error}`);
+                      }}
+                      className="apple-btn-secondary min-h-[42px] sm:min-h-0 px-3.5 py-2 text-[13px] sm:text-[12.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Mail className="w-3.5 h-3.5 text-[#475569]" /> Chỉ gửi Gmail
+                    </button>
                   </div>
                 )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {(selectedOrder.tickets || []).map((t) => (
+                    <AdminSeatQrCard key={t.ticketCode} ticket={t} />
+                  ))}
+                </div>
               </div>
 
-              {selectedOrder.paymentStatus === 'paid' && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const r = await adminApi.resendTickets(selectedOrder.orderCode, null);
-                      flash(r.ok ? 'Đã gửi lại vé QR qua Gmail & Zalo OA.' : `Lỗi: ${r.error}`);
-                    }}
-                    className="apple-btn-primary px-3.5 py-2 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Send className="w-3.5 h-3.5" /> Gửi lại vé Gmail &amp; Zalo OA
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const r = await adminApi.resendTickets(selectedOrder.orderCode, 'gmail');
-                      flash(r.ok ? 'Đã gửi lại vé qua Gmail.' : `Lỗi: ${r.error}`);
-                    }}
-                    className="apple-btn-secondary px-3.5 py-2 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Mail className="w-3.5 h-3.5 text-[#6E6E73]" /> Chỉ gửi Gmail
-                  </button>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {(selectedOrder.tickets || []).map((t) => (
-                  <AdminSeatQrCard key={t.ticketCode} ticket={t} />
-                ))}
+              <div className="px-4 sm:px-6 pt-3 pb-safe sm:py-3.5 bg-[#F8FAFC] border-t border-[#CBD5E1] flex justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  className="apple-btn-secondary w-full sm:w-auto min-h-[44px] sm:min-h-0 px-5 py-2 text-[13.5px] sm:text-[13px] cursor-pointer"
+                >
+                  Đóng chi tiết
+                </button>
               </div>
             </div>
           </div>
-        </div>
+        </AdminModalPortal>
       )}
 
-      {/* SEAT SWAP MODAL */}
+      {/* SEAT SWAP MODAL — Maximized Full-Screen Bottom Sheet (z-[110] above Order Detail) */}
       {swapModalOpen && selectedOrder && swapShowObj && (
-        <div className="fixed inset-0 z-[70] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-4xl bg-white rounded-2xl border border-black/[0.08] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
-              <div>
-                <h3 className="text-[16px] font-semibold text-[#1D1D1F]">Đổi ghế đơn {selectedOrder.orderCode}</h3>
-                <p className="text-[12.5px] text-[#6E6E73]">
-                  Ghế hiện tại: <strong className="text-[#1D1D1F]">{selectedOrder.seatIds.join(', ')}</strong> — Chọn đúng{' '}
-                  <strong className="text-[#0071E3]">{selectedOrder.seatIds.length} ghế trống mới</strong> bên dưới.
-                </p>
+        <AdminModalPortal onClose={() => setSwapModalOpen(false)} zIndexClass="z-[110]">
+          <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/55 backdrop-blur-[2px]"
+              onClick={() => setSwapModalOpen(false)}
+            />
+            <div className="admin-sheet-enter relative z-10 w-full sm:max-w-4xl bg-white rounded-t-[26px] sm:rounded-2xl border-t sm:border border-[#CBD5E1] shadow-2xl overflow-hidden h-[95dvh] sm:h-auto sm:max-h-[92vh] flex flex-col">
+              <div className="sm:hidden pt-2.5 pb-1 bg-[#F8FAFC]">
+                <div className="admin-sheet-handle" />
               </div>
-              <button
-                type="button"
-                onClick={() => setSwapModalOpen(false)}
-                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto">
-              <AdminSeatMap2D
-                show={swapShowObj}
-                statuses={swapStatuses}
-                overrides={swapOverrides}
-                selectedSeatIds={swapNewSeats}
-                onToggleSeat={(id) =>
-                  setSwapNewSeats((prev) =>
-                    prev.includes(id)
-                      ? prev.filter((x) => x !== id)
-                      : prev.length < selectedOrder.seatIds.length
-                        ? [...prev, id]
-                        : prev
-                  )
-                }
-                onReplaceSelection={setSwapNewSeats}
-                mode="booking"
-                maxSelected={selectedOrder.seatIds.length}
-              />
-            </div>
-
-            <div className="px-6 py-4 bg-[#FAFAFB] border-t border-black/[0.06] flex flex-wrap items-center justify-between gap-2 text-[13px]">
-              <div className="text-[#6E6E73]">
-                Đã chọn ({swapNewSeats.length}/{selectedOrder.seatIds.length}):{' '}
-                <strong className="font-mono text-[#1D1D1F]">{swapNewSeats.join(', ') || 'Chưa chọn'}</strong>
-              </div>
-              <div className="flex gap-2">
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between gap-2 shrink-0">
+                <div className="min-w-0">
+                  <h3 className="text-[16px] font-bold text-[#0F172A] truncate">Đổi ghế đơn {selectedOrder.orderCode}</h3>
+                  <p className="text-[12px] sm:text-[12.5px] text-[#475569]">
+                    Ghế cũ: <strong className="text-[#0F172A]">{selectedOrder.seatIds.join(', ')}</strong> • Chọn đúng{' '}
+                    <strong className="text-[#0071E3]">{selectedOrder.seatIds.length} ghế mới</strong>.
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setSwapModalOpen(false)}
-                  className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
+                  className="w-9 h-9 rounded-full bg-[#E2E8F0]/80 text-[#0F172A] hover:bg-[#CBD5E1] flex items-center justify-center shrink-0 cursor-pointer"
+                  aria-label="Đóng"
                 >
-                  Hủy
+                  <X className="w-4 h-4" />
                 </button>
-                <button
-                  type="button"
-                  disabled={swapping || swapNewSeats.length !== selectedOrder.seatIds.length}
-                  onClick={() => void handleConfirmSeatSwap()}
-                  className="apple-btn-primary px-5 py-2 text-[13px] disabled:opacity-40 cursor-pointer"
-                >
-                  {swapping ? 'Đang đổi ghế...' : 'Xác nhận đổi ghế'}
-                </button>
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-y-auto admin-scroll-body p-3 sm:p-5">
+                <AdminSeatMap2D
+                  show={swapShowObj}
+                  statuses={swapStatuses}
+                  overrides={swapOverrides}
+                  selectedSeatIds={swapNewSeats}
+                  onToggleSeat={(id) =>
+                    setSwapNewSeats((prev) =>
+                      prev.includes(id)
+                        ? prev.filter((x) => x !== id)
+                        : prev.length < selectedOrder.seatIds.length
+                          ? [...prev, id]
+                          : prev
+                    )
+                  }
+                  onReplaceSelection={setSwapNewSeats}
+                  mode="booking"
+                  maxSelected={selectedOrder.seatIds.length}
+                />
+              </div>
+
+              <div className="px-4 sm:px-6 pt-3 pb-safe sm:py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[13px] shrink-0">
+                <div className="text-[#475569]">
+                  Đã chọn ({swapNewSeats.length}/{selectedOrder.seatIds.length}):{' '}
+                  <strong className="font-mono text-[#0F172A]">{swapNewSeats.join(', ') || 'Chưa chọn'}</strong>
+                </div>
+                <div className="grid grid-cols-2 sm:flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSwapModalOpen(false)}
+                    className="apple-btn-secondary min-h-[44px] sm:min-h-0 px-4 py-2 text-[13.5px] sm:text-[13px] cursor-pointer"
+                  >
+                    Hủy
+                  </button>
+                  <button
+                    type="button"
+                    disabled={swapping || swapNewSeats.length !== selectedOrder.seatIds.length}
+                    onClick={() => void handleConfirmSeatSwap()}
+                    className="apple-btn-primary min-h-[44px] sm:min-h-0 px-5 py-2 text-[13.5px] sm:text-[13px] disabled:opacity-40 cursor-pointer"
+                  >
+                    {swapping ? 'Đang đổi ghế...' : 'Xác nhận đổi ghế'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </AdminModalPortal>
       )}
 
-      {/* PAYOS VIETQR MODAL */}
+      {/* PAYOS VIETQR MODAL — Full-Size iOS Bottom Sheet */}
       {manualPayosModal && (
-        <div className="fixed inset-0 z-[65] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.08] p-6 space-y-4 text-[13px] shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[16px] font-semibold text-[#1D1D1F]">VietQR PayOS — {manualPayosModal.order.orderCode}</h3>
-              <button
-                type="button"
-                onClick={() => setManualPayosModal(null)}
-                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="rounded-xl p-4 bg-[#FAFAFB] border border-black/[0.06] text-center">
-              <img src={manualPayosModal.payment.qrImageUrl} alt="VietQR PayOS" className="w-52 mx-auto" />
-            </div>
-            <div className="p-3.5 rounded-xl bg-[#FAFAFB] border border-black/[0.06] space-y-1">
-              <div className="flex justify-between">
-                <span className="text-[#6E6E73]">Số tiền</span>
-                <strong className="text-[#1D1D1F] tabular-nums">{fmtVnd(manualPayosModal.payment.bankInfo.amount)}</strong>
+        <AdminModalPortal onClose={() => setManualPayosModal(null)} zIndexClass="z-[105]">
+          <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+              onClick={() => setManualPayosModal(null)}
+            />
+            <div className="admin-sheet-enter relative z-10 w-full sm:max-w-md bg-white rounded-t-[26px] sm:rounded-2xl border-t sm:border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col text-[13px]">
+              <div className="sm:hidden pt-2.5 pb-1 bg-[#F8FAFC]">
+                <div className="admin-sheet-handle" />
               </div>
-              <div className="flex justify-between">
-                <span className="text-[#6E6E73]">Nội dung CK</span>
-                <strong className="font-mono text-[#1D1D1F]">{manualPayosModal.payment.bankInfo.transferContent}</strong>
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between gap-2 shrink-0">
+                <h3 className="text-[16px] font-bold text-[#0F172A] truncate">
+                  VietQR PayOS — {manualPayosModal.order.orderCode}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setManualPayosModal(null)}
+                  className="w-9 h-9 rounded-full bg-[#E2E8F0]/80 text-[#0F172A] hover:bg-[#CBD5E1] flex items-center justify-center shrink-0 cursor-pointer"
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto admin-scroll-body p-4 sm:p-6 space-y-4">
+                <div className="rounded-xl p-4 bg-[#F8FAFC] border border-[#CBD5E1] text-center">
+                  <img src={manualPayosModal.payment.qrImageUrl} alt="VietQR PayOS" className="w-56 max-w-full mx-auto rounded-lg" />
+                </div>
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] space-y-1.5">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#475569]">Số tiền</span>
+                    <strong className="text-[#0F172A] tabular-nums">{fmtVnd(manualPayosModal.payment.bankInfo.amount)}</strong>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-[#475569]">Nội dung CK</span>
+                    <strong className="font-mono text-[#0F172A]">{manualPayosModal.payment.bankInfo.transferContent}</strong>
+                  </div>
+                </div>
+              </div>
+              <div className="px-4 sm:px-6 pt-3 pb-safe sm:py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] space-y-2 shrink-0">
+                {manualPayosModal.payment.checkoutUrl && (
+                  <a
+                    href={manualPayosModal.payment.checkoutUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="apple-btn-primary w-full min-h-[44px] py-2.5 text-[13.5px] inline-flex items-center justify-center gap-1.5"
+                  >
+                    <ExternalLink className="w-4 h-4" /> Mở link thanh toán PayOS
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setManualPayosModal(null)}
+                  className="apple-btn-secondary w-full min-h-[42px] py-2 text-[13px] cursor-pointer"
+                >
+                  Đóng
+                </button>
               </div>
             </div>
-            {manualPayosModal.payment.checkoutUrl && (
-              <a
-                href={manualPayosModal.payment.checkoutUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="apple-btn-primary w-full py-2.5 text-[13px] inline-flex items-center justify-center gap-1.5"
-              >
-                <ExternalLink className="w-3.5 h-3.5" /> Mở link thanh toán PayOS
-              </a>
-            )}
           </div>
-        </div>
+        </AdminModalPortal>
       )}
     </div>
   );

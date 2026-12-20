@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { adminApi } from '@/services/adminApi';
+import { AdminModalPortal } from './AdminModalPortal';
 import type {
   AdminUser,
   CommissionPayoutRecord,
@@ -371,22 +372,23 @@ export function AgentsTab({
         </div>
       </div>
 
-      {/* Apple Segmented Sub-Tabs */}
+      {/* Apple Segmented Sub-Tabs (Compact crisp labels on Mobile, full on Desktop) */}
       <div className="apple-segmented">
         {(
           [
-            ['accounts', `Tài khoản & Cây phân tầng (${agents.length})`],
-            ['rules', `Chính sách % theo Show / Ngày (${rules.length})`],
-            ['payouts', `Đối soát & Quyết toán (${payouts.length})`],
+            ['accounts', `Đại lý (${agents.length})`, `Tài khoản & Cây phân tầng (${agents.length})`],
+            ['rules', `Chính sách % (${rules.length})`, `Chính sách % theo Show / Ngày (${rules.length})`],
+            ['payouts', `Quyết toán (${payouts.length})`, `Đối soát & Quyết toán (${payouts.length})`],
           ] as const
-        ).map(([id, label]) => (
+        ).map(([id, shortLabel, fullLabel]) => (
           <button
             key={id}
             type="button"
             onClick={() => setSubTab(id)}
             className={`apple-segment ${subTab === id ? 'apple-segment-active' : ''}`}
           >
-            {label}
+            <span className="sm:hidden">{shortLabel}</span>
+            <span className="hidden sm:inline">{fullLabel}</span>
           </button>
         ))}
       </div>
@@ -643,14 +645,101 @@ export function AgentsTab({
       {subTab === 'rules' && (
         <div className="space-y-5">
           <div className="apple-card overflow-hidden">
-            <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[15.5px] font-bold text-[#0F172A]">Chính sách % chiết khấu động</div>
-              <span className="text-[12px] font-semibold text-[#475569]">
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[15px] sm:text-[15.5px] font-bold text-[#0F172A]">Chính sách % chiết khấu động</div>
+              <span className="text-[11.5px] sm:text-[12px] font-semibold text-[#475569]">
                 Ưu tiên: Cá nhân → Vai trò • Show cụ thể → Tất cả • Hạng ghế → Tất cả
               </span>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Commission Rule Cards (< md) */}
+            <div className="md:hidden divide-y divide-[#E2E8F0]">
+              {rules.length === 0 ? (
+                <div className="p-8 text-center text-[13px] text-[#475569] font-medium">
+                  Chưa có chính sách riêng. Hệ thống đang áp dụng mức % mặc định của từng tài khoản.
+                </div>
+              ) : (
+                rules.map((r) => (
+                  <div key={r.id} className="p-3.5 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-[14px] text-[#0F172A] leading-snug">{r.name}</div>
+                        {r.notes && <div className="text-[12px] text-[#475569] mt-0.5">{r.notes}</div>}
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-[17px] font-bold text-[#0066CC] tabular-nums">{r.ratePercent}%</div>
+                        <div className="text-[11px] font-medium text-[#64748B]">Ưu tiên {r.priority}</div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                      {r.targetUserName ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#0F172A] font-semibold">
+                          <User className="w-3 h-3 text-[#475569]" /> {r.targetUserName}
+                        </span>
+                      ) : r.targetRole && r.targetRole !== 'all' ? (
+                        <span className={`px-2 py-0.5 rounded-full font-semibold border border-black/10 ${ROLE_META[r.targetRole].pill}`}>
+                          Nhóm {ROLE_META[r.targetRole].label}
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#334155] font-semibold">Tất cả đối tác</span>
+                      )}
+                      <span className="px-2 py-0.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] font-semibold">
+                        {r.showId && r.showId !== 'ALL' ? showNameMap.get(r.showId) || r.showId : 'Mọi show'}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#F8FAFC] border border-[#CBD5E1] text-[#334155] font-semibold">
+                        {r.tier && r.tier !== 'ALL' ? `Hạng ${r.tier}` : 'Mọi hạng'}
+                      </span>
+                    </div>
+
+                    <div className="text-[11.5px] font-medium text-[#64748B] tabular-nums">
+                      Hiệu lực: {r.validFrom || 'Mọi lúc'} → {r.validTo || 'Không giới hạn'}
+                    </div>
+
+                    {isAdmin && (
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await adminApi.updateCommissionRule(r.id, { active: !r.active });
+                            void load();
+                          }}
+                          className={`flex-1 min-h-[38px] px-3 py-1.5 rounded-[10px] text-[12px] font-bold border inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                            r.active
+                              ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                              : 'bg-[#F1F5F9] border-[#CBD5E1] text-[#475569]'
+                          }`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${r.active ? 'bg-[#10B981]' : 'bg-[#64748B]'}`} />
+                          {r.active ? 'Đang hiệu lực' : 'Đã tắt'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditRule(r)}
+                          className="apple-btn-secondary min-h-[38px] px-3 py-1.5 text-[12px] inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" /> Sửa
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (!window.confirm(`Xóa chính sách "${r.name}"?`)) return;
+                            await adminApi.deleteCommissionRule(r.id);
+                            void load();
+                          }}
+                          className="min-h-[38px] px-2.5 py-1.5 rounded-[10px] bg-[#FEF2F2] border border-[#FCA5A5] text-[#DC2626] cursor-pointer"
+                          aria-label="Xóa chính sách"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-[13.5px] text-left">
                 <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>
@@ -884,10 +973,59 @@ export function AgentsTab({
       {subTab === 'payouts' && (
         <div className="space-y-5">
           <div className="apple-card overflow-hidden">
-            <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] text-[15.5px] font-bold text-[#0F172A]">
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] text-[15px] sm:text-[15.5px] font-bold text-[#0F172A]">
               Công nợ hoa hồng theo tài khoản
             </div>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Payout Balance Cards (< md) */}
+            <div className="md:hidden divide-y divide-[#E2E8F0]">
+              {agents
+                .filter((a) => a.role !== 'checkin')
+                .map((ag) => (
+                  <div key={ag.id} className="p-3.5 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-[14px] text-[#0F172A] truncate">{ag.fullName}</div>
+                        <div className="text-[12px] font-medium text-[#475569]">
+                          {ROLE_META[ag.role].label} • {ag.refCode}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0 tabular-nums">
+                        <div className="text-[11px] text-[#64748B]">Còn phải trả</div>
+                        <div className="font-bold text-[14.5px] text-[#B45309]">{fmtVnd(ag.balanceDue ?? 0)}</div>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] p-2.5 text-[11.5px] tabular-nums">
+                      <div>
+                        <div className="text-[#64748B]">TT / ĐL</div>
+                        <div className="font-bold text-[#047857]">{fmtVnd(ag.directCommission ?? 0)}</div>
+                        {(ag.overrideCommission ?? 0) > 0 && (
+                          <div className="text-[10.5px] text-[#4338CA] font-semibold">+{fmtVnd(ag.overrideCommission ?? 0)}</div>
+                        )}
+                      </div>
+                      <div>
+                        <div className="text-[#64748B]">Tổng HH</div>
+                        <div className="font-bold text-[#0F172A]">{fmtVnd(ag.commission ?? 0)}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-[#64748B]">Đã chi</div>
+                        <div className="font-semibold text-[#475569]">{fmtVnd(ag.paidOut ?? 0)}</div>
+                      </div>
+                    </div>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => openPayoutModal(ag)}
+                        className="apple-btn-primary w-full min-h-[40px] py-2 text-[12.5px] cursor-pointer"
+                      >
+                        Lập phiếu quyết toán
+                      </button>
+                    )}
+                  </div>
+                ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-[13.5px] text-left">
                 <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>
@@ -935,10 +1073,37 @@ export function AgentsTab({
           </div>
 
           <div className="apple-card overflow-hidden">
-            <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] text-[15.5px] font-bold text-[#0F172A]">
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] text-[15px] sm:text-[15.5px] font-bold text-[#0F172A]">
               Lịch sử phiếu chi ({payouts.length})
             </div>
-            <div className="overflow-x-auto">
+
+            {/* Mobile Payout History Cards (< md) */}
+            <div className="md:hidden divide-y divide-[#E2E8F0]">
+              {payouts.length === 0 ? (
+                <div className="p-8 text-center text-[13px] text-[#475569] font-medium">
+                  Chưa có phiếu quyết toán hoa hồng nào.
+                </div>
+              ) : (
+                payouts.map((p) => (
+                  <div key={p.id} className="p-3.5 space-y-1.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-[14px] text-[#0F172A] truncate">{p.userName}</div>
+                        <div className="text-[11.5px] font-mono text-[#475569]">{p.userRef} • {p.periodLabel || '—'}</div>
+                      </div>
+                      <div className="font-bold text-[14.5px] text-[#047857] tabular-nums shrink-0">{fmtVnd(p.amount)}</div>
+                    </div>
+                    <div className="flex items-center justify-between text-[11.5px] text-[#64748B]">
+                      <span className="font-mono font-semibold text-[#334155]">GD: {p.referenceCode || '—'}</span>
+                      <span>{new Date(p.paidAt).toLocaleString('vi-VN')}</span>
+                    </div>
+                    {p.notes && <div className="text-[12px] text-[#475569]">{p.notes}</div>}
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-[13.5px] text-left">
                 <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11.5px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                   <tr>
@@ -982,462 +1147,502 @@ export function AgentsTab({
         </div>
       )}
 
-      {/* MODAL 1: CREATE ACCOUNT */}
+      {/* MODAL 1: CREATE ACCOUNT — Full-Size iOS Bottom Sheet */}
       {createOpen && (
-        <div className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCreateAgent}
-            className="w-full max-w-xl bg-white rounded-2xl border border-black/[0.08] shadow-2xl overflow-hidden"
-          >
-            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
-              <h3 className="text-[16px] font-semibold text-[#1D1D1F]">Thêm tài khoản đối tác / nhân sự</h3>
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-[13px]">
-              <input
-                required
-                value={createForm.fullName}
-                onChange={(e) => setCreateForm((f) => ({ ...f, fullName: e.target.value }))}
-                placeholder="Họ tên / Tên đại lý *"
-                className="px-3 py-2"
-              />
-              <input
-                required
-                value={createForm.username}
-                onChange={(e) => setCreateForm((f) => ({ ...f, username: e.target.value }))}
-                placeholder="Tên đăng nhập *"
-                className="px-3 py-2"
-              />
-              <input
-                required
-                type="password"
-                value={createForm.password}
-                onChange={(e) => setCreateForm((f) => ({ ...f, password: e.target.value }))}
-                placeholder="Mật khẩu *"
-                className="px-3 py-2"
-              />
-              <select
-                value={createForm.role}
-                onChange={(e) => setCreateForm((f) => ({ ...f, role: e.target.value as UserRole }))}
-                className="px-3 py-2"
-              >
-                {allowedNewRoles.map((r) => (
-                  <option key={r} value={r}>
-                    {ROLE_META[r].label}
-                  </option>
-                ))}
-              </select>
-              <input
-                value={createForm.phone}
-                onChange={(e) => setCreateForm((f) => ({ ...f, phone: e.target.value }))}
-                placeholder="Số điện thoại"
-                className="px-3 py-2"
-              />
-              <input
-                value={createForm.refCode}
-                onChange={(e) => setCreateForm((f) => ({ ...f, refCode: e.target.value.toUpperCase() }))}
-                placeholder="Mã Ref (VD: CTV-NAM)"
-                className="px-3 py-2 font-mono"
-              />
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#6E6E73] block">% Hoa hồng mặc định</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={isAdmin ? 50 : user.commissionRate}
-                  step={0.5}
-                  value={createForm.commissionRate}
-                  onChange={(e) => setCreateForm((f) => ({ ...f, commissionRate: Number(e.target.value) }))}
-                  className="w-full px-3 py-2 tabular-nums"
-                />
+        <AdminModalPortal onClose={() => setCreateOpen(false)}>
+          <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+              onClick={() => setCreateOpen(false)}
+            />
+            <form
+              onSubmit={handleCreateAgent}
+              className="admin-sheet-enter relative z-10 w-full sm:max-w-xl bg-white rounded-t-[26px] sm:rounded-2xl border-t sm:border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
+            >
+              <div className="sm:hidden pt-2.5 pb-1 bg-[#F8FAFC]">
+                <div className="admin-sheet-handle" />
               </div>
-              {isAdmin && (createForm.role === 'sales' || createForm.role === 'ctv') && (
-                <div className="space-y-1">
-                  <label className="text-[12px] text-[#6E6E73] block">Trực thuộc cấp trên</label>
-                  <select
-                    value={createForm.parentId}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, parentId: e.target.value }))}
-                    className="w-full px-3 py-2"
-                  >
-                    <option value={user.id}>Trực thuộc Admin</option>
-                    {agents
-                      .filter((a) =>
-                        createForm.role === 'sales' ? a.role === 'agency' : a.role === 'agency' || a.role === 'sales'
-                      )
-                      .map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.fullName} ({ROLE_META[a.role].label})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              )}
-            </div>
-            <div className="px-6 py-4 bg-[#FAFAFB] border-t border-black/[0.06] flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button type="submit" className="apple-btn-primary px-5 py-2 text-[13px] cursor-pointer">
-                Lưu tài khoản
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* MODAL 2: EDIT ACCOUNT */}
-      {editingAgent && (
-        <div className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveEditAgent}
-            className="w-full max-w-lg bg-white rounded-2xl border border-black/[0.08] shadow-2xl overflow-hidden"
-          >
-            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
-              <h3 className="text-[16px] font-semibold text-[#1D1D1F]">Chỉnh sửa @{editingAgent.username}</h3>
-              <button
-                type="button"
-                onClick={() => setEditingAgent(null)}
-                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-[13px]">
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">Họ tên / Tên đại lý *</label>
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between shrink-0">
+                <h3 className="text-[16px] font-bold text-[#0F172A]">Thêm tài khoản đối tác / nhân sự</h3>
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className="w-9 h-9 rounded-full bg-[#E2E8F0]/80 text-[#0F172A] hover:bg-[#CBD5E1] flex items-center justify-center cursor-pointer"
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto admin-scroll-body p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-[13px]">
                 <input
                   required
-                  value={editForm.fullName}
-                  onChange={(e) => setEditForm((f) => ({ ...f, fullName: e.target.value }))}
-                  className="w-full px-3 py-2"
+                  value={createForm.fullName}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, fullName: e.target.value }))}
+                  placeholder="Họ tên / Tên đại lý *"
+                  className="px-3 py-2"
                 />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">Số điện thoại</label>
                 <input
-                  value={editForm.phone}
-                  onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
-                  className="w-full px-3 py-2"
+                  required
+                  value={createForm.username}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, username: e.target.value }))}
+                  placeholder="Tên đăng nhập *"
+                  className="px-3 py-2"
                 />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">Email</label>
                 <input
-                  type="email"
-                  value={editForm.email}
-                  onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
-                  className="w-full px-3 py-2"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">Mã Ref</label>
-                <input
-                  value={editForm.refCode}
-                  onChange={(e) => setEditForm((f) => ({ ...f, refCode: e.target.value.toUpperCase() }))}
-                  className="w-full px-3 py-2 font-mono"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">% Hoa hồng mặc định</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={isAdmin ? 50 : user.commissionRate}
-                  step={0.5}
-                  value={editForm.commissionRate}
-                  onChange={(e) => setEditForm((f) => ({ ...f, commissionRate: Number(e.target.value) }))}
-                  className="w-full px-3 py-2 tabular-nums font-semibold"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">Đặt lại mật khẩu mới</label>
-                <input
+                  required
                   type="password"
-                  value={editForm.password}
-                  onChange={(e) => setEditForm((f) => ({ ...f, password: e.target.value }))}
-                  placeholder="Để trống nếu giữ nguyên"
-                  className="w-full px-3 py-2"
+                  value={createForm.password}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, password: e.target.value }))}
+                  placeholder="Mật khẩu *"
+                  className="px-3 py-2"
                 />
-              </div>
-              {isAdmin && (editingAgent.role === 'sales' || editingAgent.role === 'ctv') && (
-                <div className="sm:col-span-2 space-y-1">
-                  <label className="text-[12px] text-[#515154] block">Nhánh quản lý cấp trên</label>
-                  <select
-                    value={editForm.parentId}
-                    onChange={(e) => setEditForm((f) => ({ ...f, parentId: e.target.value }))}
-                    className="w-full px-3 py-2"
-                  >
-                    <option value="">Trực thuộc Admin</option>
-                    {agents
-                      .filter((a) => a.id !== editingAgent.id && (a.role === 'agency' || a.role === 'sales'))
-                      .map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.fullName} ({ROLE_META[a.role].label})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              )}
-            </div>
-            <div className="px-6 py-4 bg-[#FAFAFB] border-t border-black/[0.06] flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingAgent(null)}
-                className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button type="submit" className="apple-btn-primary px-5 py-2 text-[13px] cursor-pointer">
-                Lưu thay đổi
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* MODAL 3: COMMISSION RULE */}
-      {ruleModalOpen && (
-        <div className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveRule}
-            className="w-full max-w-xl bg-white rounded-2xl border border-black/[0.08] shadow-2xl overflow-hidden"
-          >
-            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
-              <h3 className="text-[16px] font-semibold text-[#1D1D1F]">
-                {editingRuleId ? 'Sửa chính sách chiết khấu' : 'Thêm chính sách % chiết khấu'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setRuleModalOpen(false)}
-                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-6 space-y-3.5 text-[13px]">
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">Tên chính sách *</label>
+                <select
+                  value={createForm.role}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, role: e.target.value as UserRole }))}
+                  className="px-3 py-2"
+                >
+                  {allowedNewRoles.map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_META[r].label}
+                    </option>
+                  ))}
+                </select>
                 <input
-                  required
-                  value={ruleForm.name}
-                  onChange={(e) => setRuleForm((f) => ({ ...f, name: e.target.value }))}
-                  placeholder="VD: Thưởng 15% cho CTV bán vé VVIP dịp lễ"
-                  className="w-full px-3 py-2"
+                  value={createForm.phone}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, phone: e.target.value }))}
+                  placeholder="Số điện thoại"
+                  className="px-3 py-2"
                 />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  value={createForm.refCode}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, refCode: e.target.value.toUpperCase() }))}
+                  placeholder="Mã Ref (VD: CTV-NAM)"
+                  className="px-3 py-2 font-mono"
+                />
                 <div className="space-y-1">
-                  <label className="text-[12px] text-[#515154] block">Suất diễn</label>
-                  <select
-                    value={ruleForm.showId}
-                    onChange={(e) => setRuleForm((f) => ({ ...f, showId: e.target.value }))}
-                    className="w-full px-3 py-2"
-                  >
-                    <option value="ALL">Tất cả suất diễn</option>
-                    {shows.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.artist} — {s.dateLabel}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] text-[#515154] block">Hạng ghế</label>
-                  <select
-                    value={ruleForm.tier}
-                    onChange={(e) => setRuleForm((f) => ({ ...f, tier: e.target.value as 'ALL' | TicketTier }))}
-                    className="w-full px-3 py-2"
-                  >
-                    <option value="ALL">Mọi hạng ghế</option>
-                    <option value="VVIP">VVIP</option>
-                    <option value="VIP">VIP</option>
-                    <option value="Standard">Standard</option>
-                    <option value="Economy">Economy</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] text-[#515154] block">Nhóm vai trò</label>
-                  <select
-                    value={ruleForm.targetRole}
-                    disabled={Boolean(ruleForm.targetUserId)}
-                    onChange={(e) =>
-                      setRuleForm((f) => ({ ...f, targetRole: e.target.value as 'all' | 'agency' | 'sales' | 'ctv' }))
-                    }
-                    className="w-full px-3 py-2 disabled:opacity-45"
-                  >
-                    <option value="all">Mọi cấp</option>
-                    <option value="agency">Đại lý</option>
-                    <option value="sales">Kinh doanh</option>
-                    <option value="ctv">CTV</option>
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] text-[#515154] block">Hoặc cá nhân cụ thể</label>
-                  <select
-                    value={ruleForm.targetUserId}
-                    onChange={(e) => setRuleForm((f) => ({ ...f, targetUserId: e.target.value }))}
-                    className="w-full px-3 py-2"
-                  >
-                    <option value="">Không chỉ định</option>
-                    {agents
-                      .filter((a) => a.role !== 'admin' && a.role !== 'checkin')
-                      .map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.fullName} ({ROLE_META[a.role].label})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] text-[#515154] block">Từ ngày</label>
+                  <label className="text-[12px] font-semibold text-[#334155] block">% Hoa hồng mặc định</label>
                   <input
-                    type="date"
-                    value={ruleForm.validFrom}
-                    onChange={(e) => setRuleForm((f) => ({ ...f, validFrom: e.target.value }))}
-                    className="w-full px-3 py-2"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] text-[#515154] block">Đến hết ngày</label>
-                  <input
-                    type="date"
-                    value={ruleForm.validTo}
-                    onChange={(e) => setRuleForm((f) => ({ ...f, validTo: e.target.value }))}
-                    className="w-full px-3 py-2"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#1D1D1F] block">% Chiết khấu *</label>
-                  <input
-                    required
                     type="number"
                     min={0}
-                    max={50}
+                    max={isAdmin ? 50 : user.commissionRate}
                     step={0.5}
-                    value={ruleForm.ratePercent}
-                    onChange={(e) => setRuleForm((f) => ({ ...f, ratePercent: Number(e.target.value) }))}
+                    value={createForm.commissionRate}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, commissionRate: Number(e.target.value) }))}
+                    className="w-full px-3 py-2 tabular-nums"
+                  />
+                </div>
+                {isAdmin && (createForm.role === 'sales' || createForm.role === 'ctv') && (
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Trực thuộc cấp trên</label>
+                    <select
+                      value={createForm.parentId}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, parentId: e.target.value }))}
+                      className="w-full px-3 py-2"
+                    >
+                      <option value={user.id}>Trực thuộc Admin</option>
+                      {agents
+                        .filter((a) =>
+                          createForm.role === 'sales' ? a.role === 'agency' : a.role === 'agency' || a.role === 'sales'
+                        )
+                        .map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.fullName} ({ROLE_META[a.role].label})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <div className="px-4 sm:px-6 pt-3.5 pb-safe sm:py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] grid grid-cols-2 sm:flex sm:justify-end gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className="apple-btn-secondary min-h-[44px] sm:min-h-0 px-4 py-2 text-[13.5px] sm:text-[13px] cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button type="submit" className="apple-btn-primary min-h-[44px] sm:min-h-0 px-5 py-2 text-[13.5px] sm:text-[13px] cursor-pointer">
+                  Lưu tài khoản
+                </button>
+              </div>
+            </form>
+          </div>
+        </AdminModalPortal>
+      )}
+
+      {/* MODAL 2: EDIT ACCOUNT — Full-Size iOS Bottom Sheet */}
+      {editingAgent && (
+        <AdminModalPortal onClose={() => setEditingAgent(null)}>
+          <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+              onClick={() => setEditingAgent(null)}
+            />
+            <form
+              onSubmit={handleSaveEditAgent}
+              className="admin-sheet-enter relative z-10 w-full sm:max-w-lg bg-white rounded-t-[26px] sm:rounded-2xl border-t sm:border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
+            >
+              <div className="sm:hidden pt-2.5 pb-1 bg-[#F8FAFC]">
+                <div className="admin-sheet-handle" />
+              </div>
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between shrink-0">
+                <h3 className="text-[16px] font-bold text-[#0F172A]">Chỉnh sửa @{editingAgent.username}</h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingAgent(null)}
+                  className="w-9 h-9 rounded-full bg-[#E2E8F0]/80 text-[#0F172A] hover:bg-[#CBD5E1] flex items-center justify-center cursor-pointer"
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto admin-scroll-body p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-[13px]">
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Họ tên / Tên đại lý *</label>
+                  <input
+                    required
+                    value={editForm.fullName}
+                    onChange={(e) => setEditForm((f) => ({ ...f, fullName: e.target.value }))}
+                    className="w-full px-3 py-2"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Số điện thoại</label>
+                  <input
+                    value={editForm.phone}
+                    onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
+                    className="w-full px-3 py-2"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Email</label>
+                  <input
+                    type="email"
+                    value={editForm.email}
+                    onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
+                    className="w-full px-3 py-2"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Mã Ref</label>
+                  <input
+                    value={editForm.refCode}
+                    onChange={(e) => setEditForm((f) => ({ ...f, refCode: e.target.value.toUpperCase() }))}
+                    className="w-full px-3 py-2 font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">% Hoa hồng mặc định</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={isAdmin ? 50 : user.commissionRate}
+                    step={0.5}
+                    value={editForm.commissionRate}
+                    onChange={(e) => setEditForm((f) => ({ ...f, commissionRate: Number(e.target.value) }))}
                     className="w-full px-3 py-2 tabular-nums font-semibold"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[12px] text-[#515154] block">Độ ưu tiên</label>
+                  <label className="text-[12px] font-semibold text-[#334155] block">Đặt lại mật khẩu mới</label>
                   <input
-                    type="number"
-                    value={ruleForm.priority}
-                    onChange={(e) => setRuleForm((f) => ({ ...f, priority: Number(e.target.value) }))}
-                    className="w-full px-3 py-2 tabular-nums"
+                    type="password"
+                    value={editForm.password}
+                    onChange={(e) => setEditForm((f) => ({ ...f, password: e.target.value }))}
+                    placeholder="Để trống nếu giữ nguyên"
+                    className="w-full px-3 py-2"
+                  />
+                </div>
+                {isAdmin && (editingAgent.role === 'sales' || editingAgent.role === 'ctv') && (
+                  <div className="sm:col-span-2 space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Nhánh quản lý cấp trên</label>
+                    <select
+                      value={editForm.parentId}
+                      onChange={(e) => setEditForm((f) => ({ ...f, parentId: e.target.value }))}
+                      className="w-full px-3 py-2"
+                    >
+                      <option value="">Trực thuộc Admin</option>
+                      {agents
+                        .filter((a) => a.id !== editingAgent.id && (a.role === 'agency' || a.role === 'sales'))
+                        .map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.fullName} ({ROLE_META[a.role].label})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <div className="px-4 sm:px-6 pt-3.5 pb-safe sm:py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] grid grid-cols-2 sm:flex sm:justify-end gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setEditingAgent(null)}
+                  className="apple-btn-secondary min-h-[44px] sm:min-h-0 px-4 py-2 text-[13.5px] sm:text-[13px] cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button type="submit" className="apple-btn-primary min-h-[44px] sm:min-h-0 px-5 py-2 text-[13.5px] sm:text-[13px] cursor-pointer">
+                  Lưu thay đổi
+                </button>
+              </div>
+            </form>
+          </div>
+        </AdminModalPortal>
+      )}
+
+      {/* MODAL 3: COMMISSION RULE — Full-Size iOS Bottom Sheet */}
+      {ruleModalOpen && (
+        <AdminModalPortal onClose={() => setRuleModalOpen(false)}>
+          <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+              onClick={() => setRuleModalOpen(false)}
+            />
+            <form
+              onSubmit={handleSaveRule}
+              className="admin-sheet-enter relative z-10 w-full sm:max-w-xl bg-white rounded-t-[26px] sm:rounded-2xl border-t sm:border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
+            >
+              <div className="sm:hidden pt-2.5 pb-1 bg-[#F8FAFC]">
+                <div className="admin-sheet-handle" />
+              </div>
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between shrink-0">
+                <h3 className="text-[16px] font-bold text-[#0F172A]">
+                  {editingRuleId ? 'Sửa chính sách chiết khấu' : 'Thêm chính sách % chiết khấu'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setRuleModalOpen(false)}
+                  className="w-9 h-9 rounded-full bg-[#E2E8F0]/80 text-[#0F172A] hover:bg-[#CBD5E1] flex items-center justify-center cursor-pointer"
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto admin-scroll-body p-4 sm:p-6 space-y-3.5 text-[13px]">
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Tên chính sách *</label>
+                  <input
+                    required
+                    value={ruleForm.name}
+                    onChange={(e) => setRuleForm((f) => ({ ...f, name: e.target.value }))}
+                    placeholder="VD: Thưởng 15% cho CTV bán vé VVIP dịp lễ"
+                    className="w-full px-3 py-2"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Suất diễn</label>
+                    <select
+                      value={ruleForm.showId}
+                      onChange={(e) => setRuleForm((f) => ({ ...f, showId: e.target.value }))}
+                      className="w-full px-3 py-2"
+                    >
+                      <option value="ALL">Tất cả suất diễn</option>
+                      {shows.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.artist} — {s.dateLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Hạng ghế</label>
+                    <select
+                      value={ruleForm.tier}
+                      onChange={(e) => setRuleForm((f) => ({ ...f, tier: e.target.value as 'ALL' | TicketTier }))}
+                      className="w-full px-3 py-2"
+                    >
+                      <option value="ALL">Mọi hạng ghế</option>
+                      <option value="VVIP">VVIP</option>
+                      <option value="VIP">VIP</option>
+                      <option value="Standard">Standard</option>
+                      <option value="Economy">Economy</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Nhóm vai trò</label>
+                    <select
+                      value={ruleForm.targetRole}
+                      disabled={Boolean(ruleForm.targetUserId)}
+                      onChange={(e) =>
+                        setRuleForm((f) => ({ ...f, targetRole: e.target.value as 'all' | 'agency' | 'sales' | 'ctv' }))
+                      }
+                      className="w-full px-3 py-2 disabled:opacity-45"
+                    >
+                      <option value="all">Mọi cấp</option>
+                      <option value="agency">Đại lý</option>
+                      <option value="sales">Kinh doanh</option>
+                      <option value="ctv">CTV</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Hoặc cá nhân cụ thể</label>
+                    <select
+                      value={ruleForm.targetUserId}
+                      onChange={(e) => setRuleForm((f) => ({ ...f, targetUserId: e.target.value }))}
+                      className="w-full px-3 py-2"
+                    >
+                      <option value="">Không chỉ định</option>
+                      {agents
+                        .filter((a) => a.role !== 'admin' && a.role !== 'checkin')
+                        .map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.fullName} ({ROLE_META[a.role].label})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Từ ngày</label>
+                    <input
+                      type="date"
+                      value={ruleForm.validFrom}
+                      onChange={(e) => setRuleForm((f) => ({ ...f, validFrom: e.target.value }))}
+                      className="w-full px-3 py-2"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Đến hết ngày</label>
+                    <input
+                      type="date"
+                      value={ruleForm.validTo}
+                      onChange={(e) => setRuleForm((f) => ({ ...f, validTo: e.target.value }))}
+                      className="w-full px-3 py-2"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-bold text-[#0F172A] block">% Chiết khấu *</label>
+                    <input
+                      required
+                      type="number"
+                      min={0}
+                      max={50}
+                      step={0.5}
+                      value={ruleForm.ratePercent}
+                      onChange={(e) => setRuleForm((f) => ({ ...f, ratePercent: Number(e.target.value) }))}
+                      className="w-full px-3 py-2 tabular-nums font-semibold"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Độ ưu tiên</label>
+                    <input
+                      type="number"
+                      value={ruleForm.priority}
+                      onChange={(e) => setRuleForm((f) => ({ ...f, priority: Number(e.target.value) }))}
+                      className="w-full px-3 py-2 tabular-nums"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Ghi chú nội bộ</label>
+                  <input
+                    value={ruleForm.notes}
+                    onChange={(e) => setRuleForm((f) => ({ ...f, notes: e.target.value }))}
+                    className="w-full px-3 py-2"
                   />
                 </div>
               </div>
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">Ghi chú nội bộ</label>
-                <input
-                  value={ruleForm.notes}
-                  onChange={(e) => setRuleForm((f) => ({ ...f, notes: e.target.value }))}
-                  className="w-full px-3 py-2"
-                />
+              <div className="px-4 sm:px-6 pt-3.5 pb-safe sm:py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] grid grid-cols-2 sm:flex sm:justify-end gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setRuleModalOpen(false)}
+                  className="apple-btn-secondary min-h-[44px] sm:min-h-0 px-4 py-2 text-[13.5px] sm:text-[13px] cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button type="submit" className="apple-btn-primary min-h-[44px] sm:min-h-0 px-5 py-2 text-[13.5px] sm:text-[13px] cursor-pointer">
+                  {editingRuleId ? 'Lưu cập nhật' : 'Tạo chính sách'}
+                </button>
               </div>
-            </div>
-            <div className="px-6 py-4 bg-[#FAFAFB] border-t border-black/[0.06] flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setRuleModalOpen(false)}
-                className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button type="submit" className="apple-btn-primary px-5 py-2 text-[13px] cursor-pointer">
-                {editingRuleId ? 'Lưu cập nhật' : 'Tạo chính sách'}
-              </button>
-            </div>
-          </form>
-        </div>
+            </form>
+          </div>
+        </AdminModalPortal>
       )}
 
-      {/* MODAL 4: PAYOUT */}
+      {/* MODAL 4: PAYOUT — Full-Size iOS Bottom Sheet */}
       {payoutAgent && (
-        <div className="fixed inset-0 z-[60] bg-black/35 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCreatePayout}
-            className="w-full max-w-md bg-white rounded-2xl border border-black/[0.08] shadow-2xl overflow-hidden"
-          >
-            <div className="px-6 py-4 border-b border-black/[0.06] flex items-center justify-between">
-              <h3 className="text-[16px] font-semibold text-[#1D1D1F]">Quyết toán — {payoutAgent.fullName}</h3>
-              <button
-                type="button"
-                onClick={() => setPayoutAgent(null)}
-                className="p-1.5 rounded-full text-[#6E6E73] hover:bg-black/[0.06] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-6 space-y-3.5 text-[13px]">
-              <div className="p-3.5 rounded-xl bg-[#FAFAFB] border border-black/[0.06] flex justify-between">
-                <span className="text-[#6E6E73]">Số dư còn phải trả</span>
-                <span className="font-semibold text-[#1D1D1F] tabular-nums">{fmtVnd(payoutAgent.balanceDue ?? 0)}</span>
+        <AdminModalPortal onClose={() => setPayoutAgent(null)}>
+          <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+              onClick={() => setPayoutAgent(null)}
+            />
+            <form
+              onSubmit={handleCreatePayout}
+              className="admin-sheet-enter relative z-10 w-full sm:max-w-md bg-white rounded-t-[26px] sm:rounded-2xl border-t sm:border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
+            >
+              <div className="sm:hidden pt-2.5 pb-1 bg-[#F8FAFC]">
+                <div className="admin-sheet-handle" />
               </div>
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">Số tiền chi (VNĐ) *</label>
-                <input
-                  required
-                  type="number"
-                  min={1000}
-                  step={1000}
-                  value={payoutForm.amount}
-                  onChange={(e) => setPayoutForm((f) => ({ ...f, amount: Number(e.target.value) }))}
-                  className="w-full px-3 py-2 tabular-nums font-semibold"
-                />
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between shrink-0">
+                <h3 className="text-[16px] font-bold text-[#0F172A] truncate">Quyết toán — {payoutAgent.fullName}</h3>
+                <button
+                  type="button"
+                  onClick={() => setPayoutAgent(null)}
+                  className="w-9 h-9 rounded-full bg-[#E2E8F0]/80 text-[#0F172A] hover:bg-[#CBD5E1] flex items-center justify-center shrink-0 cursor-pointer"
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">Kỳ đối soát</label>
-                <input
-                  value={payoutForm.periodLabel}
-                  onChange={(e) => setPayoutForm((f) => ({ ...f, periodLabel: e.target.value }))}
-                  className="w-full px-3 py-2"
-                />
+              <div className="flex-1 min-h-0 overflow-y-auto admin-scroll-body p-4 sm:p-6 space-y-3.5 text-[13px]">
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] flex justify-between">
+                  <span className="text-[#475569] font-medium">Số dư còn phải trả</span>
+                  <span className="font-bold text-[#B45309] tabular-nums">{fmtVnd(payoutAgent.balanceDue ?? 0)}</span>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Số tiền chi (VNĐ) *</label>
+                  <input
+                    required
+                    type="number"
+                    min={1000}
+                    step={1000}
+                    value={payoutForm.amount}
+                    onChange={(e) => setPayoutForm((f) => ({ ...f, amount: Number(e.target.value) }))}
+                    className="w-full px-3 py-2 tabular-nums font-semibold"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Kỳ đối soát</label>
+                  <input
+                    value={payoutForm.periodLabel}
+                    onChange={(e) => setPayoutForm((f) => ({ ...f, periodLabel: e.target.value }))}
+                    className="w-full px-3 py-2"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Mã tham chiếu ngân hàng</label>
+                  <input
+                    value={payoutForm.referenceCode}
+                    onChange={(e) => setPayoutForm((f) => ({ ...f, referenceCode: e.target.value }))}
+                    placeholder="VD: FT2612098412"
+                    className="w-full px-3 py-2 font-mono"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Ghi chú</label>
+                  <input
+                    value={payoutForm.notes}
+                    onChange={(e) => setPayoutForm((f) => ({ ...f, notes: e.target.value }))}
+                    className="w-full px-3 py-2"
+                  />
+                </div>
               </div>
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">Mã tham chiếu ngân hàng</label>
-                <input
-                  value={payoutForm.referenceCode}
-                  onChange={(e) => setPayoutForm((f) => ({ ...f, referenceCode: e.target.value }))}
-                  placeholder="VD: FT2612098412"
-                  className="w-full px-3 py-2 font-mono"
-                />
+              <div className="px-4 sm:px-6 pt-3.5 pb-safe sm:py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] grid grid-cols-2 sm:flex sm:justify-end gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPayoutAgent(null)}
+                  className="apple-btn-secondary min-h-[44px] sm:min-h-0 px-4 py-2 text-[13.5px] sm:text-[13px] cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button type="submit" className="apple-btn-primary min-h-[44px] sm:min-h-0 px-5 py-2 text-[13.5px] sm:text-[13px] cursor-pointer">
+                  Xác nhận đã chi
+                </button>
               </div>
-              <div className="space-y-1">
-                <label className="text-[12px] text-[#515154] block">Ghi chú</label>
-                <input
-                  value={payoutForm.notes}
-                  onChange={(e) => setPayoutForm((f) => ({ ...f, notes: e.target.value }))}
-                  className="w-full px-3 py-2"
-                />
-              </div>
-            </div>
-            <div className="px-6 py-4 bg-[#FAFAFB] border-t border-black/[0.06] flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPayoutAgent(null)}
-                className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button type="submit" className="apple-btn-primary px-5 py-2 text-[13px] cursor-pointer">
-                Xác nhận đã chi
-              </button>
-            </div>
-          </form>
-        </div>
+            </form>
+          </div>
+        </AdminModalPortal>
       )}
     </div>
   );

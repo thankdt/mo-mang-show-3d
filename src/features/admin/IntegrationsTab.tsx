@@ -149,7 +149,8 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
             onClick={() => setSubTab('integrations')}
             className={`apple-segment ${subTab === 'integrations' ? 'apple-segment-active' : ''}`}
           >
-            Cổng thanh toán &amp; Gửi vé
+            <span className="sm:hidden">Thanh toán &amp; Gửi vé</span>
+            <span className="hidden sm:inline">Cổng thanh toán &amp; Gửi vé</span>
           </button>
           {isAdmin && (
             <button
@@ -157,7 +158,8 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
               onClick={() => setSubTab('audit')}
               className={`apple-segment ${subTab === 'audit' ? 'apple-segment-active' : ''}`}
             >
-              Nhật ký thao tác ({auditLogs.length})
+              <span className="sm:hidden">Nhật ký ({auditLogs.length})</span>
+              <span className="hidden sm:inline">Nhật ký thao tác ({auditLogs.length})</span>
             </button>
           )}
         </div>
@@ -493,21 +495,21 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
 
       {subTab === 'audit' && isAdmin && (
         <div className="apple-card overflow-hidden">
-          <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative">
-                <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={2} />
-                <input
-                  value={auditSearch}
-                  onChange={(e) => setAuditSearch(e.target.value)}
-                  placeholder="Tìm thao tác, người thực hiện..."
-                  className="pl-9 pr-3 py-2 w-64"
-                />
-              </div>
+          <div className="p-3.5 sm:px-5 sm:py-3.5 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 sm:gap-3">
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" strokeWidth={2} />
+              <input
+                value={auditSearch}
+                onChange={(e) => setAuditSearch(e.target.value)}
+                placeholder="Tìm thao tác, người thực hiện..."
+                className="pl-9 pr-3 py-2 w-full"
+              />
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <select
                 value={auditEntityFilter}
                 onChange={(e) => setAuditEntityFilter(e.target.value)}
-                className="px-3 py-2"
+                className="flex-1 sm:flex-initial px-3 py-2"
               >
                 <option value="ALL">Mọi phân hệ</option>
                 {Object.entries(ENTITY_LABELS).map(([k, v]) => (
@@ -516,17 +518,51 @@ export function IntegrationsTab({ user, liveTick }: { user: AdminUser; liveTick:
                   </option>
                 ))}
               </select>
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="apple-btn-secondary min-h-[40px] sm:min-h-0 px-3 py-1.5 text-[12.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-[#334155]" /> Làm mới
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="apple-btn-secondary px-3 py-1.5 text-[12.5px] inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5 text-[#334155]" /> Làm mới
-            </button>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Audit Timeline Cards (< md) */}
+          <div className="md:hidden divide-y divide-[#E2E8F0]">
+            {filteredAudit.length === 0 ? (
+              <div className="p-8 text-center text-[13px] text-[#475569] font-medium">
+                Chưa có nhật ký thao tác quản trị nào.
+              </div>
+            ) : (
+              filteredAudit.map((log) => (
+                <div key={log.id} className="p-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2 py-0.5 rounded-full bg-[#F1F5F9] border border-[#CBD5E1] text-[#1E293B] text-[11px] font-bold">
+                      {ENTITY_LABELS[log.entity_type] || log.entity_type}
+                    </span>
+                    <span className="text-[11.5px] font-medium text-[#64748B] tabular-nums">
+                      {new Date(log.created_at).toLocaleString('vi-VN')}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[12.5px] font-bold text-[#047857] truncate">{log.action}</span>
+                    <span className="font-mono text-[11.5px] font-semibold text-[#0F172A] shrink-0">
+                      {log.entity_id || '—'}
+                    </span>
+                  </div>
+                  <div className="text-[12.5px] text-[#334155] leading-snug break-words">
+                    {log.summary || log.details_json || '—'}
+                  </div>
+                  <div className="text-[11.5px] font-medium text-[#64748B]">
+                    Thực hiện: <strong className="text-[#0F172A]">{log.actor_name}</strong> ({log.actor_role})
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-[12.5px] text-left">
               <thead className="bg-[#F1F5F9] text-[#334155] uppercase text-[11px] font-bold tracking-[0.04em] border-b border-[#CBD5E1] whitespace-nowrap">
                 <tr>

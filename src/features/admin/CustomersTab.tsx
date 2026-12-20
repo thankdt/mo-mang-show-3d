@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { adminApi } from '@/services/adminApi';
+import { AdminModalPortal } from './AdminModalPortal';
 import type {
   BookingOrder,
   CustomerCareChannel,
@@ -609,7 +610,7 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
                 }}
                 className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
               >
-                <option value="ALL">Mọi tần suất mua</option>
+                <option value="ALL">Mọi nhóm khách</option>
                 <option value="paid">Đã mua (≥ 1)</option>
                 <option value="repeat">Quay lại (≥ 2)</option>
                 <option value="vip">Khách VIP</option>
@@ -708,39 +709,41 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
                     </div>
                   )}
 
-                  <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+                  <div className="space-y-2 pt-1" onClick={(e) => e.stopPropagation()}>
                     <select
                       value={c.care_status}
                       onChange={(e) => void handleQuickStatusChange(c, e.target.value as CustomerCareStatus)}
-                      className={`flex-1 min-w-0 px-2.5 py-1.5 text-[12px] font-semibold ${statusMeta.selectText}`}
+                      className={`w-full px-3 py-2 text-[13px] font-semibold ${statusMeta.selectText}`}
                     >
-                      <option value="new">Chưa chăm sóc</option>
-                      <option value="contacted">Đã liên hệ</option>
-                      <option value="follow_up">Cần gọi lại</option>
-                      <option value="vip">Khách VIP</option>
-                      <option value="do_not_disturb">Không làm phiền</option>
+                      <option value="new">Trạng thái: Chưa chăm sóc</option>
+                      <option value="contacted">Trạng thái: Đã liên hệ</option>
+                      <option value="follow_up">Trạng thái: Cần gọi lại</option>
+                      <option value="vip">Trạng thái: Khách VIP</option>
+                      <option value="do_not_disturb">Trạng thái: Không làm phiền</option>
                     </select>
-                    <a
-                      href={`tel:${c.phone}`}
-                      className="apple-btn-secondary px-2.5 py-2 text-[12px] inline-flex items-center gap-1 shrink-0"
-                    >
-                      <Phone className="w-3.5 h-3.5 text-[#047857]" /> Gọi
-                    </a>
-                    <a
-                      href={`https://zalo.me/${zaloPhone}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-2.5 py-2 rounded-[10px] bg-[#ECFEFF] border border-[#A5F3FC] text-[#0E7490] text-[12px] font-bold shrink-0"
-                    >
-                      Zalo
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => void openCustomerDrawer(c, 'care')}
-                      className="apple-btn-primary px-3 py-2 text-[12px] inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                    >
-                      <HeartHandshake className="w-3.5 h-3.5" /> CSKH
-                    </button>
+                    <div className="grid grid-cols-3 gap-2">
+                      <a
+                        href={`tel:${c.phone}`}
+                        className="apple-btn-secondary min-h-[40px] px-2 py-2 text-[12.5px] inline-flex items-center justify-center gap-1.5"
+                      >
+                        <Phone className="w-3.5 h-3.5 text-[#047857]" /> Gọi điện
+                      </a>
+                      <a
+                        href={`https://zalo.me/${zaloPhone}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="min-h-[40px] px-2 py-2 rounded-[10px] bg-[#ECFEFF] border border-[#67E8F9] text-[#0E7490] text-[12.5px] font-bold inline-flex items-center justify-center gap-1.5"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" /> Zalo
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => void openCustomerDrawer(c, 'care')}
+                        className="apple-btn-primary min-h-[40px] px-2 py-2 text-[12.5px] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <HeartHandshake className="w-3.5 h-3.5" /> CSKH
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -974,128 +977,137 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
       {/* 360° CUSTOMER PROFILE & CSKH CARE DRAWER                            */}
       {/* =================================================================== */}
       {selectedCustomer && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex justify-end">
-          <div className="w-full max-w-2xl bg-white border-l border-[#CBD5E1] h-full flex flex-col shadow-2xl">
-            {/* Drawer Header */}
-            <div className="px-6 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-[19px] font-bold text-[#0F172A] truncate">{selectedCustomer.full_name}</h2>
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold border ${
-                        (CARE_STATUS_META[selectedCustomer.care_status] || CARE_STATUS_META.new).badge
-                      }`}
-                    >
+        <AdminModalPortal onClose={() => setSelectedCustomer(null)}>
+          <div className="fixed inset-0 flex justify-end">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+              onClick={() => setSelectedCustomer(null)}
+            />
+            <div className="admin-drawer-right-enter relative z-10 w-full sm:max-w-2xl bg-white sm:border-l border-[#CBD5E1] h-[100dvh] flex flex-col shadow-2xl">
+              {/* Drawer Header */}
+              <div className="px-4 sm:px-6 pt-4 pb-3.5 bg-[#F8FAFC] border-b border-[#CBD5E1] space-y-3 shrink-0">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="text-[18px] sm:text-[19px] font-bold text-[#0F172A] truncate">{selectedCustomer.full_name}</h2>
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          (CARE_STATUS_META[selectedCustomer.care_status] || CARE_STATUS_META.new).dot
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold border ${
+                          (CARE_STATUS_META[selectedCustomer.care_status] || CARE_STATUS_META.new).badge
                         }`}
-                      />
-                      {(CARE_STATUS_META[selectedCustomer.care_status] || CARE_STATUS_META.new).label}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-4 text-[12.5px] font-medium text-[#475569] mt-1">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[#0F172A] font-semibold">
-                      <Phone className="w-3.5 h-3.5 text-[#0071E3]" /> {selectedCustomer.phone}
-                    </span>
-                    {selectedCustomer.email && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <Mail className="w-3.5 h-3.5 text-[#0071E3]" /> {selectedCustomer.email}
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            (CARE_STATUS_META[selectedCustomer.care_status] || CARE_STATUS_META.new).dot
+                          }`}
+                        />
+                        {(CARE_STATUS_META[selectedCustomer.care_status] || CARE_STATUS_META.new).label}
                       </span>
-                    )}
-                    {selectedCustomer.assigned_to_name && (
-                      <span className="inline-flex items-center gap-1">
-                        <UserCheck className="w-3.5 h-3.5 text-[#047857]" /> Phụ trách: {selectedCustomer.assigned_to_name}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] font-medium text-[#475569] mt-1">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[#0F172A] font-semibold">
+                        <Phone className="w-3.5 h-3.5 text-[#0071E3]" /> {selectedCustomer.phone}
                       </span>
-                    )}
+                      {selectedCustomer.email && (
+                        <span className="inline-flex items-center gap-1.5 truncate max-w-full">
+                          <Mail className="w-3.5 h-3.5 text-[#0071E3] shrink-0" /> {selectedCustomer.email}
+                        </span>
+                      )}
+                      {selectedCustomer.assigned_to_name && (
+                        <span className="inline-flex items-center gap-1">
+                          <UserCheck className="w-3.5 h-3.5 text-[#047857]" /> Phụ trách: {selectedCustomer.assigned_to_name}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedCustomer(null)}
-                  className="p-1.5 rounded-full text-[#334155] hover:bg-[#E2E8F0] cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* 1-Click CSKH Quick Contact Buttons */}
-              <div className="flex flex-wrap items-center gap-2">
-                <a
-                  href={`tel:${selectedCustomer.phone}`}
-                  className="apple-btn-primary px-3 py-1.5 text-[12px] inline-flex items-center gap-1.5"
-                >
-                  <PhoneCall className="w-3.5 h-3.5" /> Gọi điện ngay
-                </a>
-                <a
-                  href={`https://zalo.me/${normalizePhoneForZalo(selectedCustomer.phone)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3 py-1.5 rounded-[10px] bg-[#ECFEFF] border border-[#67E8F9] text-[#0E7490] hover:bg-[#CFFAFE] text-[12px] font-semibold inline-flex items-center gap-1.5"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" /> Nhắn Zalo
-                </a>
-                {selectedCustomer.email && (
-                  <a
-                    href={`mailto:${selectedCustomer.email}?subject=${encodeURIComponent('Mơ Màng Show Tam Đảo — Ưu đãi đêm nhạc sắp tới')}`}
-                    className="apple-btn-secondary px-3 py-1.5 text-[12px] inline-flex items-center gap-1.5"
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCustomer(null)}
+                    className="w-9 h-9 rounded-full bg-[#E2E8F0]/80 text-[#0F172A] hover:bg-[#CBD5E1] flex items-center justify-center shrink-0 cursor-pointer"
+                    aria-label="Đóng hồ sơ"
                   >
-                    <Mail className="w-3.5 h-3.5 text-[#334155]" /> Gửi Email
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* 1-Click CSKH Quick Contact Buttons */}
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+                  <a
+                    href={`tel:${selectedCustomer.phone}`}
+                    className="apple-btn-primary min-h-[38px] px-3 py-1.5 text-[12.5px] inline-flex items-center justify-center gap-1.5"
+                  >
+                    <PhoneCall className="w-3.5 h-3.5" /> Gọi điện ngay
                   </a>
-                )}
+                  <a
+                    href={`https://zalo.me/${normalizePhoneForZalo(selectedCustomer.phone)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-h-[38px] px-3 py-1.5 rounded-[10px] bg-[#ECFEFF] border border-[#67E8F9] text-[#0E7490] hover:bg-[#CFFAFE] text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" /> Nhắn Zalo
+                  </a>
+                  {selectedCustomer.email && (
+                    <a
+                      href={`mailto:${selectedCustomer.email}?subject=${encodeURIComponent('Mơ Màng Show Tam Đảo — Ưu đãi đêm nhạc sắp tới')}`}
+                      className="col-span-2 sm:col-span-1 apple-btn-secondary min-h-[38px] px-3 py-1.5 text-[12.5px] inline-flex items-center justify-center gap-1.5"
+                    >
+                      <Mail className="w-3.5 h-3.5 text-[#334155]" /> Gửi Email
+                    </a>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {/* 4 Mini Stats Strip */}
-            <div className="px-6 py-3.5 grid grid-cols-4 gap-2.5 border-b border-[#E2E8F0] bg-white">
-              <div className="rounded-xl p-2.5 bg-[#F8FAFC] border border-[#CBD5E1]">
-                <div className="text-[11px] font-semibold text-[#475569]">Số lần mua</div>
-                <div className="text-[19px] font-bold text-[#0F172A] tabular-nums">{selectedCustomer.total_orders}</div>
+              {/* 4 Mini Stats Strip (2x2 clean grid on mobile, 4-col on sm+) */}
+              <div className="px-4 sm:px-6 py-3 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 border-b border-[#E2E8F0] bg-white shrink-0">
+                <div className="rounded-xl p-2.5 bg-[#F8FAFC] border border-[#CBD5E1]">
+                  <div className="text-[11px] font-semibold text-[#475569]">Số lần mua</div>
+                  <div className="text-[18px] sm:text-[19px] font-bold text-[#0F172A] tabular-nums">{selectedCustomer.total_orders}</div>
+                </div>
+                <div className="rounded-xl p-2.5 bg-[#F8FAFC] border border-[#CBD5E1]">
+                  <div className="text-[11px] font-semibold text-[#475569]">Tổng số vé</div>
+                  <div className="text-[18px] sm:text-[19px] font-bold text-[#0071E3] tabular-nums">{selectedCustomer.total_tickets}</div>
+                </div>
+                <div className="rounded-xl p-2.5 bg-[#F8FAFC] border border-[#CBD5E1]">
+                  <div className="text-[11px] font-semibold text-[#475569]">Số show đã mua</div>
+                  <div className="text-[18px] sm:text-[19px] font-bold text-[#4338CA] tabular-nums">{selectedCustomer.shows_count}</div>
+                </div>
+                <div className="rounded-xl p-2.5 bg-[#ECFDF5] border border-[#86EFAC]">
+                  <div className="text-[11px] font-semibold text-[#065F46]">Tổng chi tiêu</div>
+                  <div className="text-[16px] sm:text-[17px] font-bold text-[#047857] tabular-nums truncate">{fmtVnd(selectedCustomer.total_spent)}</div>
+                </div>
               </div>
-              <div className="rounded-xl p-2.5 bg-[#F8FAFC] border border-[#CBD5E1]">
-                <div className="text-[11px] font-semibold text-[#475569]">Tổng số vé</div>
-                <div className="text-[19px] font-bold text-[#0071E3] tabular-nums">{selectedCustomer.total_tickets}</div>
-              </div>
-              <div className="rounded-xl p-2.5 bg-[#F8FAFC] border border-[#CBD5E1]">
-                <div className="text-[11px] font-semibold text-[#475569]">Số show đã mua</div>
-                <div className="text-[19px] font-bold text-[#4338CA] tabular-nums">{selectedCustomer.shows_count}</div>
-              </div>
-              <div className="rounded-xl p-2.5 bg-[#ECFDF5] border border-[#86EFAC]">
-                <div className="text-[11px] font-semibold text-[#065F46]">Tổng chi tiêu</div>
-                <div className="text-[17px] font-bold text-[#047857] tabular-nums">{fmtVnd(selectedCustomer.total_spent)}</div>
-              </div>
-            </div>
 
-            {/* Drawer Segmented Sub-Tabs */}
-            <div className="px-6 py-2.5 bg-[#F8FAFC] border-b border-[#CBD5E1]">
-              <div className="apple-segmented">
-                <button
-                  type="button"
-                  onClick={() => setDrawerTab('history')}
-                  className={`apple-segment !py-1 !text-[12.5px] ${drawerTab === 'history' ? 'apple-segment-active' : ''}`}
-                >
-                  Lịch sử Show &amp; Đơn ({customerOrders.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDrawerTab('care')}
-                  className={`apple-segment !py-1 !text-[12.5px] ${drawerTab === 'care' ? 'apple-segment-active' : ''}`}
-                >
-                  Nhật ký CSKH ({careLogs.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDrawerTab('profile')}
-                  className={`apple-segment !py-1 !text-[12.5px] ${drawerTab === 'profile' ? 'apple-segment-active' : ''}`}
-                >
-                  Hồ sơ &amp; Phân công
-                </button>
+              {/* Drawer Segmented Sub-Tabs */}
+              <div className="px-4 sm:px-6 py-2.5 bg-[#F8FAFC] border-b border-[#CBD5E1] shrink-0">
+                <div className="apple-segmented">
+                  <button
+                    type="button"
+                    onClick={() => setDrawerTab('history')}
+                    className={`apple-segment !py-1.5 !text-[12.5px] ${drawerTab === 'history' ? 'apple-segment-active' : ''}`}
+                  >
+                    <span className="sm:hidden">Đơn ({customerOrders.length})</span>
+                    <span className="hidden sm:inline">Lịch sử Show &amp; Đơn ({customerOrders.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerTab('care')}
+                    className={`apple-segment !py-1.5 !text-[12.5px] ${drawerTab === 'care' ? 'apple-segment-active' : ''}`}
+                  >
+                    <span className="sm:hidden">CSKH ({careLogs.length})</span>
+                    <span className="hidden sm:inline">Nhật ký CSKH ({careLogs.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerTab('profile')}
+                    className={`apple-segment !py-1.5 !text-[12.5px] ${drawerTab === 'profile' ? 'apple-segment-active' : ''}`}
+                  >
+                    <span className="sm:hidden">Hồ sơ</span>
+                    <span className="hidden sm:inline">Hồ sơ &amp; Phân công</span>
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {/* Drawer Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              {/* Drawer Body */}
+              <div className="flex-1 min-h-0 overflow-y-auto admin-scroll-body p-4 sm:p-6 pb-safe space-y-5">
               {/* TAB 1: SHOWS ATTENDED + ORDER HISTORY */}
               {drawerTab === 'history' && (
                 <div className="space-y-5">
@@ -1410,150 +1422,161 @@ export function CustomersTab({ shows, liveTick }: { shows: ShowEvent[]; liveTick
                 </form>
               )}
             </div>
+            </div>
           </div>
-        </div>
+        </AdminModalPortal>
       )}
 
       {/* =================================================================== */}
-      {/* CREATE CUSTOMER MODAL                                               */}
+      {/* CREATE CUSTOMER MODAL (Full-Size iOS Bottom Sheet on Mobile)        */}
       {/* =================================================================== */}
       {createOpen && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCreateCustomer}
-            className="w-full max-w-xl bg-white rounded-2xl border border-[#CBD5E1] shadow-2xl overflow-hidden"
-          >
-            <div className="px-6 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between">
-              <h3 className="text-[16.5px] font-bold text-[#0F172A]">Thêm hồ sơ khách hàng mới</h3>
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                className="p-1.5 rounded-full text-[#334155] hover:bg-[#E2E8F0] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-6 space-y-3.5 text-[13px]">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#334155] block">Họ tên khách hàng *</label>
-                  <input
-                    required
-                    value={createForm.fullName}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, fullName: e.target.value }))}
-                    placeholder="Nguyễn Văn A"
-                    className="w-full px-3 py-2"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#334155] block">Số điện thoại *</label>
-                  <input
-                    required
-                    value={createForm.phone}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, phone: e.target.value }))}
-                    placeholder="09xxxxxxxx"
-                    className="w-full px-3 py-2 font-mono"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#334155] block">Email</label>
-                  <input
-                    type="email"
-                    value={createForm.email}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, email: e.target.value }))}
-                    placeholder="email@domain.com"
-                    className="w-full px-3 py-2"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#334155] block">Trạng thái CSKH</label>
-                  <select
-                    value={createForm.careStatus}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, careStatus: e.target.value as CustomerCareStatus }))}
-                    className="w-full px-3 py-2"
-                  >
-                    {(Object.keys(CARE_STATUS_META) as CustomerCareStatus[]).map((st) => (
-                      <option key={st} value={st}>
-                        {CARE_STATUS_META[st].label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#334155] block">Phân công CSKH</label>
-                  <select
-                    value={createForm.assignedToUserId}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, assignedToUserId: e.target.value }))}
-                    className="w-full px-3 py-2"
-                  >
-                    <option value="">Mặc định (Tôi phụ trách)</option>
-                    {staffOptions.map((st) => (
-                      <option key={st.id} value={st.id}>
-                        {st.fullName} ({st.role})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] font-semibold text-[#334155] block">Ngày hẹn chăm sóc</label>
-                  <input
-                    type="date"
-                    value={createForm.nextFollowUpAt}
-                    onChange={(e) => setCreateForm((f) => ({ ...f, nextFollowUpAt: e.target.value }))}
-                    className="w-full px-3 py-2"
-                  />
-                </div>
+        <AdminModalPortal onClose={() => setCreateOpen(false)}>
+          <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+              onClick={() => setCreateOpen(false)}
+            />
+            <form
+              onSubmit={handleCreateCustomer}
+              className="admin-sheet-enter relative z-10 w-full sm:max-w-xl bg-white rounded-t-[26px] sm:rounded-2xl border-t sm:border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
+            >
+              <div className="sm:hidden pt-2.5 pb-1 bg-[#F8FAFC]">
+                <div className="admin-sheet-handle" />
               </div>
-              <div className="space-y-1">
-                <label className="text-[12px] font-semibold text-[#334155] block">Nhãn phân nhóm</label>
-                <input
-                  value={createForm.tags}
-                  onChange={(e) => setCreateForm((f) => ({ ...f, tags: e.target.value }))}
-                  placeholder="VD: Khách VIP, Fan Acoustic"
-                  className="w-full px-3 py-2"
-                />
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {QUICK_TAGS.map((tg) => (
-                    <button
-                      key={tg}
-                      type="button"
-                      onClick={() => toggleQuickTag(tg, 'create')}
-                      className="px-2 py-0.5 rounded-md bg-[#F1F5F9] border border-[#CBD5E1] text-[11px] font-semibold text-[#334155] hover:border-[#0071E3] cursor-pointer"
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between shrink-0">
+                <h3 className="text-[16.5px] font-bold text-[#0F172A]">Thêm hồ sơ khách hàng mới</h3>
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className="w-9 h-9 rounded-full bg-[#E2E8F0]/80 text-[#0F172A] hover:bg-[#CBD5E1] flex items-center justify-center cursor-pointer"
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0 overflow-y-auto admin-scroll-body p-4 sm:p-6 space-y-3.5 text-[13px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Họ tên khách hàng *</label>
+                    <input
+                      required
+                      value={createForm.fullName}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, fullName: e.target.value }))}
+                      placeholder="Nguyễn Văn A"
+                      className="w-full px-3 py-2"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Số điện thoại *</label>
+                    <input
+                      required
+                      value={createForm.phone}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, phone: e.target.value }))}
+                      placeholder="09xxxxxxxx"
+                      className="w-full px-3 py-2 font-mono"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Email</label>
+                    <input
+                      type="email"
+                      value={createForm.email}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, email: e.target.value }))}
+                      placeholder="email@domain.com"
+                      className="w-full px-3 py-2"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Trạng thái CSKH</label>
+                    <select
+                      value={createForm.careStatus}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, careStatus: e.target.value as CustomerCareStatus }))}
+                      className="w-full px-3 py-2"
                     >
-                      + {tg}
-                    </button>
-                  ))}
+                      {(Object.keys(CARE_STATUS_META) as CustomerCareStatus[]).map((st) => (
+                        <option key={st} value={st}>
+                          {CARE_STATUS_META[st].label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Phân công CSKH</label>
+                    <select
+                      value={createForm.assignedToUserId}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, assignedToUserId: e.target.value }))}
+                      className="w-full px-3 py-2"
+                    >
+                      <option value="">Mặc định (Tôi phụ trách)</option>
+                      {staffOptions.map((st) => (
+                        <option key={st.id} value={st.id}>
+                          {st.fullName} ({st.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-[12px] font-semibold text-[#334155] block">Ngày hẹn chăm sóc</label>
+                    <input
+                      type="date"
+                      value={createForm.nextFollowUpAt}
+                      onChange={(e) => setCreateForm((f) => ({ ...f, nextFollowUpAt: e.target.value }))}
+                      className="w-full px-3 py-2"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Nhãn phân nhóm</label>
+                  <input
+                    value={createForm.tags}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, tags: e.target.value }))}
+                    placeholder="VD: Khách VIP, Fan Acoustic"
+                    className="w-full px-3 py-2"
+                  />
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {QUICK_TAGS.map((tg) => (
+                      <button
+                        key={tg}
+                        type="button"
+                        onClick={() => toggleQuickTag(tg, 'create')}
+                        className="px-2.5 py-1 rounded-md bg-[#F1F5F9] border border-[#CBD5E1] text-[11.5px] font-semibold text-[#334155] hover:border-[#0071E3] cursor-pointer"
+                      >
+                        + {tg}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-semibold text-[#334155] block">Ghi chú chăm sóc</label>
+                  <textarea
+                    rows={2}
+                    value={createForm.careNotes}
+                    onChange={(e) => setCreateForm((f) => ({ ...f, careNotes: e.target.value }))}
+                    placeholder="Ghi chú nhu cầu, show quan tâm..."
+                    className="w-full px-3 py-2"
+                  />
                 </div>
               </div>
-              <div className="space-y-1">
-                <label className="text-[12px] font-semibold text-[#334155] block">Ghi chú chăm sóc</label>
-                <textarea
-                  rows={2}
-                  value={createForm.careNotes}
-                  onChange={(e) => setCreateForm((f) => ({ ...f, careNotes: e.target.value }))}
-                  placeholder="Ghi chú nhu cầu, show quan tâm..."
-                  className="w-full px-3 py-2"
-                />
+              <div className="px-4 sm:px-6 pt-3.5 pb-safe sm:py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] grid grid-cols-2 sm:flex sm:justify-end gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className="apple-btn-secondary min-h-[44px] sm:min-h-0 px-4 py-2 text-[13.5px] sm:text-[13px] cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingCustomer}
+                  className="apple-btn-primary min-h-[44px] sm:min-h-0 px-5 py-2 text-[13.5px] sm:text-[13px] cursor-pointer disabled:opacity-50"
+                >
+                  {creatingCustomer ? 'Đang lưu...' : 'Lưu khách hàng'}
+                </button>
               </div>
-            </div>
-            <div className="px-6 py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={creatingCustomer}
-                className="apple-btn-primary px-5 py-2 text-[13px] cursor-pointer disabled:opacity-50"
-              >
-                {creatingCustomer ? 'Đang lưu...' : 'Lưu khách hàng'}
-              </button>
-            </div>
-          </form>
-        </div>
+            </form>
+          </div>
+        </AdminModalPortal>
       )}
     </div>
   );

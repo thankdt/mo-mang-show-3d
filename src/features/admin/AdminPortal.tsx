@@ -654,7 +654,7 @@ export function AdminPortal() {
         {/* Scrollable Workspace — Extra bottom clearance on mobile for Bottom Tab Bar! */}
         <main
           ref={mainScrollRef}
-          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3.5 pt-4 pb-24 sm:px-6 sm:pt-5 lg:px-8 lg:py-7 [contain:layout_style]"
+          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain px-3.5 pt-4 pb-24 sm:px-6 sm:pt-5 lg:px-8 lg:py-7"
         >
           <div className="max-w-[1380px] mx-auto">
             {visitedTabs.includes('analytics') && (

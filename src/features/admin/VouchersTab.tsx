@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { adminApi } from '@/services/adminApi';
+import { AdminModalPortal } from './AdminModalPortal';
 import type { AdminUser, ShowEvent, TicketTier, VoucherRecord } from '@/types/venue';
 
 function fmtVnd(n: number) {
@@ -597,27 +598,36 @@ export function VouchersTab({
         </div>
       </div>
 
-      {/* Create / Edit Voucher Modal */}
+      {/* Create / Edit Voucher Modal — Full-Size iOS Bottom Sheet on Mobile */}
       {modalOpen && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSave}
-            className="w-full max-w-2xl bg-white rounded-2xl border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
-          >
-            <div className="px-6 py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between">
-              <h3 className="text-[16.5px] font-bold text-[#0F172A]">
-                {editingId ? `Chỉnh sửa mã ${form.code}` : 'Tạo mã giảm giá mới'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-full text-[#334155] hover:bg-[#E2E8F0] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        <AdminModalPortal onClose={() => setModalOpen(false)}>
+          <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/50 backdrop-blur-[2px]"
+              onClick={() => setModalOpen(false)}
+            />
+            <form
+              onSubmit={handleSave}
+              className="admin-sheet-enter relative z-10 w-full sm:max-w-2xl bg-white rounded-t-[26px] sm:rounded-2xl border-t sm:border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
+            >
+              <div className="sm:hidden pt-2.5 pb-1 bg-[#F8FAFC]">
+                <div className="admin-sheet-handle" />
+              </div>
+              <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between shrink-0">
+                <h3 className="text-[16.5px] font-bold text-[#0F172A]">
+                  {editingId ? `Chỉnh sửa mã ${form.code}` : 'Tạo mã giảm giá mới'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="w-9 h-9 rounded-full bg-[#E2E8F0]/80 text-[#0F172A] hover:bg-[#CBD5E1] flex items-center justify-center cursor-pointer"
+                  aria-label="Đóng"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 text-[13px]">
+              <div className="flex-1 min-h-0 overflow-y-auto admin-scroll-body p-4 sm:p-6 space-y-4 text-[13px]">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1">
                   <label className="text-[12.5px] font-semibold text-[#334155] block">Mã Voucher *</label>
@@ -830,20 +840,21 @@ export function VouchersTab({
               </div>
             </div>
 
-            <div className="px-6 py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="apple-btn-secondary px-4 py-2 text-[13px] cursor-pointer"
-              >
-                Hủy
-              </button>
-              <button type="submit" className="apple-btn-primary px-5 py-2 text-[13px] cursor-pointer">
-                {editingId ? 'Lưu cập nhật' : 'Tạo mã ưu đãi'}
-              </button>
-            </div>
-          </form>
-        </div>
+              <div className="px-4 sm:px-6 pt-3.5 pb-safe sm:py-4 bg-[#F8FAFC] border-t border-[#CBD5E1] grid grid-cols-2 sm:flex sm:justify-end gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="apple-btn-secondary min-h-[44px] sm:min-h-0 px-4 py-2 text-[13.5px] sm:text-[13px] cursor-pointer"
+                >
+                  Hủy
+                </button>
+                <button type="submit" className="apple-btn-primary min-h-[44px] sm:min-h-0 px-5 py-2 text-[13.5px] sm:text-[13px] cursor-pointer">
+                  {editingId ? 'Lưu cập nhật' : 'Tạo mã ưu đãi'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </AdminModalPortal>
       )}
     </div>
   );

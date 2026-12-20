@@ -157,11 +157,14 @@
 }
 
 .admin-apple-ui button,
+.admin-apple-ui a,
 .admin-apple-ui input,
 .admin-apple-ui select,
 .admin-apple-ui textarea,
 .admin-apple-ui option {
   font-family: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .admin-apple-ui h1,
@@ -486,18 +489,17 @@
 
 .admin-tab-pane-active {
   display: block;
-  animation: adminTabEnter 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  animation: adminTabEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .admin-crumb-enter {
   display: inline-block;
-  animation: adminCrumbEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: adminCrumbEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .admin-nav-indicator {
   transform-origin: center;
-  animation: adminIndicatorIn 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: adminIndicatorIn 190ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .admin-tab-pane-hidden {
@@ -524,6 +526,37 @@
   }
 }
 
+@keyframes adminDrawerRightIn {
+  0% {
+    transform: translate3d(100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes adminSheetUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 56px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes adminDialogPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
 @keyframes adminBackdropIn {
   0% {
     opacity: 0;
@@ -534,12 +567,38 @@
 }
 
 .admin-drawer-enter {
-  animation: adminDrawerIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform;
+  animation: adminDrawerIn 230ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.admin-drawer-right-enter {
+  animation: adminDrawerRightIn 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.admin-sheet-enter {
+  animation: adminSheetUp 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (min-width: 640px) {
+  .admin-sheet-enter {
+    animation: adminDialogPop 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
+.admin-sheet-handle {
+  width: 40px;
+  height: 4.5px;
+  border-radius: 9999px;
+  background-color: #cbd5e1;
+  margin: 0 auto;
+}
+
+.admin-scroll-body {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .admin-backdrop-enter {
-  animation: adminBackdropIn 180ms ease both;
+  animation: adminBackdropIn 180ms ease backwards;
 }
 
 .admin-mobile-tabbar {
@@ -556,6 +615,8 @@
   .admin-crumb-enter,
   .admin-nav-indicator,
   .admin-drawer-enter,
+  .admin-drawer-right-enter,
+  .admin-sheet-enter,
   .admin-backdrop-enter {
     animation: none;
   }
