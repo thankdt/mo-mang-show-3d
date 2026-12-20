@@ -70,6 +70,7 @@ export function App() {
   const setWebglFailed = useVenueStore((s) => s.setWebglFailed);
   const syncServerShowState = useVenueStore((s) => s.syncServerShowState);
   const applyRemoteStatusUpdate = useVenueStore((s) => s.applyRemoteStatusUpdate);
+  const applySeatStatusDelta = useVenueStore((s) => s.applySeatStatusDelta);
   const toastMessage = useVenueStore((s) => s.toastMessage);
   const setToast = useVenueStore((s) => s.setToast);
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
@@ -123,22 +124,26 @@ export function App() {
       return;
     }
 
-    // Deep-link handler for Gmail / Zalo OA (?ticketOrder=...&token=...) and PayOS return/cancel URLs (?order=...&payment=...)
+    // Deep-link handler for Gmail / Zalo OA (?ticketOrder=...&token=...) and PayOS return/cancel URLs (?order=...&return=1|cancel=1)
+    // SECURITY RULE (FRONTEND-INTEGRATION.md Step 8): NEVER trust URL params to mark PAID — always verify via server API!
     const params = new URLSearchParams(window.location.search);
     const deepOrderCode = (params.get('ticketOrder') || params.get('order') || '').trim().toUpperCase();
     const deepToken = (params.get('token') || '').trim();
     const paymentFlag = (params.get('payment') || '').trim().toLowerCase();
+    const isCancelReturn = paymentFlag === 'cancel' || params.get('cancel') === '1';
 
     if (deepOrderCode) {
-      // Strip sensitive viewToken from visible browser URL right away
+      // Strip sensitive viewToken / return flags from visible browser URL right away
       const cleanUrl = new URL(window.location.href);
       cleanUrl.searchParams.delete('ticketOrder');
       cleanUrl.searchParams.delete('order');
       cleanUrl.searchParams.delete('token');
       cleanUrl.searchParams.delete('payment');
+      cleanUrl.searchParams.delete('return');
+      cleanUrl.searchParams.delete('cancel');
       window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
 
-      if (paymentFlag === 'cancel') {
+      if (isCancelReturn) {
         setToast(`Bạn vừa quay lại từ cổng PayOS (đơn ${deepOrderCode}).`);
         setBookingModalOpen(true);
         return;
@@ -150,7 +155,7 @@ export function App() {
             recordPaidOrder(res.order);
             setActiveNav('my-tickets');
           } else if (res.order.paymentStatus === 'pending') {
-            setToast(`Đơn ${deepOrderCode} đang chờ thanh toán PayOS.`);
+            setToast(`Đơn ${deepOrderCode} đang chờ xác nhận thanh toán từ máy chủ PayOS.`);
             setBookingModalOpen(true);
           } else {
             setToast(`Đơn ${deepOrderCode} đã ở trạng thái ${res.order.paymentStatus}.`);
@@ -164,15 +169,25 @@ export function App() {
 
   useEffect(() => {
     void syncServerShowState(selectedShowId);
-    const disconnect = connectSeatSyncSocket((msg) => {
-      if (msg.type === 'seat_update' && msg.showId && msg.statuses) {
-        applyRemoteStatusUpdate(msg.showId, msg.statuses, msg.overrides);
-      } else if (msg.type === 'shows_update') {
-        void refreshShowsFromServer();
+    const disconnect = connectSeatSyncSocket(
+      (msg) => {
+        if (msg.type === 'seat_delta' && msg.showId && msg.delta) {
+          applySeatStatusDelta(msg.showId, msg.delta);
+        } else if (msg.type === 'seat_update' && msg.showId && msg.statuses) {
+          applyRemoteStatusUpdate(msg.showId, msg.statuses, msg.overrides);
+        } else if (msg.type === 'shows_update') {
+          void refreshShowsFromServer();
+        }
+      },
+      {
+        showId: selectedShowId,
+        onReconnectResync: () => {
+          void syncServerShowState(selectedShowId, { lightweightResync: true });
+        },
       }
-    });
+    );
     return disconnect;
-  }, [selectedShowId, syncServerShowState, applyRemoteStatusUpdate, refreshShowsFromServer]);
+  }, [selectedShowId, syncServerShowState, applyRemoteStatusUpdate, applySeatStatusDelta, refreshShowsFromServer]);
 
   useEffect(() => {
     if (!toastMessage) return;

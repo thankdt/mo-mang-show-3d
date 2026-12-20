@@ -150,6 +150,7 @@ export interface AdminAuditLog {
 }
 
 export interface IssuedTicket {
+  ticketId?: string;
   ticketCode: string;
   orderCode: string;
   showId: string;
@@ -157,12 +158,19 @@ export interface IssuedTicket {
   zoneLabel: string;
   tier: TicketTier;
   price: number;
+  admitCount?: number;
+  beverageTotal?: number;
+  beverageRemaining?: number;
+  pdfUrl?: string;
+  pngUrl?: string;
+  k80Url?: string;
   customerName: string;
   customerPhone: string;
   customerEmail: string;
   qrPayload: string;
   qrSignature: string;
   status: 'valid' | 'checked_in' | 'cancelled';
+  rawStatus?: string;
   checkedInAt: string | null;
   checkedInByName: string | null;
   checkedInDevice: string | null;
@@ -296,6 +304,9 @@ export interface ShowEvent {
   isAllHeld?: boolean;
   isBookable?: boolean;
   endAtIso?: string | null;
+  holdDurationSeconds?: number;
+  maxSeatsPerOrder?: number;
+  backendSource?: 'huy' | 'local' | 'demo';
   /** Initial deterministic availability seed for preview */
   soldSeedOffset: number;
   accentColor: string;
@@ -320,6 +331,9 @@ export interface BookingOrder {
   orderCode: string;
   payosOrderCode?: number;
   viewToken?: string;
+  lookupToken?: string;
+  orderA4DownloadUrl?: string | null;
+  backendSource?: 'huy' | 'local' | 'demo';
   showId: string;
   showTitle: string;
   showDateLabel: string;

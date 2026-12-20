@@ -7,9 +7,13 @@ import {
   confirmDemoOrderApi,
   fetchLiveShows,
   fetchShowSeatStates,
+  isHuyBackendActive,
   lookupReferralSeller,
+  recoverActiveSeatHold,
+  releaseAllSeatHolds,
   releaseSeatHold,
   requestSeatHold,
+  suggestAdjacentSeatsApi,
 } from '@/services/bookingApi';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 import { getShowLifecycle } from '@/utils/showLifecycle';
@@ -182,12 +186,14 @@ interface VenueState {
   refreshShowsFromServer: () => Promise<void>;
   captureReferralFromUrl: () => Promise<void>;
   recordPaidOrder: (order: BookingOrder) => void;
-  syncServerShowState: (showId: string) => Promise<void>;
+  mergeLookupOrder: (order: BookingOrder) => void;
+  syncServerShowState: (showId: string, options?: { lightweightResync?: boolean }) => Promise<void>;
   applyRemoteStatusUpdate: (
     showId: string,
     statuses: Record<string, SeatStatus>,
     overrides?: SeatOverrideRecord[]
   ) => void;
+  applySeatStatusDelta: (showId: string, delta: Record<string, SeatStatus>) => void;
 
   focusSeat: (seatId: string | null, moveCamera?: boolean) => void;
   enterSeatView: (seatId?: string) => void;
@@ -415,8 +421,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   selectShow: (showId) => {
     const prevShow = get().selectedShowId;
     const prevCart = get().cartSeatIds;
-    if (prevCart.length > 0) {
-      void releaseSeatHold(prevShow, prevCart);
+    if (prevCart.length > 0 && prevShow !== showId) {
+      void releaseAllSeatHolds(prevShow, prevCart);
     }
     set({
       selectedShowId: showId,
@@ -435,11 +441,16 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   refreshShowsFromServer: async () => {
     const liveShows = await fetchLiveShows();
     if (!liveShows || liveShows.length === 0) return;
+    const prevSelectedId = get().selectedShowId;
+    let nextSelectedId = prevSelectedId;
     set((s) => {
       const nextStatuses = { ...s.seatStatusesByShow };
       for (const sh of liveShows) {
         if (!nextStatuses[sh.id]) {
-          nextStatuses[sh.id] = s.backendConnected ? {} : buildInitialShowStatuses(sh.soldSeedOffset ?? 17);
+          nextStatuses[sh.id] =
+            s.backendConnected || isHuyBackendActive()
+              ? {}
+              : buildInitialShowStatuses(sh.soldSeedOffset ?? 17);
         }
       }
       const currentFound = liveShows.find((x) => x.id === s.selectedShowId);
@@ -448,23 +459,27 @@ export const useVenueStore = create<VenueState>((set, get) => ({
         liveShows.find((x) => getShowLifecycle(x).effectiveStatus !== 'ended') ??
         liveShows[0];
       // Before customer manually picks a show, always land on the nearest open/bookable show (never an ended show!)
-      const nextSelectedId =
+      nextSelectedId =
         currentFound && (s.hasPickedShow || getShowLifecycle(currentFound).isBookable)
           ? currentFound.id
           : bestOpenShow.id;
 
       return {
         shows: liveShows,
+        backendConnected: true,
         seatStatusesByShow: nextStatuses,
         selectedShowId: nextSelectedId,
       };
     });
+    if (nextSelectedId && nextSelectedId !== prevSelectedId) {
+      void get().syncServerShowState(nextSelectedId);
+    }
   },
 
   captureReferralFromUrl: async () => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
-    const fromUrl = params.get('ref')?.trim().toUpperCase() || null;
+    const fromUrl = (params.get('ref') || params.get('agency'))?.trim().toUpperCase() || null;
     const key = 'momang_ref_code';
     const refCode = fromUrl || sessionStorage.getItem(key) || null;
     if (!refCode) return;
@@ -474,6 +489,18 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     if (seller) {
       set({ activeRefSeller: seller });
     }
+  },
+
+  mergeLookupOrder: (order) => {
+    const state = get();
+    const dedup = state.orders.filter((o) => o.orderCode !== order.orderCode);
+    const nextOrders = [order, ...dedup];
+    try {
+      localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(nextOrders));
+    } catch {
+      // ignore storage quota
+    }
+    set({ orders: nextOrders });
   },
 
   recordPaidOrder: (order) => {
@@ -509,8 +536,8 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   },
 
   // L1 FIX: Server seat map is 100% authoritative (never merge stale/demo sold seats that hide cancellations!)
-  syncServerShowState: async (showId) => {
-    const serverState = await fetchShowSeatStates(showId);
+  syncServerShowState: async (showId, options) => {
+    const serverState = await fetchShowSeatStates(showId, options);
     if (!serverState) return;
     const ovMap: Record<string, SeatOverrideRecord> = {};
     if (Array.isArray(serverState.overrides)) {
@@ -530,6 +557,17 @@ export const useVenueStore = create<VenueState>((set, get) => ({
         [showId]: ovMap,
       },
     }));
+
+    // Step 4 (Huy): Recover active hold + countdown + tabVersion on F5 or reconnect
+    if (isHuyBackendActive() && get().selectedShowId === showId) {
+      const recovered = await recoverActiveSeatHold(showId);
+      if (recovered && get().selectedShowId === showId) {
+        set({
+          cartSeatIds: recovered.seatCodes,
+          holdExpiresAt: recovered.expiresAt,
+        });
+      }
+    }
   },
 
   applyRemoteStatusUpdate: (showId, statuses, overrides) => {
@@ -552,6 +590,19 @@ export const useVenueStore = create<VenueState>((set, get) => ({
           [showId]: { ...statuses },
         },
         seatOverridesByShow: nextOverridesByShow,
+      };
+    });
+  },
+
+  applySeatStatusDelta: (showId, delta) => {
+    set((s) => {
+      const prev = s.seatStatusesByShow[showId] ?? {};
+      return {
+        backendConnected: true,
+        seatStatusesByShow: {
+          ...s.seatStatusesByShow,
+          [showId]: { ...prev, ...delta },
+        },
       };
     });
   },
@@ -659,9 +710,10 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       return;
     }
 
-    if (state.cartSeatIds.length >= VENUE_CONFIG.maxSeatsPerOrder) {
+    const maxAllowed = currentShow?.maxSeatsPerOrder ?? VENUE_CONFIG.maxSeatsPerOrder;
+    if (state.cartSeatIds.length >= maxAllowed) {
       set({
-        toastMessage: `Mỗi đơn hàng chọn tối đa ${VENUE_CONFIG.maxSeatsPerOrder} ghế.`,
+        toastMessage: `Mỗi đơn hàng chọn tối đa ${maxAllowed} ghế.`,
       });
       return;
     }
@@ -669,6 +721,17 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     const nextCart = [...state.cartSeatIds, seatId];
     const holdRes = await requestSeatHold(showId, nextCart);
     if (!holdRes.ok) {
+      if (holdRes.tabVersionConflict && holdRes.syncedHold) {
+        set({
+          cartSeatIds: holdRes.syncedHold.seatCodes,
+          holdExpiresAt: holdRes.syncedHold.expiresAt,
+          toastMessage: holdRes.error || 'Giỏ ghế đã được đồng bộ từ tab khác.',
+        });
+        return;
+      }
+      if (holdRes.conflictSeats && holdRes.conflictSeats.length > 0) {
+        void get().syncServerShowState(showId, { lightweightResync: true });
+      }
       set({
         toastMessage:
           holdRes.error ||
@@ -679,7 +742,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
 
     set({
       activeSeatId: seatId,
-      cartSeatIds: nextCart,
+      cartSeatIds: holdRes.heldSeats && holdRes.heldSeats.length > 0 ? holdRes.heldSeats : nextCart,
       holdExpiresAt: holdRes.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
       toastMessage: `Đã thêm ghế ${seatId} (${seat.tier}) vào giỏ vé.`,
     });
@@ -699,19 +762,56 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   clearCart: async () => {
     const state = get();
     if (state.cartSeatIds.length > 0) {
-      await releaseSeatHold(state.selectedShowId, state.cartSeatIds);
+      await releaseAllSeatHolds(state.selectedShowId, state.cartSeatIds);
     }
     set({ cartSeatIds: [], holdExpiresAt: null, appliedVoucher: null, appliedVoucherInfo: null });
   },
 
   findAdjacentSeats: (count) => {
     const state = get();
-    const statusMap = state.seatStatusesByShow[state.selectedShowId] ?? {};
-    const overridesMap = state.seatOverridesByShow[state.selectedShowId] ?? {};
+    const showId = state.selectedShowId;
+    const statusMap = state.seatStatusesByShow[showId] ?? {};
+    const overridesMap = state.seatOverridesByShow[showId] ?? {};
     const targetTier = state.filterTier;
     const targetZone = state.filterZone;
 
-    // Group seats by groupCode in seatNumber order
+    const holdSuggested = (ids: string[]) => {
+      void requestSeatHold(showId, ids).then((res) => {
+        if (!res.ok) {
+          set({
+            toastMessage: res.error || 'Không thể giữ cụm ghế vừa gợi ý, vui lòng thử lại.',
+          });
+          return;
+        }
+        const held = res.heldSeats && res.heldSeats.length > 0 ? res.heldSeats : ids;
+        set({
+          activeSeatId: held[0],
+          cartSeatIds: held,
+          holdExpiresAt: res.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
+          toastMessage: `Đã chọn ${held.length} ghế liền nhau: ${held.join(', ')}`,
+        });
+        get().focusSeat(held[0], true);
+      });
+    };
+
+    if (isHuyBackendActive()) {
+      void suggestAdjacentSeatsApi(showId, {
+        count,
+        tier: targetTier !== 'ALL' ? targetTier : undefined,
+        zoneLabel: targetZone !== 'ALL' ? targetZone : undefined,
+      }).then((suggested) => {
+        if (suggested && suggested.length > 0) {
+          holdSuggested(suggested);
+          return;
+        }
+        set({
+          toastMessage: `Không tìm thấy ${count} ghế liền nhau còn trống theo bộ lọc hiện tại.`,
+        });
+      });
+      return;
+    }
+
+    // Local / Demo mode: Group seats by groupCode in seatNumber order
     const byGroup = new Map<string, typeof ALL_SEATS>();
     for (const s of ALL_SEATS) {
       const effTier = overridesMap[s.id]?.tier_override || s.tier;
@@ -732,17 +832,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
             (statusMap[s.id] ?? 'available') === 'available'
         );
         if (consecutive) {
-          const ids = slice.map((s) => s.id);
-          void requestSeatHold(state.selectedShowId, ids).then((res) => {
-            if (!res.ok) return;
-            set({
-              activeSeatId: ids[0],
-              cartSeatIds: ids,
-              holdExpiresAt: res.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
-              toastMessage: `Đã chọn ${count} ghế liền nhau: ${ids.join(', ')}`,
-            });
-            get().focusSeat(ids[0], true);
-          });
+          holdSuggested(slice.map((s) => s.id));
           return;
         }
       }
@@ -767,7 +857,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       return;
     }
     if (state.holdExpiresAt && now >= state.holdExpiresAt && state.cartSeatIds.length > 0) {
-      void releaseSeatHold(state.selectedShowId, state.cartSeatIds);
+      void releaseAllSeatHolds(state.selectedShowId, state.cartSeatIds);
       set({
         cartSeatIds: [],
         holdExpiresAt: null,

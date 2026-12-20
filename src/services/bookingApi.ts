@@ -1,9 +1,42 @@
-import type { BookingOrder, PayOSPaymentInfo, SeatOverrideRecord, SeatStatus, ShowEvent } from '@/types/venue';
+import {
+  huyCancelOrder,
+  huyCreateOrderAndPayosPayment,
+  huyGetCurrentHold,
+  huyGetOrderStatus,
+  huyGetSeatMap,
+  huyGetSeatStatuses,
+  huyGetShows,
+  huyHoldSeats,
+  huyLookupOrder,
+  huyMockConfirmPayment,
+  huyReleaseAllHold,
+  huyReleaseSeats,
+  huyResendOrderTickets,
+  huySuggestSeats,
+  huyValidatePromotion,
+  isHuyBackendActive,
+} from '@/services/huyApiClient';
+import {
+  connectHuyShowSocket,
+  type HuyOrderExpiredPayload,
+  type HuyOrderPaidPayload,
+} from '@/services/huyRealtime';
+import type {
+  BookingOrder,
+  PayOSPaymentInfo,
+  SeatOverrideRecord,
+  SeatStatus,
+  ShowEvent,
+  TicketTier,
+} from '@/types/venue';
 
 const API_BASE = '/api';
 
-/** Detect static-only demo hosts (GitHub Pages / Netlify / Vercel static) so we avoid 404/WS noise */
+export { isHuyBackendActive };
+
+/** Detect static-only demo hosts (GitHub Pages / Netlify / Vercel static) when Huy API is NOT configured */
 export function isStaticDemoHost(): boolean {
+  if (isHuyBackendActive()) return false;
   if (typeof window === 'undefined') return true;
   const h = window.location.hostname;
   return (
@@ -16,9 +49,13 @@ export function isStaticDemoHost(): boolean {
 
 export interface HoldResponse {
   ok: boolean;
+  holdId?: string;
   heldSeats?: string[];
   expiresAt?: number;
+  tabVersion?: number;
   conflictSeats?: string[];
+  tabVersionConflict?: boolean;
+  syncedHold?: { seatCodes: string[]; expiresAt: number | null; tabVersion: number };
   error?: string;
   offlineFallback?: boolean;
 }
@@ -55,6 +92,13 @@ export function getClientId(): string {
 }
 
 export async function fetchLiveShows(): Promise<ShowEvent[] | null> {
+  if (isHuyBackendActive()) {
+    try {
+      return await huyGetShows();
+    } catch {
+      return null;
+    }
+  }
   if (isStaticDemoHost()) return null;
   try {
     const res = await fetch(`${API_BASE}/shows`);
@@ -69,7 +113,12 @@ export async function fetchLiveShows(): Promise<ShowEvent[] | null> {
 export async function lookupReferralSeller(
   refCode: string
 ): Promise<{ fullName: string; role: string; refCode: string } | null> {
-  if (isStaticDemoHost() || !refCode) return null;
+  if (!refCode) return null;
+  if (isHuyBackendActive()) {
+    // Huy's backend validates agencyCode inside POST /api/v1/orders; display code cleanly without extra probe
+    return { fullName: `Đại lý ${refCode}`, role: 'agency', refCode };
+  }
+  if (isStaticDemoHost()) return null;
   try {
     const res = await fetch(`${API_BASE}/ref/${encodeURIComponent(refCode)}`);
     if (!res.ok) return null;
@@ -80,12 +129,52 @@ export async function lookupReferralSeller(
   }
 }
 
-export async function fetchShowSeatStates(showId: string): Promise<ServerShowState | null> {
+export async function fetchShowSeatStates(
+  showId: string,
+  options?: { lightweightResync?: boolean }
+): Promise<ServerShowState | null> {
+  if (isHuyBackendActive()) {
+    try {
+      return options?.lightweightResync
+        ? await huyGetSeatStatuses(showId)
+        : await huyGetSeatMap(showId);
+    } catch {
+      return null;
+    }
+  }
   if (isStaticDemoHost()) return null;
   try {
     const res = await fetch(`${API_BASE}/shows/${encodeURIComponent(showId)}/seats`);
     if (!res.ok) return null;
     return (await res.json()) as ServerShowState;
+  } catch {
+    return null;
+  }
+}
+
+/** Step 4 (Huy): Recover active seat hold on page load / F5 */
+export async function recoverActiveSeatHold(showId: string): Promise<{
+  holdId: string;
+  seatCodes: string[];
+  expiresAt: number;
+  tabVersion: number;
+} | null> {
+  if (!isHuyBackendActive()) return null;
+  try {
+    return await huyGetCurrentHold(showId);
+  } catch {
+    return null;
+  }
+}
+
+/** Step 2c (Huy): Server-side best adjacent seats suggestion */
+export async function suggestAdjacentSeatsApi(
+  showId: string,
+  params: { count: number; tier?: TicketTier; zoneLabel?: string }
+): Promise<string[] | null> {
+  if (!isHuyBackendActive()) return null;
+  try {
+    return await huySuggestSeats(showId, params);
   } catch {
     return null;
   }
@@ -97,6 +186,13 @@ export async function validateVoucherApi(payload: {
   voucherCode: string;
   customerPhone?: string;
 }): Promise<VoucherValidationResult> {
+  if (isHuyBackendActive()) {
+    return huyValidatePromotion({
+      showId: payload.showId,
+      seatCodes: payload.seatIds,
+      code: payload.voucherCode,
+    });
+  }
   if (isStaticDemoHost()) {
     return { ok: false, offlineFallback: true };
   }
@@ -114,6 +210,9 @@ export async function validateVoucherApi(payload: {
 }
 
 export async function requestSeatHold(showId: string, seatIds: string[]): Promise<HoldResponse> {
+  if (isHuyBackendActive()) {
+    return huyHoldSeats(showId, seatIds);
+  }
   if (isStaticDemoHost()) {
     return {
       ok: true,
@@ -141,6 +240,10 @@ export async function requestSeatHold(showId: string, seatIds: string[]): Promis
 }
 
 export async function releaseSeatHold(showId: string, seatIds: string[]): Promise<void> {
+  if (isHuyBackendActive()) {
+    await huyReleaseSeats(showId, seatIds);
+    return;
+  }
   if (isStaticDemoHost()) return;
   try {
     await fetch(`${API_BASE}/shows/${encodeURIComponent(showId)}/release`, {
@@ -153,7 +256,17 @@ export async function releaseSeatHold(showId: string, seatIds: string[]): Promis
   }
 }
 
-/** Create real order + PayOS automatic VietQR payment link (Requirement 06) */
+export async function releaseAllSeatHolds(showId: string, seatIds: string[]): Promise<void> {
+  if (isHuyBackendActive()) {
+    await huyReleaseAllHold(showId);
+    return;
+  }
+  if (seatIds.length > 0) {
+    await releaseSeatHold(showId, seatIds);
+  }
+}
+
+/** Create real order + PayOS automatic VietQR payment link */
 export async function createPayOSOrderApi(payload: {
   showId: string;
   seatIds: string[];
@@ -170,6 +283,9 @@ export async function createPayOSOrderApi(payload: {
   error?: string;
   offlineFallback?: boolean;
 }> {
+  if (isHuyBackendActive()) {
+    return huyCreateOrderAndPayosPayment(payload);
+  }
   if (isStaticDemoHost()) {
     return { ok: false, offlineFallback: true };
   }
@@ -189,6 +305,9 @@ export async function fetchOrderStatusApi(
   orderCode: string,
   viewToken?: string
 ): Promise<{ ok: boolean; order?: BookingOrder; error?: string }> {
+  if (isHuyBackendActive()) {
+    return huyGetOrderStatus(orderCode, viewToken);
+  }
   if (isStaticDemoHost()) return { ok: false };
   try {
     const qs = viewToken ? `?token=${encodeURIComponent(viewToken)}` : '';
@@ -203,6 +322,9 @@ export async function cancelPendingOrderApi(
   orderCode: string,
   viewToken: string
 ): Promise<{ ok: boolean; error?: string }> {
+  if (isHuyBackendActive()) {
+    return huyCancelOrder(orderCode, viewToken, 'USER_CANCELLED_ON_WEB');
+  }
   if (isStaticDemoHost()) return { ok: true };
   try {
     const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(orderCode)}/cancel-pending`, {
@@ -216,11 +338,14 @@ export async function cancelPendingOrderApi(
   }
 }
 
-/** Sandbox simulator mimicking an instant PayOS webhook callback on demo environments */
+/** Sandbox simulator mimicking an instant PayOS webhook callback on dev/sandbox environments */
 export async function simulatePayOSPaidApi(
   orderCode: string,
   viewToken?: string
 ): Promise<{ ok: boolean; order?: BookingOrder; error?: string }> {
+  if (isHuyBackendActive()) {
+    return huyMockConfirmPayment(orderCode, viewToken);
+  }
   if (isStaticDemoHost()) return { ok: false, error: 'Cần máy chủ backend đang chạy.' };
   const res = await fetch(`${API_BASE}/payments/payos/simulate`, {
     method: 'POST',
@@ -228,6 +353,43 @@ export async function simulatePayOSPaidApi(
     body: JSON.stringify({ orderCode, viewToken }),
   });
   return res.json();
+}
+
+/** Step 11a: Guest ticket lookup (orderNumber + phoneOrEmail or lookupToken) */
+export async function lookupOrderApi(params: {
+  orderNumber: string;
+  phoneOrEmail?: string;
+  lookupToken?: string;
+}): Promise<{ ok: boolean; order?: BookingOrder; error?: string }> {
+  if (isHuyBackendActive()) {
+    return huyLookupOrder(params);
+  }
+  if (isStaticDemoHost()) {
+    return {
+      ok: false,
+      error: 'Chế độ demo tĩnh chưa kết nối máy chủ tra cứu đơn hàng.',
+    };
+  }
+  return fetchOrderStatusApi(params.orderNumber, params.lookupToken);
+}
+
+/** Step 11b: Resend e-ticket email (rate-limited 5x/min on Huy backend) */
+export async function resendOrderTicketsApi(
+  orderNumber: string,
+  auth: { phoneOrEmail?: string; lookupToken?: string }
+): Promise<{ ok: boolean; message?: string; error?: string }> {
+  if (isHuyBackendActive()) {
+    const res = await huyResendOrderTickets(orderNumber, auth);
+    if (!res.ok) return { ok: false, error: res.error };
+    return {
+      ok: true,
+      message: `Đã xếp hàng gửi lại ${res.data?.ticketCount ?? 1} vé tới email ${res.data?.recipientEmailMasked ?? ''}.`,
+    };
+  }
+  return {
+    ok: false,
+    error: 'Tính năng gửi lại email vé điện tử yêu cầu kết nối Backend API.',
+  };
 }
 
 export async function confirmDemoOrderApi(payload: {
@@ -239,6 +401,9 @@ export async function confirmDemoOrderApi(payload: {
   voucherCode: string | null;
   refCode?: string | null;
 }): Promise<{ ok: boolean; order?: BookingOrder; error?: string; offlineFallback?: boolean }> {
+  if (isHuyBackendActive()) {
+    return { ok: false, error: 'Đang kết nối Backend thương mại — vui lòng thanh toán qua PayOS.' };
+  }
   if (isStaticDemoHost()) {
     return { ok: false, offlineFallback: true };
   }
@@ -255,18 +420,34 @@ export async function confirmDemoOrderApi(payload: {
 }
 
 /**
- * Subscribe to live broadcasts over WebSocket (seat_update, order_update, checkin_update, shows_update).
+ * Subscribe to live seat-map broadcasts (Socket.IO in Huy mode, raw WebSocket `/ws` in local mode).
  */
 export function connectSeatSyncSocket(
   onUpdate: (msg: {
     type: string;
     showId?: string;
     statuses?: Record<string, SeatStatus>;
+    delta?: Record<string, SeatStatus>;
     overrides?: SeatOverrideRecord[];
     [key: string]: unknown;
   }) => void,
-  authToken?: string | null
+  options?: string | null | { showId?: string; authToken?: string | null; onReconnectResync?: () => void }
 ): () => void {
+  const showId = typeof options === 'object' && options ? options.showId : undefined;
+  const authToken = typeof options === 'string' ? options : options?.authToken;
+  const onReconnectResync = typeof options === 'object' && options ? options.onReconnectResync : undefined;
+
+  if (isHuyBackendActive()) {
+    if (!showId) return () => {};
+    return connectHuyShowSocket({
+      showId,
+      onSeatDelta: (sid, delta) => {
+        onUpdate({ type: 'seat_delta', showId: sid, delta });
+      },
+      onReconnectResync,
+    });
+  }
+
   if (isStaticDemoHost()) {
     return () => {};
   }
@@ -313,4 +494,24 @@ export function connectSeatSyncSocket(
       ws.close();
     }
   };
+}
+
+/** Step 9 (Huy): Subscribe to real-time order:paid and order:expired events over Socket.IO */
+export function connectOrderPaymentSocket(params: {
+  showId: string;
+  orderNumber: string;
+  lookupToken?: string;
+  onOrderPaid: (payload: HuyOrderPaidPayload) => void;
+  onOrderExpired: (payload: HuyOrderExpiredPayload) => void;
+  onReconnectResync?: () => void;
+}): () => void {
+  if (!isHuyBackendActive()) return () => {};
+  return connectHuyShowSocket({
+    showId: params.showId,
+    orderNumber: params.orderNumber,
+    lookupToken: params.lookupToken,
+    onOrderPaid: params.onOrderPaid,
+    onOrderExpired: params.onOrderExpired,
+    onReconnectResync: params.onReconnectResync,
+  });
 }

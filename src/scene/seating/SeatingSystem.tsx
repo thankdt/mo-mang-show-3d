@@ -1023,10 +1023,13 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
 
   const cartSet = useMemo(() => new Set(cartSeatIds), [cartSeatIds]);
 
-  // Subtle status indicator rings for sold / reserved seats (never relying purely on chair color!)
+  // Subtle status indicator rings for sold / reserved seats (never draw "reserved" ring on our own cart seats!)
   const soldSeats = useMemo(
-    () => ALL_SEATS.filter((s) => statuses[s.id] === 'sold' || statuses[s.id] === 'reserved'),
-    [statuses]
+    () =>
+      ALL_SEATS.filter(
+        (s) => statuses[s.id] === 'sold' || (statuses[s.id] === 'reserved' && !cartSet.has(s.id))
+      ),
+    [statuses, cartSet]
   );
   const soldMarkerRef = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
@@ -1152,8 +1155,9 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
     }
   });
 
+  const shows = useVenueStore((s) => s.shows);
   const hoveredSeat = hoveredSeatId ? SEATS_BY_ID[hoveredSeatId] : null;
-  const activeShow = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
+  const activeShow = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
 
   const showIndividualSeatTooltip =
     interactive && !isBroadOverview && Boolean(hoveredSeat) && cameraMode !== 'seat-view';

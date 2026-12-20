@@ -4,11 +4,17 @@ import {
   ArrowRight,
   Calendar,
   Clock,
+  Coffee,
   Compass,
   Download,
+  FileText,
   Info,
+  Mail,
   MapPin,
   Phone,
+  Printer,
+  RefreshCw,
+  Search,
   Sparkles,
   Ticket,
   X,
@@ -16,6 +22,7 @@ import {
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEAT_GROUPS } from '@/data/seatsData';
 import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
+import { isHuyBackendActive, lookupOrderApi, resendOrderTicketsApi } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import { getShowLifecycle } from '@/utils/showLifecycle';
@@ -23,18 +30,31 @@ import type { BookingOrder, IssuedTicket } from '@/types/venue';
 
 function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [pngFailed, setPngFailed] = useState(false);
+
   useEffect(() => {
     void QRCode.toDataURL(ticket.qrPayload, { width: 160, margin: 1 }).then(setQrUrl);
   }, [ticket.qrPayload]);
 
+  const hasHuyDownloads = Boolean(ticket.pdfUrl || ticket.pngUrl || ticket.k80Url);
+
   return (
     <div className="rounded-xl p-2.5 bg-black/35 border border-white/10 flex items-center gap-3">
-      {qrUrl && (
+      {ticket.pngUrl && !pngFailed ? (
+        <div className="p-1 rounded-lg bg-white shrink-0">
+          <img
+            src={ticket.pngUrl}
+            alt={ticket.ticketCode}
+            onError={() => setPngFailed(true)}
+            className="w-20 h-20 object-contain"
+          />
+        </div>
+      ) : qrUrl ? (
         <div className="p-1.5 rounded-lg bg-white shrink-0">
           <img src={qrUrl} alt={ticket.ticketCode} className="w-20 h-20" />
         </div>
-      )}
-      <div className="min-w-0 flex-1 text-xs space-y-0.5">
+      ) : null}
+      <div className="min-w-0 flex-1 text-xs space-y-1">
         <div className="flex items-center flex-wrap gap-1.5">
           <span className="font-bold text-white">Ghế {ticket.seatId}</span>
           <span
@@ -54,9 +74,50 @@ function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
             </span>
           )}
         </div>
-        <div className="text-[10.5px] text-white/60">Khu {ticket.zoneLabel}</div>
+        <div className="text-[10.5px] text-white/60 flex items-center flex-wrap gap-2">
+          <span>Khu {ticket.zoneLabel}</span>
+          {typeof ticket.beverageTotal === 'number' && ticket.beverageTotal > 0 && (
+            <span className="inline-flex items-center gap-0.5 text-[#F9DE91]">
+              <Coffee className="w-3 h-3" /> {ticket.beverageRemaining ?? ticket.beverageTotal}/{ticket.beverageTotal} đồ uống
+            </span>
+          )}
+        </div>
         <div className="font-mono text-[10px] text-[#F9DE91] truncate">{ticket.ticketCode}</div>
-        {qrUrl && (
+        {hasHuyDownloads ? (
+          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[10.5px]">
+            {ticket.pdfUrl && (
+              <a
+                href={ticket.pdfUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[#F9DE91] hover:underline font-semibold"
+              >
+                <FileText className="w-3 h-3" /> PDF
+              </a>
+            )}
+            {ticket.pngUrl && (
+              <a
+                href={ticket.pngUrl}
+                target="_blank"
+                rel="noreferrer"
+                download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
+                className="inline-flex items-center gap-1 text-sky-300 hover:underline"
+              >
+                <Download className="w-3 h-3" /> PNG
+              </a>
+            )}
+            {ticket.k80Url && (
+              <a
+                href={ticket.k80Url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-white/75 hover:underline"
+              >
+                <Printer className="w-3 h-3" /> K80
+              </a>
+            )}
+          </div>
+        ) : qrUrl ? (
           <a
             href={qrUrl}
             download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
@@ -64,7 +125,7 @@ function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
           >
             <Download className="w-3 h-3" /> Tải QR ghế {ticket.seatId}
           </a>
-        )}
+        ) : null}
       </div>
     </div>
   );
@@ -72,12 +133,25 @@ function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
 
 function TicketOrderCard({ order }: { order: BookingOrder }) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendMsg, setResendMsg] = useState<string | null>(null);
   const tickets = order.tickets && order.tickets.length > 0 ? order.tickets : null;
 
   useEffect(() => {
     if (tickets) return;
     void QRCode.toDataURL(order.qrPayload, { width: 140, margin: 1 }).then(setQrUrl);
   }, [order.qrPayload, tickets]);
+
+  const handleResend = async () => {
+    setResending(true);
+    setResendMsg(null);
+    const res = await resendOrderTicketsApi(order.orderCode, {
+      lookupToken: order.lookupToken || order.viewToken,
+      phoneOrEmail: order.customerEmail || order.customerPhone || undefined,
+    });
+    setResending(false);
+    setResendMsg(res.ok ? res.message || 'Đã gửi lại email vé điện tử.' : res.error || 'Không thể gửi lại email.');
+  };
 
   return (
     <div className="rounded-2xl p-4 bg-[#0D1521] border border-[#E8B951]/35 space-y-3">
@@ -117,6 +191,35 @@ function TicketOrderCard({ order }: { order: BookingOrder }) {
           </div>
         </div>
       )}
+
+      {(order.orderA4DownloadUrl || order.backendSource === 'huy') && (
+        <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            {order.orderA4DownloadUrl && (
+              <a
+                href={order.orderA4DownloadUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-[#E8B951]/18 hover:bg-[#E8B951]/28 border border-[#E8B951]/45 text-[#F9DE91] font-semibold inline-flex items-center gap-1.5"
+              >
+                <FileText className="w-3.5 h-3.5" /> Tải trọn bộ A4 (PDF)
+              </a>
+            )}
+            {order.backendSource === 'huy' && (
+              <button
+                type="button"
+                disabled={resending}
+                onClick={() => void handleResend()}
+                className="px-3 py-1.5 rounded-lg bg-white/8 hover:bg-white/16 text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {resending ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5 text-[#F9DE91]" />}
+                {resending ? 'Đang gửi...' : 'Gửi lại Email vé'}
+              </button>
+            )}
+          </div>
+          {resendMsg && <span className="text-[11px] text-emerald-300">{resendMsg}</span>}
+        </div>
+      )}
     </div>
   );
 }
@@ -132,7 +235,42 @@ export function SecondaryViews() {
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const selectShow = useVenueStore((s) => s.selectShow);
   const orders = useVenueStore((s) => s.orders);
+  const mergeLookupOrder = useVenueStore((s) => s.mergeLookupOrder);
   const setCameraMode = useVenueStore((s) => s.setCameraMode);
+
+  const [lookupOrderCode, setLookupOrderCode] = useState('');
+  const [lookupContact, setLookupContact] = useState('');
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [lookupFeedback, setLookupFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const handleOrderLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = lookupOrderCode.trim().toUpperCase();
+    const contact = lookupContact.trim();
+    if (!code) {
+      setLookupFeedback({ ok: false, text: 'Vui lòng nhập mã đơn hàng (VD: MM-20261219-ABC123).' });
+      return;
+    }
+    setLookupBusy(true);
+    setLookupFeedback(null);
+    const res = await lookupOrderApi({
+      orderNumber: code,
+      phoneOrEmail: contact || undefined,
+    });
+    setLookupBusy(false);
+    if (!res.ok || !res.order) {
+      setLookupFeedback({
+        ok: false,
+        text: res.error || 'Không tìm thấy đơn hàng hoặc SĐT/Email không khớp.',
+      });
+      return;
+    }
+    mergeLookupOrder(res.order);
+    setLookupFeedback({
+      ok: true,
+      text: `Đã tải đơn ${res.order.orderCode} (${res.order.tickets?.length ?? res.order.seatIds.length} vé) kèm liên kết tải PDF/PNG mới nhất.`,
+    });
+  };
 
   if (activeNav === 'seats' || activeNav === 'admin') return null;
 
@@ -378,12 +516,55 @@ export function SecondaryViews() {
 
             {activeNav === 'my-tickets' && (
               <div className="space-y-4">
+                {/* Step 11: Guest Order Lookup Form (POST /api/v1/orders/lookup) */}
+                <form
+                  onSubmit={handleOrderLookup}
+                  className="rounded-2xl p-4 bg-white/[0.04] border border-[#E8B951]/30 space-y-2.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs font-bold text-[#F9DE91] flex items-center gap-1.5">
+                      <Search className="w-3.5 h-3.5" /> Tra cứu vé điện tử đã đặt
+                    </div>
+                    {isHuyBackendActive() && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/18 text-emerald-300 text-[10px] font-semibold">
+                        Kết nối Live API /api/v1
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input
+                      value={lookupOrderCode}
+                      onChange={(e) => setLookupOrderCode(e.target.value)}
+                      placeholder="Mã đơn hàng (VD: MM-20261219-ABC123)"
+                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white placeholder:text-white/40 focus:border-[#E8B951] outline-none font-mono"
+                    />
+                    <input
+                      value={lookupContact}
+                      onChange={(e) => setLookupContact(e.target.value)}
+                      placeholder="SĐT hoặc Email đã đặt vé"
+                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white placeholder:text-white/40 focus:border-[#E8B951] outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={lookupBusy}
+                      className="sm:col-span-2 gold-cta px-4 py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {lookupBusy ? 'Đang tìm...' : 'Tra cứu'}
+                    </button>
+                  </div>
+                  {lookupFeedback && (
+                    <div className={`text-[11px] ${lookupFeedback.ok ? 'text-emerald-300' : 'text-red-300'}`}>
+                      {lookupFeedback.text}
+                    </div>
+                  )}
+                </form>
+
                 {orders.length === 0 ? (
                   <div className="py-10 text-center space-y-3">
                     <Ticket className="w-10 h-10 text-[#E8B951]/50 mx-auto" />
                     <div className="text-sm font-semibold text-white">Bạn chưa có đơn đặt vé nào</div>
                     <p className="text-xs text-[#A1A8B3]">
-                      Hãy chọn vị trí ghế trên sân khấu 3D và hoàn tất quy trình đặt vé để nhận mã QR.
+                      Hãy chọn vị trí ghế trên sân khấu 3D hoặc nhập mã đơn ở trên để tải vé PDF/PNG.
                     </p>
                     <button
                       type="button"

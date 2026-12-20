@@ -4,12 +4,16 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Coffee,
   Copy,
   CreditCard,
   Download,
   ExternalLink,
+  FileText,
   Mail,
   MessageSquare,
+  Printer,
+  RefreshCw,
   Sparkles,
   Tag,
   Ticket,
@@ -22,8 +26,10 @@ import { TIER_META, VOUCHERS } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import {
   cancelPendingOrderApi,
+  connectOrderPaymentSocket,
   createPayOSOrderApi,
   fetchOrderStatusApi,
+  resendOrderTicketsApi,
   simulatePayOSPaidApi,
   validateVoucherApi,
 } from '@/services/bookingApi';
@@ -64,9 +70,10 @@ function getNotifDisplay(
   };
 }
 
-/** Standalone Per-Seat Individual QR E-Ticket Card (Requirement 07 — 1 unique QR per seat!) */
+/** Standalone Per-Seat Individual QR E-Ticket Card (1 unique ticket per seat + Huy HMAC PDF/PNG/K80 downloads!) */
 function SingleSeatQrCard({ ticket, showTitle, showDate }: { ticket: IssuedTicket; showTitle: string; showDate: string }) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [pngFailed, setPngFailed] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -76,6 +83,8 @@ function SingleSeatQrCard({ ticket, showTitle, showDate }: { ticket: IssuedTicke
       color: { dark: '#0B121D', light: '#FFFDF7' },
     }).then(setQrUrl);
   }, [ticket.qrPayload]);
+
+  const hasHuyDownloads = Boolean(ticket.pdfUrl || ticket.pngUrl || ticket.k80Url);
 
   return (
     <div className="rounded-2xl bg-gradient-to-b from-[#131D2B] to-[#0B121D] border border-[#E8B951]/45 p-4 text-center space-y-2.5 shadow-lg">
@@ -95,41 +104,101 @@ function SingleSeatQrCard({ ticket, showTitle, showDate }: { ticket: IssuedTicke
         <div className="text-xs font-semibold text-[#F9DE91] mt-1">
           Khu {ticket.zoneLabel} • Ghế {ticket.seatId}
         </div>
+        {(ticket.beverageTotal || ticket.admitCount) && (
+          <div className="flex items-center justify-center flex-wrap gap-1.5 mt-1.5 text-[10px]">
+            {ticket.admitCount && ticket.admitCount > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-white/10 text-white/85">
+                Sức chứa: {ticket.admitCount} người
+              </span>
+            )}
+            {typeof ticket.beverageTotal === 'number' && ticket.beverageTotal > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-[#F9DE91] inline-flex items-center gap-1">
+                <Coffee className="w-3 h-3" /> Đồ uống: còn {ticket.beverageRemaining ?? ticket.beverageTotal}/{ticket.beverageTotal}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      {qrUrl && (
+      {ticket.pngUrl && !pngFailed ? (
+        <div className="inline-block p-1.5 rounded-xl bg-[#FFFDF7] shadow-md max-w-full">
+          <img
+            src={ticket.pngUrl}
+            alt={`Thẻ vé ${ticket.ticketCode}`}
+            onError={() => setPngFailed(true)}
+            className="max-h-52 w-auto mx-auto rounded-lg"
+          />
+        </div>
+      ) : qrUrl ? (
         <div className="inline-block p-2 rounded-xl bg-[#FFFDF7] shadow-md">
           <img src={qrUrl} alt={`QR ${ticket.ticketCode}`} className="w-36 h-36" />
         </div>
-      )}
+      ) : null}
 
       <div className="font-mono text-[11px] font-bold text-[#F9DE91] bg-black/40 py-1 px-2 rounded-lg">
         {ticket.ticketCode}
       </div>
 
-      <div className="flex items-center gap-1.5">
-        {qrUrl && (
-          <a
-            href={qrUrl}
-            download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
-            className="flex-1 py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white flex items-center justify-center gap-1"
+      {hasHuyDownloads ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {ticket.pdfUrl && (
+            <a
+              href={ticket.pdfUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="flex-1 min-w-[78px] py-1.5 px-2 rounded-lg bg-[#E8B951]/20 hover:bg-[#E8B951]/30 border border-[#E8B951]/45 text-[11px] font-semibold text-[#F9DE91] flex items-center justify-center gap-1"
+            >
+              <FileText className="w-3 h-3" /> Tải PDF
+            </a>
+          )}
+          {ticket.pngUrl && (
+            <a
+              href={ticket.pngUrl}
+              target="_blank"
+              rel="noreferrer"
+              download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
+              className="flex-1 min-w-[78px] py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white flex items-center justify-center gap-1"
+            >
+              <Download className="w-3 h-3 text-[#F9DE91]" /> Tải PNG
+            </a>
+          )}
+          {ticket.k80Url && (
+            <a
+              href={ticket.k80Url}
+              target="_blank"
+              rel="noreferrer"
+              className="py-1.5 px-2 rounded-lg bg-white/8 hover:bg-white/18 text-[11px] text-white/85 flex items-center gap-1"
+              title="Bản in nhiệt K80"
+            >
+              <Printer className="w-3 h-3" /> K80
+            </a>
+          )}
+        </div>
+      ) : (
+        <div className="flex items-center gap-1.5">
+          {qrUrl && (
+            <a
+              href={qrUrl}
+              download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
+              className="flex-1 py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white flex items-center justify-center gap-1"
+            >
+              <Download className="w-3 h-3 text-[#F9DE91]" /> Tải ảnh QR
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(ticket.qrPayload);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+            className="py-1.5 px-2.5 rounded-lg bg-white/8 hover:bg-white/18 text-[11px] text-[#F9DE91] flex items-center gap-1 cursor-pointer"
+            title="Copy chuỗi QR để dán test trên trang Soát vé / App Huy"
           >
-            <Download className="w-3 h-3 text-[#F9DE91]" /> Tải ảnh QR
-          </a>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            void navigator.clipboard?.writeText(ticket.qrPayload);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          }}
-          className="py-1.5 px-2.5 rounded-lg bg-white/8 hover:bg-white/18 text-[11px] text-[#F9DE91] flex items-center gap-1 cursor-pointer"
-          title="Copy chuỗi QR để dán test trên trang Soát vé / App Huy"
-        >
-          <Copy className="w-3 h-3" /> {copied ? 'Đã copy' : 'Copy QR'}
-        </button>
-      </div>
+            <Copy className="w-3 h-3" /> {copied ? 'Đã copy' : 'Copy QR'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -170,6 +239,8 @@ export function BookingModal() {
   const [submitting, setSubmitting] = useState(false);
   const [simulatingPay, setSimulatingPay] = useState(false);
   const [cancellingPending, setCancellingPending] = useState(false);
+  const [resendingEmail, setResendingEmail] = useState(false);
+  const [resendFeedback, setResendFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
@@ -190,12 +261,16 @@ export function BookingModal() {
     return () => clearInterval(timer);
   }, [isOpen]);
 
-  // Auto-poll PayOS payment confirmation every 2.5s while VietQR checkout is open!
+  // Step 9: Realtime Socket.IO (order:paid / order:expired) + 3s Polling fallback while VietQR checkout is open!
   useEffect(() => {
     if (!isOpen || !pendingOrder || completedOrder) return;
     let cancelled = false;
-    const poll = setInterval(async () => {
-      const res = await fetchOrderStatusApi(pendingOrder.orderCode, pendingOrder.viewToken);
+
+    const verifyStatusFromServer = async () => {
+      const res = await fetchOrderStatusApi(
+        pendingOrder.orderCode,
+        pendingOrder.lookupToken || pendingOrder.viewToken
+      );
       if (cancelled || !res.ok || !res.order) return;
       if (res.order.paymentStatus === 'paid') {
         recordPaidOrder(res.order);
@@ -203,11 +278,35 @@ export function BookingModal() {
       } else if (res.order.paymentStatus === 'expired' || res.order.paymentStatus === 'cancelled') {
         setErrorMsg('Đơn thanh toán đã hết hạn giữ ghế hoặc bị hủy.');
         clearPendingCheckout();
-        void syncServerShowState(pendingOrder.showId);
+        void syncServerShowState(pendingOrder.showId, { lightweightResync: true });
       }
-    }, 2500);
+    };
+
+    const disconnectOrderSocket = connectOrderPaymentSocket({
+      showId: pendingOrder.showId,
+      orderNumber: pendingOrder.orderCode,
+      lookupToken: pendingOrder.lookupToken || pendingOrder.viewToken,
+      onOrderPaid: () => {
+        void verifyStatusFromServer();
+      },
+      onOrderExpired: () => {
+        if (cancelled) return;
+        setErrorMsg('Đơn thanh toán đã hết hạn giữ ghế — các ghế đã được giải phóng.');
+        clearPendingCheckout();
+        void syncServerShowState(pendingOrder.showId, { lightweightResync: true });
+      },
+      onReconnectResync: () => {
+        void verifyStatusFromServer();
+      },
+    });
+
+    const poll = setInterval(() => {
+      void verifyStatusFromServer();
+    }, 3000);
+
     return () => {
       cancelled = true;
+      disconnectOrderSocket();
       clearInterval(poll);
     };
   }, [isOpen, pendingOrder, completedOrder, recordPaidOrder, clearPendingCheckout, syncServerShowState]);
@@ -395,6 +494,18 @@ export function BookingModal() {
     setCompletedOrder(res.order);
   };
 
+  const handleResendEmail = async () => {
+    if (!completedOrder) return;
+    setResendingEmail(true);
+    setResendFeedback(null);
+    const res = await resendOrderTicketsApi(completedOrder.orderCode, {
+      lookupToken: completedOrder.lookupToken || completedOrder.viewToken,
+      phoneOrEmail: completedOrder.customerEmail || completedOrder.customerPhone || undefined,
+    });
+    setResendingEmail(false);
+    setResendFeedback(res.ok ? res.message || 'Đã gửi lại email vé điện tử.' : res.error || 'Không thể gửi lại email.');
+  };
+
   const issuedTickets: IssuedTicket[] = completedOrder?.tickets ?? [];
 
   return (
@@ -446,6 +557,15 @@ export function BookingModal() {
                   </span>
                 </div>
                 {(() => {
+                  if (completedOrder.backendSource === 'huy') {
+                    return (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                        <span className="px-2 py-0.5 rounded-full inline-flex items-center gap-1 bg-emerald-500/20 text-emerald-200">
+                          <Mail className="w-3 h-3" /> Email vé: Đã xếp hàng gửi
+                        </span>
+                      </div>
+                    );
+                  }
                   const gmailInfo = getNotifDisplay('gmail', completedOrder.notifications, completedOrder.isDemoOrder);
                   const zaloInfo = getNotifDisplay('zalo_oa', completedOrder.notifications, completedOrder.isDemoOrder);
                   return (
@@ -483,6 +603,27 @@ export function BookingModal() {
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                {completedOrder.orderA4DownloadUrl && (
+                  <a
+                    href={completedOrder.orderA4DownloadUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-4 py-2.5 rounded-xl bg-[#E8B951]/20 hover:bg-[#E8B951]/30 border border-[#E8B951]/50 text-xs font-bold text-[#F9DE91] inline-flex items-center gap-1.5"
+                  >
+                    <FileText className="w-3.5 h-3.5" /> Tải trọn bộ vé A4 (PDF)
+                  </a>
+                )}
+                {completedOrder.backendSource === 'huy' && (
+                  <button
+                    type="button"
+                    disabled={resendingEmail}
+                    onClick={() => void handleResendEmail()}
+                    className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${resendingEmail ? 'animate-spin' : ''}`} />
+                    {resendingEmail ? 'Đang gửi lại...' : 'Gửi lại Email vé'}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -501,6 +642,9 @@ export function BookingModal() {
                   Tiếp tục khám phá sân khấu
                 </button>
               </div>
+              {resendFeedback && (
+                <div className="text-center text-xs text-emerald-300">{resendFeedback}</div>
+              )}
             </div>
           ) : pendingOrder && paymentInfo ? (
             /* ==============================================================

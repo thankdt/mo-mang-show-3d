@@ -14,6 +14,15 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     proxy: {
+      '/api/v1': {
+        target: process.env.VITE_HUY_PROXY_TARGET || 'http://127.0.0.1:4000',
+        changeOrigin: true,
+      },
+      '/socket.io': {
+        target: process.env.VITE_HUY_PROXY_TARGET || 'http://127.0.0.1:4000',
+        ws: true,
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://127.0.0.1:4001',
         changeOrigin: true,
