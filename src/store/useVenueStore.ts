@@ -225,8 +225,13 @@ for (const show of DEMO_SHOWS) {
 
 const defaultPreset = CAMERA_PRESETS[0];
 
+function isInitialAdminRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.pathname === '/admin' || window.location.hash === '#admin';
+}
+
 export const useVenueStore = create<VenueState>((set, get) => ({
-  activeNav: 'seats',
+  activeNav: isInitialAdminRoute() ? 'admin' : 'seats',
   sidebarTab: 'map',
   isMapPanelOpen: false,
   isShowDropdownOpen: true,

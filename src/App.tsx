@@ -89,10 +89,15 @@ export function App() {
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   );
-  // Desktop mounts 3D immediately (100% 3D-first); Mobile prioritizes instant 2D map after show selection & mounts 3D on-demand when user taps 3D!
-  const [shouldMount3D, setShouldMount3D] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
-  );
+  // Desktop mounts 3D immediately on Storefront; NEVER download/mount heavy 3D WebGL while inside Admin Portal!
+  const [shouldMount3D, setShouldMount3D] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    const isAdminUrl = window.location.pathname === '/admin' || window.location.hash === '#admin';
+    if (isAdminUrl) return false;
+    return window.innerWidth >= 1024;
+  });
+
+  const isAdminActive = activeNav === 'admin';
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 1023px)');
@@ -103,11 +108,11 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (shouldMount3D) return;
+    if (shouldMount3D || isAdminActive) return;
     if (!isMobileViewport || mobileViewMode === '3d') {
       setShouldMount3D(true);
     }
-  }, [shouldMount3D, isMobileViewport, mobileViewMode]);
+  }, [shouldMount3D, isAdminActive, isMobileViewport, mobileViewMode]);
 
   useEffect(() => {
     void refreshShowsFromServer();
@@ -186,8 +191,10 @@ export function App() {
 
   return (
     <div className="relative w-screen h-[100dvh] bg-[#050912] text-[#F5F5F5] overflow-hidden select-none">
-      {/* 1. 100% FULL-BLEED EDGE-TO-EDGE 3D WORLD */}
-      <main className="fixed inset-0 w-screen h-[100dvh] z-0 touch-none">
+      {/* 1. 100% FULL-BLEED EDGE-TO-EDGE 3D WORLD (paused & hidden while Admin Portal is open -> 0% GPU/CPU waste!) */}
+      <main
+        className={`fixed inset-0 w-screen h-[100dvh] z-0 touch-none ${isAdminActive ? 'hidden' : ''}`}
+      >
         {webglFailed ? (
           <div className="w-full h-full flex flex-col items-center justify-center p-6 pt-20">
             <div className="max-w-xl w-full space-y-3">
@@ -201,14 +208,14 @@ export function App() {
           <WebGLErrorBoundary onFail={() => setWebglFailed(true)}>
             {shouldMount3D ? (
               <Suspense fallback={null}>
-                <MoMangCanvas />
+                <MoMangCanvas paused={isAdminActive} />
               </Suspense>
             ) : null}
           </WebGLErrorBoundary>
         )}
 
         {/* Delicate Top & Bottom Cinema Vignettes for effortless glass legibility */}
-        {!isZenFullscreen && (
+        {!isZenFullscreen && !isAdminActive && (
           <>
             <div className="pointer-events-none fixed top-0 inset-x-0 h-28 spatial-vignette-top z-10" />
             <div className="pointer-events-none fixed bottom-0 inset-x-0 h-24 spatial-vignette-bottom z-10" />
@@ -216,17 +223,17 @@ export function App() {
         )}
       </main>
 
-      {/* Progressive Asset Loading Splash (Desktop only, or Mobile after user enters 3D before warmup completes) */}
-      <LoadingOverlay isMobileViewport={isMobileViewport} />
+      {/* Progressive Asset Loading Splash (never blocks Admin Portal!) */}
+      {!isAdminActive && <LoadingOverlay isMobileViewport={isMobileViewport} />}
 
-      {/* 2. DESKTOP FLOATING NAVIGATION, DOCK & 2D PANEL (strictly unmounted on < 1024px!) */}
-      {!isMobileViewport && <TopNavBar />}
+      {/* 2. DESKTOP FLOATING NAVIGATION, DOCK & 2D PANEL (strictly unmounted on < 1024px & while in Admin!) */}
+      {!isMobileViewport && !isAdminActive && <TopNavBar />}
 
       {/* 3. EDITORIAL HERO WATERMARK / SEAT INSPECTOR / IMMERSIVE 360° SEAT-VIEW HUD */}
-      <SeatViewHud />
+      {!isAdminActive && <SeatViewHud />}
 
-      {!isMobileViewport && <BottomPresetStrip />}
-      {!isMobileViewport && <RightBookingSidebar />}
+      {!isMobileViewport && !isAdminActive && <BottomPresetStrip />}
+      {!isMobileViewport && !isAdminActive && <RightBookingSidebar />}
 
       {/* Zen Fullscreen Restore Pill */}
       {isZenFullscreen && (

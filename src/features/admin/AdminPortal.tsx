@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -83,6 +83,15 @@ const DEMO_ACCOUNTS = [
   { label: 'Soát vé', u: 'soatve1', p: '123456' },
 ];
 
+const MemoAnalyticsTab = memo(AnalyticsTab);
+const MemoShowsPricingTab = memo(ShowsPricingTab);
+const MemoTicketingTab = memo(TicketingTab);
+const MemoVouchersTab = memo(VouchersTab);
+const MemoAgentsTab = memo(AgentsTab);
+const MemoCustomersTab = memo(CustomersTab);
+const MemoCheckinTab = memo(CheckinTab);
+const MemoIntegrationsTab = memo(IntegrationsTab);
+
 export function AdminPortal() {
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
   const refreshShowsFromServer = useVenueStore((s) => s.refreshShowsFromServer);
@@ -97,11 +106,47 @@ export function AdminPortal() {
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [activeTab, setActiveTab] = useState<AdminSection>('analytics');
+  const [visitedTabs, setVisitedTabs] = useState<AdminSection[]>(['analytics']);
+  // Per-tab liveTick: ONLY updates the active tab so hidden keep-alive tabs fire ZERO background requests!
+  const [tabLiveTicks, setTabLiveTicks] = useState<Record<AdminSection, number>>({
+    analytics: 0,
+    shows: 0,
+    orders: 0,
+    vouchers: 0,
+    agents: 0,
+    customers: 0,
+    checkin: 0,
+    integrations: 0,
+  });
+  const latestGlobalTickRef = useRef(0);
+  const activeTabRef = useRef<AdminSection>('analytics');
+  const mainScrollRef = useRef<HTMLElement | null>(null);
+
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shows, setShows] = useState<Array<ShowEvent & { status?: string }>>(storeShows);
-  const [liveTick, setLiveTick] = useState(0);
   const liveTickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Pre-warm tab invisibly when cursor hovers sidebar button (80-150ms before click -> 1-frame instant open!)
+  const warmTab = useCallback((target: AdminSection) => {
+    startTransition(() => {
+      setVisitedTabs((prev) => (prev.includes(target) ? prev : [...prev, target]));
+    });
+  }, []);
+
+  const switchTab = useCallback((next: AdminSection) => {
+    if (activeTabRef.current === next) return;
+    activeTabRef.current = next;
+    setActiveTab(next);
+    setVisitedTabs((prev) => (prev.includes(next) ? prev : [...prev, next]));
+    // If real-time WebSocket data arrived while this tab was sleeping, silently sync it now!
+    const globalTick = latestGlobalTickRef.current;
+    setTabLiveTicks((prev) => (prev[next] === globalTick ? prev : { ...prev, [next]: globalTick }));
+    // Smoothly reset workspace scroll to top without blocking paint
+    if (mainScrollRef.current && mainScrollRef.current.scrollTop > 0) {
+      mainScrollRef.current.scrollTop = 0;
+    }
+  }, []);
 
   const loadShows = useCallback(async () => {
     const res = await adminApi.getShows();
@@ -132,7 +177,10 @@ export function AdminPortal() {
       const res = await adminApi.me();
       if (active && res.ok && res.user) {
         setUser(res.user);
-        setActiveTab(res.user.role === 'checkin' ? 'checkin' : 'analytics');
+        const startTab: AdminSection = res.user.role === 'checkin' ? 'checkin' : 'analytics';
+        activeTabRef.current = startTab;
+        setActiveTab(startTab);
+        setVisitedTabs([startTab]);
       }
       if (active) setCheckingAuth(false);
     };
@@ -152,7 +200,10 @@ export function AdminPortal() {
     const scheduleLiveTick = () => {
       if (liveTickTimerRef.current) clearTimeout(liveTickTimerRef.current);
       liveTickTimerRef.current = setTimeout(() => {
-        setLiveTick((t) => t + 1);
+        latestGlobalTickRef.current += 1;
+        const gTick = latestGlobalTickRef.current;
+        const curr = activeTabRef.current;
+        setTabLiveTicks((prev) => ({ ...prev, [curr]: gTick }));
       }, 350);
     };
     const disconnect = connectSeatSyncSocket((msg) => {
@@ -193,12 +244,16 @@ export function AdminPortal() {
     }
     setAdminToken(res.token);
     setUser(res.user);
-    setActiveTab(res.user.role === 'checkin' ? 'checkin' : 'analytics');
+    const startTab: AdminSection = res.user.role === 'checkin' ? 'checkin' : 'analytics';
+    activeTabRef.current = startTab;
+    setActiveTab(startTab);
+    setVisitedTabs([startTab]);
   };
 
   const handleLogout = () => {
     setAdminToken(null);
     setUser(null);
+    setVisitedTabs(['analytics']);
   };
 
   const handleBackToStorefront = () => {
@@ -440,19 +495,26 @@ export function AdminPortal() {
                   <button
                     key={item.id}
                     type="button"
+                    onMouseEnter={() => warmTab(item.id)}
+                    onFocus={() => warmTab(item.id)}
                     onClick={() => {
-                      setActiveTab(item.id);
+                      switchTab(item.id);
                       onPicked?.();
                     }}
                     title={collapsed ? item.label : undefined}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13.5px] transition-colors duration-150 cursor-pointer ${
+                    className={`admin-nav-btn relative w-full flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-[13.5px] cursor-pointer ${
                       active
                         ? 'bg-[#0F172A] text-white font-semibold shadow-[0_2px_8px_rgba(15,23,42,0.22)]'
                         : 'text-[#1E293B] hover:text-[#0F172A] hover:bg-[#F1F5F9] font-medium'
                     } ${collapsed ? 'justify-center px-2' : ''}`}
                   >
+                    {active && !collapsed && (
+                      <span className="admin-nav-indicator absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#38BDF8]" />
+                    )}
                     <Icon
-                      className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#38BDF8]' : 'text-[#475569]'}`}
+                      className={`w-[18px] h-[18px] shrink-0 transition-colors duration-150 ${
+                        active ? 'text-[#38BDF8]' : 'text-[#475569]'
+                      }`}
                       strokeWidth={active ? 2.15 : 1.85}
                     />
                     {!collapsed && <span className="truncate">{item.label}</span>}
@@ -538,7 +600,12 @@ export function AdminPortal() {
             <div className="flex items-center gap-2 text-[13.5px] min-w-0">
               <span className="text-[#475569] font-medium hidden sm:inline">Mơ Màng Show</span>
               <span className="text-[#94A3B8] hidden sm:inline">/</span>
-              <span className="font-bold text-[#0F172A] truncate">{currentItem?.label}</span>
+              <span
+                key={activeTab}
+                className="admin-crumb-enter font-bold text-[#0F172A] truncate"
+              >
+                {currentItem?.label}
+              </span>
             </div>
           </div>
 
@@ -557,21 +624,86 @@ export function AdminPortal() {
           </div>
         </header>
 
-        {/* Scrollable Workspace */}
-        <main className="flex-1 min-h-0 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7">
+        {/* Scrollable Workspace — Keep-Alive Lazy Panes + GPU-Composited Apple Entrance! */}
+        <main
+          ref={mainScrollRef}
+          className="flex-1 min-h-0 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7 [contain:layout_style]"
+        >
           <div className="max-w-[1380px] mx-auto">
-            {activeTab === 'analytics' && <AnalyticsTab shows={shows} liveTick={liveTick} user={user} />}
-            {activeTab === 'shows' && (
-              <ShowsPricingTab shows={shows} onShowsChanged={loadShows} liveTick={liveTick} user={user} />
+            {visitedTabs.includes('analytics') && (
+              <div
+                className={activeTab === 'analytics' ? 'admin-tab-pane-active' : 'admin-tab-pane-hidden'}
+                aria-hidden={activeTab !== 'analytics'}
+              >
+                <MemoAnalyticsTab shows={shows} liveTick={tabLiveTicks.analytics} user={user} />
+              </div>
             )}
-            {activeTab === 'orders' && (
-              <TicketingTab shows={shows} onShowsChanged={loadShows} liveTick={liveTick} user={user} />
+            {visitedTabs.includes('shows') && (
+              <div
+                className={activeTab === 'shows' ? 'admin-tab-pane-active' : 'admin-tab-pane-hidden'}
+                aria-hidden={activeTab !== 'shows'}
+              >
+                <MemoShowsPricingTab
+                  shows={shows}
+                  onShowsChanged={loadShows}
+                  liveTick={tabLiveTicks.shows}
+                  user={user}
+                />
+              </div>
             )}
-            {activeTab === 'vouchers' && <VouchersTab shows={shows} liveTick={liveTick} user={user} />}
-            {activeTab === 'agents' && <AgentsTab user={user} shows={shows} liveTick={liveTick} />}
-            {activeTab === 'customers' && <CustomersTab shows={shows} liveTick={liveTick} />}
-            {activeTab === 'checkin' && <CheckinTab shows={shows} liveTick={liveTick} user={user} />}
-            {activeTab === 'integrations' && <IntegrationsTab user={user} liveTick={liveTick} />}
+            {visitedTabs.includes('orders') && (
+              <div
+                className={activeTab === 'orders' ? 'admin-tab-pane-active' : 'admin-tab-pane-hidden'}
+                aria-hidden={activeTab !== 'orders'}
+              >
+                <MemoTicketingTab
+                  shows={shows}
+                  onShowsChanged={loadShows}
+                  liveTick={tabLiveTicks.orders}
+                  user={user}
+                />
+              </div>
+            )}
+            {visitedTabs.includes('vouchers') && (
+              <div
+                className={activeTab === 'vouchers' ? 'admin-tab-pane-active' : 'admin-tab-pane-hidden'}
+                aria-hidden={activeTab !== 'vouchers'}
+              >
+                <MemoVouchersTab shows={shows} liveTick={tabLiveTicks.vouchers} user={user} />
+              </div>
+            )}
+            {visitedTabs.includes('agents') && (
+              <div
+                className={activeTab === 'agents' ? 'admin-tab-pane-active' : 'admin-tab-pane-hidden'}
+                aria-hidden={activeTab !== 'agents'}
+              >
+                <MemoAgentsTab user={user} shows={shows} liveTick={tabLiveTicks.agents} />
+              </div>
+            )}
+            {visitedTabs.includes('customers') && (
+              <div
+                className={activeTab === 'customers' ? 'admin-tab-pane-active' : 'admin-tab-pane-hidden'}
+                aria-hidden={activeTab !== 'customers'}
+              >
+                <MemoCustomersTab shows={shows} liveTick={tabLiveTicks.customers} />
+              </div>
+            )}
+            {visitedTabs.includes('checkin') && (
+              <div
+                className={activeTab === 'checkin' ? 'admin-tab-pane-active' : 'admin-tab-pane-hidden'}
+                aria-hidden={activeTab !== 'checkin'}
+              >
+                <MemoCheckinTab shows={shows} liveTick={tabLiveTicks.checkin} user={user} />
+              </div>
+            )}
+            {visitedTabs.includes('integrations') && (
+              <div
+                className={activeTab === 'integrations' ? 'admin-tab-pane-active' : 'admin-tab-pane-hidden'}
+                aria-hidden={activeTab !== 'integrations'}
+              >
+                <MemoIntegrationsTab user={user} liveTick={tabLiveTicks.integrations} />
+              </div>
+            )}
           </div>
         </main>
       </div>
