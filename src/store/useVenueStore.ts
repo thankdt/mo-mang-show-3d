@@ -109,6 +109,7 @@ interface VenueState {
   graphicsQuality: GraphicsQuality;
   webglFailed: boolean;
   sceneLoaded: boolean;
+  wave2Ready: boolean;
   sceneLoadProgress: number;
 
   // Camera & Interaction
@@ -167,6 +168,7 @@ interface VenueState {
   setGraphicsQuality: (q: GraphicsQuality) => void;
   setWebglFailed: (failed: boolean) => void;
   setSceneLoaded: (loaded: boolean) => void;
+  setWave2Ready: (ready: boolean) => void;
   setSceneLoadProgress: (pct: number) => void;
 
   setCameraMode: (mode: CameraMode) => void;
@@ -250,6 +252,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   graphicsQuality: detectInitialGraphicsQuality(),
   webglFailed: false,
   sceneLoaded: false,
+  wave2Ready: false,
   sceneLoadProgress: 0,
 
   cameraMode: 'overview',
@@ -336,6 +339,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   setGraphicsQuality: (q) => set({ graphicsQuality: q }),
   setWebglFailed: (failed) => set({ webglFailed: failed }),
   setSceneLoaded: (loaded) => set({ sceneLoaded: loaded }),
+  setWave2Ready: (ready) => set({ wave2Ready: ready }),
   setSceneLoadProgress: (pct) => set({ sceneLoadProgress: pct }),
 
   setCameraMode: (mode) => {

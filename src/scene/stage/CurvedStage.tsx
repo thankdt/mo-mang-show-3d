@@ -114,10 +114,11 @@ function createStarSparkleTexture() {
  */
 function createStageLedWallTexture() {
   const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 512;
+  c.width = 512;
+  c.height = 256;
   const ctx = c.getContext('2d')!;
-  ctx.clearRect(0, 0, 1024, 512);
+  ctx.clearRect(0, 0, 512, 256);
+  ctx.scale(0.5, 0.5);
 
   // 1. Subtle unclipped elliptical electric-cobalt atmospheric concert core
   ctx.save();
@@ -923,10 +924,11 @@ function HangingCloudLamp({
  */
 function createLotusPetalTexture() {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
+  c.width = 256;
+  c.height = 256;
   const ctx = c.getContext('2d')!;
-  ctx.clearRect(0, 0, 512, 512);
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.scale(0.5, 0.5);
 
   ctx.beginPath();
   ctx.moveTo(256, 498);
@@ -1077,7 +1079,7 @@ function GlowingLotusSculpture({
   }, [mergedOuterGeo, mergedInnerGeo]);
 
   return (
-    <group position={position} rotation={[0, rotY, 0]} scale={[mirror * scale, scale, scale]}>
+    <group position={position} rotation={[0, rotY, 0]} scale={[scale, scale, scale]}>
       <mesh position={[0, stemHeight * 0.5, 0]}>
         <cylinderGeometry args={[0.015, 0.022, stemHeight, 8]} />
         <meshStandardMaterial color="#D4CFC4" roughness={0.58} metalness={0.18} />
@@ -1086,7 +1088,7 @@ function GlowingLotusSculpture({
         <cylinderGeometry args={[0.11, 0.13, 0.05, 12]} />
         <meshStandardMaterial color="#181C24" roughness={0.55} metalness={0.5} />
       </mesh>
-      <group position={[0, stemHeight - 0.08, 0.06]} rotation={[0.18, 0, 0.14]}>
+      <group position={[0, stemHeight - 0.08, 0.06]} rotation={[0.18, 0, 0.14 * mirror]}>
         <mesh geometry={mergedOuterGeo} material={petalMat} />
         <mesh geometry={mergedInnerGeo} material={innerPetalMat} />
         <mesh position={[0, 0.08, 0.08]}>
@@ -1134,7 +1136,7 @@ function StageFloralArch({
   side: -1 | 1;
   isDay: boolean;
   hydrangeaMap: THREE.Texture;
-  stageHerbMat: THREE.MeshStandardMaterial;
+  stageHerbMat: THREE.Material;
   archLeafGeo: THREE.BufferGeometry;
   glowMap: THREE.Texture;
   puffGeo: THREE.BufferGeometry;
@@ -1617,6 +1619,7 @@ export const CurvedStage = memo(function CurvedStage() {
   const textures = useVenueTextures();
   const lightingMood = useVenueStore((s) => s.lightingMood);
   const graphicsQuality = useVenueStore((s) => s.graphicsQuality);
+  const wave2Ready = useVenueStore((s) => s.wave2Ready);
   const { scene: monitorScene } = useGLTF(assetUrl('models/stage-monitor.glb'));
   const { scene: whiteChairScene } = useGLTF(assetUrl('models/chair-white-ornate.glb'));
   const cfg = LIGHTING_CONFIGS[lightingMood];
@@ -1637,9 +1640,10 @@ export const CurvedStage = memo(function CurvedStage() {
   const sheetMusicTex = useMemo(() => createSheetMusicTexture(), []);
   const hatCaPlaqueTex = useMemo(() => {
     const c = document.createElement('canvas');
-    c.width = 1024;
-    c.height = 512;
+    c.width = 256;
+    c.height = 128;
     const ctx = c.getContext('2d')!;
+    ctx.scale(0.25, 0.25);
     const bg = ctx.createLinearGradient(0, 0, 1024, 512);
     bg.addColorStop(0, '#5E4229');
     bg.addColorStop(0.5, '#4F3620');
@@ -1660,17 +1664,18 @@ export const CurvedStage = memo(function CurvedStage() {
     ctx.strokeRect(24, 24, 976, 464);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
+    tex.anisotropy = 4;
     return tex;
   }, []);
 
-  // Dual-Mood Circular Stage Floor Gobo Texture
+  // Dual-Mood Circular Stage Floor Gobo Texture (256px soft radial glow, no wasted mipmaps!)
   const nightGoboTexture = useMemo(() => {
     const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 512;
+    c.width = 256;
+    c.height = 256;
     const ctx = c.getContext('2d')!;
-    ctx.clearRect(0, 0, 512, 512);
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.scale(0.5, 0.5);
 
     const blueBase = ctx.createRadialGradient(256, 256, 20, 256, 256, 250);
     blueBase.addColorStop(0, 'rgba(34, 114, 255, 0.56)');
@@ -1708,15 +1713,18 @@ export const CurvedStage = memo(function CurvedStage() {
 
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
     return tex;
   }, []);
 
   const sunsetGoboTexture = useMemo(() => {
     const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 512;
+    c.width = 256;
+    c.height = 256;
     const ctx = c.getContext('2d')!;
-    ctx.clearRect(0, 0, 512, 512);
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.scale(0.5, 0.5);
 
     const centerGold = ctx.createRadialGradient(256, 265, 18, 256, 265, 240);
     centerGold.addColorStop(0, 'rgba(255, 206, 114, 0.44)');
@@ -1727,6 +1735,8 @@ export const CurvedStage = memo(function CurvedStage() {
 
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
     return tex;
   }, []);
 
@@ -2946,14 +2956,12 @@ export const CurvedStage = memo(function CurvedStage() {
       <group name="CircularGlassCanopy">
         {/* Ultra-Clear Tempered Rain Skylight Glass Disk (keeps open-air Tam Đảo sky & pine crown 100% visible!) */}
         <mesh position={[0, canopyY, 0]}>
-          <cylinderGeometry args={[canopyR, canopyR, 0.02, 72]} />
-          <meshPhysicalMaterial
+          <cylinderGeometry args={[canopyR, canopyR, 0.02, 64]} />
+          <meshStandardMaterial
             color={isDay ? '#E4F2FF' : '#9DC2EE'}
-            roughness={0.14}
-            metalness={0.08}
-            reflectivity={0.58}
-            clearcoat={0.55}
-            clearcoatRoughness={0.24}
+            roughness={0.1}
+            metalness={0.18}
+            envMapIntensity={1.45}
             transparent
             opacity={0.11}
             depthWrite={false}
@@ -2968,10 +2976,8 @@ export const CurvedStage = memo(function CurvedStage() {
         {/* Gleaming Continuous Warm-White Perimeter LED Tube */}
         <mesh position={[0, canopyY - 0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[canopyR + 0.036, 0.025, 8, 64]} />
-          <meshStandardMaterial
-            color="#FFFDF2"
-            emissive="#FFE196"
-            emissiveIntensity={isDay ? 0 : 2.25}
+          <meshBasicMaterial
+            color={isDay ? '#E8DEC6' : '#FFF1C2'}
             toneMapped={isDay}
           />
         </mesh>
@@ -3104,12 +3110,7 @@ export const CurvedStage = memo(function CurvedStage() {
               </mesh>
               <mesh position={[0, -0.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
                 <circleGeometry args={[0.068, 12]} />
-                <meshStandardMaterial
-                  color="#FFFFFF"
-                  emissive={lh.col}
-                  emissiveIntensity={isDay ? 0.15 : 3.0}
-                  toneMapped={isDay}
-                />
+                <meshBasicMaterial color={isDay ? '#D8D8D8' : lh.col} toneMapped={isDay} />
               </mesh>
               {!isDay && (
                 <sprite position={[0, -0.12, 0]} scale={[0.66, 0.66, 1]}>
@@ -3126,82 +3127,83 @@ export const CurvedStage = memo(function CurvedStage() {
             </group>
           ))}
 
-          {/* Giant (~1.4m Tall) Multi-Layered Translucent Golden Lotus/Butterfly-Wing Sculptures flanking BOTH sides! */}
-          <GlowingLotusSculpture
-            position={[-2.18, STAGE_DECK_Y, 0.45]}
-            rotY={0.28}
-            mirror={1}
-            scale={0.96}
-            stemHeight={0.82}
-            isDay={isDay}
-            glowMap={warmGlowMap}
-            outerPetalGeo={outerLotusPetalGeo}
-            innerPetalGeo={innerLotusPetalGeo}
-            petalMat={outerLotusMat}
-            innerPetalMat={innerLotusMat}
-          />
-          <GlowingLotusSculpture
-            position={[2.18, STAGE_DECK_Y, 0.45]}
-            rotY={-0.28}
-            mirror={-1}
-            scale={0.96}
-            stemHeight={0.82}
-            isDay={isDay}
-            glowMap={warmGlowMap}
-            outerPetalGeo={outerLotusPetalGeo}
-            innerPetalGeo={innerLotusPetalGeo}
-            petalMat={outerLotusMat}
-            innerPetalMat={innerLotusMat}
-          />
-          {/* Companion Outer Cascading Golden Lotus Sculptures curving organically outward */}
-          <GlowingLotusSculpture
-            position={[-2.84, STAGE_DECK_Y, 0.74]}
-            rotY={0.44}
-            mirror={1}
-            scale={0.74}
-            stemHeight={0.74}
-            isDay={isDay}
-            glowMap={warmGlowMap}
-            outerPetalGeo={outerLotusPetalGeo}
-            innerPetalGeo={innerLotusPetalGeo}
-            petalMat={outerLotusMat}
-            innerPetalMat={innerLotusMat}
-          />
-          <GlowingLotusSculpture
-            position={[2.84, STAGE_DECK_Y, 0.74]}
-            rotY={-0.44}
-            mirror={-1}
-            scale={0.74}
-            stemHeight={0.74}
-            isDay={isDay}
-            glowMap={warmGlowMap}
-            outerPetalGeo={outerLotusPetalGeo}
-            innerPetalGeo={innerLotusPetalGeo}
-            petalMat={outerLotusMat}
-            innerPetalMat={innerLotusMat}
-          />
-
-          {/* Rich Pastel Pink / Lavender / Blue / Cream Hydrangea & Rose Floral Columns arching behind the Lotus Sculptures */}
-          <StageFloralArch
-            position={[-2.6, STAGE_DECK_Y, 0.24]}
-            side={-1}
-            isDay={isDay}
-            hydrangeaMap={textures.hydrangeaMap}
-            stageHerbMat={stageHerbMat}
-            archLeafGeo={archLeafGeo}
-            glowMap={warmGlowMap}
-            puffGeo={hydrangeaPuffGeo}
-          />
-          <StageFloralArch
-            position={[2.6, STAGE_DECK_Y, 0.24]}
-            side={1}
-            isDay={isDay}
-            hydrangeaMap={textures.hydrangeaMap}
-            stageHerbMat={stageHerbMat}
-            archLeafGeo={archLeafGeo}
-            glowMap={warmGlowMap}
-            puffGeo={hydrangeaPuffGeo}
-          />
+          {/* Close-up floral sculptures & arches stream in seamlessly in Wave 2 after Frame 1 is interactive! */}
+          {wave2Ready && (
+            <>
+              <GlowingLotusSculpture
+                position={[-2.18, STAGE_DECK_Y, 0.45]}
+                rotY={0.28}
+                mirror={1}
+                scale={0.96}
+                stemHeight={0.82}
+                isDay={isDay}
+                glowMap={warmGlowMap}
+                outerPetalGeo={outerLotusPetalGeo}
+                innerPetalGeo={innerLotusPetalGeo}
+                petalMat={outerLotusMat}
+                innerPetalMat={innerLotusMat}
+              />
+              <GlowingLotusSculpture
+                position={[2.18, STAGE_DECK_Y, 0.45]}
+                rotY={-0.28}
+                mirror={-1}
+                scale={0.96}
+                stemHeight={0.82}
+                isDay={isDay}
+                glowMap={warmGlowMap}
+                outerPetalGeo={outerLotusPetalGeo}
+                innerPetalGeo={innerLotusPetalGeo}
+                petalMat={outerLotusMat}
+                innerPetalMat={innerLotusMat}
+              />
+              <GlowingLotusSculpture
+                position={[-2.84, STAGE_DECK_Y, 0.74]}
+                rotY={0.44}
+                mirror={1}
+                scale={0.74}
+                stemHeight={0.74}
+                isDay={isDay}
+                glowMap={warmGlowMap}
+                outerPetalGeo={outerLotusPetalGeo}
+                innerPetalGeo={innerLotusPetalGeo}
+                petalMat={outerLotusMat}
+                innerPetalMat={innerLotusMat}
+              />
+              <GlowingLotusSculpture
+                position={[2.84, STAGE_DECK_Y, 0.74]}
+                rotY={-0.44}
+                mirror={-1}
+                scale={0.74}
+                stemHeight={0.74}
+                isDay={isDay}
+                glowMap={warmGlowMap}
+                outerPetalGeo={outerLotusPetalGeo}
+                innerPetalGeo={innerLotusPetalGeo}
+                petalMat={outerLotusMat}
+                innerPetalMat={innerLotusMat}
+              />
+              <StageFloralArch
+                position={[-2.6, STAGE_DECK_Y, 0.24]}
+                side={-1}
+                isDay={isDay}
+                hydrangeaMap={textures.hydrangeaMap}
+                stageHerbMat={stageHerbMat}
+                archLeafGeo={archLeafGeo}
+                glowMap={warmGlowMap}
+                puffGeo={hydrangeaPuffGeo}
+              />
+              <StageFloralArch
+                position={[2.6, STAGE_DECK_Y, 0.24]}
+                side={1}
+                isDay={isDay}
+                hydrangeaMap={textures.hydrangeaMap}
+                stageHerbMat={stageHerbMat}
+                archLeafGeo={archLeafGeo}
+                glowMap={warmGlowMap}
+                puffGeo={hydrangeaPuffGeo}
+              />
+            </>
+          )}
         </group>
       </group>
 
@@ -3308,7 +3310,9 @@ export const CurvedStage = memo(function CurvedStage() {
       {monitors.map((m, idx) => (
         <primitive key={idx} object={m.clone} position={m.pos} rotation={[0, m.rotY, 0]} scale={1.18} />
       ))}
-      <StageBandInstruments isDay={isDay} whiteChairScene={whiteChairScene} sheetMusicTex={sheetMusicTex} />
+      {wave2Ready && (
+        <StageBandInstruments isDay={isDay} whiteChairScene={whiteChairScene} sheetMusicTex={sheetMusicTex} />
+      )}
     </group>
   );
 });

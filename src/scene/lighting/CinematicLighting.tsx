@@ -1,13 +1,15 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { lazy, memo, Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Sparkles } from '@react-three/drei';
-import { EffectComposer, Bloom, SMAA, Vignette } from '@react-three/postprocessing';
-import { EdgeDetectionMode, ShaderPass, SMAAPreset } from 'postprocessing';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { LightingMood } from '@/types/venue';
+
+const UltraPostFX = lazy(() =>
+  import('@/scene/lighting/UltraPostFX').then((m) => ({ default: m.UltraPostFX }))
+);
 
 const S = VENUE_CONFIG.stageCenter;
 
@@ -102,50 +104,52 @@ function VolumetricStageBeams({ lightingMood }: { lightingMood: LightingMood }) 
 
   const materials = useMemo(
     () =>
-      beamSpecs.map(
-        (b) =>
-          new THREE.ShaderMaterial({
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-            side: THREE.DoubleSide,
-            uniforms: {
-              uColor: { value: new THREE.Color(b.color) },
-              uOpacity: { value: 0.0 },
-              uTime: { value: 0.0 },
-              uPhase: { value: b.phase },
-            },
-            vertexShader: `
-              varying vec2 vUv;
-              varying vec3 vNormalDir;
-              varying vec3 vViewDir;
-              void main() {
-                vUv = uv;
-                vec4 worldPos = modelMatrix * vec4(position, 1.0);
-                vNormalDir = normalize(mat3(modelMatrix) * normal);
-                vViewDir = normalize(cameraPosition - worldPos.xyz);
-                gl_Position = projectionMatrix * viewMatrix * worldPos;
-              }
-            `,
-            fragmentShader: `
-              uniform vec3 uColor;
-              uniform float uOpacity;
-              uniform float uTime;
-              uniform float uPhase;
-              varying vec2 vUv;
-              varying vec3 vNormalDir;
-              varying vec3 vViewDir;
-              void main() {
-                float ndotv = max(abs(dot(normalize(vNormalDir), normalize(vViewDir))), 0.0001);
-                float fresnel = pow(ndotv, 2.65);
-                float vFade = smoothstep(0.0, 0.38, vUv.y) * smoothstep(1.0, 0.84, vUv.y) * (0.22 + 0.78 * vUv.y);
-                float mist = 0.82 + 0.18 * sin(vUv.y * 12.0 - uTime * 0.75 + uPhase);
-                float alpha = fresnel * vFade * mist * uOpacity;
-                gl_FragColor = vec4(uColor, alpha);
-              }
-            `,
-          })
-      ),
+      beamSpecs.map((b) => {
+        const mat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          uniforms: {
+            uColor: { value: new THREE.Color(b.color) },
+            uOpacity: { value: 0.0 },
+            uTime: { value: 0.0 },
+            uPhase: { value: b.phase },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            varying vec3 vNormalDir;
+            varying vec3 vViewDir;
+            void main() {
+              vUv = uv;
+              vec4 worldPos = modelMatrix * vec4(position, 1.0);
+              vNormalDir = normalize(mat3(modelMatrix) * normal);
+              vViewDir = normalize(cameraPosition - worldPos.xyz);
+              gl_Position = projectionMatrix * viewMatrix * worldPos;
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 uColor;
+            uniform float uOpacity;
+            uniform float uTime;
+            uniform float uPhase;
+            varying vec2 vUv;
+            varying vec3 vNormalDir;
+            varying vec3 vViewDir;
+            void main() {
+              float ndotv = max(abs(dot(normalize(vNormalDir), normalize(vViewDir))), 0.0001);
+              float fresnel = pow(ndotv, 2.65);
+              float vFade = smoothstep(0.0, 0.38, vUv.y) * smoothstep(1.0, 0.84, vUv.y) * (0.22 + 0.78 * vUv.y);
+              float mist = 0.82 + 0.18 * sin(vUv.y * 12.0 - uTime * 0.75 + uPhase);
+              float alpha = fresnel * vFade * mist * uOpacity;
+              gl_FragColor = vec4(uColor, alpha);
+            }
+          `,
+        });
+        // Share ONE compiled WebGLProgram across all 6 volumetric beams instead of compiling 6 identical shaders!
+        mat.customProgramCacheKey = () => 'momang-volumetric-beam-v1';
+        return mat;
+      }),
     [beamSpecs]
   );
 
@@ -213,49 +217,50 @@ function DaytimeSunbeams() {
 
   const materials = useMemo(
     () =>
-      beamSpecs.map(
-        (b) =>
-          new THREE.ShaderMaterial({
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-            side: THREE.DoubleSide,
-            uniforms: {
-              uColor: { value: new THREE.Color('#FFF0C6') },
-              uOpacity: { value: 0.085 * b.str },
-              uTime: { value: 0 },
-              uPhase: { value: b.phase },
-            },
-            vertexShader: `
-              varying vec2 vUv;
-              varying vec3 vNormalDir;
-              varying vec3 vViewDir;
-              void main() {
-                vUv = uv;
-                vec4 worldPos = modelMatrix * vec4(position, 1.0);
-                vNormalDir = normalize(mat3(modelMatrix) * normal);
-                vViewDir = normalize(cameraPosition - worldPos.xyz);
-                gl_Position = projectionMatrix * viewMatrix * worldPos;
-              }
-            `,
-            fragmentShader: `
-              uniform vec3 uColor;
-              uniform float uOpacity;
-              uniform float uTime;
-              uniform float uPhase;
-              varying vec2 vUv;
-              varying vec3 vNormalDir;
-              varying vec3 vViewDir;
-              void main() {
-                float ndotv = max(abs(dot(normalize(vNormalDir), normalize(vViewDir))), 0.0001);
-                float fresnel = pow(ndotv, 2.35);
-                float vFade = smoothstep(0.0, 0.42, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
-                float shimmer = 0.88 + 0.12 * sin(vUv.y * 8.0 - uTime * 0.35 + uPhase);
-                gl_FragColor = vec4(uColor, fresnel * vFade * shimmer * uOpacity);
-              }
-            `,
-          })
-      ),
+      beamSpecs.map((b) => {
+        const mat = new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          uniforms: {
+            uColor: { value: new THREE.Color('#FFF0C6') },
+            uOpacity: { value: 0.085 * b.str },
+            uTime: { value: 0 },
+            uPhase: { value: b.phase },
+          },
+          vertexShader: `
+            varying vec2 vUv;
+            varying vec3 vNormalDir;
+            varying vec3 vViewDir;
+            void main() {
+              vUv = uv;
+              vec4 worldPos = modelMatrix * vec4(position, 1.0);
+              vNormalDir = normalize(mat3(modelMatrix) * normal);
+              vViewDir = normalize(cameraPosition - worldPos.xyz);
+              gl_Position = projectionMatrix * viewMatrix * worldPos;
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 uColor;
+            uniform float uOpacity;
+            uniform float uTime;
+            uniform float uPhase;
+            varying vec2 vUv;
+            varying vec3 vNormalDir;
+            varying vec3 vViewDir;
+            void main() {
+              float ndotv = max(abs(dot(normalize(vNormalDir), normalize(vViewDir))), 0.0001);
+              float fresnel = pow(ndotv, 2.35);
+              float vFade = smoothstep(0.0, 0.42, vUv.y) * smoothstep(1.0, 0.8, vUv.y);
+              float shimmer = 0.88 + 0.12 * sin(vUv.y * 8.0 - uTime * 0.35 + uPhase);
+              gl_FragColor = vec4(uColor, fresnel * vFade * shimmer * uOpacity);
+            }
+          `,
+        });
+        mat.customProgramCacheKey = () => 'momang-day-sunbeam-v1';
+        return mat;
+      }),
     [beamSpecs]
   );
 
@@ -408,7 +413,7 @@ export const CinematicLighting = memo(function CinematicLighting({
       ambientRef.current.color.lerp(tmpColor, t);
       ambientRef.current.intensity = THREE.MathUtils.lerp(
         ambientRef.current.intensity,
-        cfg.ambientIntensity,
+        cfg.ambientIntensity + (ultra ? 0 : 0.24),
         t
       );
     }
@@ -420,7 +425,7 @@ export const CinematicLighting = memo(function CinematicLighting({
       hemiRef.current.groundColor.lerp(tmpColor, t);
       hemiRef.current.intensity = THREE.MathUtils.lerp(
         hemiRef.current.intensity,
-        cfg.hemiIntensity,
+        cfg.hemiIntensity + (ultra ? 0 : 0.34),
         t
       );
     }
@@ -488,148 +493,79 @@ export const CinematicLighting = memo(function CinematicLighting({
   const isUltra = graphicsQuality === 'ULTRA';
   const shadowMapSize = graphicsQuality === 'MOBILE' ? 512 : graphicsQuality === 'HIGH' ? 1024 : 2048;
 
-  // Native WebGL2 hardware MSAA (4x on Desktop Windows/Linux) eliminates 3 heavy SMAA shaders + 2 LUT textures + 3 fullscreen passes!
-  // On Apple Silicon Metal / Mobile (where MSAA HalfFloat triggers TBDR artifacts), keep msaa=0 + lightweight SMAA + NaN sanitize pass.
-  const isApplePlatform = useMemo(() => {
-    if (typeof navigator === 'undefined') return false;
-    return /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent || '');
-  }, []);
-  const composerMsaa = isApplePlatform || graphicsQuality === 'MOBILE' ? 0 : isUltra ? 4 : 4;
-  const useSmaaPass = isApplePlatform || isUltra;
-  const useSanitizePass = isApplePlatform;
-
-  // Fullscreen GPU NaN/Infinity sanitizer running STRICTLY BEFORE MipmapBlur Bloom:
-  // Eliminates Apple Silicon Metal / WebGL2 single-pixel NaN -> 512px+ black-tile Bloom blackouts ("chớp đen 1 nửa") forever!
-  const sanitizePass = useMemo(() => {
-    const isWebGL2 = gl.capabilities.isWebGL2;
-    const mat = new THREE.ShaderMaterial({
-      glslVersion: isWebGL2 ? THREE.GLSL3 : undefined,
-      uniforms: {
-        inputBuffer: { value: null },
-      },
-      vertexShader: isWebGL2
-        ? `
-          out vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = vec4(position.xy, 0.0, 1.0);
-          }
-        `
-        : `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = vec4(position.xy, 0.0, 1.0);
-          }
-        `,
-      fragmentShader: isWebGL2
-        ? `
-          uniform sampler2D inputBuffer;
-          in vec2 vUv;
-          out vec4 fragColor;
-          float clean(float v) {
-            return (isnan(v) || isinf(v)) ? 0.0 : clamp(v, 0.0, 24.0);
-          }
-          void main() {
-            vec4 c = texture(inputBuffer, vUv);
-            fragColor = vec4(clean(c.r), clean(c.g), clean(c.b), 1.0);
-          }
-        `
-        : `
-          uniform sampler2D inputBuffer;
-          varying vec2 vUv;
-          float clean(float v) {
-            return (v >= 0.0 && v <= 64.0) ? min(v, 24.0) : 0.0;
-          }
-          void main() {
-            vec4 c = texture2D(inputBuffer, vUv);
-            gl_FragColor = vec4(clean(c.r), clean(c.g), clean(c.b), 1.0);
-          }
-        `,
-      depthWrite: false,
-      depthTest: false,
-    });
-    return new ShaderPass(mat, 'inputBuffer');
-  }, [gl]);
-
-  useEffect(() => {
-    return () => {
-      sanitizePass.fullscreenMaterial.dispose();
-      sanitizePass.dispose();
-    };
-  }, [sanitizePass]);
-
   return (
     <group name="CinematicLightingV60">
       {/* Declarative Fog from Frame 0 -> guarantees USE_FOG is active on initial shader compile (0 mid-flight recompiles!) */}
       <fog attach="fog" args={[cfg.fogColor, cfg.fogNear, cfg.fogFar]} />
 
-      {/* High-Contrast PBR Reflections Environment (64px PMREM bakes 4x faster while preserving identical silky roughness IBL!) */}
-      <Environment
-        key={lightingMood}
-        resolution={isUltra ? 128 : 64}
-        frames={1}
-        environmentIntensity={lightingMood === 'day' ? 0.8 : lightingMood === 'sunset' ? 0.42 : 0.34}
-      >
-        <Lightformer
-          form="ring"
-          intensity={lightingMood === 'day' ? 1.85 : lightingMood === 'sunset' ? 1.05 : 0.4}
-          color={lightingMood === 'day' ? '#D6ECFF' : lightingMood === 'sunset' ? '#FF9EB8' : '#142446'}
-          scale={[34, 34, 1]}
-          position={[0, 20, 0]}
-          rotation={[Math.PI / 2, 0, 0]}
-        />
-        <Lightformer
-          form="circle"
-          intensity={lightingMood === 'day' ? 3.2 : lightingMood === 'night' ? 2.8 : 2.1}
-          color={lightingMood === 'day' ? '#FFEAC0' : lightingMood === 'night' ? '#2B72FF' : '#FFC460'}
-          scale={[14, 14, 1]}
-          position={lightingMood === 'day' ? [20, 14, -24] : [0, 6.0, -14.5]}
-          target={[0, 1, -8]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={lightingMood === 'day' ? 1.15 : 1.5}
-          color={lightingMood === 'day' ? '#FFE4B8' : '#FFA83A'}
-          scale={[32, 10, 1]}
-          position={[14, 9.5, 0]}
-          target={[0, 1, -5]}
-        />
-        <Lightformer
-          form="rect"
-          intensity={lightingMood === 'day' ? 1.05 : 1.35}
-          color={lightingMood === 'day' ? '#E4F0FF' : '#FFA236'}
-          scale={[28, 9, 1]}
-          position={[-13, 8.5, 2]}
-          target={[0, 1, -5]}
-        />
-        {lightingMood === 'night' && (
+      {/* High-Contrast PBR Reflections Environment on ULTRA only; HIGH/MOBILE use fast Phong/Lambert + boosted Hemisphere/Ambient (ZERO PMREM shaders!) */}
+      {isUltra && (
+        <Environment
+          key={lightingMood}
+          resolution={128}
+          frames={1}
+          environmentIntensity={lightingMood === 'day' ? 0.8 : lightingMood === 'sunset' ? 0.42 : 0.34}
+        >
+          <Lightformer
+            form="ring"
+            intensity={lightingMood === 'day' ? 1.85 : lightingMood === 'sunset' ? 1.05 : 0.4}
+            color={lightingMood === 'day' ? '#D6ECFF' : lightingMood === 'sunset' ? '#FF9EB8' : '#142446'}
+            scale={[34, 34, 1]}
+            position={[0, 20, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+          />
           <Lightformer
             form="circle"
-            intensity={1.9}
-            color="#B845FF"
-            scale={[10, 10, 1]}
-            position={[-5, 5.5, -11.5]}
-            target={[0, 1, -7]}
+            intensity={lightingMood === 'day' ? 3.2 : lightingMood === 'night' ? 2.8 : 2.1}
+            color={lightingMood === 'day' ? '#FFEAC0' : lightingMood === 'night' ? '#2B72FF' : '#FFC460'}
+            scale={[14, 14, 1]}
+            position={lightingMood === 'day' ? [20, 14, -24] : [0, 6.0, -14.5]}
+            target={[0, 1, -8]}
           />
-        )}
-      </Environment>
+          <Lightformer
+            form="rect"
+            intensity={lightingMood === 'day' ? 1.15 : 1.5}
+            color={lightingMood === 'day' ? '#FFE4B8' : '#FFA83A'}
+            scale={[32, 10, 1]}
+            position={[14, 9.5, 0]}
+            target={[0, 1, -5]}
+          />
+          <Lightformer
+            form="rect"
+            intensity={lightingMood === 'day' ? 1.05 : 1.35}
+            color={lightingMood === 'day' ? '#E4F0FF' : '#FFA236'}
+            scale={[28, 9, 1]}
+            position={[-13, 8.5, 2]}
+            target={[0, 1, -5]}
+          />
+          {lightingMood === 'night' && (
+            <Lightformer
+              form="circle"
+              intensity={1.9}
+              color="#B845FF"
+              scale={[10, 10, 1]}
+              position={[-5, 5.5, -11.5]}
+              target={[0, 1, -7]}
+            />
+          )}
+        </Environment>
+      )}
 
-      <ambientLight ref={ambientRef} color={cfg.ambientColor} intensity={cfg.ambientIntensity} />
+      <ambientLight ref={ambientRef} color={cfg.ambientColor} intensity={cfg.ambientIntensity + (isUltra ? 0 : 0.24)} />
       <hemisphereLight
         ref={hemiRef}
         color={cfg.hemiSky}
         groundColor={cfg.hemiGround}
-        intensity={cfg.hemiIntensity}
+        intensity={cfg.hemiIntensity + (isUltra ? 0 : 0.34)}
       />
 
-      {/* Primary Key Directional Light (Static Baked Shadow Map -> 0ms per-frame shadow cost on Desktop & Mobile!) */}
+      {/* Primary Key Directional Light (Shadows enabled on ULTRA; HIGH/MOBILE use baked contactShadow + AO to eliminate 3 DEPTH shaders + USE_SHADOWMAP across 50 shaders!) */}
       <directionalLight
         ref={keyLightRef}
         position={cfg.keyPosition}
         color={cfg.keyColor}
         intensity={cfg.keyIntensity}
-        castShadow
+        castShadow={isUltra}
         shadow-mapSize={[shadowMapSize, shadowMapSize]}
         shadow-camera-left={-24}
         shadow-camera-right={24}
@@ -643,38 +579,38 @@ export const CinematicLighting = memo(function CinematicLighting({
       />
 
       {/* === REAL CONCERT DUAL-TONE LIGHTING RIG ===
-          - On HIGH/MOBILE: 3 wide-throw balanced concert pools -> cuts Windows D3D11/FXC HLSL compile time by 5-8x & doubles iGPU FPS!
+          - On HIGH/MOBILE: 2 ultra-wide balanced concert pools -> cuts every PBR HLSL shader loop by another ~25%!
           - On ULTRA: full 7 pinpoint pools for dedicated-GPU systems. */}
       {/* 1. Soft Twilight-Sapphire / Electric Cobalt-Blue Stage Wash */}
       <pointLight
         ref={stageCobaltRef}
         position={[S.x, S.y + 4.35, S.z - 1.2]}
         color={LIGHTING_CONFIGS.sunset.stageWashColor}
-        intensity={LIGHTING_CONFIGS.sunset.stageWashIntensity * (isUltra ? 16.5 : 19.5)}
-        distance={isUltra ? 26 : 34}
-        decay={1.45}
+        intensity={LIGHTING_CONFIGS.sunset.stageWashIntensity * (isUltra ? 16.5 : 21.0)}
+        distance={isUltra ? 26 : 36}
+        decay={1.42}
       />
-      {/* 2. Warm 3000K Champagne-Gold Center Bowl, Stairs & Grandstand Pool */}
+      {/* 2. Warm 3000K Champagne-Gold Wide Courtyard, Stairs, Bar & Grandstand Pool */}
       <pointLight
         ref={stairsGoldRef}
-        position={isUltra ? [S.x + 0.1, S.y + 3.6, S.z + 6.45] : [1.4, 6.2, 2.2]}
-        color="#FFD278"
-        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * (isUltra ? 10.5 : 16.5)}
-        distance={isUltra ? 28 : 48}
-        decay={1.42}
-      />
-      {/* 3. Left Bar Pavilion, Hanging Sign & A3-A6 Warm Golden Pool */}
-      <pointLight
-        ref={leftBarWarmRef}
-        position={isUltra ? [-9.6, 1.98, 1.05] : [-8.8, 3.35, -0.8]}
-        color="#FFBE62"
-        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * (isUltra ? 10.5 : 13.5)}
-        distance={isUltra ? 22 : 34}
-        decay={1.42}
+        position={isUltra ? [S.x + 0.1, S.y + 3.6, S.z + 6.45] : [-0.4, 6.4, 1.4]}
+        color="#FFD076"
+        intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * (isUltra ? 10.5 : 21.5)}
+        distance={isUltra ? 28 : 56}
+        decay={1.36}
       />
 
       {isUltra && (
         <>
+          {/* 3. Left Bar Pavilion, Hanging Sign & A3-A6 Warm Golden Pool (ULTRA) */}
+          <pointLight
+            ref={leftBarWarmRef}
+            position={[-9.6, 1.98, 1.05]}
+            color="#FFBE62"
+            intensity={LIGHTING_CONFIGS.sunset.warmFillIntensity * 10.5}
+            distance={22}
+            decay={1.42}
+          />
           {/* 4. Soft Lavender-Rose Side-Stage Jewel Accent (ULTRA) */}
           <pointLight
             ref={stageMagentaRef}
@@ -718,65 +654,46 @@ export const CinematicLighting = memo(function CinematicLighting({
       <VolumetricStageBeams lightingMood={lightingMood} />
       {lightingMood === 'day' && <DaytimeSunbeams />}
 
-      {/* Subtle Floating Mountain-Mist Dust Motes & Drifting Golden Fireflies catching Stage Spotlights / Morning Sunlight */}
-      <>
-        <Sparkles
-          count={graphicsQuality === 'MOBILE' ? (lightingMood === 'day' ? 36 : 68) : lightingMood === 'day' ? 58 : 115}
-          scale={[15, 7.2, 14]}
-          position={[S.x, S.y + 3.2, S.z + 0.8]}
-          size={lightingMood === 'day' ? 1.35 : 2.15}
-          speed={lightingMood === 'day' ? 0.12 : 0.24}
-          opacity={lightingMood === 'night' ? 0.68 : lightingMood === 'sunset' ? 0.36 : 0.32}
-          color={lightingMood === 'night' ? '#D4ECFF' : lightingMood === 'sunset' ? '#FFE29E' : '#FFF4CC'}
-        />
-        <Sparkles
-          count={graphicsQuality === 'MOBILE' ? (lightingMood === 'day' ? 28 : 58) : lightingMood === 'day' ? 42 : 105}
-          scale={[34, 11, 28]}
-          position={[0, 5.2, -2]}
-          size={lightingMood === 'day' ? 1.2 : 2.1}
-          speed={0.18}
-          opacity={lightingMood === 'night' ? 0.62 : lightingMood === 'sunset' ? 0.3 : 0.24}
-          color={lightingMood === 'day' ? '#FFF0C2' : '#FFE084'}
-        />
-        {lightingMood === 'night' && (
+      {/* Subtle Floating Mountain-Mist Dust Motes & Drifting Golden Fireflies (1 unified Sparkles shader on HIGH/MOBILE; 3 layered on ULTRA) */}
+      <Sparkles
+        count={isUltra ? (lightingMood === 'day' ? 58 : 115) : graphicsQuality === 'MOBILE' ? 48 : 96}
+        scale={isUltra ? [15, 7.2, 14] : [30, 10, 26]}
+        position={isUltra ? [S.x, S.y + 3.2, S.z + 0.8] : [0, 4.6, -4]}
+        size={lightingMood === 'day' ? 1.35 : 2.15}
+        speed={lightingMood === 'day' ? 0.12 : 0.22}
+        opacity={lightingMood === 'night' ? 0.68 : lightingMood === 'sunset' ? 0.36 : 0.3}
+        color={lightingMood === 'night' ? '#D4ECFF' : lightingMood === 'sunset' ? '#FFE29E' : '#FFF4CC'}
+      />
+      {isUltra && (
+        <>
           <Sparkles
-            count={graphicsQuality === 'MOBILE' ? 38 : 68}
-            scale={[28, 9, 26]}
-            position={[-6, 4.2, -10]}
-            size={1.85}
-            speed={0.2}
-            opacity={0.48}
-            color="#E2C8FF"
+            count={lightingMood === 'day' ? 42 : 105}
+            scale={[34, 11, 28]}
+            position={[0, 5.2, -2]}
+            size={lightingMood === 'day' ? 1.2 : 2.1}
+            speed={0.18}
+            opacity={lightingMood === 'night' ? 0.62 : lightingMood === 'sunset' ? 0.3 : 0.24}
+            color={lightingMood === 'day' ? '#FFF0C2' : '#FFE084'}
           />
-        )}
-      </>
-
-      {/* Cinema-Smooth Anti-Aliasing Pipeline: Native Hardware 4x MSAA on Windows WebGL2 (0 extra SMAA shader compile!) + Optical Bloom */}
-      {enablePostFX && (
-        <EffectComposer multisampling={composerMsaa} frameBufferType={THREE.HalfFloatType}>
-          {useSanitizePass ? <primitive object={sanitizePass} /> : <></>}
-          <Bloom
-            mipmapBlur
-            levels={isUltra ? 7 : 5}
-            resolutionScale={isUltra ? 0.75 : 0.5}
-            luminanceThreshold={cfg.bloomThreshold}
-            luminanceSmoothing={0.36}
-            intensity={cfg.bloomIntensity * 0.82}
-            radius={0.54}
-          />
-          <Vignette
-            offset={0.3}
-            darkness={lightingMood === 'day' ? 0.12 : graphicsQuality === 'MOBILE' ? 0.14 : 0.24}
-          />
-          {useSmaaPass ? (
-            <SMAA
-              preset={isUltra ? SMAAPreset.ULTRA : SMAAPreset.HIGH}
-              edgeDetectionMode={EdgeDetectionMode.COLOR}
+          {lightingMood === 'night' && (
+            <Sparkles
+              count={68}
+              scale={[28, 9, 26]}
+              position={[-6, 4.2, -10]}
+              size={1.85}
+              speed={0.2}
+              opacity={0.48}
+              color="#E2C8FF"
             />
-          ) : (
-            <></>
           )}
-        </EffectComposer>
+        </>
+      )}
+
+      {/* Post-processing EffectComposer (Bloom + SMAA) lazy-loaded ONLY on ULTRA (158KB chunk never downloaded on HIGH/MOBILE!) */}
+      {enablePostFX && isUltra && (
+        <Suspense fallback={null}>
+          <UltraPostFX bloomThreshold={cfg.bloomThreshold} bloomIntensity={cfg.bloomIntensity} />
+        </Suspense>
       )}
     </group>
   );

@@ -27,9 +27,10 @@ function createRng(seedInit: number) {
  */
 function createChalkboardEaselTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 1024;
+  c.width = 256;
+  c.height = 256;
   const ctx = c.getContext('2d')!;
+  ctx.scale(0.25, 0.25);
 
   // Matte slate chalkboard background with subtle chalk dust
   const bg = ctx.createLinearGradient(0, 0, 1024, 1024);

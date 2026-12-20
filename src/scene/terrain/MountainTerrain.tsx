@@ -339,10 +339,11 @@ function buildConiferCrownGeometry() {
  */
 function createCloudSeaTexture() {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
+  c.width = 256;
+  c.height = 256;
   const ctx = c.getContext('2d')!;
-  ctx.clearRect(0, 0, 512, 512);
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.scale(0.5, 0.5);
 
   const rnd = createSeededRng(424242);
   for (let i = 0; i < 64; i++) {
@@ -371,6 +372,8 @@ function createCloudSeaTexture() {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
   return tex;
 }
 
@@ -379,10 +382,11 @@ function createCloudSeaTexture() {
  */
 function createMistBankTexture() {
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 256;
+  c.width = 256;
+  c.height = 128;
   const ctx = c.getContext('2d')!;
-  ctx.clearRect(0, 0, 512, 256);
+  ctx.clearRect(0, 0, 256, 128);
+  ctx.scale(0.5, 0.5);
 
   const rnd = createSeededRng(88421);
   for (let i = 0; i < 42; i++) {
@@ -871,14 +875,17 @@ export const MountainTerrain = memo(function MountainTerrain() {
       {
         uPeakColor: { value: new THREE.Color('#273558') },
         uMistColor: { value: new THREE.Color('#8A86A8') },
+        uAlpha: { value: 0.94 },
       },
       {
         uPeakColor: { value: new THREE.Color('#4A5C88') },
         uMistColor: { value: new THREE.Color('#B599B2') },
+        uAlpha: { value: 0.8 },
       },
       {
         uPeakColor: { value: new THREE.Color('#697CA6') },
         uMistColor: { value: new THREE.Color('#E3B6A6') },
+        uAlpha: { value: 0.62 },
       },
     ],
     []
@@ -1368,10 +1375,8 @@ export const MountainTerrain = memo(function MountainTerrain() {
 
       {/* === CONTINUOUS TAM ĐẢO HILLSIDE TERRAIN === */}
       <mesh geometry={terrainGeometry} receiveShadow>
-        <meshStandardMaterial
+        <meshLambertMaterial
           color={lightingMood === 'day' ? '#4C7040' : lightingMood === 'sunset' ? '#1E2A1E' : '#141D18'}
-          roughness={0.94}
-          metalness={0.02}
         />
       </mesh>
 
@@ -1383,7 +1388,7 @@ export const MountainTerrain = memo(function MountainTerrain() {
           frustumCulled={false}
           receiveShadow
         >
-          <meshStandardMaterial color={forestTrunkMoodColor} roughness={0.95} metalness={0.0} />
+          <meshLambertMaterial color={forestTrunkMoodColor} />
         </instancedMesh>
         <instancedMesh
           ref={forestCrownsRef}
@@ -1394,7 +1399,7 @@ export const MountainTerrain = memo(function MountainTerrain() {
         />
       </group>
 
-      {/* === 360° SEAMLESS LAYERED TAM ĐẢO MOUNTAIN RIDGES WITH SOFT ATMOSPHERIC MIST === */}
+      {/* === 360° SEAMLESS LAYERED TAM ĐẢO MOUNTAIN RIDGES (1 shared shader program across all 3 rings!) === */}
       {mountainRings.map((geom, idx) => (
         <mesh key={idx} geometry={geom} frustumCulled={false}>
           <shaderMaterial
@@ -1412,12 +1417,13 @@ export const MountainTerrain = memo(function MountainTerrain() {
             fragmentShader={`
               uniform vec3 uPeakColor;
               uniform vec3 uMistColor;
+              uniform float uAlpha;
               varying vec2 vUv;
               void main() {
                 float h = clamp(vUv.y, 0.0, 1.0);
                 float treeLine = 0.92 + 0.08 * sin(vUv.x * 160.0) * cos(vUv.x * 58.0);
                 vec3 col = mix(uMistColor, uPeakColor * treeLine, smoothstep(0.22, 0.88, h));
-                float alpha = smoothstep(0.0, 0.28, h) * ${idx === 0 ? '0.94' : idx === 1 ? '0.80' : '0.62'};
+                float alpha = smoothstep(0.0, 0.28, h) * uAlpha;
                 gl_FragColor = vec4(col, alpha);
               }
             `}
@@ -1509,18 +1515,14 @@ export const MountainTerrain = memo(function MountainTerrain() {
         {/* Instanced Dark Alpine Chalet Silhouettes & Pitched Roofs (grounded into valley slope across all moods) */}
         <instancedMesh ref={chaletBodiesRef} args={[undefined, undefined, chalets.length]} frustumCulled={false}>
           <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial
+          <meshLambertMaterial
             color={lightingMood === 'day' ? '#6D7682' : lightingMood === 'sunset' ? '#242A3A' : '#1A2130'}
-            roughness={0.88}
-            metalness={0.05}
           />
         </instancedMesh>
         <instancedMesh ref={chaletRoofsRef} args={[undefined, undefined, chalets.length]} frustumCulled={false}>
           <coneGeometry args={[0.92, 1.0, 4]} />
-          <meshStandardMaterial
+          <meshLambertMaterial
             color={lightingMood === 'day' ? '#584B47' : '#131824'}
-            roughness={0.9}
-            metalness={0.04}
           />
         </instancedMesh>
 

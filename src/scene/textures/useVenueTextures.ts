@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { useTexture } from '@react-three/drei';
+import { useGLTF, useTexture } from '@react-three/drei';
+import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 
 export interface VenueTextureSet {
@@ -39,8 +40,8 @@ function configureRepeat(tex: THREE.Texture, rx: number, ry: number, isColor = t
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(rx, ry);
-  // 8x anisotropy on color maps + 4x on normal/roughness eliminates oblique plank shimmer & distant blur!
-  tex.anisotropy = isColor ? 8 : 4;
+  // 4x anisotropy on color maps + 1x on normal/roughness eliminates oblique plank shimmer while cutting GPU sampling & upload overhead!
+  tex.anisotropy = isColor ? 4 : 1;
   if (isColor) {
     tex.colorSpace = THREE.SRGBColorSpace;
   } else {
@@ -49,7 +50,7 @@ function configureRepeat(tex: THREE.Texture, rx: number, ry: number, isColor = t
   tex.needsUpdate = true;
 }
 
-function configureSingle(tex: THREE.Texture, anisotropy = 8) {
+function configureSingle(tex: THREE.Texture, anisotropy = 4) {
   if (tex.userData.__momangConfigured) return;
   tex.userData.__momangConfigured = true;
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -57,84 +58,141 @@ function configureSingle(tex: THREE.Texture, anisotropy = 8) {
   tex.needsUpdate = true;
 }
 
-const VENUE_TEXTURE_URLS = {
+const CORE_ALBEDO_URLS = {
   woodMap: assetUrl('textures/stage-wood-albedo.webp'),
-  woodNormal: assetUrl('textures/stage-wood-normal.webp'),
-  woodRoughness: assetUrl('textures/stage-wood-roughness.webp'),
   stageDeckMap: assetUrl('textures/stage-podium-deck-albedo.webp'),
-  stageDeckNormal: assetUrl('textures/stage-podium-deck-normal.webp'),
-  stageDeckRoughness: assetUrl('textures/stage-podium-deck-roughness.webp'),
   stageSlatsMap: assetUrl('textures/stage-podium-slats-albedo.webp'),
-  stageSlatsNormal: assetUrl('textures/stage-podium-slats-normal.webp'),
-  stageSlatsRoughness: assetUrl('textures/stage-podium-slats-roughness.webp'),
   barkMap: assetUrl('textures/pine-bark-albedo.webp'),
-  barkNormal: assetUrl('textures/pine-bark-normal.webp'),
-  barkRoughness: assetUrl('textures/pine-bark-roughness.webp'),
   pineFoliageMap: assetUrl('textures/pine-foliage-albedo.webp'),
   b4CushionMap: assetUrl('textures/b4-cushion-albedo.webp'),
-  b4CushionRoughness: assetUrl('textures/b4-cushion-roughness.webp'),
   hammockNetMap: assetUrl('textures/hammock-net-albedo.webp'),
   concreteMap: assetUrl('textures/concrete-albedo.webp'),
-  concreteNormal: assetUrl('textures/concrete-normal.webp'),
-  concreteRoughness: assetUrl('textures/concrete-roughness.webp'),
   tropicalMuralMap: assetUrl('textures/tropical-mural-albedo.webp'),
   hangingIvyMap: assetUrl('textures/hanging-ivy-albedo.webp'),
   hydrangeaMap: assetUrl('textures/hydrangea-cluster-albedo.webp'),
   slattedWoodMap: assetUrl('textures/slatted-wood-albedo.webp'),
-  slattedWoodNormal: assetUrl('textures/slatted-wood-normal.webp'),
-  slattedWoodRoughness: assetUrl('textures/slatted-wood-roughness.webp'),
   contactShadowMap: assetUrl('textures/contact-shadow.webp'),
   cafeInteriorMap: assetUrl('textures/cafe-interior-albedo.webp'),
 } as const;
 
-// Start downloading all 27 compact WebP venue textures immediately when the 3D chunk loads
-// (eliminates 2–3s serial wait until <Canvas> mounts!).
-useTexture.preload(Object.values(VENUE_TEXTURE_URLS));
+const ULTRA_PBR_DETAIL_URLS = {
+  woodNormal: assetUrl('textures/stage-wood-normal.webp'),
+  woodRoughness: assetUrl('textures/stage-wood-roughness.webp'),
+  stageDeckNormal: assetUrl('textures/stage-podium-deck-normal.webp'),
+  stageDeckRoughness: assetUrl('textures/stage-podium-deck-roughness.webp'),
+  stageSlatsNormal: assetUrl('textures/stage-podium-slats-normal.webp'),
+  stageSlatsRoughness: assetUrl('textures/stage-podium-slats-roughness.webp'),
+  barkNormal: assetUrl('textures/pine-bark-normal.webp'),
+  barkRoughness: assetUrl('textures/pine-bark-roughness.webp'),
+  b4CushionRoughness: assetUrl('textures/b4-cushion-roughness.webp'),
+  concreteNormal: assetUrl('textures/concrete-normal.webp'),
+  concreteRoughness: assetUrl('textures/concrete-roughness.webp'),
+  slattedWoodNormal: assetUrl('textures/slatted-wood-normal.webp'),
+  slattedWoodRoughness: assetUrl('textures/slatted-wood-roughness.webp'),
+} as const;
+
+const ALL_VENUE_TEXTURE_URLS = {
+  ...CORE_ALBEDO_URLS,
+  ...ULTRA_PBR_DETAIL_URLS,
+} as const;
+
+// Tiny 1x1 neutral fallback texture returned for unused normal/roughness slots on HIGH/MOBILE tiers
+// (saves 13 HTTP requests, ~220 KB transfer, and 13 GPU WebP decodes + texSubImage2D uploads!)
+let flatNormalDummy: THREE.DataTexture | null = null;
+function getFlatDummyTexture(): THREE.DataTexture {
+  if (!flatNormalDummy) {
+    flatNormalDummy = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1, THREE.RGBAFormat);
+    flatNormalDummy.colorSpace = THREE.NoColorSpace;
+    flatNormalDummy.needsUpdate = true;
+  }
+  return flatNormalDummy;
+}
+
+// Start downloading the 14 core WebP venue textures + 8 GLB models immediately in parallel
+// as soon as the 3D chunk loads (13 normal/roughness maps are only fetched if user selects ULTRA!).
+useTexture.preload(Object.values(CORE_ALBEDO_URLS));
+for (const modelPath of [
+  'models/chair-orange-shell.glb',
+  'models/chair-white-ornate.glb',
+  'models/chair-director-fold.glb',
+  'models/bench-cushion-unit.glb',
+  'models/beanbag-cushion.glb',
+  'models/drink-table.glb',
+  'models/stage-monitor.glb',
+  'models/paper-lantern.glb',
+]) {
+  useGLTF.preload(assetUrl(modelPath));
+}
 
 export function useVenueTextures(): VenueTextureSet {
-  const loaded = useTexture(VENUE_TEXTURE_URLS);
+  const isUltra = useVenueStore((s) => s.graphicsQuality === 'ULTRA');
+  const loaded = useTexture(isUltra ? ALL_VENUE_TEXTURE_URLS : CORE_ALBEDO_URLS) as Partial<VenueTextureSet>;
 
   return useMemo(() => {
-    configureRepeat(loaded.woodMap, 3, 3, true);
-    configureRepeat(loaded.woodNormal, 3, 3, false);
-    configureRepeat(loaded.woodRoughness, 3, 3, false);
+    const dummy = getFlatDummyTexture();
+    const full: VenueTextureSet = {
+      woodMap: loaded.woodMap!,
+      woodNormal: loaded.woodNormal ?? dummy,
+      woodRoughness: loaded.woodRoughness ?? dummy,
+      stageDeckMap: loaded.stageDeckMap!,
+      stageDeckNormal: loaded.stageDeckNormal ?? dummy,
+      stageDeckRoughness: loaded.stageDeckRoughness ?? dummy,
+      stageSlatsMap: loaded.stageSlatsMap!,
+      stageSlatsNormal: loaded.stageSlatsNormal ?? dummy,
+      stageSlatsRoughness: loaded.stageSlatsRoughness ?? dummy,
+      barkMap: loaded.barkMap!,
+      barkNormal: loaded.barkNormal ?? dummy,
+      barkRoughness: loaded.barkRoughness ?? dummy,
+      pineFoliageMap: loaded.pineFoliageMap!,
+      b4CushionMap: loaded.b4CushionMap!,
+      b4CushionRoughness: loaded.b4CushionRoughness ?? dummy,
+      hammockNetMap: loaded.hammockNetMap!,
+      concreteMap: loaded.concreteMap!,
+      concreteNormal: loaded.concreteNormal ?? dummy,
+      concreteRoughness: loaded.concreteRoughness ?? dummy,
+      tropicalMuralMap: loaded.tropicalMuralMap!,
+      hangingIvyMap: loaded.hangingIvyMap!,
+      hydrangeaMap: loaded.hydrangeaMap!,
+      slattedWoodMap: loaded.slattedWoodMap!,
+      slattedWoodNormal: loaded.slattedWoodNormal ?? dummy,
+      slattedWoodRoughness: loaded.slattedWoodRoughness ?? dummy,
+      contactShadowMap: loaded.contactShadowMap!,
+      cafeInteriorMap: loaded.cafeInteriorMap!,
+    };
 
-    configureRepeat(loaded.stageDeckMap, 2.4, 2.4, true);
-    configureRepeat(loaded.stageDeckNormal, 2.4, 2.4, false);
-    configureRepeat(loaded.stageDeckRoughness, 2.4, 2.4, false);
+    configureRepeat(full.woodMap, 3, 3, true);
+    configureRepeat(full.stageDeckMap, 2.4, 2.4, true);
+    configureRepeat(full.stageSlatsMap, 2.5, 1, true);
+    configureRepeat(full.barkMap, 2, 5, true);
+    configureSingle(full.pineFoliageMap, 4);
+    configureRepeat(full.b4CushionMap, 1, 1, true);
+    configureRepeat(full.hammockNetMap, 7, 5, true);
+    configureRepeat(full.concreteMap, 4, 4, true);
+    configureRepeat(full.tropicalMuralMap, 3, 1, true);
+    configureRepeat(full.hangingIvyMap, 1, 1, true);
+    configureSingle(full.hydrangeaMap, 4);
+    configureRepeat(full.slattedWoodMap, 3, 1, true);
+    configureSingle(full.contactShadowMap, 1);
+    configureSingle(full.cafeInteriorMap, 4);
 
-    configureRepeat(loaded.stageSlatsMap, 2.5, 1, true);
-    configureRepeat(loaded.stageSlatsNormal, 2.5, 1, false);
-    configureRepeat(loaded.stageSlatsRoughness, 2.5, 1, false);
+    if (isUltra) {
+      configureRepeat(full.woodNormal, 3, 3, false);
+      configureRepeat(full.woodRoughness, 3, 3, false);
+      configureRepeat(full.stageDeckNormal, 2.4, 2.4, false);
+      configureRepeat(full.stageDeckRoughness, 2.4, 2.4, false);
+      configureRepeat(full.stageSlatsNormal, 2.5, 1, false);
+      configureRepeat(full.stageSlatsRoughness, 2.5, 1, false);
+      configureRepeat(full.barkNormal, 2, 5, false);
+      configureRepeat(full.barkRoughness, 2, 5, false);
+      configureRepeat(full.b4CushionRoughness, 1, 1, false);
+      configureRepeat(full.concreteNormal, 4, 4, false);
+      configureRepeat(full.concreteRoughness, 4, 4, false);
+      configureRepeat(full.slattedWoodNormal, 3, 1, false);
+      configureRepeat(full.slattedWoodRoughness, 3, 1, false);
+    }
 
-    configureRepeat(loaded.barkMap, 2, 5, true);
-    configureRepeat(loaded.barkNormal, 2, 5, false);
-    configureRepeat(loaded.barkRoughness, 2, 5, false);
-
-    configureSingle(loaded.pineFoliageMap, 8);
-
-    configureRepeat(loaded.b4CushionMap, 1, 1, true);
-    configureRepeat(loaded.b4CushionRoughness, 1, 1, false);
-
-    configureRepeat(loaded.hammockNetMap, 7, 5, true);
-
-    configureRepeat(loaded.concreteMap, 4, 4, true);
-    configureRepeat(loaded.concreteNormal, 4, 4, false);
-    configureRepeat(loaded.concreteRoughness, 4, 4, false);
-
-    configureRepeat(loaded.tropicalMuralMap, 3, 1, true);
-    configureRepeat(loaded.hangingIvyMap, 1, 1, true);
-    configureSingle(loaded.hydrangeaMap, 8);
-
-    configureRepeat(loaded.slattedWoodMap, 3, 1, true);
-    configureRepeat(loaded.slattedWoodNormal, 3, 1, false);
-    configureRepeat(loaded.slattedWoodRoughness, 3, 1, false);
-
-    configureSingle(loaded.contactShadowMap, 1);
-    configureSingle(loaded.cafeInteriorMap, 8);
-
-    return loaded;
-  }, [loaded]);
+    return full;
+  }, [loaded, isUltra]);
 }
 
 /**

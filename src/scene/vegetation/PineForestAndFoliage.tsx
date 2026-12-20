@@ -1,7 +1,6 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
 import {
   createBotanicalShaderMaterial,
@@ -251,7 +250,6 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
   const textures = useVenueTextures();
   const lightingMood = useVenueStore((s) => s.lightingMood);
   const graphicsQuality = useVenueStore((s) => s.graphicsQuality);
-  const cfg = LIGHTING_CONFIGS[lightingMood];
   const isDay = lightingMood === 'day';
 
   const barkNormalScale = useMemo(() => new THREE.Vector2(1.4, 1.4), []);
@@ -1023,7 +1021,8 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
   useFrame((state, delta) => {
     FOLIAGE_WIND_UNIFORM.value = state.clock.elapsedTime;
     bokehMat.uniforms.uTime.value = state.clock.elapsedTime;
-    const targetOp = isDay ? 0.0 : lightingMood === 'night' ? 0.78 : 0.62;
+    const glowBoost = graphicsQuality === 'ULTRA' ? 1.0 : 1.15;
+    const targetOp = isDay ? 0.0 : (lightingMood === 'night' ? 0.78 : 0.62) * glowBoost;
     bokehMat.uniforms.uOpacity.value = THREE.MathUtils.lerp(
       bokehMat.uniforms.uOpacity.value,
       targetOp,
@@ -1047,6 +1046,9 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
       <mesh geometry={mergedTreeGeos.branches} castShadow>
         <meshStandardMaterial
           map={textures.barkMap}
+          normalMap={textures.barkNormal}
+          normalScale={barkNormalScale}
+          roughnessMap={textures.barkRoughness}
           roughness={0.94}
           color={isDay ? '#4E3929' : '#2D221A'}
         />
@@ -1101,7 +1103,7 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
         </instancedMesh>
       )}
 
-      {/* Physical Crisp Glowing Micro-Bulb Cores (hidden in crisp daylight so zero floating white dots clutter sky!) */}
+      {/* Physical Crisp Glowing Micro-Bulb Cores (MeshBasicMaterial skips full PBR+Shadow+EnvMap shader on 2,500+ tiny self-lit bulbs!) */}
       {!isDay && (
         <instancedMesh
           ref={bulbsRef}
@@ -1109,11 +1111,8 @@ export const PineForestAndFoliage = memo(function PineForestAndFoliage() {
           frustumCulled={false}
         >
           <sphereGeometry args={[0.028, 6, 6]} />
-          <meshStandardMaterial
-            color="#FFFDF4"
-            emissive="#FFD076"
-            emissiveIntensity={cfg.fairyEmissiveIntensity}
-            roughness={0.45}
+          <meshBasicMaterial
+            color={lightingMood === 'night' ? '#FFF1C4' : '#FFE4A8'}
             toneMapped={false}
           />
         </instancedMesh>

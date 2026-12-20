@@ -723,13 +723,13 @@ export const ProfessionalBarInterior = memo(function ProfessionalBarInterior() {
       {/* 4. Curved Tempered Glass Enclosure for the Illuminated Pastry / Cake Showcase (x = 1.36) */}
       <mesh position={[1.36, 1.54, -0.84]}>
         <boxGeometry args={[0.85, 0.42, 0.44]} />
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#EAF6FF"
           transparent
           opacity={0.22}
           roughness={0.08}
-          metalness={0.05}
-          reflectivity={0.85}
+          metalness={0.16}
+          envMapIntensity={1.4}
           depthWrite={false}
         />
       </mesh>

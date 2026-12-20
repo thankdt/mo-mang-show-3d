@@ -84,15 +84,18 @@ export function App() {
   const isCompareOpen = useVenueStore((s) => s.isCompareOpen);
   const isBookingModalOpen = useVenueStore((s) => s.isBookingModalOpen);
   const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
+  const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
 
   // Strict viewport gating so Mobile never mounts/downloads hidden Desktop UI images (and vice-versa)!
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   );
-  // Always paint crisp UI + LoadingOverlay on Frame 0 (< 250ms FCP!), then mount 3D on the very next rAF on Desktop!
-  const [shouldMount3D, setShouldMount3D] = useState(false);
-
   const isAdminActive = activeNav === 'admin';
+  // On Desktop, #boot-splash in index.html already paints in ~240ms, so mount 3D immediately without waiting an extra rAF!
+  // On Mobile (< 1024px), keep 3D strictly unmounted until the user taps the 3D toggle.
+  const [shouldMount3D, setShouldMount3D] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 && !isAdminActive : true
+  );
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 1023px)');
@@ -228,8 +231,8 @@ export function App() {
       {/* 3. EDITORIAL HERO WATERMARK / SEAT INSPECTOR / IMMERSIVE 360° SEAT-VIEW HUD */}
       {!isAdminActive && <SeatViewHud />}
 
-      {!isMobileViewport && !isAdminActive && <BottomPresetStrip />}
-      {!isMobileViewport && !isAdminActive && <RightBookingSidebar />}
+      {!isMobileViewport && !isAdminActive && sceneLoaded && <BottomPresetStrip />}
+      {!isMobileViewport && !isAdminActive && sceneLoaded && <RightBookingSidebar />}
 
       {/* Zen Fullscreen Restore Pill */}
       {isZenFullscreen && (

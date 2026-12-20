@@ -1,7 +1,23 @@
-import { Suspense, useMemo } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Text } from '@react-three/drei';
+import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
+
+/**
+ * Defers Troika-three-text WebGL1 SDF atlas generation & .ttf font fetching until AFTER
+ * the initial 3D viewport & fade-in are 60fps interactive, eliminating post-load WebGL1 stutter!
+ */
+function useDeferredSignsReady() {
+  const wave2Ready = useVenueStore((s) => s.wave2Ready);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!wave2Ready) return;
+    const id = window.setTimeout(() => setReady(true), 450);
+    return () => window.clearTimeout(id);
+  }, [wave2Ready]);
+  return ready;
+}
 
 /**
  * Verified local OFL Vietnamese-complete TrueType fonts served from public/fonts/.
@@ -49,7 +65,9 @@ function CrispSdfLine({
   extrudeColor = '#1B0E04',
   depthOffset = -1,
 }: SdfLineProps) {
+  const signsReady = useDeferredSignsReady();
   const [px, py, pz] = position;
+  if (!signsReady) return null;
   return (
     <group position={[px, py, pz]}>
       {extrudeDepth > 0 && (

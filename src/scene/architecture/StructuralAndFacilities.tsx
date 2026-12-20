@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { lazy, memo, Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { VENUE_CONFIG } from '@/config/venueConfig';
@@ -17,7 +17,11 @@ import {
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
-import { ProfessionalBarInterior } from '@/scene/architecture/ProfessionalBarInterior';
+const ProfessionalBarInterior = lazy(() =>
+  import('@/scene/architecture/ProfessionalBarInterior').then((m) => ({
+    default: m.ProfessionalBarInterior,
+  }))
+);
 
 /**
  * Procedural high-resolution glowing turquoise-cyan circular medallion lightbox texture:
@@ -26,10 +30,11 @@ import { ProfessionalBarInterior } from '@/scene/architecture/ProfessionalBarInt
  */
 function createCircularMedallionTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 1024;
-  c.height = 1024;
+  c.width = 256;
+  c.height = 256;
   const ctx = c.getContext('2d')!;
-  ctx.clearRect(0, 0, 1024, 1024);
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.scale(0.25, 0.25);
 
   const cx = 512;
   const cy = 512;
@@ -82,7 +87,7 @@ function createCircularMedallionTexture(): THREE.CanvasTexture {
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 16;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -400,6 +405,7 @@ function IlluminatedStaircase({
 export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
   const textures = useVenueTextures();
   const lightingMood = useVenueStore((s) => s.lightingMood);
+  const wave2Ready = useVenueStore((s) => s.wave2Ready);
   const cfg = LIGHTING_CONFIGS[lightingMood];
   const isDay = lightingMood === 'day';
 
@@ -981,8 +987,12 @@ export const StructuralAndFacilities = memo(function StructuralAndFacilities() {
           <meshStandardMaterial color="#251A13" roughness={0.74} />
         </mesh>
 
-        {/* HIGH-CRAFT PROFESSIONAL COCKTAIL & ESPRESSO BAR INTERIOR (Back-bar tile, LED liquor library, menu boards, stemware rack, espresso station, mixology mat, pastry showcase & POS!) */}
-        <ProfessionalBarInterior />
+        {/* HIGH-CRAFT PROFESSIONAL COCKTAIL & ESPRESSO BAR INTERIOR — lazy-loaded in Wave 2 after Frame 1 is interactive! */}
+        {wave2Ready && (
+          <Suspense fallback={null}>
+            <ProfessionalBarInterior />
+          </Suspense>
+        )}
         <BarAcousticSign3D isDay={isDay} />
       </group>
 
