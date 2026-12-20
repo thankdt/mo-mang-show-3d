@@ -167,6 +167,12 @@ export function ShowsPricingTab({
   // Show Create / Edit Modal
   const [showModalOpen, setShowModalOpen] = useState(false);
   const [editingShowId, setEditingShowId] = useState<string | null>(null);
+  const [savingShowModal, setSavingShowModal] = useState(false);
+  const [pendingPosterDataUrl, setPendingPosterDataUrl] = useState<string | null>(null);
+  const [pendingPosterFileName, setPendingPosterFileName] = useState<string | null>(null);
+  const [modalPosterError, setModalPosterError] = useState<string | null>(null);
+  const [modalPosterDragOver, setModalPosterDragOver] = useState(false);
+  const modalPosterInputRef = useRef<HTMLInputElement | null>(null);
   const [showForm, setShowForm] = useState({
     title: '',
     artist: '',
@@ -393,8 +399,8 @@ export function ShowsPricingTab({
     const targetShowId = posterTargetIdRef.current;
     e.target.value = '';
     if (!file || !targetShowId) return;
-    if (file.size > 3.5 * 1024 * 1024) {
-      flash('Ảnh poster vượt quá 3.5MB.');
+    if (file.size > 3 * 1024 * 1024) {
+      flash('Ảnh poster vượt quá 3MB (hỗ trợ PNG, JPG, WebP).');
       return;
     }
     const reader = new FileReader();
@@ -413,9 +419,34 @@ export function ShowsPricingTab({
     reader.readAsDataURL(file);
   };
 
+  const processModalPosterFile = (file: File | undefined) => {
+    setModalPosterError(null);
+    if (!file) return;
+    if (!/^image\/(png|jpeg|jpg|webp)$/i.test(file.type)) {
+      setModalPosterError('Chỉ hỗ trợ ảnh định dạng PNG, JPG hoặc WebP.');
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      setModalPosterError('Dung lượng ảnh tối đa 3MB. Vui lòng chọn ảnh nhẹ hơn.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      if (dataUrl.startsWith('data:image/')) {
+        setPendingPosterDataUrl(dataUrl);
+        setPendingPosterFileName(file.name);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   // Show Modal handlers
   const openCreateModal = () => {
     setEditingShowId(null);
+    setPendingPosterDataUrl(null);
+    setPendingPosterFileName(null);
+    setModalPosterError(null);
     setShowForm({
       title: '',
       artist: '',
@@ -436,6 +467,9 @@ export function ShowsPricingTab({
   const openEditModal = (sh: ShowEvent & { status?: string }) => {
     const base = sh.baseTierPrices ?? sh.tierPrices;
     setEditingShowId(sh.id);
+    setPendingPosterDataUrl(null);
+    setPendingPosterFileName(null);
+    setModalPosterError(null);
     setShowForm({
       title: sh.title,
       artist: sh.artist,
@@ -455,6 +489,8 @@ export function ShowsPricingTab({
 
   const handleSaveShowModal = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSavingShowModal(true);
+    setModalPosterError(null);
     const payload = {
       title: showForm.title.trim(),
       artist: showForm.artist.trim(),
@@ -475,13 +511,40 @@ export function ShowsPricingTab({
     const res = editingShowId
       ? await adminApi.updateShow(editingShowId, payload)
       : await adminApi.createShow(payload);
-    if (res.ok) {
-      flash(editingShowId ? 'Đã lưu cập nhật suất diễn.' : 'Đã tạo suất diễn mới.');
-      setShowModalOpen(false);
-      if (res.show?.id) setActiveShowId(res.show.id);
-      onShowsChanged();
-    } else {
+
+    if (!res.ok) {
+      setSavingShowModal(false);
       flash(`Lỗi: ${res.error}`);
+      return;
+    }
+
+    const savedShowId = editingShowId || res.show?.id;
+    let posterUploadFailedMsg: string | null = null;
+    if (pendingPosterDataUrl && savedShowId) {
+      const up = await adminApi.uploadShowPoster(savedShowId, pendingPosterDataUrl);
+      if (!up.ok) {
+        posterUploadFailedMsg = up.error || 'Không thể tải ảnh poster lên máy chủ.';
+      }
+    }
+
+    setSavingShowModal(false);
+    setPendingPosterDataUrl(null);
+    setPendingPosterFileName(null);
+    setShowModalOpen(false);
+    if (savedShowId) setActiveShowId(savedShowId);
+    onShowsChanged();
+    if (posterUploadFailedMsg) {
+      flash(`Đã lưu suất diễn, nhưng lỗi tải ảnh poster: ${posterUploadFailedMsg}`);
+    } else {
+      flash(
+        editingShowId
+          ? pendingPosterDataUrl
+            ? 'Đã lưu suất diễn và cập nhật ảnh poster mới.'
+            : 'Đã lưu cập nhật suất diễn.'
+          : pendingPosterDataUrl
+            ? 'Đã tạo suất diễn mới cùng ảnh poster riêng.'
+            : 'Đã tạo suất diễn mới.'
+      );
     }
   };
 
@@ -2060,24 +2123,116 @@ export function ShowsPricingTab({
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-[12.5px] font-semibold text-[#334155] block">Poster mẫu</label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {POSTER_PRESETS.map((p) => (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[12.5px] font-semibold text-[#334155] block">
+                    Ảnh Poster suất diễn (Tải từ máy tính hoặc chọn mẫu)
+                  </label>
+                  {pendingPosterDataUrl && (
                     <button
-                      key={p.url}
                       type="button"
-                      onClick={() => setShowForm((f) => ({ ...f, posterUrl: p.url }))}
-                      className={`p-1.5 rounded-xl border text-left transition cursor-pointer ${
-                        showForm.posterUrl === p.url
-                          ? 'border-[#0071E3] ring-2 ring-[#0071E3] bg-[#EFF6FF]'
-                          : 'border-[#CBD5E1] hover:border-[#94A3B8]'
-                      }`}
+                      onClick={() => {
+                        setPendingPosterDataUrl(null);
+                        setPendingPosterFileName(null);
+                        setModalPosterError(null);
+                      }}
+                      className="text-[11.5px] font-semibold text-[#DC2626] hover:underline cursor-pointer"
                     >
-                      <img src={assetUrl(p.url)} alt={p.label} className="w-full h-14 object-cover rounded-lg" />
-                      <div className="text-[11px] font-semibold text-[#334155] truncate mt-1">{p.label}</div>
+                      Bỏ ảnh vừa chọn
                     </button>
-                  ))}
+                  )}
+                </div>
+
+                {/* Live Poster Preview + Drag & Drop Upload Box */}
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setModalPosterDragOver(true);
+                  }}
+                  onDragLeave={() => setModalPosterDragOver(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setModalPosterDragOver(false);
+                    processModalPosterFile(e.dataTransfer.files?.[0]);
+                  }}
+                  className={`rounded-xl border-2 border-dashed p-3 transition flex flex-col sm:flex-row items-center gap-3.5 ${
+                    modalPosterDragOver
+                      ? 'border-[#0071E3] bg-[#EFF6FF]'
+                      : pendingPosterDataUrl
+                        ? 'border-[#10B981] bg-[#ECFDF5]/60'
+                        : 'border-[#CBD5E1] bg-[#F8FAFC]'
+                  }`}
+                >
+                  <div className="w-full sm:w-44 aspect-[16/9] rounded-lg overflow-hidden border border-[#CBD5E1] bg-slate-900 shrink-0">
+                    <img
+                      src={pendingPosterDataUrl || assetUrl(showForm.posterUrl)}
+                      alt="Xem trước poster suất diễn"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-2 text-center sm:text-left">
+                    <div className="text-[12.5px] font-semibold text-[#0F172A] truncate">
+                      {pendingPosterFileName
+                        ? `Ảnh đã chọn: ${pendingPosterFileName}`
+                        : 'Tải ảnh poster riêng của đêm nhạc'}
+                    </div>
+                    <div className="text-[11.5px] text-[#475569]">
+                      Kéo thả ảnh vào đây hoặc bấm nút bên dưới • Định dạng PNG, JPG, WebP (tối đa 3MB, tỷ lệ ngang 16:9 đẹp nhất).
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-0.5">
+                      <input
+                        ref={modalPosterInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="hidden"
+                        onChange={(e) => {
+                          processModalPosterFile(e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => modalPosterInputRef.current?.click()}
+                        className="apple-btn-primary px-3.5 py-1.5 text-[12px] inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <ImagePlus className="w-3.5 h-3.5" />
+                        {pendingPosterDataUrl ? 'Chọn ảnh khác' : 'Tải ảnh poster lên'}
+                      </button>
+                    </div>
+                    {modalPosterError && (
+                      <div className="text-[11.5px] font-semibold text-[#DC2626]">{modalPosterError}</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Preset Quick-Pick Strip */}
+                <div className="space-y-1">
+                  <div className="text-[11.5px] font-semibold text-[#64748B]">Hoặc chọn nhanh poster mẫu có sẵn:</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {POSTER_PRESETS.map((p) => {
+                      const activePreset = !pendingPosterDataUrl && showForm.posterUrl === p.url;
+                      return (
+                        <button
+                          key={p.url}
+                          type="button"
+                          onClick={() => {
+                            setPendingPosterDataUrl(null);
+                            setPendingPosterFileName(null);
+                            setModalPosterError(null);
+                            setShowForm((f) => ({ ...f, posterUrl: p.url }));
+                          }}
+                          className={`p-1.5 rounded-xl border text-left transition cursor-pointer ${
+                            activePreset
+                              ? 'border-[#0071E3] ring-2 ring-[#0071E3] bg-[#EFF6FF]'
+                              : 'border-[#CBD5E1] hover:border-[#94A3B8]'
+                          }`}
+                        >
+                          <img src={assetUrl(p.url)} alt={p.label} className="w-full h-12 object-cover rounded-lg" />
+                          <div className="text-[11px] font-semibold text-[#334155] truncate mt-1">{p.label}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -2113,8 +2268,18 @@ export function ShowsPricingTab({
               >
                 Hủy
               </button>
-              <button type="submit" className="apple-btn-primary px-5 py-2 text-[13px] cursor-pointer">
-                {editingShowId ? 'Lưu thay đổi' : 'Tạo suất diễn'}
+              <button
+                type="submit"
+                disabled={savingShowModal}
+                className="apple-btn-primary px-5 py-2 text-[13px] cursor-pointer disabled:opacity-50"
+              >
+                {savingShowModal
+                  ? pendingPosterDataUrl
+                    ? 'Đang lưu & tải poster...'
+                    : 'Đang lưu...'
+                  : editingShowId
+                    ? 'Lưu thay đổi'
+                    : 'Tạo suất diễn'}
               </button>
             </div>
           </form>
