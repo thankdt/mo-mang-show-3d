@@ -18,25 +18,54 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="preload"
-      as="image"
-      href="./images/official/show-thanh-va.webp"
-      type="image/webp"
-      fetchpriority="high"
-    />
-    <link
-      rel="preload"
-      as="image"
-      href="./images/official/show-khac-viet.webp"
-      type="image/webp"
-      fetchpriority="high"
-    />
-    <link
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Dancing+Script:wght@600;700&display=swap"
-      rel="stylesheet"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Dancing+Script:wght@600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <style>
+      #boot-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse 75% 55% at 50% 42%,rgba(232,185,81,.16) 0%,rgba(14,22,36,.92) 52%,#060A12 100%);font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;color:#F9DE91}
+      #boot-splash.is-admin{background:#F5F5F7;color:#1D1D1F}
+      #boot-splash .bs-title{font-size:28px;font-weight:700;letter-spacing:.04em;color:#F9DE91;text-shadow:0 2px 24px rgba(232,185,81,.35)}
+      #boot-splash.is-admin .bs-title{color:#1D1D1F;text-shadow:none;font-size:22px}
+      #boot-splash .bs-sub{margin-top:4px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:rgba(249,222,145,.68)}
+      #boot-splash.is-admin .bs-sub{color:#6E6E73}
+      #boot-splash .bs-bar{margin-top:20px;width:240px;height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+      #boot-splash.is-admin .bs-bar{background:rgba(0,0,0,.08)}
+      #boot-splash .bs-fill{width:38%;height:100%;border-radius:999px;background:linear-gradient(90deg,#C9922A,#E8B951,#F9DE91);animation:bs-slide 1.3s ease-in-out infinite}
+      #boot-splash.is-admin .bs-fill{background:#1D1D1F}
+      #boot-splash .bs-hint{margin-top:10px;font-size:11.5px;color:rgba(249,222,145,.88)}
+      #boot-splash.is-admin .bs-hint{color:#6E6E73}
+      @keyframes bs-slide{0%{transform:translateX(-85%)}50%{transform:translateX(115%)}100%{transform:translateX(265%)}}
+    </style>
   </head>
   <body class="bg-[#070B10] text-[#F5F5F5] antialiased selection:bg-[#E8B951]/30 selection:text-[#F9DE91] overflow-hidden">
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-splash" role="status" aria-label="Đang tải Mơ Màng Show">
+        <div class="bs-title">Mơ Màng Show</div>
+        <div class="bs-sub">Tam Đảo • Digital Twin 3D</div>
+        <div class="bs-bar"><div class="bs-fill"></div></div>
+        <div class="bs-hint">Đang khởi tạo không gian 3D Mơ Màng Show...</div>
+      </div>
+      <script>
+        (function () {
+          var s = document.getElementById('boot-splash');
+          if (!s) return;
+          if (location.hash && location.hash.indexOf('#admin') === 0) {
+            s.className = 'is-admin';
+            s.querySelector('.bs-sub').textContent = 'Hệ thống quản trị';
+            s.querySelector('.bs-hint').textContent = 'Đang tải trang quản trị...';
+          } else if (window.innerWidth < 1024) {
+            s.querySelector('.bs-hint').textContent = 'Đang tải lịch diễn & sơ đồ vé...';
+          }
+        })();
+      </script>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -111,6 +111,7 @@ export function TopNavBar() {
             <img
               src={assetUrl(activeShow.posterImage)}
               alt={activeShow.artist}
+              decoding="async"
               className="w-7 h-7 rounded-full object-cover border border-[#E8B951]/50 shrink-0"
             />
             <div className="text-left min-w-0 leading-tight">
@@ -159,6 +160,8 @@ export function TopNavBar() {
                     <img
                       src={assetUrl(sh.posterImage)}
                       alt={sh.artist}
+                      loading="lazy"
+                      decoding="async"
                       className="w-14 h-9 rounded-lg object-cover shrink-0 border border-white/15"
                     />
                     <div className="flex-1 min-w-0">

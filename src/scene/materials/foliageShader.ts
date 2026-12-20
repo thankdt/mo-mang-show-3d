@@ -59,8 +59,9 @@ export function createBotanicalShaderMaterial(opts: FoliageMaterialOptions): THR
   const modeFlag = mode === 'hanging' ? 1.0 : mode === 'canopy' ? 2.0 : mode === 'garland' ? 3.0 : 0.0;
   const sssCol = new THREE.Color(sssColor);
 
-  mat.customProgramCacheKey = () =>
-    `momang-botanical-v2-${mode}-${map ? 'tex' : 'solid'}-${vertexColors ? 'vc' : 'novc'}-${isDay ? 'day' : 'eve'}-${windStrength.toFixed(3)}`;
+  // All mode/isDay/windStrength/SSS values are passed as GLSL uniforms (identical shader source!),
+  // so sharing one program cache key collapses ~25 redundant PBR HLSL compiles down to 2-3 shared programs!
+  mat.customProgramCacheKey = () => 'momang-botanical-v2';
 
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uWindTime = FOLIAGE_WIND_UNIFORM;

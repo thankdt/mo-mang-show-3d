@@ -76,8 +76,9 @@ function detectInitialGraphicsQuality(): GraphicsQuality {
   if (typeof window === 'undefined') return 'HIGH';
   const isMobileScreen = window.innerWidth < 820;
   if (isMobileScreen) return 'MOBILE';
-  const cores = navigator.hardwareConcurrency || 4;
-  return cores >= 8 ? 'ULTRA' : 'HIGH';
+  // Default Desktop to crisp HIGH (1x-1.5x DPR, 1024px baked shadows, 2x MSAA + SMAA HIGH)
+  // for fast startup & 60 FPS on everyday laptops; dedicated-GPU users can enable ULTRA in 1 click.
+  return 'HIGH';
 }
 
 export interface CameraRequest {

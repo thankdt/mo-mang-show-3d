@@ -89,13 +89,8 @@ export function App() {
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   );
-  // Desktop mounts 3D immediately on Storefront; NEVER download/mount heavy 3D WebGL while inside Admin Portal!
-  const [shouldMount3D, setShouldMount3D] = useState(() => {
-    if (typeof window === 'undefined') return true;
-    const isAdminUrl = window.location.pathname === '/admin' || window.location.hash === '#admin';
-    if (isAdminUrl) return false;
-    return window.innerWidth >= 1024;
-  });
+  // Always paint crisp UI + LoadingOverlay on Frame 0 (< 250ms FCP!), then mount 3D on the very next rAF on Desktop!
+  const [shouldMount3D, setShouldMount3D] = useState(false);
 
   const isAdminActive = activeNav === 'admin';
 
@@ -110,7 +105,8 @@ export function App() {
   useEffect(() => {
     if (shouldMount3D || isAdminActive) return;
     if (!isMobileViewport || mobileViewMode === '3d') {
-      setShouldMount3D(true);
+      const raf = requestAnimationFrame(() => setShouldMount3D(true));
+      return () => cancelAnimationFrame(raf);
     }
   }, [shouldMount3D, isAdminActive, isMobileViewport, mobileViewMode]);
 

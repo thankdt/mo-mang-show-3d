@@ -61,7 +61,7 @@ function CrispSdfLine({
           maxWidth={maxWidth}
           anchorX="center"
           anchorY="middle"
-          sdfGlyphSize={128}
+          sdfGlyphSize={64}
           color={extrudeColor}
           outlineWidth={Math.max(outlineWidth * 1.25, fontSize * 0.022)}
           outlineColor={extrudeColor}
@@ -79,7 +79,7 @@ function CrispSdfLine({
         maxWidth={maxWidth}
         anchorX="center"
         anchorY="middle"
-        sdfGlyphSize={128}
+        sdfGlyphSize={64}
         color={color}
         outlineWidth={outlineWidth}
         outlineColor={outlineColor}

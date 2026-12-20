@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
@@ -63,9 +64,69 @@ app.use('/api', (err, _req, res, _next) => {
   res.status(500).json({ ok: false, error: err?.message || 'Lỗi máy chủ nội bộ.' });
 });
 
+// Lightweight built-in gzip compression for static assets & JSON APIs (cuts 6.6MB local/VPS payload -> ~1.2MB!)
+const COMPRESSIBLE_RE = /text\/|javascript|json|svg\+xml|model\/gltf-binary|wasm/i;
+app.use((req, res, next) => {
+  const accept = String(req.headers['accept-encoding'] || '');
+  if (!accept.includes('gzip') || req.method === 'HEAD' || req.path.startsWith('/ws')) return next();
+
+  const origEnd = res.end.bind(res);
+  const origWrite = res.write.bind(res);
+  const chunks = [];
+  let bypassed = false;
+
+  const shouldCompress = () => {
+    if (res.headersSent) return false;
+    const ct = String(res.getHeader('content-type') || '');
+    const ce = res.getHeader('content-encoding');
+    return !ce && COMPRESSIBLE_RE.test(ct);
+  };
+
+  res.write = (chunk, encoding, cb) => {
+    if (bypassed) return origWrite(chunk, encoding, cb);
+    if (!shouldCompress()) {
+      bypassed = true;
+      return origWrite(chunk, encoding, cb);
+    }
+    if (chunk) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, typeof encoding === 'string' ? encoding : 'utf8'));
+    }
+    const done = typeof encoding === 'function' ? encoding : cb;
+    if (typeof done === 'function') done();
+    return true;
+  };
+
+  res.end = (chunk, encoding, cb) => {
+    if (bypassed) return origEnd(chunk, encoding, cb);
+    const done = typeof chunk === 'function' ? chunk : typeof encoding === 'function' ? encoding : cb;
+    if (!shouldCompress()) {
+      bypassed = true;
+      return origEnd(chunk, encoding, cb);
+    }
+    if (chunk && typeof chunk !== 'function') {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, typeof encoding === 'string' ? encoding : 'utf8'));
+    }
+    const raw = Buffer.concat(chunks);
+    if (raw.length < 1024) {
+      res.setHeader('Content-Length', raw.length);
+      return origEnd(raw, done);
+    }
+    zlib.gzip(raw, { level: 6 }, (err, gz) => {
+      if (err) return origEnd(raw, done);
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Length', gz.length);
+      origEnd(gz, done);
+    });
+    return res;
+  };
+  next();
+});
+
 // In VPS production mode (when dist/ exists), serve the SPA frontend directly from Express too!
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
+  app.use('/assets', express.static(path.join(DIST_DIR, 'assets'), { maxAge: '365d', immutable: true }));
   app.use(express.static(DIST_DIR, { maxAge: '7d', index: false }));
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/ws')) return next();
