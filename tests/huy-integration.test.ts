@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_SEATS } from '@/data/seatsData';
+import { assetUrl } from '@/utils/assetUrl';
 import {
   configureHuyApi,
   getHuyAdminUrl,
@@ -20,6 +21,7 @@ import {
   huyValidatePromotion,
   isHuyBackendActive,
   mapHuySeatStatus,
+  mapHuyShowToShowEvent,
   resetHuyClientCaches,
   resolveBankNameFromBin,
   resolveSeatCodeFromUuid,
@@ -622,5 +624,75 @@ describe('Huy NestJS /api/v1 Integration Adapter (All 11 Steps)', () => {
     expect(data.zones.some((z: { code: string }) => z.code === 'A1')).toBe(true);
     expect(data.zones.some((z: { code: string }) => z.code === 'A2')).toBe(true);
     expect(data.heroPines[0].x).toBeLessThan(-2.0);
+  });
+
+  it('preserves absolute poster URLs in assetUrl() and falls back artist label to show title when artists[] is empty', () => {
+    const absPoster = 'https://momangshow.vn/api/v1/media/posters/01a297c2-ab03-7956-a7f3-1bb624cba000.png';
+    expect(assetUrl(absPoster)).toBe(absPoster);
+    expect(assetUrl('/api/v1/media/posters/test.png')).toBe('/api/v1/media/posters/test.png');
+
+    const mapped = mapHuyShowToShowEvent({
+      id: 'show-new-1',
+      slug: '01-01-2027-khac-viet-nam-em-3mf0',
+      title: '01.01.2027 - KHẮC VIỆT + NAM EM',
+      subtitle: null,
+      eventId: 'ev-1',
+      eventTitle: 'Mơ Màng Show Tam Đảo — Chuỗi Đêm Nhạc Giữa Rừng Thông',
+      venue: {
+        id: 'v-1',
+        slug: 'mo-mang-coffee-show-tam-dao',
+        name: 'Mơ Màng Coffee & Show',
+        address: 'Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ',
+        timezone: 'Asia/Ho_Chi_Minh',
+      },
+      artists: [],
+      startsAt: '2027-01-01T13:00:00.000Z',
+      endsAt: '2027-01-01T15:30:00.000Z',
+      checkinOpensAt: '2027-01-01T08:00:00.000Z',
+      status: 'ON_SALE',
+      holdDurationSeconds: 600,
+      maxSeatsPerOrder: 8,
+      isDemo: false,
+      posterUrl: absPoster,
+      tiers: [
+        { id: 't1', code: 'VVIP', name: 'VVIP', colorHex: '#EC008C', priceVnd: 1350000, beverageQuantity: 1 },
+      ],
+      availability: { totalSeats: 869, availableSeats: 869, heldSeats: 0, soldSeats: 0 },
+    });
+    expect(mapped.artist).toBe('01.01.2027 - KHẮC VIỆT + NAM EM');
+    expect(mapped.posterImage).toBe(absPoster);
+    expect(mapped.tierPrices.VVIP).toBe(1350000);
+
+    // When configured with same-origin relative /api/v1 proxy, absolute API media URLs rewrite to relative /api/v1/...
+    // so Helmet Cross-Origin-Resource-Policy: same-origin never blocks uploaded posters on localhost or www.
+    configureHuyApi({ apiUrl: '/api/v1' });
+    const mappedRelative = mapHuyShowToShowEvent({
+      id: 'show-new-2',
+      slug: '01-01-2027-khac-viet-nam-em-3mf0',
+      title: '01.01.2027 - KHẮC VIỆT + NAM EM',
+      subtitle: null,
+      eventId: 'ev-1',
+      eventTitle: 'Mơ Màng Show Tam Đảo',
+      venue: {
+        id: 'v-1',
+        slug: 'mo-mang-coffee-show-tam-dao',
+        name: 'Mơ Màng Coffee & Show',
+        address: 'Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ',
+        timezone: 'Asia/Ho_Chi_Minh',
+      },
+      artists: [],
+      startsAt: '2027-01-01T13:00:00.000Z',
+      endsAt: '2027-01-01T15:30:00.000Z',
+      checkinOpensAt: '2027-01-01T08:00:00.000Z',
+      status: 'ON_SALE',
+      holdDurationSeconds: 600,
+      maxSeatsPerOrder: 8,
+      isDemo: false,
+      posterUrl: absPoster,
+      tiers: [],
+      availability: { totalSeats: 869, availableSeats: 869, heldSeats: 0, soldSeats: 0 },
+    });
+    expect(mappedRelative.posterImage).toBe('/api/v1/media/posters/01a297c2-ab03-7956-a7f3-1bb624cba000.png');
+    expect(assetUrl(mappedRelative.posterImage)).toBe('/api/v1/media/posters/01a297c2-ab03-7956-a7f3-1bb624cba000.png');
   });
 });

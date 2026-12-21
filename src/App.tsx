@@ -286,6 +286,23 @@ export function App() {
 
   const shouldSyncSeatsNow = !isMobileViewport || hasPickedShow || mobileViewMode === '3d';
 
+  // Auto-refresh live show list when opening "Lịch diễn" or returning to tab so newly published Admin shows appear immediately
+  useEffect(() => {
+    if (activeNav === 'schedule') {
+      void refreshShowsFromServer();
+    }
+  }, [activeNav, refreshShowsFromServer]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshShowsFromServer();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [refreshShowsFromServer]);
+
   useEffect(() => {
     if (!shouldSyncSeatsNow) return;
     void syncServerShowState(selectedShowId);

@@ -817,6 +817,29 @@ function formatViTimeRange(startIso: string, endIso: string): string {
   }
 }
 
+function resolveHuyMediaUrl(rawUrl?: string | null): string | undefined {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) return undefined;
+  const apiBase = getHuyApiBaseUrl();
+  if (apiBase && apiBase.startsWith('/')) {
+    // Rewrite absolute API media URLs (e.g. https://momangshow.vn/api/v1/media/posters/...)
+    // to same-origin relative paths (/api/v1/media/posters/...) when using a same-origin API base,
+    // preventing Helmet's Cross-Origin-Resource-Policy: same-origin from blocking images on
+    // localhost dev proxy, LAN IPs, or www.momangshow.vn.
+    try {
+      if (/^https?:\/\//i.test(trimmed)) {
+        const parsed = new URL(trimmed);
+        if (parsed.pathname.startsWith('/api/v1/') || parsed.pathname.startsWith('/api/')) {
+          return `${parsed.pathname}${parsed.search}`;
+        }
+      }
+    } catch {
+      // ignore invalid URL and fall through
+    }
+  }
+  return trimmed;
+}
+
 export function mapHuyShowToShowEvent(raw: HuyShowSummary & { description?: string | null }): ShowEvent {
   const matchedDemo =
     DEMO_SHOWS.find((d) => d.slug === raw.slug) ??
@@ -837,7 +860,7 @@ export function mapHuyShowToShowEvent(raw: HuyShowSummary & { description?: stri
   const artistLabel =
     raw.artists && raw.artists.length > 0
       ? raw.artists.map((a) => a.name).join(' • ')
-      : matchedDemo?.artist ?? raw.eventTitle ?? 'Mơ Màng Show';
+      : matchedDemo?.artist ?? raw.title ?? raw.eventTitle ?? 'Mơ Màng Show';
 
   const initials = artistLabel
     .split(/\s+/)
@@ -881,7 +904,7 @@ export function mapHuyShowToShowEvent(raw: HuyShowSummary & { description?: stri
     venue: raw.venue ? `${raw.venue.name} — ${raw.venue.address}` : matchedDemo?.venue ?? 'Mơ Màng Coffee & Show Tam Đảo',
     hotline: raw.venue?.hotline || matchedDemo?.hotline || '092 900 9999 - 096 331 0889',
     isDemoData: Boolean(raw.isDemo),
-    posterImage: raw.posterUrl?.trim() || matchedDemo?.posterImage || 'images/official/show-thanh-va.webp',
+    posterImage: resolveHuyMediaUrl(raw.posterUrl) || matchedDemo?.posterImage || 'images/official/show-thanh-va.webp',
     tierPrices,
     baseTierPrices: { ...tierPrices },
     soldCount: sold,

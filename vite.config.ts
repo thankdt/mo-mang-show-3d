@@ -1,8 +1,12 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const huyProxyTarget = env.VITE_HUY_PROXY_TARGET || process.env.VITE_HUY_PROXY_TARGET || 'http://127.0.0.1:4000';
+
+  return {
   base: './',
   plugins: [react()],
   resolve: {
@@ -15,13 +19,15 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api/v1': {
-        target: process.env.VITE_HUY_PROXY_TARGET || 'http://127.0.0.1:4000',
+        target: huyProxyTarget,
         changeOrigin: true,
+        secure: true,
       },
       '/socket.io': {
-        target: process.env.VITE_HUY_PROXY_TARGET || 'http://127.0.0.1:4000',
+        target: huyProxyTarget,
         ws: true,
         changeOrigin: true,
+        secure: true,
       },
       '/api': {
         target: 'http://127.0.0.1:4001',
@@ -84,4 +90,5 @@ export default defineConfig({
       },
     },
   },
+  };
 });
