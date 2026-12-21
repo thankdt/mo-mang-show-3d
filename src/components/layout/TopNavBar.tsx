@@ -251,6 +251,7 @@ export function TopNavBar() {
           type="button"
           onClick={() => {
             if (activeNav !== 'seats') setActiveNav('seats');
+            if (!isMapPanelOpen) setShowDropdownOpen(false);
             toggleMapPanel();
           }}
           className={`hidden lg:flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
