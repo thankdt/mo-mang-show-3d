@@ -31,7 +31,6 @@ function formatCountdown(msRemaining: number): string {
 }
 
 const COMPACT_ZONE_LABELS: Record<string, string> = {
-  'Lưới võng trung tâm': 'Lưới võng',
   'A3 (Lưới)': 'A3 Lưới',
   'C (Trong nhà)': 'Khu C',
 };
@@ -254,7 +253,7 @@ export function RightBookingSidebar({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Nhập mã ghế (VD: A1-10, D5-10, LV-04)..."
+                placeholder="Nhập mã ghế (VD: A1-10, A2-06, D5-10)..."
                 className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-black/45 border border-[#E8B951]/40 text-xs text-white placeholder:text-white/40 outline-none"
               />
               {searchQuery && (

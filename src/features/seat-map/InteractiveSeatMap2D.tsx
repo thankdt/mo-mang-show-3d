@@ -573,15 +573,15 @@ export function InteractiveSeatMap2D({
             </text>
 
             {/* BẬC THANG vertical brown divider between Bar & A1/A2 */}
-            <rect x="259" y="236" width="8.5" height="38" rx="2" fill="#6D4724" />
+            <rect x="259" y="236" width="8.5" height="51" rx="2" fill="#6D4724" />
             <text
               x="263.3"
-              y="255"
+              y="261.5"
               textAnchor="middle"
               fill="#FDE68A"
-              fontSize="4.6"
+              fontSize="4.8"
               fontWeight="800"
-              transform="rotate(-90 263.3 255)"
+              transform="rotate(-90 263.3 261.5)"
             >
               BẬC THANG
             </text>
@@ -599,16 +599,16 @@ export function InteractiveSeatMap2D({
             <text x="200" y="307" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B2</text>
             <text x="200" y="316" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B3</text>
 
-            {/* === CENTER: A1 (2 FRONT VVIP ROWS), GOLDEN LƯỚI VÕNG, B1–B3, B4, E0–E5 === */}
-            <rect x="270" y="235" width="236" height="24" rx="4" fill="#071952" stroke="#EC008C" strokeWidth="1.05" />
-            <text x="272.5" y="249.5" fill="#F9A8D4" fontSize="6.5" fontWeight="900">A1</text>
+            {/* === CENTER: A1 (2 FRONT VVIP ROWS), A2 GOLDEN LƯỚI VÕNG (12 SEATS), B1–B3, B4, E0–E5 === */}
+            <rect x="270" y="235" width="236" height="29" rx="4" fill="#071952" stroke="#EC008C" strokeWidth="1.05" />
+            <text x="273" y="252" fill="#F9A8D4" fontSize="6.8" fontWeight="900">A1</text>
 
-            {/* Golden LƯỚI VÕNG highlight strip matching official yellow banner */}
-            <rect x="270" y="277.5" width="236" height="12.5" rx="3" fill="#FACC15" opacity="0.95" />
-            <text x="274" y="286" fill="#0F172A" fontSize="6.4" fontWeight="900">
-              LV
+            {/* Golden LƯỚI VÕNG A2 highlight strip (12 VVIP hammock seats A2-01..A2-12) */}
+            <rect x="270" y="267" width="236" height="21" rx="4" fill="#FACC15" opacity="0.95" />
+            <text x="274" y="280" fill="#0F172A" fontSize="7.4" fontWeight="900">
+              A2
             </text>
-            <text x="501" y="286" textAnchor="end" fill="#0F172A" fontSize="6.6" fontWeight="900" letterSpacing="0.5">
+            <text x="502" y="280" textAnchor="end" fill="#0F172A" fontSize="6.6" fontWeight="900" letterSpacing="0.5">
               LƯỚI VÕNG
             </text>
 
@@ -678,7 +678,7 @@ export function InteractiveSeatMap2D({
               CẦU THANG
             </text>
 
-            {/* === ALL 870 CRISP ROUNDED-SQUARE SEATS (WITH SEAT NUMBERS ON ZOOM!) === */}
+            {/* === ALL 874 CRISP ROUNDED-SQUARE SEATS (WITH SEAT NUMBERS ON ZOOM!) === */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
               const eff = getEffectiveSeatPricing(show, seat, overrides);

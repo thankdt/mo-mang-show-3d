@@ -5,20 +5,20 @@ import { ALL_SEATS, buildInitialShowStatuses, SEAT_GROUPS, SEATS_BY_ID } from '@
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 
-describe('Mơ Màng Show Digital Twin — 870-Seat & 44-Group Data Integrity', () => {
-  it('contains exactly 870 unique simulated seats with zero duplicate IDs (A2 removed, full 18 A5 seats + 8 LV center hammock)', () => {
-    expect(ALL_SEATS.length).toBe(870);
+describe('Mơ Màng Show Digital Twin — 874-Seat & 44-Group Data Integrity', () => {
+  it('contains exactly 874 unique simulated seats with zero duplicate IDs (12 A2 center hammock + 18 A5 seats)', () => {
+    expect(ALL_SEATS.length).toBe(874);
     const idSet = new Set(ALL_SEATS.map((s) => s.id));
-    expect(idSet.size).toBe(870);
+    expect(idSet.size).toBe(874);
     const a5Seats = ALL_SEATS.filter((s) => s.groupCode === 'A5');
     expect(a5Seats.length).toBe(18);
     expect(a5Seats[0].id).toBe('A5-01');
     expect(a5Seats[17].id).toBe('A5-18');
   });
 
-  it('covers all 44 specified seat groups (A1, LV, A3-A9, B1-B12, C, D1-D10, E0-E5, E7-E12)', () => {
+  it('covers all 44 specified seat groups (A1-A9, B1-B12, C, D1-D10, E0-E5, E7-E12)', () => {
     const expectedGroups = [
-      'A1', 'LV', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9',
+      'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9',
       'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10', 'B11', 'B12',
       'C',
       'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10',
@@ -26,7 +26,7 @@ describe('Mơ Màng Show Digital Twin — 870-Seat & 44-Group Data Integrity', (
       'E7', 'E8', 'E9', 'E10', 'E11', 'E12',
     ];
     expect(SEAT_GROUPS.length).toBe(44);
-    expect(SEAT_GROUPS).not.toContain('A2');
+    expect(SEAT_GROUPS).not.toContain('LV');
     for (const g of expectedGroups) {
       expect(SEAT_GROUPS).toContain(g);
     }
@@ -60,12 +60,19 @@ describe('Mơ Màng Show Digital Twin — 870-Seat & 44-Group Data Integrity', (
     expect(types.has('bench-cushion')).toBe(true);
   });
 
-  it('keeps Khu A1 (exactly 2 front rows / 36 seats) intact and removes row A2 completely', () => {
+  it('keeps Khu A1 (2 front rows / 36 seats) intact and defines Khu A2 as the 12-seat center hammock row (A2-01..A2-12)', () => {
     const a1Seats = ALL_SEATS.filter((s) => s.groupCode === 'A1');
     const a2Seats = ALL_SEATS.filter((s) => s.groupCode === 'A2');
+    const lvSeats = ALL_SEATS.filter((s) => s.groupCode === 'LV');
     expect(a1Seats.length).toBe(36);
-    expect(a2Seats.length).toBe(0);
+    expect(a2Seats.length).toBe(12);
+    expect(lvSeats.length).toBe(0);
+    expect(a2Seats[0].id).toBe('A2-01');
+    expect(a2Seats[11].id).toBe('A2-12');
     expect(new Set(a1Seats.map((s) => s.zoneLabel))).toEqual(new Set(['A1']));
+    expect(new Set(a2Seats.map((s) => s.zoneLabel))).toEqual(new Set(['A2']));
+    expect(new Set(a2Seats.map((s) => s.seatType))).toEqual(new Set(['hammock-beanbag']));
+    expect(new Set(a2Seats.map((s) => s.tier))).toEqual(new Set(['VVIP']));
     expect(new Set(a1Seats.map((s) => s.rowIndex))).toEqual(new Set([0, 1]));
   });
 
@@ -80,16 +87,16 @@ describe('Mơ Màng Show Digital Twin — 870-Seat & 44-Group Data Integrity', (
     expect(new Set(e1Seats.map((s) => s.tier))).toEqual(new Set(['VIP']));
   });
 
-  it('has showcase reference seats A1-10 & LV-04 available initially across all official upcoming shows', () => {
+  it('has showcase reference seats A1-10 & A2-06 available initially across all official upcoming shows', () => {
     expect(SEATS_BY_ID['A1-10']).toBeDefined();
-    expect(SEATS_BY_ID['A2-06']).toBeUndefined();
-    expect(SEATS_BY_ID['LV-04']).toBeDefined();
+    expect(SEATS_BY_ID['A2-06']).toBeDefined();
+    expect(SEATS_BY_ID['LV-04']).toBeUndefined();
     expect(DEMO_SHOWS.length).toBeGreaterThanOrEqual(5);
     for (const show of DEMO_SHOWS) {
       expect(show.posterImage).toBeTruthy();
       const statuses = buildInitialShowStatuses(show.soldSeedOffset);
       expect(statuses['A1-10']).toBe('available');
-      expect(statuses['LV-04']).toBe('available');
+      expect(statuses['A2-06']).toBe('available');
     }
   });
 

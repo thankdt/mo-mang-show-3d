@@ -33,7 +33,7 @@ export function LoadingOverlay({ isMobileViewport = false }: { isMobileViewport?
     pct < 45
       ? 'Đang tải không gian 3D Mơ Màng Show...'
       : pct < 85
-        ? 'Đang dựng sân khấu & 870 vị trí ghế...'
+        ? 'Đang dựng sân khấu & 874 vị trí ghế...'
         : 'Đang hoàn thiện ánh sáng Tam Đảo...';
 
   return (

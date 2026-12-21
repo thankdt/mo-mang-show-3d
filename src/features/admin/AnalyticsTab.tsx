@@ -259,7 +259,7 @@ export function AnalyticsTab({
           <div className="flex items-baseline justify-between gap-1">
             <div className="kpi-value text-[19px] sm:text-[28px] font-bold tracking-[-0.03em] text-[#0F172A] truncate">
               {kpi?.soldTickets ?? 0}
-              <span className="text-[11.5px] sm:text-[15px] font-semibold text-[#64748B] ml-1">/ {kpi?.capacity ?? 870}</span>
+              <span className="text-[11.5px] sm:text-[15px] font-semibold text-[#64748B] ml-1">/ {kpi?.capacity ?? 874}</span>
             </div>
             <span className="px-1.5 sm:px-2 py-0.5 rounded-md bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] sm:text-[12px] font-bold text-[#4338CA] tabular-nums shrink-0">
               {occupancyPct}%
@@ -500,7 +500,7 @@ export function AnalyticsTab({
       <div className="apple-card overflow-hidden">
         <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between gap-2">
           <div className="text-[14.5px] sm:text-[15.5px] font-bold text-[#0F172A]">Hiệu quả tài chính từng suất diễn</div>
-          <span className="text-[11.5px] sm:text-[12.5px] font-semibold text-[#475569] shrink-0">870 ghế/suất</span>
+          <span className="text-[11.5px] sm:text-[12.5px] font-semibold text-[#475569] shrink-0">874 ghế/suất</span>
         </div>
 
         {/* Mobile Show Financial Cards (< md) */}

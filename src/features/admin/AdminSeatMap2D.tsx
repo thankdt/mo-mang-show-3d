@@ -133,7 +133,7 @@ export function AdminSeatMap2D({
               onChange={(e) => setFilterZone(e.target.value)}
               className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
             >
-              <option value="ALL">Mọi khu (870)</option>
+              <option value="ALL">Mọi khu (874)</option>
               {MACRO_ZONES.map((z) => (
                 <option key={z.label} value={z.label}>
                   Khu {z.label} ({z.count})
@@ -245,9 +245,9 @@ export function AdminSeatMap2D({
             <text x="88" y="232" textAnchor="middle" fill="#CBD5E1" fontSize="8" fontWeight="600">A6</text>
             <rect x="104" y="144" width="124" height="32" rx="5" fill="#10213D" stroke="#F59E0B" strokeWidth="1" />
             <text x="160" y="155" textAnchor="middle" fill="#FDE68A" fontSize="8" fontWeight="700">KHU LƯỚI (A3)</text>
-            <rect x="102" y="180" width="160" height="38" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
-            <text x="256" y="196" textAnchor="end" fill="#FCA5A5" fontSize="8" fontWeight="600">A4</text>
-            <text x="256" y="213" textAnchor="end" fill="#93C5FD" fontSize="8" fontWeight="600">A5</text>
+            <rect x="102" y="180" width="168" height="38" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
+            <text x="267" y="196" textAnchor="end" fill="#FCA5A5" fontSize="7.5" fontWeight="700">A4</text>
+            <text x="267" y="213" textAnchor="end" fill="#93C5FD" fontSize="7.5" fontWeight="700">A5</text>
 
             {/* Bar + B5-B6 + B1-B3 Left */}
             <rect x="166" y="238" width="90" height="24" rx="4" fill="#D4A617" />
@@ -260,12 +260,12 @@ export function AdminSeatMap2D({
             <text x="206" y="307" fill="#93C5FD" fontSize="6.8" fontWeight="600">B2</text>
             <text x="206" y="317" fill="#93C5FD" fontSize="6.8" fontWeight="600">B3</text>
 
-            {/* Center: A1, LV, B1-B3, B4, E0-E5 */}
-            <rect x="272" y="235" width="234" height="24" rx="4.5" fill="#122347" stroke="#EC008C" strokeWidth="1" />
-            <text x="276" y="250" fill="#F9A8D4" fontSize="7.5" fontWeight="700">A1</text>
-            <rect x="272" y="277" width="234" height="13" rx="3.5" fill="#1E1A0E" stroke="#EAB308" strokeWidth="0.9" />
-            <text x="276" y="286" fill="#FDE047" fontSize="6.8" fontWeight="700">LV</text>
-            <text x="501" y="286" textAnchor="end" fill="#FDE047" fontSize="6.2" fontWeight="600">LƯỚI VÕNG</text>
+            {/* Center: A1 (2 rows), A2 (12-seat Lưới võng), B1-B3, B4, E0-E5 */}
+            <rect x="272" y="235" width="234" height="29" rx="4.5" fill="#122347" stroke="#EC008C" strokeWidth="1" />
+            <text x="276" y="252" fill="#F9A8D4" fontSize="7.5" fontWeight="700">A1</text>
+            <rect x="272" y="267" width="234" height="21" rx="4" fill="#1E1A0E" stroke="#EAB308" strokeWidth="0.95" />
+            <text x="276" y="280" fill="#FDE047" fontSize="7.4" fontWeight="700">A2</text>
+            <text x="502" y="280" textAnchor="end" fill="#FDE047" fontSize="6.4" fontWeight="600">LƯỚI VÕNG</text>
             <rect x="272" y="290" width="256" height="32" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
             <rect x="272" y="334" width="268" height="30" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
             <text x="276" y="352" fill="#E2E8F0" fontSize="8" fontWeight="600">B4</text>
@@ -294,7 +294,7 @@ export function AdminSeatMap2D({
             <rect x="562" y="242" width="44" height="58" rx="4" fill="#5A3E24" opacity="0.85" />
             <text x="584" y="274" textAnchor="middle" fill="#FDE68A" fontSize="7.2" fontWeight="700">CẦU THANG</text>
 
-            {/* 870 Canonical Interactive Seats */}
+            {/* 874 Canonical Interactive Seats */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
               const eff = getEffectiveSeatPricing(show, seat, overrides);

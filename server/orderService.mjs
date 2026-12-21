@@ -77,7 +77,7 @@ export function autoCloseEndedShows(nowMs = Date.now()) {
 
 /**
  * Single batched 3-query non-overlapping seat availability map across all shows.
- * Guarantees soldCount + lockedCount + unavailableCount + availableCount === 870 for EVERY show!
+ * Guarantees soldCount + lockedCount + unavailableCount + availableCount === 874 for EVERY show!
  */
 export function computeShowAvailabilityMap(nowMs = Date.now()) {
   const soldRows = db
@@ -129,7 +129,7 @@ export function computeShowAvailabilityMap(nowMs = Date.now()) {
  * - 'ended'    : past end time (auto-closed) or manually ended
  * - 'paused'   : manually paused by Admin
  * - 'all_held' : open, 0 seats free right now, but >= 1 seat is only temporarily held for PayOS checkout (auto-reopens if expired!)
- * - 'sold_out' : open, 0 seats free and 0 held (all 870 seats sold or locked — auto-reopens if cancelled/unlocked!)
+ * - 'sold_out' : open, 0 seats free and 0 held (all 874 seats sold or locked — auto-reopens if cancelled/unlocked!)
  * - 'open'     : open & has available seats ready for booking
  */
 export function deriveShowEffectiveStatus(showRow, counts) {

@@ -384,7 +384,7 @@ export function ShowsPricingTab({
         sh.timeLabel,
         d.status === 'open' ? 'Đang mở bán' : d.status === 'paused' ? 'Tạm dừng' : 'Kết thúc',
         sh.soldCount ?? 0,
-        870,
+        874,
         d.VVIP,
         d.VIP,
         d.Standard,
@@ -672,7 +672,7 @@ export function ShowsPricingTab({
     }
   };
 
-  // Filtered 870-seat Excel rows sorted naturally (A1-01, A1-02, A1-03...)
+  // Filtered 874-seat Excel rows sorted naturally (A1-01, A1-02, A1-03...)
   const filteredSeats = useMemo(() => {
     if (!activeShow) return [];
     const q = seatSearch.trim().toUpperCase();
@@ -858,7 +858,7 @@ export function ShowsPricingTab({
 
   // Summary stats for bottom Excel status bar
   const matrixStats = useMemo(() => {
-    const totalCap = filteredMatrixShows.length * 870;
+    const totalCap = filteredMatrixShows.length * 874;
     const totalSold = filteredMatrixShows.reduce((s, sh) => s + (sh.soldCount ?? 0), 0);
     const avg = (t: TicketTier) =>
       filteredMatrixShows.length === 0
@@ -950,7 +950,7 @@ export function ShowsPricingTab({
           >
             <Layers className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
             <span className="sm:hidden">Khu &amp; Ghế</span>
-            <span className="hidden sm:inline">2. Giá theo Khu &amp; 870 Ghế</span>
+            <span className="hidden sm:inline">2. Giá theo Khu &amp; 874 Ghế</span>
           </button>
           <button
             type="button"
@@ -1015,7 +1015,7 @@ export function ShowsPricingTab({
                 <option value="ended">Đã kết thúc</option>
               </select>
               <span className="hidden xl:inline-flex items-center px-2.5 py-1 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[11.5px] font-medium text-[#1D4ED8]">
-                Tự đóng sau giờ diễn &amp; tự bật Hết vé khi đủ 870 ghế
+                Tự đóng sau giờ diễn &amp; tự bật Hết vé khi đủ 874 ghế
               </span>
             </div>
 
@@ -1040,9 +1040,9 @@ export function ShowsPricingTab({
                 const dirty = isShowRowDirty(sh);
                 const saving = !!savingShowIds[sh.id];
                 const sold = sh.soldCount ?? 0;
-                const avail = sh.availableCount ?? Math.max(0, 870 - sold);
+                const avail = sh.availableCount ?? Math.max(0, 874 - sold);
                 const lc = getShowLifecycle(sh, avail);
-                const occ = Math.round((sold / 870) * 100);
+                const occ = Math.round((sold / 874) * 100);
                 return (
                   <div key={sh.id} className={`p-3.5 space-y-3 ${dirty ? 'bg-[#FFFBEB]' : 'bg-white'}`}>
                     <div className="flex items-start gap-3">
@@ -1066,7 +1066,7 @@ export function ShowsPricingTab({
                             {lc.label}
                           </span>
                           <span className="text-[11.5px] font-semibold text-[#334155] tabular-nums">
-                            {sold}/870 • Còn {avail}
+                            {sold}/874 • Còn {avail}
                           </span>
                         </div>
                         <div className="w-full h-1.5 rounded-full bg-[#E2E8F0] overflow-hidden">
@@ -1192,9 +1192,9 @@ export function ShowsPricingTab({
                     const dirty = isShowRowDirty(sh);
                     const saving = !!savingShowIds[sh.id];
                     const sold = sh.soldCount ?? 0;
-                    const avail = sh.availableCount ?? Math.max(0, 870 - sold);
+                    const avail = sh.availableCount ?? Math.max(0, 874 - sold);
                     const lc = getShowLifecycle(sh, avail);
-                    const occ = Math.round((sold / 870) * 100);
+                    const occ = Math.round((sold / 874) * 100);
                     return (
                       <tr key={sh.id} className={dirty ? 'excel-row-dirty' : ''}>
                         <td className="text-center font-mono text-[12px] font-bold text-[#64748B] bg-[#F8FAFC]">
@@ -1267,7 +1267,7 @@ export function ShowsPricingTab({
                         <td className="text-right">
                           <div className="font-bold text-[#0F172A] tabular-nums text-[12.5px]">
                             {sold}
-                            <span className="text-[#64748B] font-normal">/870</span>
+                            <span className="text-[#64748B] font-normal">/874</span>
                           </div>
                           <div className="text-[10.5px] font-medium text-[#475569] tabular-nums">
                             Còn {avail}
@@ -1317,7 +1317,7 @@ export function ShowsPricingTab({
                                 setSheet('seats');
                               }}
                               className="p-1.5 rounded-md border border-[#CBD5E1] bg-white text-[#1E293B] hover:border-[#0071E3] hover:text-[#0071E3] cursor-pointer"
-                              title="Chỉnh giá Khu / 870 ghế"
+                              title="Chỉnh giá Khu / 874 ghế"
                             >
                               <Layers className="w-3.5 h-3.5" />
                             </button>
@@ -1381,7 +1381,7 @@ export function ShowsPricingTab({
       )}
 
       {/* =================================================================== */}
-      {/* SHEET 2: ZONE & 870-SEAT EXCEL SPREADSHEET (NO SVG MAP!)            */}
+      {/* SHEET 2: ZONE & 874-SEAT EXCEL SPREADSHEET (NO SVG MAP!)            */}
       {/* =================================================================== */}
       {sheet === 'seats' && activeShow && (
         <div className="space-y-4">
@@ -1422,7 +1422,7 @@ export function ShowsPricingTab({
                   onClick={() => setSeatMode('seats')}
                   className={`apple-segment !py-1.5 sm:!py-1 !px-2.5 !text-[12px] ${seatMode === 'seats' ? 'apple-segment-active' : ''}`}
                 >
-                  Từng ghế (870)
+                  Từng ghế (874)
                 </button>
               </div>
             </div>
@@ -1782,7 +1782,7 @@ export function ShowsPricingTab({
             </div>
           )}
 
-          {/* MODE B: SEAT-BY-SEAT FULL EXCEL SPREADSHEET (870 ROWS) */}
+          {/* MODE B: SEAT-BY-SEAT FULL EXCEL SPREADSHEET (874 ROWS) */}
           {seatMode === 'seats' && (
             <div className="apple-card overflow-hidden">
               {/* Filter Bar */}
@@ -1808,7 +1808,7 @@ export function ShowsPricingTab({
                     }}
                     className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
                   >
-                    <option value="ALL">Tất cả khu (870)</option>
+                    <option value="ALL">Tất cả khu (874)</option>
                     {MACRO_ZONES.map((z) => (
                       <option key={z.label} value={z.label}>
                         Khu {z.label} ({z.count})
@@ -1849,7 +1849,7 @@ export function ShowsPricingTab({
                 </div>
 
                 <div className="text-[12.5px] font-semibold text-[#334155] tabular-nums">
-                  Hiển thị <strong className="text-[#0F172A]">{filteredSeats.length}</strong> / 870 ghế
+                  Hiển thị <strong className="text-[#0F172A]">{filteredSeats.length}</strong> / 874 ghế
                 </div>
               </div>
 
@@ -1928,7 +1928,7 @@ export function ShowsPricingTab({
                 </div>
               )}
 
-              {/* Mobile 870-Seat Cards (< md) */}
+              {/* Mobile 874-Seat Cards (< md) */}
               <div className="md:hidden divide-y divide-[#E2E8F0]">
                 {pagedSeats.length === 0 ? (
                   <div className="p-8 text-center text-[13px] text-[#475569] font-medium">
@@ -2064,7 +2064,7 @@ export function ShowsPricingTab({
                 )}
               </div>
 
-              {/* 870-Seat Excel Grid (Desktop md+) */}
+              {/* 874-Seat Excel Grid (Desktop md+) */}
               <div className="hidden md:block overflow-x-auto">
                 <table className="excel-table text-left">
                   <thead>

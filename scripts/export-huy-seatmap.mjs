@@ -1,5 +1,5 @@
 /**
- * Exports our canonical 870-seat 3D/2D Tam Đảo dataset into the EXACT SeatMapDataFile JSON
+ * Exports our canonical 874-seat 3D/2D Tam Đảo dataset into the EXACT SeatMapDataFile JSON
  * schema consumed by Huy's `backend/database/src/import-seats.ts` (`pnpm import:seats`).
  *
  * Usage:
@@ -61,10 +61,10 @@ for (const seats of byGroupRow.values()) {
   }
 }
 
-// Preserve deterministic 14-zone ordering (A1 [2 front rows, 36 seats]; row A2 removed)
+// Preserve deterministic 14-zone ordering (A1 [2 front rows, 36 seats], A2 [Lưới võng trung tâm, 12 seats])
 const ZONE_ORDER = [
   'A1',
-  'Lưới võng trung tâm',
+  'A2',
   'A3 (Lưới)',
   'A4 - A5',
   'A6',
@@ -145,7 +145,7 @@ const dataset = {
     sourceUrl: 'https://thankdt.github.io/mo-mang-show-3d/?v=15',
     venueSlug: 'mo-mang-coffee-show-tam-dao',
     layoutSlug: 'tam-dao-main-stage-v14',
-    layoutName: 'Mơ Màng Coffee & Show Tam Đảo — Sân khấu tròn v15 (A1 2 dãy đầu & Cây thông cánh trái)',
+    layoutName: 'Mơ Màng Coffee & Show Tam Đảo — Sân khấu tròn v15 (A1 2 dãy đầu, A2 Lưới võng 12 ghế & Cây thông cánh trái)',
     svgViewBox: '0 0 640 460',
     exportedAt: new Date().toISOString(),
     counts: {
@@ -213,7 +213,9 @@ for (const s of seats) {
     else adjLinks += 1;
   }
 }
-if (seats.length !== 870) errors.push(`Expected 870 seats, got ${seats.length}`);
+if (seats.length !== 874) errors.push(`Expected 874 seats, got ${seats.length}`);
+const a2Count = seats.filter((s) => s.groupCode === 'A2').length;
+if (a2Count !== 12) errors.push(`Expected 12 A2 seats, got ${a2Count}`);
 const a5Count = seats.filter((s) => s.groupCode === 'A5').length;
 if (a5Count !== 18) errors.push(`Expected 18 A5 seats, got ${a5Count}`);
 if (errors.length > 0) {

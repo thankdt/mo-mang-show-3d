@@ -3,12 +3,12 @@
     "venue": "Mơ Màng Coffee & Show Tam Đảo",
     "version": "3.0.0",
     "isSimulatedEstimate": true,
-    "note": "870 seat codes across 44 groups calibrated in 3D from 53 field-capture photos. Physical meter dimensions remain simulated estimates until laser survey.",
-    "totalSeats": 870,
+    "note": "874 seat codes across 44 groups calibrated in 3D from 53 field-capture photos. Physical meter dimensions remain simulated estimates until laser survey.",
+    "totalSeats": 874,
     "totalGroups": 44,
     "groups": [
       "A1",
-      "LV",
+      "A2",
       "A3",
       "A4",
       "A5",
@@ -52,7 +52,7 @@
       "E11",
       "E12"
     ],
-    "generatedAt": "2026-12-21T05:25:15.100Z"
+    "generatedAt": "2026-12-21T07:46:46.653Z"
   },
   "seats": [
     {
@@ -87,8 +87,8 @@
       "aisleProximity": "aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 286,
-        "y": 242
+        "x": 288,
+        "y": 243
       }
     },
     {
@@ -123,8 +123,8 @@
       "aisleProximity": "aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 286,
-        "y": 253
+        "x": 288,
+        "y": 256
       }
     },
     {
@@ -159,8 +159,8 @@
       "aisleProximity": "near-aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 298.1,
-        "y": 242
+        "x": 300.2,
+        "y": 243
       }
     },
     {
@@ -195,8 +195,8 @@
       "aisleProximity": "near-aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 298.1,
-        "y": 253
+        "x": 300.2,
+        "y": 256
       }
     },
     {
@@ -231,8 +231,8 @@
       "aisleProximity": "near-aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 310.2,
-        "y": 242
+        "x": 312.5,
+        "y": 243
       }
     },
     {
@@ -267,8 +267,8 @@
       "aisleProximity": "near-aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 310.2,
-        "y": 253
+        "x": 312.5,
+        "y": 256
       }
     },
     {
@@ -303,8 +303,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 322.4,
-        "y": 242
+        "x": 324.7,
+        "y": 243
       }
     },
     {
@@ -339,8 +339,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 322.4,
-        "y": 253
+        "x": 324.7,
+        "y": 256
       }
     },
     {
@@ -375,8 +375,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 334.5,
-        "y": 242
+        "x": 336.9,
+        "y": 243
       }
     },
     {
@@ -411,8 +411,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 334.5,
-        "y": 253
+        "x": 336.9,
+        "y": 256
       }
     },
     {
@@ -447,8 +447,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 346.6,
-        "y": 242
+        "x": 349.2,
+        "y": 243
       }
     },
     {
@@ -483,8 +483,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 346.6,
-        "y": 253
+        "x": 349.2,
+        "y": 256
       }
     },
     {
@@ -519,8 +519,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 358.7,
-        "y": 242
+        "x": 361.4,
+        "y": 243
       }
     },
     {
@@ -555,8 +555,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 358.7,
-        "y": 253
+        "x": 361.4,
+        "y": 256
       }
     },
     {
@@ -591,8 +591,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 370.8,
-        "y": 242
+        "x": 373.6,
+        "y": 243
       }
     },
     {
@@ -627,8 +627,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 370.8,
-        "y": 253
+        "x": 373.6,
+        "y": 256
       }
     },
     {
@@ -663,8 +663,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 382.9,
-        "y": 242
+        "x": 385.9,
+        "y": 243
       }
     },
     {
@@ -699,8 +699,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 382.9,
-        "y": 253
+        "x": 385.9,
+        "y": 256
       }
     },
     {
@@ -735,8 +735,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 395.1,
-        "y": 242
+        "x": 398.1,
+        "y": 243
       }
     },
     {
@@ -771,8 +771,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 395.1,
-        "y": 253
+        "x": 398.1,
+        "y": 256
       }
     },
     {
@@ -807,8 +807,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 407.2,
-        "y": 242
+        "x": 410.4,
+        "y": 243
       }
     },
     {
@@ -843,8 +843,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 407.2,
-        "y": 253
+        "x": 410.4,
+        "y": 256
       }
     },
     {
@@ -879,8 +879,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 419.3,
-        "y": 242
+        "x": 422.6,
+        "y": 243
       }
     },
     {
@@ -915,8 +915,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 419.3,
-        "y": 253
+        "x": 422.6,
+        "y": 256
       }
     },
     {
@@ -951,8 +951,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 431.4,
-        "y": 242
+        "x": 434.8,
+        "y": 243
       }
     },
     {
@@ -987,8 +987,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 431.4,
-        "y": 253
+        "x": 434.8,
+        "y": 256
       }
     },
     {
@@ -1023,8 +1023,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 443.5,
-        "y": 242
+        "x": 447.1,
+        "y": 243
       }
     },
     {
@@ -1059,8 +1059,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 443.5,
-        "y": 253
+        "x": 447.1,
+        "y": 256
       }
     },
     {
@@ -1095,8 +1095,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 455.6,
-        "y": 242
+        "x": 459.3,
+        "y": 243
       }
     },
     {
@@ -1131,8 +1131,8 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 455.6,
-        "y": 253
+        "x": 459.3,
+        "y": 256
       }
     },
     {
@@ -1167,8 +1167,8 @@
       "aisleProximity": "near-aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 467.8,
-        "y": 242
+        "x": 471.5,
+        "y": 243
       }
     },
     {
@@ -1203,8 +1203,8 @@
       "aisleProximity": "near-aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 467.8,
-        "y": 253
+        "x": 471.5,
+        "y": 256
       }
     },
     {
@@ -1239,8 +1239,8 @@
       "aisleProximity": "near-aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 479.9,
-        "y": 242
+        "x": 483.8,
+        "y": 243
       }
     },
     {
@@ -1275,8 +1275,8 @@
       "aisleProximity": "near-aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 479.9,
-        "y": 253
+        "x": 483.8,
+        "y": 256
       }
     },
     {
@@ -1311,8 +1311,8 @@
       "aisleProximity": "aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 492,
-        "y": 242
+        "x": 496,
+        "y": 243
       }
     },
     {
@@ -1347,28 +1347,28 @@
       "aisleProximity": "aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 492,
-        "y": 253
+        "x": 496,
+        "y": 256
       }
     },
     {
-      "id": "LV-01",
-      "groupCode": "LV",
-      "zoneLabel": "Lưới võng trung tâm",
+      "id": "A2-01",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
       "section": "A",
       "seatNumber": 1,
       "rowIndex": 0,
       "seatType": "hammock-beanbag",
       "tier": "VVIP",
       "position": {
-        "x": -3.9,
+        "x": -4.18,
         "y": 1.07,
         "z": 3.98
       },
-      "yaw": 2.933,
+      "yaw": 2.918,
       "elevation": 1.07,
       "eyePosition": {
-        "x": -3.883,
+        "x": -4.162,
         "y": 1.83,
         "z": 3.902
       },
@@ -1378,182 +1378,34 @@
         "z": -14.4
       },
       "distanceToStage": 18.8,
-      "viewAngleOffsetDeg": 12,
+      "viewAngleOffsetDeg": 13,
       "shelter": "open-air",
       "aisleProximity": "aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 300,
-        "y": 284
+        "x": 294,
+        "y": 277.5
       },
       "realisticAccentHex": "#C88A1E"
     },
     {
-      "id": "LV-02",
-      "groupCode": "LV",
-      "zoneLabel": "Lưới võng trung tâm",
+      "id": "A2-02",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
       "section": "A",
       "seatNumber": 2,
       "rowIndex": 0,
       "seatType": "hammock-beanbag",
       "tier": "VVIP",
       "position": {
-        "x": -2.586,
+        "x": -3.293,
         "y": 1.07,
         "z": 4.26
       },
-      "yaw": 3.004,
+      "yaw": 2.967,
       "elevation": 1.07,
       "eyePosition": {
-        "x": -2.575,
-        "y": 1.83,
-        "z": 4.181
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 18.8,
-      "viewAngleOffsetDeg": 8,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 320.3,
-        "y": 284
-      },
-      "realisticAccentHex": "#9C2B3A"
-    },
-    {
-      "id": "LV-03",
-      "groupCode": "LV",
-      "zoneLabel": "Lưới võng trung tâm",
-      "section": "A",
-      "seatNumber": 3,
-      "rowIndex": 0,
-      "seatType": "hammock-beanbag",
-      "tier": "VVIP",
-      "position": {
-        "x": -1.271,
-        "y": 1.07,
-        "z": 3.98
-      },
-      "yaw": 3.073,
-      "elevation": 1.07,
-      "eyePosition": {
-        "x": -1.266,
-        "y": 1.83,
-        "z": 3.9
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 18.4,
-      "viewAngleOffsetDeg": 4,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 340.6,
-        "y": 284
-      },
-      "realisticAccentHex": "#D19524"
-    },
-    {
-      "id": "LV-04",
-      "groupCode": "LV",
-      "zoneLabel": "Lưới võng trung tâm",
-      "section": "A",
-      "seatNumber": 4,
-      "rowIndex": 0,
-      "seatType": "hammock-beanbag",
-      "tier": "VVIP",
-      "position": {
-        "x": 0.043,
-        "y": 1.07,
-        "z": 4.26
-      },
-      "yaw": -3.139,
-      "elevation": 1.07,
-      "eyePosition": {
-        "x": 0.043,
-        "y": 1.83,
-        "z": 4.18
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 18.7,
-      "viewAngleOffsetDeg": 0,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 360.9,
-        "y": 284
-      },
-      "realisticAccentHex": "#C4841B"
-    },
-    {
-      "id": "LV-05",
-      "groupCode": "LV",
-      "zoneLabel": "Lưới võng trung tâm",
-      "section": "A",
-      "seatNumber": 5,
-      "rowIndex": 0,
-      "seatType": "hammock-beanbag",
-      "tier": "VVIP",
-      "position": {
-        "x": 1.357,
-        "y": 1.07,
-        "z": 3.98
-      },
-      "yaw": -3.068,
-      "elevation": 1.07,
-      "eyePosition": {
-        "x": 1.351,
-        "y": 1.83,
-        "z": 3.9
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 18.4,
-      "viewAngleOffsetDeg": 4,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 381.1,
-        "y": 284
-      },
-      "realisticAccentHex": "#8E2A36"
-    },
-    {
-      "id": "LV-06",
-      "groupCode": "LV",
-      "zoneLabel": "Lưới võng trung tâm",
-      "section": "A",
-      "seatNumber": 6,
-      "rowIndex": 0,
-      "seatType": "hammock-beanbag",
-      "tier": "VVIP",
-      "position": {
-        "x": 2.671,
-        "y": 1.07,
-        "z": 4.26
-      },
-      "yaw": -2.999,
-      "elevation": 1.07,
-      "eyePosition": {
-        "x": 2.66,
+        "x": -3.279,
         "y": 1.83,
         "z": 4.181
       },
@@ -1563,34 +1415,330 @@
         "z": -14.4
       },
       "distanceToStage": 18.9,
-      "viewAngleOffsetDeg": 8,
+      "viewAngleOffsetDeg": 10,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 401.4,
-        "y": 284
+        "x": 308.2,
+        "y": 277.5
+      },
+      "realisticAccentHex": "#9C2B3A"
+    },
+    {
+      "id": "A2-03",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 3,
+      "rowIndex": 0,
+      "seatType": "hammock-beanbag",
+      "tier": "VVIP",
+      "position": {
+        "x": -2.405,
+        "y": 1.07,
+        "z": 3.98
+      },
+      "yaw": 3.011,
+      "elevation": 1.07,
+      "eyePosition": {
+        "x": -2.395,
+        "y": 1.83,
+        "z": 3.901
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 18.5,
+      "viewAngleOffsetDeg": 7,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 322.4,
+        "y": 277.5
+      },
+      "realisticAccentHex": "#D19524"
+    },
+    {
+      "id": "A2-04",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 4,
+      "rowIndex": 0,
+      "seatType": "hammock-beanbag",
+      "tier": "VVIP",
+      "position": {
+        "x": -1.518,
+        "y": 1.07,
+        "z": 4.26
+      },
+      "yaw": 3.06,
+      "elevation": 1.07,
+      "eyePosition": {
+        "x": -1.512,
+        "y": 1.83,
+        "z": 4.18
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 18.7,
+      "viewAngleOffsetDeg": 5,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 336.5,
+        "y": 277.5
+      },
+      "realisticAccentHex": "#C4841B"
+    },
+    {
+      "id": "A2-05",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 5,
+      "rowIndex": 0,
+      "seatType": "hammock-beanbag",
+      "tier": "VVIP",
+      "position": {
+        "x": -0.631,
+        "y": 1.07,
+        "z": 3.98
+      },
+      "yaw": 3.107,
+      "elevation": 1.07,
+      "eyePosition": {
+        "x": -0.628,
+        "y": 1.83,
+        "z": 3.9
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 18.4,
+      "viewAngleOffsetDeg": 2,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 350.7,
+        "y": 277.5
+      },
+      "realisticAccentHex": "#8E2A36"
+    },
+    {
+      "id": "A2-06",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 6,
+      "rowIndex": 0,
+      "seatType": "hammock-beanbag",
+      "tier": "VVIP",
+      "position": {
+        "x": 0.256,
+        "y": 1.07,
+        "z": 4.26
+      },
+      "yaw": -3.128,
+      "elevation": 1.07,
+      "eyePosition": {
+        "x": 0.255,
+        "y": 1.83,
+        "z": 4.18
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 18.7,
+      "viewAngleOffsetDeg": 1,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 364.9,
+        "y": 277.5
       },
       "realisticAccentHex": "#CF9322"
     },
     {
-      "id": "LV-07",
-      "groupCode": "LV",
-      "zoneLabel": "Lưới võng trung tâm",
+      "id": "A2-07",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
       "section": "A",
       "seatNumber": 7,
       "rowIndex": 0,
       "seatType": "hammock-beanbag",
       "tier": "VVIP",
       "position": {
-        "x": 3.986,
+        "x": 1.144,
         "y": 1.07,
         "z": 3.98
       },
-      "yaw": -2.928,
+      "yaw": -3.079,
       "elevation": 1.07,
       "eyePosition": {
-        "x": 3.969,
+        "x": 1.139,
+        "y": 1.83,
+        "z": 3.9
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 18.4,
+      "viewAngleOffsetDeg": 4,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 379.1,
+        "y": 277.5
+      },
+      "realisticAccentHex": "#A4323E"
+    },
+    {
+      "id": "A2-08",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 8,
+      "rowIndex": 0,
+      "seatType": "hammock-beanbag",
+      "tier": "VVIP",
+      "position": {
+        "x": 2.031,
+        "y": 1.07,
+        "z": 4.26
+      },
+      "yaw": -3.033,
+      "elevation": 1.07,
+      "eyePosition": {
+        "x": 2.022,
+        "y": 1.83,
+        "z": 4.18
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 18.8,
+      "viewAngleOffsetDeg": 6,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 393.3,
+        "y": 277.5
+      },
+      "realisticAccentHex": "#C2851E"
+    },
+    {
+      "id": "A2-09",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 9,
+      "rowIndex": 0,
+      "seatType": "hammock-beanbag",
+      "tier": "VVIP",
+      "position": {
+        "x": 2.918,
+        "y": 1.07,
+        "z": 3.98
+      },
+      "yaw": -2.984,
+      "elevation": 1.07,
+      "eyePosition": {
+        "x": 2.906,
+        "y": 1.83,
+        "z": 3.901
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 18.6,
+      "viewAngleOffsetDeg": 9,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 407.5,
+        "y": 277.5
+      },
+      "realisticAccentHex": "#983040"
+    },
+    {
+      "id": "A2-10",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 10,
+      "rowIndex": 0,
+      "seatType": "hammock-beanbag",
+      "tier": "VVIP",
+      "position": {
+        "x": 3.805,
+        "y": 1.07,
+        "z": 4.26
+      },
+      "yaw": -2.94,
+      "elevation": 1.07,
+      "eyePosition": {
+        "x": 3.789,
+        "y": 1.83,
+        "z": 4.182
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 19,
+      "viewAngleOffsetDeg": 12,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 421.6,
+        "y": 277.5
+      },
+      "realisticAccentHex": "#CE9020"
+    },
+    {
+      "id": "A2-11",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
+      "section": "A",
+      "seatNumber": 11,
+      "rowIndex": 0,
+      "seatType": "hammock-beanbag",
+      "tier": "VVIP",
+      "position": {
+        "x": 4.693,
+        "y": 1.07,
+        "z": 3.98
+      },
+      "yaw": -2.892,
+      "elevation": 1.07,
+      "eyePosition": {
+        "x": 4.673,
         "y": 1.83,
         "z": 3.902
       },
@@ -1599,35 +1747,35 @@
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 18.8,
-      "viewAngleOffsetDeg": 12,
+      "distanceToStage": 19,
+      "viewAngleOffsetDeg": 14,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 421.7,
-        "y": 284
+        "x": 435.8,
+        "y": 277.5
       },
-      "realisticAccentHex": "#A4323E"
+      "realisticAccentHex": "#8C2C38"
     },
     {
-      "id": "LV-08",
-      "groupCode": "LV",
-      "zoneLabel": "Lưới võng trung tâm",
+      "id": "A2-12",
+      "groupCode": "A2",
+      "zoneLabel": "A2",
       "section": "A",
-      "seatNumber": 8,
+      "seatNumber": 12,
       "rowIndex": 0,
       "seatType": "hammock-beanbag",
       "tier": "VVIP",
       "position": {
-        "x": 5.3,
+        "x": 5.58,
         "y": 1.07,
         "z": 4.26
       },
-      "yaw": -2.865,
+      "yaw": -2.851,
       "elevation": 1.07,
       "eyePosition": {
-        "x": 5.278,
+        "x": 5.557,
         "y": 1.83,
         "z": 4.183
       },
@@ -1636,16 +1784,16 @@
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 19.4,
-      "viewAngleOffsetDeg": 16,
+      "distanceToStage": 19.5,
+      "viewAngleOffsetDeg": 17,
       "shelter": "open-air",
       "aisleProximity": "aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 442,
-        "y": 284
+        "x": 450,
+        "y": 277.5
       },
-      "realisticAccentHex": "#C2851E"
+      "realisticAccentHex": "#C6881D"
     },
     {
       "id": "A3-01",

@@ -635,7 +635,7 @@ export function SecondaryViews() {
                         <strong className="text-white">{OFFICIAL_BRAND_INFO.email}</strong>
                       </li>
                       <li>
-                        Môi trường 3D Digital Twin V3.0 được hiệu chỉnh từ 53 ảnh thực địa & sơ đồ {ALL_SEATS.length} ghế tương tác (bao gồm khu Lưới võng trung tâm LV).
+                        Môi trường 3D Digital Twin V3.0 được hiệu chỉnh từ 53 ảnh thực địa & sơ đồ {ALL_SEATS.length} ghế tương tác (bao gồm khu Lưới võng trung tâm A2).
                       </li>
                       <li>
                         Khoảng cách mét & phân tích vật cản là thông số mô phỏng tham khảo; giá vé hiển thị mang tính tham khảo cho bản trải nghiệm đặt vé demo.

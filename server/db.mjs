@@ -21,8 +21,8 @@ db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
 db.exec('PRAGMA busy_timeout = 5000;');
 
-// Load canonical 870-seat catalog (IDs + exact tier/group/zone metadata) from exported venue dataset
-// Guarantees 100% (870/870) Frontend <-> Backend <-> QR Ticket <-> Admin Excel pricing & tier parity!
+// Load canonical 874-seat catalog (IDs + exact tier/group/zone metadata) from exported venue dataset
+// Guarantees 100% (874/874) Frontend <-> Backend <-> QR Ticket <-> Admin Excel pricing & tier parity!
 const SEATS_JSON_PATH = path.resolve(__dirname, '../public/data/seats-868.json');
 let CANONICAL_SEAT_SET = null;
 let CANONICAL_SEAT_MAP = null;
@@ -100,7 +100,7 @@ export function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
-/** Canonical server-side zone + tier resolver matching official 870-seat floorplan (100% synced with Frontend) */
+/** Canonical server-side zone + tier resolver matching official 874-seat floorplan (100% synced with Frontend) */
 export function inferSeatMeta(seatId) {
   const raw = String(seatId || '').trim().toUpperCase();
   if (CANONICAL_SEAT_MAP && CANONICAL_SEAT_MAP.has(raw)) {
@@ -111,7 +111,7 @@ export function inferSeatMeta(seatId) {
   const num = Number(numStr || 1);
 
   let tier = 'Economy';
-  if (['A1', 'A3', 'LV', 'B4'].includes(group)) {
+  if (['A1', 'A2', 'A3', 'B4'].includes(group)) {
     tier = 'VVIP';
   } else if (
     ['A4', 'A5', 'A7', 'A8', 'A9', 'B1', 'B2', 'B3', 'B5', 'B6', 'D1', 'D2', 'E0', 'E1'].includes(group)
@@ -127,7 +127,7 @@ export function inferSeatMeta(seatId) {
 
   let zoneLabel = group;
   if (group === 'A1') zoneLabel = 'A1';
-  else if (group === 'LV') zoneLabel = 'Lưới võng trung tâm';
+  else if (group === 'A2') zoneLabel = 'A2';
   else if (group === 'A3') zoneLabel = 'A3 (Lưới võng)';
   else if (['A4', 'A5', 'A6'].includes(group)) zoneLabel = 'A4–A6';
   else if (['A7', 'A8', 'A9'].includes(group)) zoneLabel = 'A7–A9';
@@ -156,7 +156,7 @@ export function extractIsoDateFromLabel(label) {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-export const TOTAL_VENUE_SEATS = 870;
+export const TOTAL_VENUE_SEATS = 874;
 
 /**
  * Compute exact Vietnam (UTC+7) end timestamp (epoch ms) of a show from show_date/date_label + time_label.

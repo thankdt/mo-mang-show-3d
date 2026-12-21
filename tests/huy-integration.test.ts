@@ -117,7 +117,7 @@ describe('Huy NestJS /api/v1 Integration Adapter (All 11 Steps)', () => {
                 { id: 't3', code: 'Standard', name: 'Standard', colorHex: '#244DFF', priceVnd: 350000, beverageQuantity: 1 },
                 { id: 't4', code: 'Economy', name: 'Economy', colorHex: '#FFA51F', priceVnd: 250000, beverageQuantity: 1 },
               ],
-              availability: { totalSeats: 870, availableSeats: 868, heldSeats: 0, soldSeats: 2 },
+              availability: { totalSeats: 874, availableSeats: 872, heldSeats: 0, soldSeats: 2 },
             },
           ],
         });
@@ -608,16 +608,17 @@ describe('Huy NestJS /api/v1 Integration Adapter (All 11 Steps)', () => {
     expect(resendRes.data?.ticketCount).toBe(2);
   });
 
-  it('validates exported docs/tam-dao-venue-seats-v15.json matches all 870 seats & 14 zones (A2 removed, full 18 A5)', () => {
+  it('validates exported docs/tam-dao-venue-seats-v15.json matches all 874 seats & 14 zones (12 A2 hammock, full 18 A5)', () => {
     const filePath = path.resolve(process.cwd(), 'docs/tam-dao-venue-seats-v15.json');
     expect(fs.existsSync(filePath)).toBe(true);
     const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
     expect(data.seats.length).toBe(ALL_SEATS.length);
-    expect(data.seats.length).toBe(870);
+    expect(data.seats.length).toBe(874);
+    expect(data.seats.filter((s: { groupCode: string }) => s.groupCode === 'A2').length).toBe(12);
     expect(data.seats.filter((s: { groupCode: string }) => s.groupCode === 'A5').length).toBe(18);
     expect(data.zones.length).toBe(14);
     expect(data.zones.some((z: { code: string }) => z.code === 'A1')).toBe(true);
-    expect(data.zones.some((z: { code: string }) => z.code === 'A2')).toBe(false);
+    expect(data.zones.some((z: { code: string }) => z.code === 'A2')).toBe(true);
     expect(data.heroPines[0].x).toBeLessThan(-2.0);
   });
 });

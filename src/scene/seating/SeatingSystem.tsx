@@ -115,11 +115,11 @@ const ZONE_HITBOX_DEFS: Array<{
     badgeLiftY: 1.05,
   },
   {
-    id: 'hb-lv',
-    presetId: 'zone-lv',
-    title: 'Khu Lưới Võng',
-    subtitle: '8 gối lười VVIP trung tâm sát sân khấu',
-    match: (s) => s.groupCode === 'LV',
+    id: 'hb-a2',
+    presetId: 'zone-a2',
+    title: 'Khu A2 (Lưới Võng)',
+    subtitle: '12 gối lười VVIP trung tâm sát sân khấu',
+    match: (s) => s.groupCode === 'A2',
     badgeLiftY: 1.0,
   },
   {
@@ -222,7 +222,7 @@ const ZONE_HITBOX_DEFS: Array<{
 
 function getSeatZonePresetId(seat: SeatRecord): string {
   if (seat.groupCode === 'A1') return 'zone-a1';
-  if (seat.groupCode === 'LV') return 'zone-lv';
+  if (seat.groupCode === 'A2') return 'zone-a2';
   if (seat.groupCode === 'A3') return 'zone-a3';
   if (seat.groupCode === 'A4' || seat.groupCode === 'A5' || seat.groupCode === 'A6') {
     return 'zone-a4-a5';
@@ -287,8 +287,8 @@ function isSeatInActiveZone(
   switch (activeZoneId) {
     case 'zone-a1':
       return seat.groupCode === 'A1';
-    case 'zone-lv':
-      return seat.groupCode === 'LV';
+    case 'zone-a2':
+      return seat.groupCode === 'A2';
     case 'zone-a3':
       return seat.groupCode === 'A3';
     case 'zone-a4-a5':
@@ -442,8 +442,8 @@ function SeatGroupInstanced({
       seats.forEach((seat, idx) => {
         dummy.position.set(seat.position.x, seat.position.y, seat.position.z);
         dummy.rotation.set(0, seat.yaw, 0);
-        if (seat.groupCode === 'LV') {
-          dummy.scale.set(1.16, 1.05, 1.22);
+        if (seat.groupCode === 'A2') {
+          dummy.scale.set(0.86, 0.94, 0.96);
         } else {
           dummy.scale.setScalar(1);
         }
@@ -873,7 +873,9 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
     ALL_SEATS.forEach((s, i) => {
       const sz =
         s.seatType === 'hammock-beanbag'
-          ? 1.06
+          ? s.groupCode === 'A2'
+            ? 0.88
+            : 1.06
           : s.seatType === 'bench-cushion'
             ? 0.96
             : 0.84;
@@ -1073,7 +1075,13 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
       const st = statuses[s.id] ?? 'available';
       const isAvail = st === 'available' || cartSet.has(s.id);
       const isBean = s.seatType === 'hammock-beanbag';
-      const ringScale = isBean ? 1.24 : s.seatType === 'bench-cushion' ? 1.1 : 1.0;
+      const ringScale = isBean
+        ? s.groupCode === 'A2'
+          ? 0.92
+          : 1.24
+        : s.seatType === 'bench-cushion'
+          ? 1.1
+          : 1.0;
 
       // 1. Crisp luminous floor halo ring around each seat base
       if (ringMesh) {

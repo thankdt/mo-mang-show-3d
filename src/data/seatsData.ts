@@ -134,7 +134,7 @@ function generateAllSeats(): SeatRecord[] {
   for (let i = 0; i < 18; i++) {
     const t = i / 17;
     const x = -4.2 + i * 0.58; // exact 0.58m pitch -> 9.86m wide!
-    const mapX = 286 + t * 206;
+    const mapX = 288 + t * 208;
     const prox = i === 0 || i === 17 ? 'aisle' : i <= 2 || i >= 15 ? 'near-aisle' : 'middle';
     seats.push(
       makeSeat({
@@ -151,7 +151,7 @@ function generateAllSeats(): SeatRecord[] {
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
-        mapY: 242,
+        mapY: 243,
       })
     );
     seats.push(
@@ -169,12 +169,12 @@ function generateAllSeats(): SeatRecord[] {
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
-        mapY: 253,
+        mapY: 256,
       })
     );
   }
   // =========================================================================
-  // 1B. CENTER LƯỚI VÕNG (LV-01..LV-08): 8 Plush VVIP Hammock Beanbags behind A1 (100% clickable & bookable!)
+  // 1B. KHU A2 — CENTER LƯỚI VÕNG (A2-01..A2-12): 12 Plush VVIP Hammock Beanbags behind A1 (100% clickable & bookable!)
   // =========================================================================
   const centerHammockPalette = [
     '#C88A1E',
@@ -185,25 +185,29 @@ function generateAllSeats(): SeatRecord[] {
     '#CF9322',
     '#A4323E',
     '#C2851E',
+    '#983040',
+    '#CE9020',
+    '#8C2C38',
+    '#C6881D',
   ];
   for (let i = 0; i < centerHammockPalette.length; i++) {
     const t = i / (centerHammockPalette.length - 1);
     seats.push(
       makeSeat({
-        groupCode: 'LV',
+        groupCode: 'A2',
         seatNumber: i + 1,
-        zoneLabel: 'Lưới võng trung tâm',
+        zoneLabel: 'A2',
         section: 'A',
         rowIndex: 0,
         seatType: 'hammock-beanbag',
         tier: 'VVIP',
-        x: -3.9 + t * 9.2,
+        x: -4.18 + t * 9.76, // 12 beanbags @ ~0.887m pitch centered at x=+0.70 cleanly inside the 10.6m rope net!
         y: 1.07,
         z: 4.12 + (i % 2 === 0 ? -0.14 : 0.14),
         shelter: 'open-air',
         aisleProximity: i === 0 || i === centerHammockPalette.length - 1 ? 'aisle' : 'middle',
-        mapX: 300 + t * 142,
-        mapY: 284,
+        mapX: 294 + t * 156,
+        mapY: 277.5,
         realisticAccentHex: centerHammockPalette[i],
       })
     );
@@ -770,7 +774,7 @@ export function buildInitialShowStatuses(seedOffset: number): Record<string, Sea
       map[seat.id] = 'available';
     }
   }
-  for (const id of ['A1-10', 'A1-11', 'A3-05', 'LV-04', 'LV-05', 'B4-10', 'D5-10', 'E0-15', 'C-04']) {
+  for (const id of ['A1-10', 'A1-11', 'A2-05', 'A2-06', 'A3-05', 'B4-10', 'D5-10', 'E0-15', 'C-04']) {
     if (map[id]) map[id] = 'available';
   }
   return map;
