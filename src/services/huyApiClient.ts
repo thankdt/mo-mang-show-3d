@@ -686,10 +686,12 @@ async function huyRequest<T>(
     headers.set('Content-Type', 'application/json');
   }
 
+  const method = (init.method || 'GET').toUpperCase();
   const res = await fetch(`${baseUrl}${path}`, {
     ...init,
     headers,
     credentials: 'include',
+    ...(method === 'GET' && !init.cache ? { cache: 'no-store' as RequestCache } : {}),
   });
 
   const text = await res.text();

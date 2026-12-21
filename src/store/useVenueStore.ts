@@ -184,7 +184,7 @@ interface VenueState {
   setTourStopIndex: (idx: number) => void;
 
   selectShow: (showId: string) => void;
-  refreshShowsFromServer: () => Promise<void>;
+  refreshShowsFromServer: (options?: { forceResyncSelectedShow?: boolean }) => Promise<void>;
   captureReferralFromUrl: () => Promise<void>;
   recordPaidOrder: (order: BookingOrder) => void;
   mergeLookupOrder: (order: BookingOrder) => void;
@@ -447,11 +447,25 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     void get().syncServerShowState(showId);
   },
 
-  refreshShowsFromServer: async () => {
+  refreshShowsFromServer: async (options) => {
     const liveShows = await fetchLiveShows();
-    if (!liveShows || liveShows.length === 0) return;
+    if (!liveShows) return;
+    if (liveShows.length === 0) {
+      set((s) => ({
+        shows: [],
+        backendConnected: true,
+        selectedShowId: '',
+        cartSeatIds: [],
+        holdExpiresAt: null,
+        appliedVoucher: null,
+        appliedVoucherInfo: null,
+        ...(s.pendingCheckout ? {} : { isBookingModalOpen: false }),
+      }));
+      return;
+    }
     const prevSelectedId = get().selectedShowId;
     let nextSelectedId = prevSelectedId;
+    let selectedShowWasRemoved = false;
     set((s) => {
       const nextStatuses = { ...s.seatStatusesByShow };
       for (const sh of liveShows) {
@@ -467,6 +481,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
         liveShows.find((x) => getShowLifecycle(x).isBookable) ??
         liveShows.find((x) => getShowLifecycle(x).effectiveStatus !== 'ended') ??
         liveShows[0];
+      selectedShowWasRemoved = Boolean(s.backendConnected && s.selectedShowId && !currentFound);
       // Before customer manually picks a show, always land on the nearest open/bookable show (never an ended show!)
       nextSelectedId =
         currentFound && (s.hasPickedShow || getShowLifecycle(currentFound).isBookable)
@@ -478,9 +493,22 @@ export const useVenueStore = create<VenueState>((set, get) => ({
         backendConnected: true,
         seatStatusesByShow: nextStatuses,
         selectedShowId: nextSelectedId,
+        ...(selectedShowWasRemoved
+          ? {
+              cartSeatIds: [],
+              holdExpiresAt: null,
+              appliedVoucher: null,
+              appliedVoucherInfo: null,
+              ...(s.pendingCheckout ? {} : { isBookingModalOpen: false }),
+              toastMessage: 'Suất diễn bạn đang xem vừa được cập nhật hoặc gỡ khỏi lịch mở bán.',
+            }
+          : {}),
       };
     });
-    if (nextSelectedId && nextSelectedId !== prevSelectedId) {
+    if (
+      nextSelectedId &&
+      (nextSelectedId !== prevSelectedId || options?.forceResyncSelectedShow)
+    ) {
       void get().syncServerShowState(nextSelectedId);
     }
   },

@@ -300,12 +300,23 @@ export function App() {
       }
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    // Gentle fallback sync while tab is visible in case a corporate firewall blocks WebSockets
+    const fallbackTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshShowsFromServer();
+      }
+    }, 45_000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(fallbackTimer);
+    };
   }, [refreshShowsFromServer]);
 
   useEffect(() => {
-    if (!shouldSyncSeatsNow) return;
-    void syncServerShowState(selectedShowId);
+    const activeShowIdForSocket = shouldSyncSeatsNow && selectedShowId ? selectedShowId : undefined;
+    if (activeShowIdForSocket) {
+      void syncServerShowState(activeShowIdForSocket);
+    }
     const disconnect = connectSeatSyncSocket(
       (msg) => {
         if (msg.type === 'seat_delta' && msg.showId && msg.delta) {
@@ -313,13 +324,19 @@ export function App() {
         } else if (msg.type === 'seat_update' && msg.showId && msg.statuses) {
           applyRemoteStatusUpdate(msg.showId, msg.statuses, msg.overrides);
         } else if (msg.type === 'shows_update') {
-          void refreshShowsFromServer();
+          const affectsActiveSeatMap = Boolean(
+            activeShowIdForSocket &&
+              (msg.showId === activeShowIdForSocket || msg.showId === '*') &&
+              msg.action !== 'DELETED' &&
+              msg.action !== 'POSTER_UPDATED',
+          );
+          void refreshShowsFromServer({ forceResyncSelectedShow: affectsActiveSeatMap });
         }
       },
       {
-        showId: selectedShowId,
+        showId: activeShowIdForSocket,
         onReconnectResync: () => {
-          void syncServerShowState(selectedShowId, { lightweightResync: true });
+          void refreshShowsFromServer({ forceResyncSelectedShow: Boolean(activeShowIdForSocket) });
         },
       }
     );

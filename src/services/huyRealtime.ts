@@ -35,13 +35,28 @@ export interface HuyOrderExpiredPayload {
   expiredAt: string;
 }
 
-export interface HuyShowSocketHandlers {
+export type HuyShowCatalogChangeAction =
+  | 'CREATED'
+  | 'UPDATED'
+  | 'DELETED'
+  | 'STATUS_CHANGED'
+  | 'POSTER_UPDATED'
+  | 'TIERS_UPDATED';
+
+export interface HuyShowsUpdatedPayload {
+  action: HuyShowCatalogChangeAction;
   showId: string;
+  serverTime: string;
+}
+
+export interface HuyShowSocketHandlers {
+  showId?: string;
   orderNumber?: string;
   lookupToken?: string;
   onSeatDelta?: (showId: string, delta: Record<string, SeatStatus>) => void;
   onOrderPaid?: (payload: HuyOrderPaidPayload) => void;
   onOrderExpired?: (payload: HuyOrderExpiredPayload) => void;
+  onShowsUpdated?: (payload: HuyShowsUpdatedPayload) => void;
   /** Mandatory reconnect resync per WEBSOCKET-EVENTS.md §4.2 */
   onReconnectResync?: () => void;
 }
@@ -127,6 +142,12 @@ export function connectHuyShowSocket(handlers: HuyShowSocketHandlers): () => voi
       s.on('order:expired', (payload: HuyOrderExpiredPayload) => {
         if (handlers.orderNumber && payload.orderNumber !== handlers.orderNumber) return;
         handlers.onOrderExpired?.(payload);
+      });
+    }
+
+    if (handlers.onShowsUpdated) {
+      s.on('shows:updated', (payload: HuyShowsUpdatedPayload) => {
+        handlers.onShowsUpdated?.(payload);
       });
     }
   });

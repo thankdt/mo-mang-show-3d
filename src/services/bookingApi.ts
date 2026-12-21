@@ -440,11 +440,18 @@ export function connectSeatSyncSocket(
   const onReconnectResync = typeof options === 'object' && options ? options.onReconnectResync : undefined;
 
   if (isHuyBackendActive()) {
-    if (!showId) return () => {};
     return connectHuyShowSocket({
       showId,
       onSeatDelta: (sid, delta) => {
         onUpdate({ type: 'seat_delta', showId: sid, delta });
+      },
+      onShowsUpdated: (payload) => {
+        onUpdate({
+          type: 'shows_update',
+          showId: payload.showId,
+          action: payload.action,
+          serverTime: payload.serverTime,
+        });
       },
       onReconnectResync,
     });
