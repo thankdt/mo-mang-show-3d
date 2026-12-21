@@ -423,7 +423,6 @@ export function MobileExperience() {
               isDrawer
               isMobilePrimary2D
               onSwitchTo3D={handleSwitchTo3D}
-              onOpenShowPicker={() => setShowSheetOpen(true)}
             />
           </div>
         </div>

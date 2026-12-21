@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Armchair,
   ArrowLeftRight,
-  Calendar,
   Check,
   Eye,
   List,
@@ -49,12 +48,10 @@ export function RightBookingSidebar({
   isDrawer = false,
   isMobilePrimary2D = false,
   onSwitchTo3D,
-  onOpenShowPicker,
 }: {
   isDrawer?: boolean;
   isMobilePrimary2D?: boolean;
   onSwitchTo3D?: () => void;
-  onOpenShowPicker?: () => void;
 }) {
   const sidebarTab = useVenueStore((s) => s.sidebarTab);
   const setSidebarTab = useVenueStore((s) => s.setSidebarTab);
@@ -139,8 +136,7 @@ export function RightBookingSidebar({
 
   const handleBookNow = async () => {
     if (!showLifecycle.isBookable && cartSeatIds.length === 0) {
-      if (onOpenShowPicker) onOpenShowPicker();
-      else if (onSwitchTo3D) onSwitchTo3D();
+      if (onSwitchTo3D) onSwitchTo3D();
       return;
     }
     if (cartSeatIds.length === 0) {
@@ -357,7 +353,11 @@ export function RightBookingSidebar({
         </div>
 
         {/* 3. Sleek 1-Row Horizontal Swipeable Zone Rail (Auto-Zooms Map on Tap — Zero 5-Row Wall!) */}
-        <div className="shrink-0 bg-[#060D20] border-t border-white/10 px-2.5 py-2">
+        <div
+          className={`shrink-0 bg-[#060D20] border-t border-white/10 px-2.5 py-2 ${
+            !showLifecycle.isBookable && cartSeatIds.length === 0 && !activeSeat ? 'pb-safe' : ''
+          }`}
+        >
           <div
             ref={zoneRailRef}
             className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x snap-mandatory"
@@ -403,7 +403,11 @@ export function RightBookingSidebar({
           const isUnavailable = seatStatus !== 'available' && !inCart;
           const activeEff = getEffectiveSeatPricing(show, activeSeat, overrides);
           return (
-            <div className="shrink-0 px-2.5 py-2 bg-[#0B152C] border-t border-[#E8B951]/35 flex items-center justify-between gap-2">
+            <div
+              className={`shrink-0 px-2.5 py-2 bg-[#0B152C] border-t border-[#E8B951]/35 flex items-center justify-between gap-2 ${
+                !showLifecycle.isBookable && cartSeatIds.length === 0 ? 'pb-safe' : ''
+              }`}
+            >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-white">
                   <span
@@ -507,48 +511,39 @@ export function RightBookingSidebar({
           </div>
         )}
 
-        {/* 5. Slim Single-Row Thumb-First Bottom Action Dock */}
-        <div className="shrink-0 px-3 py-2.5 pb-safe bg-[#050A17] border-t border-white/12 flex items-center justify-between gap-2.5">
-          <div className="min-w-0 leading-tight">
-            <div className="text-[10px] text-white/60 truncate">
-              {cartSeatIds.length > 0
-                ? `Tạm tính (${cartSeatIds.length} ghế)`
-                : !showLifecycle.isBookable
-                  ? `Show ${showLifecycle.label.toLowerCase()}`
+        {/* 5. Slim Single-Row Thumb-First Bottom Action Dock (Hidden for ended/non-bookable shows to avoid accidental taps!) */}
+        {(showLifecycle.isBookable || cartSeatIds.length > 0) && (
+          <div className="shrink-0 px-3 py-2.5 pb-safe bg-[#050A17] border-t border-white/12 flex items-center justify-between gap-2.5">
+            <div className="min-w-0 leading-tight">
+              <div className="text-[10px] text-white/60 truncate">
+                {cartSeatIds.length > 0
+                  ? `Tạm tính (${cartSeatIds.length} ghế)`
                   : 'Chạm ghế trên sơ đồ • Từ'}
+              </div>
+              <div className="text-[16px] font-bold text-[#F9DE91] tracking-tight truncate">
+                {displayPrice.toLocaleString('vi-VN')}đ
+              </div>
             </div>
-            <div className="text-[16px] font-bold text-[#F9DE91] tracking-tight truncate">
-              {displayPrice.toLocaleString('vi-VN')}đ
-            </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => void handleBookNow()}
-            className={`shrink-0 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.97] cursor-pointer ${
-              cartSeatIds.length > 0 || showLifecycle.isBookable
-                ? 'gold-cta shadow-[0_6px_20px_rgba(232,185,81,0.3)]'
-                : 'bg-[#E8B951]/18 border border-[#E8B951]/55 text-[#F9DE91]'
-            }`}
-          >
-            {cartSeatIds.length > 0 ? (
-              <>
-                <Ticket className="w-4 h-4" />
-                <span>Đặt vé ({cartSeatIds.length})</span>
-              </>
-            ) : showLifecycle.isBookable ? (
-              <>
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Gợi ý ghế đẹp</span>
-              </>
-            ) : (
-              <>
-                <Calendar className="w-3.5 h-3.5" />
-                <span>Đổi đêm diễn</span>
-              </>
-            )}
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => void handleBookNow()}
+              className="shrink-0 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.97] cursor-pointer gold-cta shadow-[0_6px_20px_rgba(232,185,81,0.3)]"
+            >
+              {cartSeatIds.length > 0 ? (
+                <>
+                  <Ticket className="w-4 h-4" />
+                  <span>Đặt vé ({cartSeatIds.length})</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Gợi ý ghế đẹp</span>
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </div>
     );
   }
