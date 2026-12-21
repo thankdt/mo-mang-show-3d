@@ -5,7 +5,6 @@ import {
   ChevronDown,
   Map as MapIcon,
   Moon,
-  ShieldCheck,
   Sun,
   Sunrise,
   Ticket,
@@ -304,17 +303,6 @@ export function TopNavBar() {
               ? savedSeller.sellerCode || activeRefCode || 'KPI Sale/CTV'
               : 'Sale / CTV'}
           </span>
-        </button>
-
-        {/* Admin / Agency / Check-in Portal Button */}
-        <button
-          type="button"
-          onClick={() => setActiveNav('admin')}
-          title="Mở Cổng Quản trị, Đại lý, Doanh thu & Soát vé QR"
-          className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-full glass-pill text-xs font-semibold text-white/85 hover:text-[#F9DE91] hover:border-[#E8B951]/60 transition-all cursor-pointer"
-        >
-          <ShieldCheck className="w-3.5 h-3.5 text-[#E8B951]" />
-          <span className="hidden xl:inline">Quản trị</span>
         </button>
 
         {/* Gleaming Golden Cart Pill (Only appears when user has picked >= 1 seat!) */}

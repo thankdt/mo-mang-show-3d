@@ -18,7 +18,6 @@ import {
   Moon,
   Plus,
   RotateCcw,
-  ShieldCheck,
   Sparkles,
   Sun,
   Sunrise,
@@ -1150,17 +1149,6 @@ export function MobileExperience() {
                 {savedSeller
                   ? `KPI ${savedSeller.sellerCode || savedSeller.fullName}`
                   : 'Đăng nhập Sale nhà / CTV & Xem KPI'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveNav('admin');
-                  setMenuSheetOpen(false);
-                }}
-                className="w-full py-2.5 rounded-xl bg-[#E8B951]/15 border border-[#E8B951]/45 text-xs font-bold text-[#F9DE91] flex items-center justify-center gap-1.5"
-              >
-                <ShieldCheck className="w-4 h-4" /> Cổng Quản trị / Đại lý / Soát vé QR
               </button>
 
               <button
