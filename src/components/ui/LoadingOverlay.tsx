@@ -48,7 +48,7 @@ export function LoadingOverlay({ isMobileViewport = false }: { isMobileViewport?
       <div className="absolute inset-0 bg-gradient-to-b from-[#060A12]/70 via-[#060A12]/55 to-[#060A12]/90" />
 
       <div className="relative z-10 flex flex-col items-center">
-        <MoMangLogo />
+        <MoMangLogo className="h-16 sm:h-20 w-auto" />
         <div className="mt-5 w-60 h-1.5 rounded-full bg-white/12 overflow-hidden shadow-inner">
           <div
             className="h-full bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F9DE91] transition-all duration-300 ease-out"

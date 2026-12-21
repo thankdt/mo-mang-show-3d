@@ -8,7 +8,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Mơ Màng Show" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/png" sizes="128x128" href="./favicon.png" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
     <title>Mơ Màng Show Tam Đảo — Digital Twin 3D Experience & Đặt Vé</title>
     <meta
       name="description"
@@ -31,9 +33,9 @@
     <style>
       #boot-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse 75% 55% at 50% 42%,rgba(232,185,81,.16) 0%,rgba(14,22,36,.92) 52%,#060A12 100%);font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;color:#F9DE91}
       #boot-splash.is-admin{background:#F5F5F7;color:#1D1D1F}
-      #boot-splash .bs-title{font-size:28px;font-weight:700;letter-spacing:.04em;color:#F9DE91;text-shadow:0 2px 24px rgba(232,185,81,.35)}
-      #boot-splash.is-admin .bs-title{color:#1D1D1F;text-shadow:none;font-size:22px}
-      #boot-splash .bs-sub{margin-top:4px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:rgba(249,222,145,.68)}
+      #boot-splash .bs-logo{width:132px;height:auto;display:block;filter:drop-shadow(0 6px 22px rgba(0,0,0,.45))}
+      #boot-splash.is-admin .bs-logo{width:108px;filter:drop-shadow(0 2px 8px rgba(15,23,42,.12))}
+      #boot-splash .bs-sub{margin-top:8px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:rgba(249,222,145,.74)}
       #boot-splash.is-admin .bs-sub{color:#6E6E73}
       #boot-splash .bs-bar{margin-top:20px;width:240px;height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
       #boot-splash.is-admin .bs-bar{background:rgba(0,0,0,.08)}
@@ -47,7 +49,7 @@
   <body class="bg-[#070B10] text-[#F5F5F5] antialiased selection:bg-[#E8B951]/30 selection:text-[#F9DE91] overflow-hidden">
     <div id="root">
       <div id="boot-splash" role="status" aria-label="Đang tải Mơ Màng Show">
-        <div class="bs-title">Mơ Màng Show</div>
+        <img class="bs-logo" src="./images/brand/logo-momang.png" alt="Mơ Màng Show" width="132" height="80" />
         <div class="bs-sub">Tam Đảo • Digital Twin 3D</div>
         <div class="bs-bar"><div class="bs-fill"></div></div>
         <div class="bs-hint">Đang khởi tạo không gian 3D Mơ Màng Show...</div>

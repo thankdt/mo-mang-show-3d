@@ -414,19 +414,15 @@ export function InteractiveSeatMap2D({
 
             {/* Official Map Header Title with Twin Mơ Màng Cloud Emblems (Matching Official Poster!) */}
             <g opacity="0.92">
-              {/* Left Cloud Logo */}
-              <path
-                d="M28 38 C20 38 15 33 16 27 C17 21 22 18 28 19 C31 12 40 9 48 12 C54 8 66 10 69 18 C76 19 80 25 79 31 C78 36 72 39 66 38 Z"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="1.2"
+              {/* Left Official Mơ Màng Show Logo */}
+              <image
+                href={assetUrl('images/brand/logo-momang.png')}
+                x="12"
+                y="6"
+                width="68"
+                height="41"
+                preserveAspectRatio="xMidYMid meet"
               />
-              <text x="47" y="27" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="700" fontFamily="Cormorant Garamond, serif">
-                Mơ Màng
-              </text>
-              <text x="47" y="34" textAnchor="middle" fill="#93C5FD" fontSize="4.6" fontWeight="800" letterSpacing="0.8">
-                SHOW
-              </text>
 
               {/* Center Official Title */}
               <text
