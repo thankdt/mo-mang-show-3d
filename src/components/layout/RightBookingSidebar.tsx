@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Armchair,
   ArrowLeftRight,
-  ArrowRight,
-  Box,
+  Calendar,
   Check,
   Eye,
   List,
   Map as MapIcon,
   Plus,
   Search,
+  Sparkles,
   Ticket,
   Trash2,
   Users,
@@ -31,20 +31,30 @@ function formatCountdown(msRemaining: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+const COMPACT_ZONE_LABELS: Record<string, string> = {
+  'Lưới võng trung tâm': 'Lưới võng',
+  'A3 (Lưới)': 'A3 Lưới',
+  'C (Trong nhà)': 'Khu C',
+};
+
 /**
- * V4.0 FLOATING LIQUID-GLASS 2D SEAT MAP & BOOKING PANEL:
- * - On Desktop: Floats gracefully as a rounded glass card on the right ONLY when user opens "Sơ đồ 2D"
- *   (so initial entry is 100% Full-Bleed 3D without any heavy permanent wall!).
- * - On Mobile: Renders cleanly inside the slide-over drawer.
+ * V5.1 FLOATING LIQUID-GLASS 2D SEAT MAP & BOOKING PANEL:
+ * - On Mobile Primary 2D (`isMobilePrimary2D`): Flagship single-screen native-app layout with
+ *   slim 1-row utility bar, collapsible search, full-bleed official Mơ Màng floorplan,
+ *   interactive 1-row tier filter legend, 1-row swipeable auto-zoom zone rail, contextual
+ *   floating seat/cart tray, and slim thumb-first bottom action dock.
+ * - On Desktop: Floats gracefully as a rounded glass card on the right when "Sơ đồ 2D" is open.
  */
 export function RightBookingSidebar({
   isDrawer = false,
   isMobilePrimary2D = false,
   onSwitchTo3D,
+  onOpenShowPicker,
 }: {
   isDrawer?: boolean;
   isMobilePrimary2D?: boolean;
   onSwitchTo3D?: () => void;
+  onOpenShowPicker?: () => void;
 }) {
   const sidebarTab = useVenueStore((s) => s.sidebarTab);
   const setSidebarTab = useVenueStore((s) => s.setSidebarTab);
@@ -78,6 +88,9 @@ export function RightBookingSidebar({
   const setMobileDrawerOpen = useVenueStore((s) => s.setMobileDrawerOpen);
 
   const [now, setNow] = useState(Date.now());
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const zoneRailRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!holdExpiresAt) return;
     const t = setInterval(() => {
@@ -86,6 +99,15 @@ export function RightBookingSidebar({
     }, 1000);
     return () => clearInterval(t);
   }, [holdExpiresAt, expireHoldIfNeeded]);
+
+  useEffect(() => {
+    const rail = zoneRailRef.current;
+    if (!rail) return;
+    const activeChip = rail.querySelector<HTMLElement>(`[data-zone="${CSS.escape(filterZone)}"]`);
+    if (activeChip) {
+      activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [filterZone]);
 
   const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
   const showLifecycle = getShowLifecycle(show);
@@ -100,7 +122,9 @@ export function RightBookingSidebar({
       if (onlyAvailable && (statuses[s.id] ?? 'available') !== 'available') return false;
       if (q && !s.id.toUpperCase().includes(q) && !s.zoneLabel.toUpperCase().includes(q)) return false;
       return true;
-    });
+    }).sort((a, b) =>
+      a.groupCode === b.groupCode ? a.seatNumber - b.seatNumber : a.groupCode.localeCompare(b.groupCode, 'en', { numeric: true })
+    );
   }, [filterZone, filterTier, onlyAvailable, searchQuery, statuses, overrides]);
 
   const displayPrice = useMemo(() => {
@@ -114,6 +138,11 @@ export function RightBookingSidebar({
   }, [cartSeatIds, activeSeat, show, overrides]);
 
   const handleBookNow = async () => {
+    if (!showLifecycle.isBookable && cartSeatIds.length === 0) {
+      if (onOpenShowPicker) onOpenShowPicker();
+      else if (onSwitchTo3D) onSwitchTo3D();
+      return;
+    }
     if (cartSeatIds.length === 0) {
       if (activeSeat && (statuses[activeSeat.id] ?? 'available') === 'available') {
         await toggleSeatInCart(activeSeat.id);
@@ -129,6 +158,404 @@ export function RightBookingSidebar({
 
   if (!isDrawer && (isZenFullscreen || !isMapPanelOpen)) return null;
 
+  // ============================================================================
+  // FLAGSHIP DEDICATED MOBILE 2D SINGLE-SCREEN LAYOUT (Zero Clutter, Max Map Area!)
+  // ============================================================================
+  if (isMobilePrimary2D) {
+    const showSearchInput = mobileSearchOpen || searchQuery.trim().length > 0;
+    const statusBadge = showLifecycle.isBookable
+      ? null
+      : { label: showLifecycle.label, className: showLifecycle.darkBadgeClass };
+
+    return (
+      <div className="w-full h-full flex flex-col bg-[#060C1B] text-white overflow-hidden">
+        {/* 1. Ultra-Slim Single-Row Utility Bar (~40px) */}
+        <div className="shrink-0 px-2.5 py-1.5 bg-[#070E20] border-b border-white/10 flex items-center justify-between gap-1.5">
+          {/* Compact Segmented Pill: Sơ đồ | Danh sách */}
+          <div className="inline-flex p-0.5 rounded-xl bg-white/[0.06] border border-white/10 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSidebarTab('map')}
+              className={`px-2.5 py-1 rounded-[10px] text-[11px] font-semibold flex items-center gap-1 transition ${
+                sidebarTab === 'map'
+                  ? 'bg-[#E8B951] text-[#141008] shadow-sm'
+                  : 'text-white/70 active:text-white'
+              }`}
+            >
+              <MapIcon className="w-3 h-3" />
+              <span>Sơ đồ</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSidebarTab('list')}
+              className={`px-2.5 py-1 rounded-[10px] text-[11px] font-semibold flex items-center gap-1 transition ${
+                sidebarTab === 'list'
+                  ? 'bg-[#E8B951] text-[#141008] shadow-sm'
+                  : 'text-white/70 active:text-white'
+              }`}
+            >
+              <List className="w-3 h-3" />
+              <span>Danh sách</span>
+            </button>
+          </div>
+
+          {/* Right Quick Actions: Search Icon + 2 Adjacent + Only Available */}
+          <div className="flex items-center gap-1 min-w-0">
+            {showLifecycle.isBookable && (
+              <button
+                type="button"
+                onClick={() => findAdjacentSeats(2)}
+                className="px-2 py-1.5 rounded-xl bg-[#E8B951]/15 active:bg-[#E8B951]/30 border border-[#E8B951]/35 text-[10.5px] font-semibold text-[#F9DE91] flex items-center gap-1 whitespace-nowrap shrink-0 transition"
+                title="Tự chọn 2 ghế liền nhau"
+              >
+                <Users className="w-3 h-3 shrink-0" />
+                <span>2 liền</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setOnlyAvailable(!onlyAvailable)}
+              className={`px-2 py-1.5 rounded-xl text-[10.5px] font-semibold border transition whitespace-nowrap shrink-0 ${
+                onlyAvailable
+                  ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
+                  : 'bg-white/[0.06] text-white/75 border-white/10'
+              }`}
+            >
+              {onlyAvailable ? '✓ Trống' : 'Trống'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (showSearchInput) {
+                  setSearchQuery('');
+                  setMobileSearchOpen(false);
+                } else {
+                  setMobileSearchOpen(true);
+                }
+              }}
+              aria-label="Tìm mã ghế"
+              className={`w-7 h-7 rounded-xl border flex items-center justify-center shrink-0 transition ${
+                showSearchInput
+                  ? 'bg-[#E8B951]/22 border-[#E8B951]/55 text-[#F9DE91]'
+                  : 'bg-white/[0.06] border-white/10 text-white/80'
+              }`}
+            >
+              {showSearchInput ? <X className="w-3.5 h-3.5" /> : <Search className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Collapsible Inline Search Input (ONLY takes space when user taps magnifying glass!) */}
+        {showSearchInput && (
+          <div className="shrink-0 px-2.5 py-1.5 bg-[#081126] border-b border-white/10 flex items-center gap-1.5">
+            <div className="relative flex-1">
+              <Search className="w-3.5 h-3.5 text-white/45 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                id="seat-search-mobile-2d"
+                name="seatSearch"
+                aria-label="Tìm mã ghế"
+                autoFocus
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Nhập mã ghế (VD: A1-10, D5-10, LV-04)..."
+                className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-black/45 border border-[#E8B951]/40 text-xs text-white placeholder:text-white/40 outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-white/55"
+                  aria-label="Xóa tìm kiếm"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* 2. HERO FLEX-1 MAIN AREA: Full-Bleed Official 2D Map OR Clean Full-Height Seat List */}
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          {sidebarTab === 'map' ? (
+            <InteractiveSeatMap2D mobileHero statusBadge={statusBadge} />
+          ) : (
+            <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-white/[0.06] bg-[#070D1D]">
+              {filteredSeats.slice(0, 150).map((seat) => {
+                const st = statuses[seat.id] ?? 'available';
+                const inCart = cartSeatIds.includes(seat.id);
+                const eff = getEffectiveSeatPricing(show, seat, overrides);
+                return (
+                  <div
+                    key={seat.id}
+                    onClick={() => focusSeat(seat.id, true)}
+                    className={`px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs transition ${
+                      activeSeatId === seat.id ? 'bg-[#E8B951]/14' : 'active:bg-white/[0.05]'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 font-semibold text-white">
+                        <span
+                          className="w-2.5 h-2.5 rounded-[3px] shrink-0"
+                          style={{ backgroundColor: TIER_META[eff.tier].color }}
+                        />
+                        <span>{seat.id}</span>
+                        <span className="text-[10.5px] text-white/55 font-normal truncate">
+                          • {seat.zoneLabel}
+                        </span>
+                      </div>
+                      <div className="text-[10.5px] text-[#F9DE91]/90 font-medium mt-0.5">
+                        {eff.price.toLocaleString('vi-VN')}đ{' '}
+                        <span className="text-white/45 font-normal">• ~{seat.distanceToStage}m</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          enterSeatView(seat.id);
+                        }}
+                        title="Ngồi thử 3D"
+                        className="px-2 py-1.5 rounded-lg bg-white/[0.08] text-[#F9DE91] text-[10.5px] font-semibold flex items-center gap-1"
+                      >
+                        <Eye className="w-3 h-3" /> 3D
+                      </button>
+                      <button
+                        type="button"
+                        disabled={st !== 'available' && !inCart}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void toggleSeatInCart(seat.id);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-[10.5px] font-bold transition ${
+                          inCart
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/45'
+                            : st === 'available'
+                              ? 'bg-[#E8B951] text-[#141008]'
+                              : 'bg-white/5 text-white/30 cursor-not-allowed'
+                        }`}
+                      >
+                        {inCart ? 'Đã chọn' : st === 'available' ? 'Chọn' : st === 'sold' ? 'Hết' : 'Giữ'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+              {filteredSeats.length === 0 && (
+                <div className="py-12 text-center text-xs text-white/50">
+                  Không tìm thấy ghế phù hợp bộ lọc hiện tại.
+                </div>
+              )}
+              {filteredSeats.length > 150 && (
+                <div className="py-2.5 text-center text-[10.5px] text-white/50">
+                  Đang hiện 150/{filteredSeats.length} ghế — bấm biểu tượng 🔍 để tìm nhanh theo mã.
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* 3. Sleek 1-Row Horizontal Swipeable Zone Rail (Auto-Zooms Map on Tap — Zero 5-Row Wall!) */}
+        <div className="shrink-0 bg-[#060D20] border-t border-white/10 px-2.5 py-2">
+          <div
+            ref={zoneRailRef}
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x snap-mandatory"
+          >
+            <button
+              type="button"
+              data-zone="ALL"
+              onClick={() => setFilterZone('ALL')}
+              className={`shrink-0 snap-start px-3 py-1 rounded-full text-[11px] border transition whitespace-nowrap ${
+                filterZone === 'ALL'
+                  ? 'bg-[#E8B951] text-[#141008] border-[#F9DE91] font-bold shadow-[0_2px_10px_rgba(232,185,81,0.3)]'
+                  : 'bg-white/[0.05] text-white/75 border-white/10 font-medium'
+              }`}
+            >
+              Tất cả
+            </button>
+            {MACRO_ZONES.map((z) => {
+              const active = filterZone === z.label;
+              const shortLabel = COMPACT_ZONE_LABELS[z.label] ?? z.label;
+              return (
+                <button
+                  key={z.label}
+                  data-zone={z.label}
+                  type="button"
+                  onClick={() => setFilterZone(active ? 'ALL' : z.label)}
+                  className={`shrink-0 snap-start px-2.5 py-1 rounded-full text-[11px] border transition whitespace-nowrap ${
+                    active
+                      ? 'bg-[#E8B951]/22 text-[#F9DE91] border-[#E8B951]/70 font-bold shadow-sm'
+                      : 'bg-white/[0.05] text-white/75 border-white/10 font-medium'
+                  }`}
+                >
+                  {shortLabel} <span className="opacity-55 text-[10px]">({z.count})</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 4. Contextual Compact Seat Inspector / Active Cart Strip (Only visible when needed!) */}
+        {activeSeat && (() => {
+          const seatStatus = statuses[activeSeat.id] ?? 'available';
+          const inCart = cartSeatIds.includes(activeSeat.id);
+          const isUnavailable = seatStatus !== 'available' && !inCart;
+          const activeEff = getEffectiveSeatPricing(show, activeSeat, overrides);
+          return (
+            <div className="shrink-0 px-2.5 py-2 bg-[#0B152C] border-t border-[#E8B951]/35 flex items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                  <span
+                    className="w-2.5 h-2.5 rounded-[3px] shrink-0"
+                    style={{ backgroundColor: TIER_META[activeEff.tier].color }}
+                  />
+                  <span className="truncate">Ghế {activeSeat.id}</span>
+                  <span className="text-[#F9DE91] shrink-0">
+                    • {activeEff.price.toLocaleString('vi-VN')}đ
+                  </span>
+                </div>
+                <div className="text-[10px] text-white/60 truncate">
+                  {activeSeat.zoneLabel} • ~{activeSeat.distanceToStage}m tới sân khấu
+                </div>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => enterSeatView(activeSeat.id)}
+                  className="px-2.5 py-1.5 rounded-xl bg-white/10 border border-[#E8B951]/40 text-[10.5px] font-semibold text-[#F9DE91] flex items-center gap-1 active:scale-95 transition"
+                >
+                  <Eye className="w-3 h-3" /> 3D
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openCompareModal(activeSeat.id)}
+                  aria-label="So sánh 2 ghế"
+                  className="p-1.5 rounded-xl bg-white/[0.08] text-white/80 active:scale-95 transition"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5 text-[#E8B951]" />
+                </button>
+                <button
+                  type="button"
+                  disabled={isUnavailable}
+                  onClick={() => void toggleSeatInCart(activeSeat.id)}
+                  className={`px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold flex items-center gap-1 transition active:scale-95 ${
+                    inCart
+                      ? 'bg-emerald-500/22 text-emerald-200 border border-emerald-400/50'
+                      : isUnavailable
+                        ? 'bg-white/5 text-white/35 cursor-not-allowed'
+                        : 'gold-cta'
+                  }`}
+                >
+                  {inCart ? (
+                    <>
+                      <Check className="w-3 h-3" /> Đã chọn
+                    </>
+                  ) : seatStatus === 'sold' ? (
+                    'Hết'
+                  ) : (
+                    <>
+                      <Plus className="w-3 h-3" /> Chọn
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => focusSeat(null)}
+                  aria-label="Đóng thẻ ghế"
+                  className="p-1 rounded-lg text-white/45 active:text-white"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+
+        {cartSeatIds.length > 0 && (
+          <div className="shrink-0 px-2.5 py-1.5 bg-[#15120A] border-t border-[#E8B951]/30 flex items-center gap-2">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0">
+              {cartSeatIds.map((id) => {
+                const s = SEATS_BY_ID[id];
+                return (
+                  <span
+                    key={id}
+                    className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-black/50 text-[#F9DE91] border border-[#E8B951]/45"
+                  >
+                    <span
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{ backgroundColor: s ? TIER_META[s.tier].color : '#E8B951' }}
+                    />
+                    {id}
+                    <button
+                      type="button"
+                      onClick={() => void removeSeatFromCart(id)}
+                      aria-label={`Bỏ ghế ${id}`}
+                      className="text-white/60 active:text-red-300"
+                    >
+                      <X className="w-2.5 h-2.5" />
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+            {holdExpiresAt && (
+              <span className="shrink-0 font-mono text-[10.5px] font-bold text-amber-300">
+                ⏱ {formatCountdown(holdExpiresAt - now)}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* 5. Slim Single-Row Thumb-First Bottom Action Dock */}
+        <div className="shrink-0 px-3 py-2.5 pb-safe bg-[#050A17] border-t border-white/12 flex items-center justify-between gap-2.5">
+          <div className="min-w-0 leading-tight">
+            <div className="text-[10px] text-white/60 truncate">
+              {cartSeatIds.length > 0
+                ? `Tạm tính (${cartSeatIds.length} ghế)`
+                : !showLifecycle.isBookable
+                  ? `Show ${showLifecycle.label.toLowerCase()}`
+                  : 'Chạm ghế trên sơ đồ • Từ'}
+            </div>
+            <div className="text-[16px] font-bold text-[#F9DE91] tracking-tight truncate">
+              {displayPrice.toLocaleString('vi-VN')}đ
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void handleBookNow()}
+            className={`shrink-0 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.97] cursor-pointer ${
+              cartSeatIds.length > 0 || showLifecycle.isBookable
+                ? 'gold-cta shadow-[0_6px_20px_rgba(232,185,81,0.3)]'
+                : 'bg-[#E8B951]/18 border border-[#E8B951]/55 text-[#F9DE91]'
+            }`}
+          >
+            {cartSeatIds.length > 0 ? (
+              <>
+                <Ticket className="w-4 h-4" />
+                <span>Đặt vé ({cartSeatIds.length})</span>
+              </>
+            ) : showLifecycle.isBookable ? (
+              <>
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Gợi ý ghế đẹp</span>
+              </>
+            ) : (
+              <>
+                <Calendar className="w-3.5 h-3.5" />
+                <span>Đổi đêm diễn</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // DESKTOP FLOATING PANEL & SECONDARY MOBILE DRAWER LAYOUT
+  // ============================================================================
   return (
     <aside
       className={
@@ -178,7 +605,7 @@ export function RightBookingSidebar({
 
       {/* Scrollable Body */}
       <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-3">
-        {/* Live Show Lifecycle Notice Banner (Ended / Paused / Sold Out / All Held) */}
+        {/* Live Show Lifecycle Notice Banner */}
         {showLifecycle.noticeText && (
           <div className={`px-3 py-2 rounded-xl text-[11px] font-medium leading-snug ${showLifecycle.darkBadgeClass}`}>
             <strong className="font-bold mr-1">[{showLifecycle.label}]</strong>
@@ -244,7 +671,7 @@ export function RightBookingSidebar({
 
         {/* Interactive 2D SVG Map OR Searchable Seat List */}
         {sidebarTab === 'map' ? (
-          <InteractiveSeatMap2D compact={!isMobilePrimary2D} />
+          <InteractiveSeatMap2D compact />
         ) : (
           <div className="rounded-2xl bg-black/35 border border-white/10 max-h-[290px] overflow-y-auto divide-y divide-white/5">
             {filteredSeats.slice(0, 120).map((seat) => {
@@ -315,11 +742,8 @@ export function RightBookingSidebar({
           </div>
         )}
 
-        {/* UX-3 FIX: Focused Seat Quick Actions positioned IMMEDIATELY below 2D map so mobile users see it above the fold! */}
+        {/* Focused Seat Quick Actions */}
         {activeSeat && (() => {
-          const seatStatus = statuses[activeSeat.id] ?? 'available';
-          const inCart = cartSeatIds.includes(activeSeat.id);
-          const isUnavailable = seatStatus !== 'available' && !inCart;
           const activeEff = getEffectiveSeatPricing(show, activeSeat, overrides);
           return (
             <div className="rounded-2xl p-3 bg-white/[0.06] border border-[#E8B951]/45 space-y-2 shadow-lg">
@@ -338,32 +762,6 @@ export function RightBookingSidebar({
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
-                {isMobilePrimary2D && (
-                  <button
-                    type="button"
-                    disabled={isUnavailable}
-                    onClick={() => void toggleSeatInCart(activeSeat.id)}
-                    className={`flex-1 flex items-center justify-center gap-1 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer ${
-                      inCart
-                        ? 'bg-emerald-500/22 text-emerald-200 border border-emerald-400/50'
-                        : isUnavailable
-                          ? 'bg-white/5 text-white/35 cursor-not-allowed'
-                          : 'gold-cta'
-                    }`}
-                  >
-                    {inCart ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" /> Đã chọn
-                      </>
-                    ) : seatStatus === 'sold' ? (
-                      'Đã bán'
-                    ) : (
-                      <>
-                        <Plus className="w-3.5 h-3.5" /> Chọn ghế
-                      </>
-                    )}
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -372,25 +770,22 @@ export function RightBookingSidebar({
                   }}
                   className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white/10 hover:bg-white/18 border border-[#E8B951]/40 text-[11px] font-semibold text-[#F9DE91] transition cursor-pointer"
                 >
-                  <Eye className="w-3.5 h-3.5" /> {isMobilePrimary2D ? 'Ngồi thử 3D' : 'Ngồi thử 360°'}
+                  <Eye className="w-3.5 h-3.5" /> Ngồi thử 360°
                 </button>
                 <button
                   type="button"
                   onClick={() => openCompareModal(activeSeat.id)}
-                  className={`${
-                    isMobilePrimary2D ? 'px-2.5' : 'flex-1'
-                  } flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-medium text-white transition cursor-pointer`}
-                  aria-label="So sánh 2 ghế"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-[11px] font-medium text-white transition cursor-pointer"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5 text-[#E8B951]" />
-                  {!isMobilePrimary2D && <span>So sánh 2 ghế</span>}
+                  <span>So sánh 2 ghế</span>
                 </button>
               </div>
             </div>
           );
         })()}
 
-        {/* Quick 1-Tap Zone Chips (fills empty drawer space cleanly & lets mobile users highlight/filter any zone in 1 tap!) */}
+        {/* Quick 1-Tap Zone Chips */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[10px] text-white/55 px-0.5">
             <span className="uppercase tracking-[0.14em] font-semibold">Lọc nhanh theo khu vực</span>
@@ -435,33 +830,6 @@ export function RightBookingSidebar({
             })}
           </div>
         </div>
-
-        {/* Optional 3D Experience Invite Card (Mobile 2D-first mode only) */}
-        {isMobilePrimary2D && onSwitchTo3D && (
-          <button
-            type="button"
-            onClick={onSwitchTo3D}
-            className="w-full rounded-2xl px-3.5 py-2.5 bg-gradient-to-r from-[#1A1510] via-[#17120D] to-[#111726] border border-[#E8B951]/40 flex items-center justify-between gap-2.5 text-left active:scale-[0.99] transition"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-[#E8B951]/20 border border-[#E8B951]/45 flex items-center justify-center shrink-0">
-                <Box className="w-4 h-4 text-[#F9DE91]" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[11.5px] font-bold text-[#F9DE91] truncate">
-                  Trải nghiệm không gian sân khấu 3D
-                </div>
-                <div className="text-[10px] text-white/65 truncate">
-                  Xoay 360°, xem ánh sáng &amp; ngồi thử góc nhìn từng ghế
-                </div>
-              </div>
-            </div>
-            <span className="shrink-0 px-2.5 py-1.5 rounded-xl bg-[#E8B951]/20 border border-[#E8B951]/50 text-[10.5px] font-bold text-[#F9DE91] flex items-center gap-1">
-              <span>Xem 3D</span>
-              <ArrowRight className="w-3 h-3" />
-            </span>
-          </button>
-        )}
 
         {/* Active Cart Chips + Hold Countdown */}
         {cartSeatIds.length > 0 && (

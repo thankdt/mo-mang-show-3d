@@ -1,21 +1,65 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
+import { assetUrl } from '@/utils/assetUrl';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import type { SeatRecord, TicketTier } from '@/types/venue';
 
 interface InteractiveSeatMap2DProps {
   compact?: boolean;
+  /** Full-bleed responsive mobile 2D canvas mode (fills parent flex height, uses floating glass controls) */
+  mobileHero?: boolean;
+  /** Optional lifecycle status badge shown inside floating map overlay (e.g. "Đã kết thúc") */
+  statusBadge?: { label: string; className: string } | null;
   onSeatPicked?: (seatId: string) => void;
+}
+
+const STAR_PARTICLES: Array<{ x: number; y: number; r: number; o: number }> = [
+  { x: 24, y: 26, r: 1.1, o: 0.7 },
+  { x: 76, y: 42, r: 0.9, o: 0.55 },
+  { x: 132, y: 22, r: 1.3, o: 0.8 },
+  { x: 186, y: 54, r: 0.8, o: 0.5 },
+  { x: 238, y: 32, r: 1.2, o: 0.75 },
+  { x: 282, y: 48, r: 1.0, o: 0.65 },
+  { x: 408, y: 28, r: 1.2, o: 0.75 },
+  { x: 452, y: 52, r: 0.9, o: 0.6 },
+  { x: 504, y: 22, r: 1.1, o: 0.7 },
+  { x: 618, y: 32, r: 1.0, o: 0.65 },
+  { x: 46, y: 92, r: 1.0, o: 0.5 },
+  { x: 148, y: 98, r: 1.1, o: 0.6 },
+  { x: 242, y: 88, r: 0.9, o: 0.55 },
+  { x: 440, y: 74, r: 1.0, o: 0.55 },
+  { x: 30, y: 342, r: 1.1, o: 0.55 },
+  { x: 66, y: 386, r: 0.9, o: 0.45 },
+  { x: 28, y: 432, r: 1.2, o: 0.6 },
+  { x: 172, y: 332, r: 0.9, o: 0.45 },
+  { x: 608, y: 332, r: 1.1, o: 0.55 },
+  { x: 586, y: 422, r: 1.0, o: 0.5 },
+];
+
+/** Visual 2D projection helper: lifts D1–D2 cleanly above the white LỐI ĐI corridor just like the official floorplan */
+function getVisualSeatXY(seat: SeatRecord): { x: number; y: number } {
+  if (seat.groupCode === 'D1' || seat.groupCode === 'D2') {
+    return { x: seat.map2D.x, y: seat.map2D.y - 19 };
+  }
+  return seat.map2D;
 }
 
 /**
  * Interactive Zoom/Pan 2D SVG Seat Map ("SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW")
- * Layout matches official floorplan `2778.png` 1-to-1 with all 868 exact seats across 44 groups.
+ * Faithfully mirrors the official Mơ Màng Show Tam Đảo floorplan with luminous midnight-blue
+ * starry sky, cloud stage with real photo, crisp walkways, color-coded rounded-square seats
+ * with dynamic seat numbers on zoom, and 1-tap auto-zoom by zone.
  */
-export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: InteractiveSeatMap2DProps) {
+export function InteractiveSeatMap2D({
+  compact = false,
+  mobileHero = false,
+  statusBadge = null,
+  onSeatPicked,
+}: InteractiveSeatMap2DProps) {
   const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
@@ -32,10 +76,13 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
   const focusSeat = useVenueStore((s) => s.focusSeat);
   const enterSeatView = useVenueStore((s) => s.enterSeatView);
   const setHoveredSeat = useVenueStore((s) => s.setHoveredSeat);
+  const setFilterTier = useVenueStore((s) => s.setFilterTier);
   const toggleSeatInCart = useVenueStore((s) => s.toggleSeatInCart);
 
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isInteracting, setIsInteracting] = useState(false);
+
   const dragRef = useRef<{ active: boolean; moved: boolean; sx: number; sy: number; px: number; py: number }>({
     active: false,
     moved: false,
@@ -65,6 +112,45 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
   const cartSet = useMemo(() => new Set(cartSeatIds), [cartSeatIds]);
   const queryNorm = searchQuery.trim().toUpperCase();
 
+  // Precompute visual bounding boxes per zone for silky 1-tap auto-zoom on mobile & desktop!
+  const zoneBounds = useMemo(() => {
+    const map = new Map<string, { minX: number; maxX: number; minY: number; maxY: number }>();
+    for (const s of ALL_SEATS) {
+      const { x, y } = getVisualSeatXY(s);
+      const b = map.get(s.zoneLabel);
+      if (!b) {
+        map.set(s.zoneLabel, { minX: x, maxX: x, minY: y, maxY: y });
+      } else {
+        if (x < b.minX) b.minX = x;
+        if (x > b.maxX) b.maxX = x;
+        if (y < b.minY) b.minY = y;
+        if (y > b.maxY) b.maxY = y;
+      }
+    }
+    return map;
+  }, []);
+
+  // Auto-zoom cleanly onto the chosen zone when customer taps a zone pill (and reset cleanly on 'ALL')
+  useEffect(() => {
+    if (filterZone === 'ALL') {
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+    const b = zoneBounds.get(filterZone);
+    if (!b) return;
+    const cx = (b.minX + b.maxX) / 2;
+    const cy = (b.minY + b.maxY) / 2;
+    const spanX = Math.max(76, b.maxX - b.minX + 54);
+    const spanY = Math.max(66, b.maxY - b.minY + 48);
+    const targetZoom = Math.max(1.55, Math.min(2.85, Math.min(640 / spanX, 460 / spanY)));
+    setZoom(targetZoom);
+    setPan({
+      x: Math.max(-255, Math.min(255, 320 - cx)),
+      y: Math.max(-195, Math.min(195, 230 - cy)),
+    });
+  }, [filterZone, zoneBounds]);
+
   const stats = useMemo(() => {
     let total = 0;
     let available = 0;
@@ -81,12 +167,17 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
-    setZoom((z) => Math.max(1, Math.min(3.5, z - Math.sign(e.deltaY) * 0.28)));
+    setZoom((z) => {
+      const next = Math.max(1, Math.min(3.8, z - Math.sign(e.deltaY) * 0.3));
+      if (next <= 1.02) setPan({ x: 0, y: 0 });
+      return next;
+    });
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType === 'touch') return; // Handled smoothly by dedicated touch/pinch handlers below
+    if (e.pointerType === 'touch') return;
     if (zoom <= 1.02) return;
+    setIsInteracting(true);
     dragRef.current = { active: true, moved: false, sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y };
   };
 
@@ -98,18 +189,19 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
     const dx = (e.clientX - dragRef.current.sx) / zoom;
     const dy = (e.clientY - dragRef.current.sy) / zoom;
     setPan({
-      x: Math.max(-240, Math.min(240, dragRef.current.px + dx)),
-      y: Math.max(-190, Math.min(190, dragRef.current.py + dy)),
+      x: Math.max(-265, Math.min(265, dragRef.current.px + dx)),
+      y: Math.max(-205, Math.min(205, dragRef.current.py + dy)),
     });
   };
 
   const handlePointerUp = () => {
     dragRef.current.active = false;
+    setIsInteracting(false);
   };
 
-  // UX-4 FIX: Native 2-finger pinch-to-zoom + 1-finger pan on touchscreens (without blocking 1-finger drawer scroll at 1x!)
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 2) {
+      setIsInteracting(true);
       const [t1, t2] = [e.touches[0], e.touches[1]];
       const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
       pinchRef.current = {
@@ -123,6 +215,7 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
       };
       dragRef.current.active = false;
     } else if (e.touches.length === 1 && zoom > 1.02) {
+      setIsInteracting(true);
       const t = e.touches[0];
       dragRef.current = { active: true, moved: false, sx: t.clientX, sy: t.clientY, px: pan.x, py: pan.y };
     }
@@ -133,7 +226,7 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
       e.preventDefault();
       const [t1, t2] = [e.touches[0], e.touches[1]];
       const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-      const nextZoom = Math.max(1, Math.min(3.5, pinchRef.current.startZoom * (dist / pinchRef.current.startDist)));
+      const nextZoom = Math.max(1, Math.min(3.8, pinchRef.current.startZoom * (dist / pinchRef.current.startDist)));
       const midX = (t1.clientX + t2.clientX) / 2;
       const midY = (t1.clientY + t2.clientY) / 2;
       const dx = (midX - pinchRef.current.startMidX) / nextZoom;
@@ -143,8 +236,8 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
         setPan({ x: 0, y: 0 });
       } else {
         setPan({
-          x: Math.max(-240, Math.min(240, pinchRef.current.startPanX + dx)),
-          y: Math.max(-190, Math.min(190, pinchRef.current.startPanY + dy)),
+          x: Math.max(-265, Math.min(265, pinchRef.current.startPanX + dx)),
+          y: Math.max(-205, Math.min(205, pinchRef.current.startPanY + dy)),
         });
       }
       return;
@@ -158,8 +251,8 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
       const dx = (t.clientX - dragRef.current.sx) / zoom;
       const dy = (t.clientY - dragRef.current.sy) / zoom;
       setPan({
-        x: Math.max(-240, Math.min(240, dragRef.current.px + dx)),
-        y: Math.max(-190, Math.min(190, dragRef.current.py + dy)),
+        x: Math.max(-265, Math.min(265, dragRef.current.px + dx)),
+        y: Math.max(-205, Math.min(205, dragRef.current.py + dy)),
       });
     }
   };
@@ -170,6 +263,7 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
     }
     if (e.touches.length === 0) {
       dragRef.current.active = false;
+      setIsInteracting(false);
     }
   };
 
@@ -178,49 +272,66 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
     setPan({ x: 0, y: 0 });
   };
 
-  return (
-    <div className="rounded-xl overflow-hidden bg-gradient-to-b from-[#071534] via-[#07142F] to-[#050E24] border border-[#2B4886]/55 shadow-inner flex flex-col">
-      {/* Header */}
-      <div className="px-2.5 py-1.5 flex items-center justify-between gap-1.5 border-b border-white/10">
-        <span className="text-[10px] font-bold tracking-wide text-white uppercase whitespace-nowrap truncate">
-          SƠ ĐỒ MƠ MÀNG SHOW
-        </span>
-        <div className="flex items-center gap-1 shrink-0">
-          <span className="text-[10px] text-[#93C5FD] whitespace-nowrap mr-0.5">
-            {stats.available}/{stats.total} trống
-          </span>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.min(3.5, z + 0.5))}
-            title="Phóng to sơ đồ 2D"
-            className="p-1 rounded bg-white/10 hover:bg-white/20 text-white"
-          >
-            <Plus className="w-3 h-3" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(1, z - 0.5))}
-            title="Thu nhỏ sơ đồ 2D"
-            className="p-1 rounded bg-white/10 hover:bg-white/20 text-white"
-          >
-            <Minus className="w-3 h-3" />
-          </button>
-          <button
-            type="button"
-            onClick={resetView}
-            title="Đặt lại sơ đồ 2D"
-            className="p-1 rounded bg-white/10 hover:bg-white/20 text-white"
-          >
-            <RotateCcw className="w-3 h-3" />
-          </button>
-        </div>
-      </div>
+  const showSeatNumbers = zoom >= 1.55;
+  const stagePhotoUrl = assetUrl('images/official/gallery-05-twilight-wide.webp');
 
-      {/* Interactive Zoom/Pan SVG mirroring official 2778.png floorplan */}
+  return (
+    <div
+      className={
+        mobileHero
+          ? 'relative w-full h-full flex flex-col overflow-hidden bg-gradient-to-b from-[#061A5E] via-[#072074] to-[#04103B]'
+          : 'rounded-xl overflow-hidden bg-gradient-to-b from-[#061A5E] via-[#072074] to-[#04103B] border border-[#3B6FE0]/45 shadow-inner flex flex-col'
+      }
+    >
+      {/* Compact Header (Desktop & Drawer mode only; Mobile Hero uses floating glass overlays to maximize map height!) */}
+      {!mobileHero && (
+        <div className="px-2.5 py-1.5 flex items-center justify-between gap-1.5 border-b border-white/10 bg-[#04113D]/70">
+          <span className="text-[10px] font-bold tracking-wide text-white uppercase whitespace-nowrap truncate">
+            SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW
+          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            <span className="text-[10px] text-[#93C5FD] whitespace-nowrap mr-0.5">
+              {stats.available}/{stats.total} trống
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(3.8, z + 0.55))}
+              title="Phóng to sơ đồ 2D"
+              className="p-1 rounded bg-white/10 hover:bg-white/20 text-white"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setZoom((z) => {
+                  const next = Math.max(1, z - 0.55);
+                  if (next <= 1.02) setPan({ x: 0, y: 0 });
+                  return next;
+                })
+              }
+              title="Thu nhỏ sơ đồ 2D"
+              className="p-1 rounded bg-white/10 hover:bg-white/20 text-white"
+            >
+              <Minus className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={resetView}
+              title="Đặt lại sơ đồ 2D"
+              className="p-1 rounded bg-white/10 hover:bg-white/20 text-white"
+            >
+              <RotateCcw className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Zoom/Pan SVG mirroring official Mơ Màng Show floorplan */}
       <div
-        className={`relative w-full select-none overflow-hidden ${compact ? 'h-[245px]' : 'h-[305px] sm:h-[360px]'} ${
-          zoom > 1.02 ? 'cursor-grab active:cursor-grabbing touch-none' : 'cursor-default touch-pan-y'
-        }`}
+        className={`relative w-full select-none overflow-hidden ${
+          mobileHero ? 'flex-1 min-h-0' : compact ? 'h-[248px]' : 'h-[310px] sm:h-[365px]'
+        } ${zoom > 1.02 ? 'cursor-grab active:cursor-grabbing touch-none' : 'cursor-default touch-pan-y'}`}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -231,151 +342,354 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
       >
-        <svg viewBox="0 0 640 460" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
+        <svg viewBox="2 6 624 446" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            {/* Official starry royal-blue backdrop gradients */}
+            <linearGradient id="mm2dBg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#072276" />
+              <stop offset="48%" stopColor="#08247D" />
+              <stop offset="100%" stopColor="#041246" />
+            </linearGradient>
+            <radialGradient id="mm2dStageBeam" cx="50%" cy="18%" r="48%">
+              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.34" />
+              <stop offset="55%" stopColor="#1D4ED8" stopOpacity="0.14" />
+              <stop offset="100%" stopColor="#061754" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="mm2dStageOverlay" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0F172A" stopOpacity="0.12" />
+              <stop offset="65%" stopColor="#1E140B" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#0B0908" stopOpacity="0.72" />
+            </linearGradient>
+            <linearGradient id="mm2dWoodStairs" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#855830" />
+              <stop offset="100%" stopColor="#5C3B1E" />
+            </linearGradient>
+            {/* Iconic fluffy Mơ Màng Cloud silhouette matching official stage emblem */}
+            <clipPath id="mm2dStageCloudClip">
+              <path d="M292 174 C272 174 260 159 262 143 C264 128 276 118 290 118 C293 101 309 88 329 90 C340 78 364 78 376 92 C394 90 410 102 412 119 C426 121 436 134 434 148 C432 164 418 175 400 174 C389 182 371 183 358 177 C344 184 323 183 312 176 C305 178 298 176 292 174 Z" />
+            </clipPath>
+          </defs>
+
           <g
+            className={isInteracting ? '' : 'transition-transform duration-300 ease-out'}
             transform={`translate(${320 + pan.x * zoom}, ${230 + pan.y * zoom}) scale(${zoom}) translate(-320, -230)`}
           >
-            {/* === STAGE ("SÂN KHẤU" — Circular Cloud Emblem matching 2778.png!) === */}
-            <ellipse cx="348" cy="140" rx="64" ry="44" fill="#3C2F22" stroke="#E8B951" strokeWidth="2.4" />
+            {/* === LUMINOUS STARRY MIDNIGHT BACKDROP (Matching Official Map!) === */}
+            <rect x="-240" y="-180" width="1120" height="820" fill="url(#mm2dBg)" />
+            <rect x="0" y="0" width="640" height="460" fill="url(#mm2dStageBeam)" />
+            {/* Subtle concert light shafts */}
+            <polygon points="300,0 396,0 442,218 254,218" fill="#60A5FA" opacity="0.065" />
+            <polygon points="212,0 264,0 288,180 180,180" fill="#93C5FD" opacity="0.045" />
+            <polygon points="432,0 484,0 508,180 400,180" fill="#93C5FD" opacity="0.045" />
+            {STAR_PARTICLES.map((p, idx) => (
+              <circle key={idx} cx={p.x} cy={p.y} r={p.r} fill="#DBEAFE" opacity={p.o} />
+            ))}
+
+            {/* Official Map Header Title with Twin Mơ Màng Cloud Emblems (Matching Official Poster!) */}
+            <g opacity="0.92">
+              {/* Left Cloud Logo */}
+              <path
+                d="M28 38 C20 38 15 33 16 27 C17 21 22 18 28 19 C31 12 40 9 48 12 C54 8 66 10 69 18 C76 19 80 25 79 31 C78 36 72 39 66 38 Z"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="1.2"
+              />
+              <text x="47" y="27" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="700" fontFamily="Cormorant Garamond, serif">
+                Mơ Màng
+              </text>
+              <text x="47" y="34" textAnchor="middle" fill="#93C5FD" fontSize="4.6" fontWeight="800" letterSpacing="0.8">
+                SHOW
+              </text>
+
+              {/* Center Official Title */}
+              <text
+                x="316"
+                y="31"
+                textAnchor="middle"
+                fill="#FFFFFF"
+                fontSize="18"
+                fontWeight="900"
+                letterSpacing="1.8"
+              >
+                SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW
+              </text>
+
+              {/* Right Cloud Logo */}
+              <path
+                d="M562 38 C554 38 549 33 550 27 C551 21 556 18 562 19 C565 12 574 9 582 12 C588 8 600 10 603 18 C610 19 614 25 613 31 C612 36 606 39 600 38 Z"
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth="1.2"
+              />
+              <text x="581" y="27" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="700" fontFamily="Cormorant Garamond, serif">
+                Mơ Màng
+              </text>
+              <text x="581" y="34" textAnchor="middle" fill="#93C5FD" fontSize="4.4" fontWeight="800" letterSpacing="0.5">
+                COFFEE+
+              </text>
+            </g>
+
+            {/* === BLUE ARCHITECTURAL CONNECTING WALKWAYS (Matching Official Map!) === */}
+            {/* Left entrance CỔNG CHÍNH vertical blue bar */}
+            <rect x="150" y="218" width="14" height="58" rx="2.5" fill="#2A5BD0" opacity="0.95" />
+            <text
+              x="157"
+              y="247"
+              textAnchor="middle"
+              fill="#FFFFFF"
+              fontSize="5.4"
+              fontWeight="800"
+              letterSpacing="0.5"
+              transform="rotate(-90 157 247)"
+            >
+              CỔNG CHÍNH
+            </text>
+
+            {/* Blue walkway above E12–E7 */}
+            <rect x="74" y="280" width="84" height="12" rx="2" fill="#2A5BD0" opacity="0.92" />
+            <text x="116" y="288.5" textAnchor="middle" fill="#FFFFFF" fontSize="6.4" fontWeight="800">
+              LỐI ĐI
+            </text>
+
+            {/* Blue horizontal corridor separating B1-B3 from B4 & connecting to right stairs */}
+            <rect x="166" y="321" width="398" height="10" rx="2" fill="#2A5BD0" opacity="0.92" />
+            <text x="220" y="328.5" textAnchor="middle" fill="#FFFFFF" fontSize="6" fontWeight="800">
+              LỐI ĐI
+            </text>
+            <text x="382" y="328.5" textAnchor="middle" fill="#FFFFFF" fontSize="6" fontWeight="800">
+              LỐI ĐI
+            </text>
+            <text x="514" y="328.5" textAnchor="middle" fill="#FFFFFF" fontSize="6" fontWeight="800">
+              LỐI ĐI
+            </text>
+            {/* Right vertical blue connector down to lower CẦU THANG */}
+            <rect x="548" y="321" width="18" height="44" rx="2" fill="#2A5BD0" opacity="0.92" />
+
+            {/* Vertical SÂN CẦN MỘNG MƠ blue strip between C/D1-D2 and D3-D10 */}
+            <rect x="524" y="46" width="9" height="170" rx="2" fill="#2A5BD0" opacity="0.92" />
+            <text
+              x="528.5"
+              y="124"
+              textAnchor="middle"
+              fill="#FFFFFF"
+              fontSize="5.2"
+              fontWeight="800"
+              letterSpacing="0.4"
+              transform="rotate(-90 528.5 124)"
+            >
+              SÂN CẦN MỘNG MƠ
+            </text>
+
+            {/* === STAGE ("SÂN KHẤU" — Iconic Cloud with Real Twilight Stage Photo!) === */}
+            {/* Wooden stairs descending from stage down to white LỐI ĐI */}
+            <rect
+              x="326"
+              y="176"
+              width="44"
+              height="44"
+              rx="2"
+              fill="url(#mm2dWoodStairs)"
+              stroke="#E8B951"
+              strokeWidth="0.7"
+            />
+            {[183, 189, 195, 201, 207, 213].map((sy) => (
+              <line key={sy} x1="327" y1={sy} x2="369" y2={sy} stroke="#3B2410" strokeWidth="0.8" opacity="0.7" />
+            ))}
+
+            {/* Stage Cloud real photo + scrim */}
+            <g clipPath="url(#mm2dStageCloudClip)">
+              <image
+                href={stagePhotoUrl}
+                x="258"
+                y="76"
+                width="180"
+                height="112"
+                preserveAspectRatio="xMidYMid slice"
+              />
+              <rect x="258" y="76" width="180" height="112" fill="url(#mm2dStageOverlay)" />
+            </g>
+            {/* Crisp white cloud border matching official floorplan */}
+            <path
+              d="M292 174 C272 174 260 159 262 143 C264 128 276 118 290 118 C293 101 309 88 329 90 C340 78 364 78 376 92 C394 90 410 102 412 119 C426 121 436 134 434 148 C432 164 418 175 400 174 C389 182 371 183 358 177 C344 184 323 183 312 176 C305 178 298 176 292 174 Z"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="2.4"
+            />
             <text
               x="348"
-              y="134"
+              y="167"
               textAnchor="middle"
-              fill="#F9DE91"
-              fontSize="16"
-              fontWeight="700"
-              fontFamily="Cormorant Garamond, serif"
+              fill="#FFFFFF"
+              fontSize="13"
+              fontWeight="900"
+              letterSpacing="0.8"
+              style={{ paintOrder: 'stroke', stroke: '#0F172A', strokeWidth: '2.5px' }}
             >
-              Mơ Màng
-            </text>
-            <text x="348" y="154" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800" letterSpacing="1.2">
               SÂN KHẤU
             </text>
-            {/* Stage front wave steps connecting down to LỐI ĐI */}
-            <rect x="328" y="185" width="40" height="34" rx="2" fill="#714C2C" stroke="#E8B951" strokeWidth="0.8" />
 
-            {/* === MAIN HORIZONTAL PROMENADE ("LỐI ĐI") === */}
-            <rect x="166" y="218" width="444" height="16" rx="3" fill="#E2E8F0" opacity="0.9" />
-            <text x="280" y="229" textAnchor="middle" fill="#0F172A" fontSize="9.5" fontWeight="800" letterSpacing="1.2">
+            {/* === MAIN BRIGHT WHITE HORIZONTAL PROMENADE ("LỐI ĐI") === */}
+            <rect x="166" y="218" width="444" height="13" rx="2.5" fill="#F8FAFC" opacity="0.97" />
+            <text x="272" y="227.5" textAnchor="middle" fill="#0F172A" fontSize="8.8" fontWeight="900" letterSpacing="1.1">
               LỐI ĐI
             </text>
-            <text x="486" y="229" textAnchor="middle" fill="#0F172A" fontSize="9.5" fontWeight="800" letterSpacing="1.2">
+            <text x="488" y="227.5" textAnchor="middle" fill="#0F172A" fontSize="8.8" fontWeight="900" letterSpacing="1.1">
               LỐI ĐI
             </text>
 
-            {/* === LEFT CLIFF ZONES: B7-B12, A6, KHU LƯỚI A3, A4-A5 === */}
-            <rect x="6" y="140" width="66" height="148" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="39" y="282" textAnchor="middle" fill="#93C5FD" fontSize="7.5" fontWeight="700">
-              B12 – B7
+            {/* === LEFT CLIFF ZONES: B12–B7, BỒN HOA, A6, KHU LƯỚI A3, A4–A5 === */}
+            <rect x="6" y="143" width="66" height="134" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            <text x="26" y="284" textAnchor="middle" fill="#E2E8F0" fontSize="5.4" fontWeight="800">
+              BỒN HOA
+            </text>
+            <text x="39" y="294" textAnchor="middle" fill="#DBEAFE" fontSize="6.6" fontWeight="800">
+              B12 B11 B10 B9 B8 B7
             </text>
 
-            <rect x="76" y="138" width="24" height="96" rx="4" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="88" y="232" textAnchor="middle" fill="#CBD5E1" fontSize="8" fontWeight="700">
+            <rect x="76" y="141" width="24" height="92" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            <text x="88" y="242" textAnchor="middle" fill="#FFFFFF" fontSize="7.6" fontWeight="800">
               A6
             </text>
 
-            <rect x="104" y="144" width="124" height="32" rx="5" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
-            <text x="160" y="155" textAnchor="middle" fill="#FDE68A" fontSize="8.5" fontWeight="800">
-              KHU LƯỚI (A3)
+            <rect x="104" y="139" width="134" height="33" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            <text x="150" y="151" textAnchor="middle" fill="#FFFFFF" fontSize="8.6" fontWeight="900" letterSpacing="0.5">
+              KHU LƯỚI
+            </text>
+            <text x="234" y="165" textAnchor="end" fill="#FFFFFF" fontSize="7.4" fontWeight="800">
+              A3
             </text>
 
-            <rect x="102" y="180" width="160" height="38" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="256" y="196" textAnchor="end" fill="#FCA5A5" fontSize="8" fontWeight="700">
+            <rect x="102" y="179" width="168" height="38" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            <text x="267" y="196" textAnchor="end" fill="#FFFFFF" fontSize="7.4" fontWeight="800">
               A4
             </text>
-            <text x="256" y="213" textAnchor="end" fill="#93C5FD" fontSize="8" fontWeight="700">
+            <text x="267" y="213" textAnchor="end" fill="#FFFFFF" fontSize="7.4" fontWeight="800">
               A5
             </text>
 
-            {/* QUẦY VÉ & QUẦY BAR + B5-B6 + B1-B3 LEFT */}
-            <rect x="166" y="238" width="90" height="24" rx="4" fill="#D4A617" />
-            <text x="211" y="253" textAnchor="middle" fill="#171206" fontSize="8" fontWeight="800">
+            {/* QUẦY VÉ • QUẦY BAR + BẬC THANG + B5–B6 + B1–B3 LEFT */}
+            <rect x="166" y="238" width="91" height="22" rx="3.5" fill="#FACC15" />
+            <text x="211.5" y="252" textAnchor="middle" fill="#0F172A" fontSize="7.4" fontWeight="900">
               QUẦY VÉ • QUẦY BAR
             </text>
 
-            <rect x="166" y="266" width="94" height="24" rx="4" fill="#0B214B" stroke="#3B5B9A" strokeWidth="0.9" />
-            <text x="172" y="276" fill="#CBD5E1" fontSize="7" fontWeight="700">
+            {/* BẬC THANG vertical brown divider between Bar & A1/A2 */}
+            <rect x="259" y="236" width="8.5" height="38" rx="2" fill="#6D4724" />
+            <text
+              x="263.3"
+              y="255"
+              textAnchor="middle"
+              fill="#FDE68A"
+              fontSize="4.6"
+              fontWeight="800"
+              transform="rotate(-90 263.3 255)"
+            >
+              BẬC THANG
+            </text>
+
+            <rect x="164" y="266" width="94" height="24" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.85" opacity="0.9" />
+            <text x="166.5" y="276" fill="#FFFFFF" fontSize="6.4" fontWeight="800">
               B5
             </text>
-            <text x="172" y="286" fill="#CBD5E1" fontSize="7" fontWeight="700">
+            <text x="166.5" y="286" fill="#FFFFFF" fontSize="6.4" fontWeight="800">
               B6
             </text>
 
-            <rect x="200" y="288" width="60" height="34" rx="4" fill="#0B214B" stroke="#3B5B9A" strokeWidth="0.9" />
-            <text x="206" y="297" fill="#FCA5A5" fontSize="6.8" fontWeight="700">B1</text>
-            <text x="206" y="307" fill="#93C5FD" fontSize="6.8" fontWeight="700">B2</text>
-            <text x="206" y="317" fill="#93C5FD" fontSize="6.8" fontWeight="700">B3</text>
+            <rect x="197" y="289" width="61" height="31" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.85" opacity="0.9" />
+            <text x="200" y="297" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B1</text>
+            <text x="200" y="307" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B2</text>
+            <text x="200" y="316" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B3</text>
 
-            {/* === CENTER: SEPARATE KHU A1 (2 FRONT ROWS), SEPARATE KHU A2 (ROW 3), LƯỚI VÕNG, B1-B3 MAIN, B4, E0-E5 === */}
-            <rect x="272" y="235" width="234" height="24" rx="4.5" fill="#0C224D" stroke="#EC008C" strokeWidth="1.1" />
-            <text x="276" y="250" fill="#F9A8D4" fontSize="7.5" fontWeight="800">A1</text>
+            {/* === CENTER: A1 (2 FRONT VVIP ROWS), A2 (VVIP ROW 3), GOLDEN LƯỚI VÕNG, B1–B3, B4, E0–E5 === */}
+            <rect x="270" y="235" width="236" height="24" rx="4" fill="#071952" stroke="#EC008C" strokeWidth="1.05" />
+            <text x="272.5" y="249.5" fill="#F9A8D4" fontSize="6.5" fontWeight="900">A1</text>
 
-            <rect x="272" y="261.5" width="160" height="13.5" rx="4" fill="#13214A" stroke="#F472B6" strokeWidth="1" />
-            <text x="276" y="271" fill="#FBCFE8" fontSize="7.2" fontWeight="800">A2</text>
+            <rect x="270" y="261.5" width="162" height="13.5" rx="3.5" fill="#0A1B56" stroke="#F472B6" strokeWidth="0.95" />
+            <text x="272.5" y="270.5" fill="#FBCFE8" fontSize="6.4" fontWeight="900">A2</text>
 
-            <rect x="272" y="277" width="234" height="13" rx="3.5" fill="#1C190B" stroke="#EAB308" strokeWidth="1" />
-            <text x="276" y="286" fill="#FDE047" fontSize="6.8" fontWeight="800">
+            {/* Golden LƯỚI VÕNG highlight strip matching official yellow banner */}
+            <rect x="270" y="277.5" width="236" height="12.5" rx="3" fill="#FACC15" opacity="0.95" />
+            <text x="274" y="286" fill="#0F172A" fontSize="6.4" fontWeight="900">
               LV
             </text>
-            <text x="501" y="286" textAnchor="end" fill="#FDE047" fontSize="6.3" fontWeight="700">
+            <text x="501" y="286" textAnchor="end" fill="#0F172A" fontSize="6.6" fontWeight="900" letterSpacing="0.5">
               LƯỚI VÕNG
             </text>
 
-            <rect x="272" y="290" width="256" height="32" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <rect x="272" y="334" width="268" height="30" rx="5" fill="#0B214B" stroke="#3B5B9A" strokeWidth="1" />
-            <text x="276" y="352" fill="#E2E8F0" fontSize="8" fontWeight="700">B4</text>
+            <rect x="270" y="291" width="258" height="29" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            <rect x="270" y="335" width="270" height="29" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            <text x="273" y="352" fill="#FFFFFF" fontSize="7.4" fontWeight="800">B4</text>
 
-            {/* E0 - E5 Center Floor 2 */}
-            <rect x="184" y="370" width="360" height="76" rx="6" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
+            {/* E0 – E5 Center Floor 2 */}
+            <rect x="180" y="371" width="364" height="74" rx="5" fill="#05174D" stroke="#60A5FA" strokeWidth="0.95" opacity="0.92" />
             {['E0', 'E1', 'E2', 'E3', 'E4', 'E5'].map((lbl, idx) => (
-              <text key={lbl} x="188" y={383 + idx * 11} fill="#FDE68A" fontSize="7" fontWeight="700">
+              <text key={lbl} x="183" y={382.5 + idx * 11} fill="#FFFFFF" fontSize="6.6" fontWeight="800">
                 {lbl}
               </text>
             ))}
 
-            {/* E7 - E12 Left Floor 3 */}
-            <rect x="88" y="290" width="66" height="146" rx="5" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
-            <text x="121" y="446" textAnchor="middle" fill="#FDBA74" fontSize="7.5" fontWeight="700">
-              E12 – E7
+            {/* E12 – E7 Left Floor 3 */}
+            <rect x="88" y="293" width="66" height="138" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.95" opacity="0.92" />
+            <text x="121" y="442" textAnchor="middle" fill="#DBEAFE" fontSize="6.6" fontWeight="800">
+              E12 E11 E10 E9 E8 E7
             </text>
 
-            {/* === RIGHT WING: A7-A9, KHU C (TRONG NHÀ), D1-D2, D3-D10 === */}
-            <text x="444" y="208" textAnchor="middle" fill="#FCA5A5" fontSize="8" fontWeight="700">
-              A7–A9
+            {/* === RIGHT WING: A7–A9, TẦNG TRÊN C, D1–D2 (CLEANLY ABOVE LỐI ĐI!), D3–D10 === */}
+            <text x="444" y="209" textAnchor="middle" fill="#FFFFFF" fontSize="7.5" fontWeight="800">
+              A7 A8 A9
             </text>
 
-            <rect x="476" y="96" width="46" height="76" rx="5" fill="#0B214B" stroke="#E8B951" strokeWidth="1.2" />
-            <text x="499" y="92" textAnchor="middle" fill="#F9DE91" fontSize="8.5" fontWeight="800">
-              KHU C
+            <rect x="476" y="94" width="45" height="76" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="1" opacity="0.92" />
+            <text x="498.5" y="84" textAnchor="middle" fill="#BFDBFE" fontSize="5.4" fontWeight="700">
+              TẦNG TRÊN
+            </text>
+            <text x="498.5" y="92" textAnchor="middle" fill="#FFFFFF" fontSize="8.8" fontWeight="900">
+              C
             </text>
 
-            <rect x="478" y="208" width="52" height="24" rx="4" fill="#0B214B" stroke="#F97316" strokeWidth="0.9" />
-            <text x="533" y="218" fill="#FCA5A5" fontSize="7" fontWeight="700">D1</text>
-            <text x="533" y="228" fill="#FCA5A5" fontSize="7" fontWeight="700">D2</text>
+            {/* D1–D2 positioned cleanly ABOVE white LỐI ĐI (zero overlap!) */}
+            <rect x="477" y="188" width="46" height="25" rx="3.5" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.95" />
+            <text x="474" y="198.5" textAnchor="end" fill="#FFFFFF" fontSize="6.4" fontWeight="800">D1</text>
+            <text x="474" y="208.5" textAnchor="end" fill="#FFFFFF" fontSize="6.4" fontWeight="800">D2</text>
 
-            {/* D3-D10 Steep Right Grandstand + Center Aisle */}
-            <rect x="530" y="48" width="90" height="172" rx="5" fill="#0B214B" stroke="#F97316" strokeWidth="1" />
-            <rect x="532" y="136" width="86" height="10" rx="2" fill="#23488C" opacity="0.9" />
-            <text x="575" y="143" textAnchor="middle" fill="#DBEAFE" fontSize="6.8" fontWeight="700">
-              LỐI ĐI D
+            {/* D3–D10 Steep Right Grandstand + Horizontal LỐI ĐI */}
+            <rect x="533" y="46" width="84" height="171" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.95" opacity="0.92" />
+            <rect x="534" y="135" width="82" height="10" rx="1.5" fill="#2A5BD0" opacity="0.95" />
+            <text x="575" y="142.3" textAnchor="middle" fill="#FFFFFF" fontSize="6.3" fontWeight="800">
+              LỐI ĐI
             </text>
-            <text x="575" y="232" textAnchor="middle" fill="#FDBA74" fontSize="8" fontWeight="700">
+            <text x="575" y="227" textAnchor="middle" fill="#0F172A" fontSize="6.6" fontWeight="900">
               D3 – D10
             </text>
 
-            {/* Stairs label right */}
-            <rect x="562" y="242" width="44" height="58" rx="4" fill="#714C2C" opacity="0.85" />
-            <text x="584" y="274" textAnchor="middle" fill="#FDE68A" fontSize="7.5" fontWeight="800">
+            {/* Right CẦU THANG blocks (upper & lower, matching official map) */}
+            <rect x="574" y="239" width="26" height="70" rx="3.5" fill="#6D4724" opacity="0.94" />
+            <text
+              x="587"
+              y="274"
+              textAnchor="middle"
+              fill="#FFFFFF"
+              fontSize="7.4"
+              fontWeight="900"
+              letterSpacing="0.8"
+              transform="rotate(-90 587 274)"
+            >
               CẦU THANG
             </text>
 
-            {/* === ALL 868 EXACT INTERACTIVE SVG SEATS FROM 2778.png === */}
+            <rect x="554" y="366" width="66" height="22" rx="3.5" fill="#6D4724" opacity="0.94" />
+            <text x="587" y="380" textAnchor="middle" fill="#FFFFFF" fontSize="7.6" fontWeight="900" letterSpacing="0.5">
+              CẦU THANG
+            </text>
+
+            {/* === ALL 876 CRISP ROUNDED-SQUARE SEATS (WITH SEAT NUMBERS ON ZOOM!) === */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
               const eff = getEffectiveSeatPricing(show, seat, overrides);
               const isInCart = cartSet.has(seat.id);
               const isActive = activeSeatId === seat.id;
               const isHovered = hoveredSeatId === seat.id;
+              const { x: sx, y: sy } = getVisualSeatXY(seat);
 
               const matchesFilter =
                 (filterTier === 'ALL' || eff.tier === filterTier) &&
@@ -394,13 +708,14 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
                       ? '#1E293B'
                       : tierColor;
 
-              const r = isInCart || isActive || isHovered ? 4.2 : 2.9;
+              const size = isInCart || isActive || isHovered ? 7.6 : 6.1;
+              const half = size / 2;
 
               return (
                 <g
                   key={seat.id}
                   className="cursor-pointer"
-                  opacity={matchesFilter ? (status === 'sold' ? 0.42 : 1) : 0.14}
+                  opacity={matchesFilter ? (status === 'sold' ? 0.36 : 1) : 0.14}
                   onMouseEnter={() => setHoveredSeat(seat.id)}
                   onMouseLeave={() => setHoveredSeat(null)}
                   onClick={(e) => {
@@ -421,35 +736,54 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
                   }}
                 >
                   {(isInCart || isActive || isHovered) && (
-                    <circle
-                      cx={seat.map2D.x}
-                      cy={seat.map2D.y}
-                      r={6.4}
+                    <rect
+                      x={sx - half - 1.9}
+                      y={sy - half - 1.9}
+                      width={size + 3.8}
+                      height={size + 3.8}
+                      rx={2.5}
                       fill="none"
                       stroke={isInCart ? '#F9DE91' : '#FFFFFF'}
                       strokeWidth="1.5"
                     />
                   )}
-                  <circle
-                    cx={seat.map2D.x}
-                    cy={seat.map2D.y}
-                    r={r}
+                  <rect
+                    x={sx - half}
+                    y={sy - half}
+                    width={size}
+                    height={size}
+                    rx={1.5}
                     fill={fill}
                     stroke={isInCart ? '#141008' : 'rgba(255,255,255,0.28)'}
-                    strokeWidth={isInCart ? 0.8 : 0.4}
+                    strokeWidth={isInCart ? 0.8 : 0.35}
                   />
-                  {status === 'sold' && (
+                  {status === 'sold' ? (
                     <path
-                      d={`M${seat.map2D.x - 1.6} ${seat.map2D.y - 1.6} L${seat.map2D.x + 1.6} ${seat.map2D.y + 1.6}`}
-                      stroke="#EF4444"
-                      strokeWidth="0.8"
+                      d={`M${sx - 1.7} ${sy - 1.7} L${sx + 1.7} ${sy + 1.7} M${sx + 1.7} ${sy - 1.7} L${sx - 1.7} ${sy + 1.7}`}
+                      stroke="#94A3B8"
+                      strokeWidth="0.7"
                     />
+                  ) : (
+                    showSeatNumbers &&
+                    matchesFilter && (
+                      <text
+                        x={sx}
+                        y={sy + 1.35}
+                        textAnchor="middle"
+                        fill={isInCart ? '#141008' : '#FFFFFF'}
+                        fontSize="3.6"
+                        fontWeight="800"
+                        className="pointer-events-none select-none"
+                      >
+                        {seat.seatNumber}
+                      </text>
+                    )
                   )}
                   <title>{`${seat.id} (${seat.zoneLabel} • ${eff.tier} • ${eff.price.toLocaleString('vi-VN')}đ) — ${
                     isInCart
                       ? 'Đang chọn'
                       : status === 'available'
-                        ? 'Còn trống (Click chọn • Double-click ngồi thử)'
+                        ? 'Còn trống (Chạm để chọn • Nhấn đúp ngồi thử 3D)'
                         : status === 'sold'
                           ? 'Đã bán'
                           : status === 'unavailable'
@@ -462,30 +796,116 @@ export function InteractiveSeatMap2D({ compact = false, onSeatPicked }: Interact
           </g>
         </svg>
 
-        {zoom > 1.05 && (
+        {/* === FLOATING GLASS OVERLAYS (Mobile Hero Mode) === */}
+        {mobileHero && (
+          <>
+            {/* Top-left compact live availability / lifecycle badge */}
+            <div className="pointer-events-none absolute top-2 left-2.5 flex items-center gap-1.5">
+              <span className="px-2.5 py-1 rounded-full bg-[#06102B]/80 backdrop-blur-md border border-white/15 text-[10.5px] font-semibold text-[#BFDBFE] flex items-center gap-1.5 shadow-lg">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                {stats.available}/{stats.total} trống
+              </span>
+              {statusBadge && (
+                <span
+                  className={`px-2 py-1 rounded-full text-[10px] font-bold backdrop-blur-md shadow-lg ${statusBadge.className}`}
+                >
+                  {statusBadge.label}
+                </span>
+              )}
+            </div>
+
+            {/* Bottom-right thumb-reachable floating vertical zoom capsule */}
+            <div className="absolute bottom-2.5 right-2.5 flex flex-col gap-1 p-1 rounded-2xl bg-[#06102B]/82 backdrop-blur-md border border-white/15 shadow-xl">
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(3.8, z + 0.55))}
+                aria-label="Phóng to sơ đồ"
+                className="w-8 h-8 rounded-xl bg-white/10 active:bg-white/25 text-white flex items-center justify-center transition"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setZoom((z) => {
+                    const next = Math.max(1, z - 0.55);
+                    if (next <= 1.02) setPan({ x: 0, y: 0 });
+                    return next;
+                  })
+                }
+                aria-label="Thu nhỏ sơ đồ"
+                className="w-8 h-8 rounded-xl bg-white/10 active:bg-white/25 text-white flex items-center justify-center transition"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+              {zoom > 1.05 && (
+                <button
+                  type="button"
+                  onClick={resetView}
+                  aria-label="Về toàn cảnh sơ đồ"
+                  className="w-8 h-8 rounded-xl bg-[#E8B951]/25 active:bg-[#E8B951]/40 text-[#F9DE91] flex items-center justify-center transition"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Bottom-left subtle pinch / zoom hint pill */}
+            <div className="pointer-events-none absolute bottom-2.5 left-2.5">
+              {zoom > 1.05 ? (
+                <div className="px-2.5 py-1 rounded-full bg-[#06102B]/80 backdrop-blur-md border border-[#E8B951]/35 text-[10px] font-semibold text-[#F9DE91] flex items-center gap-1 shadow-lg">
+                  <Maximize2 className="w-2.5 h-2.5" /> {zoom.toFixed(1)}x • Kéo để di chuyển
+                </div>
+              ) : (
+                <div className="px-2.5 py-1 rounded-full bg-[#06102B]/72 backdrop-blur-md border border-white/12 text-[10px] text-white/75 shadow-lg">
+                  Chụm 2 ngón hoặc chọn khu để phóng to
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {!mobileHero && zoom > 1.05 && (
           <div className="pointer-events-none absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-black/65 text-[9px] text-[#F9DE91] flex items-center gap-1">
             <Maximize2 className="w-2.5 h-2.5" /> {zoom.toFixed(1)}x (Kéo để di chuyển)
           </div>
         )}
       </div>
 
-      {/* Ticket Tier Legend with live per-show prices */}
-      <div className="px-2.5 py-2 bg-[#071127]/95 border-t border-white/10 grid grid-cols-4 gap-1 text-[10px]">
-        {(['VVIP', 'VIP', 'Standard', 'Economy'] as const).map((tier) => {
+      {/* Interactive Ticket Tier Legend (1-Tap Filter on Mobile Hero & Desktop!) */}
+      <div
+        className={`border-t border-white/10 grid grid-cols-4 gap-1 ${
+          mobileHero ? 'px-2 py-1.5 bg-[#060E24]/95' : 'px-2.5 py-2 bg-[#060F28]/95'
+        }`}
+      >
+        {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((tier) => {
           const priceK = Math.round(show.tierPrices[tier] / 1000);
+          const isSelected = filterTier === tier;
+          const isDimmed = filterTier !== 'ALL' && !isSelected;
           return (
-            <div key={tier} className="flex flex-col min-w-0 leading-tight">
-              <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              key={tier}
+              type="button"
+              onClick={() => setFilterTier(isSelected ? 'ALL' : tier)}
+              className={`flex flex-col items-start px-1.5 py-1 rounded-lg border transition text-left min-w-0 cursor-pointer active:scale-[0.97] ${
+                isSelected
+                  ? 'bg-white/12 border-[#F9DE91]/70 shadow-sm'
+                  : 'bg-white/[0.03] border-transparent hover:bg-white/[0.07]'
+              } ${isDimmed ? 'opacity-45' : 'opacity-100'}`}
+            >
+              <div className="flex items-center gap-1.5 min-w-0 w-full">
                 <span
-                  className="w-3 h-2.5 rounded-[3px] shrink-0"
+                  className="w-2.5 h-2.5 rounded-[3px] shrink-0 shadow-sm"
                   style={{ backgroundColor: TIER_META[tier].color }}
                 />
-                <span className="text-[#E2E8F0] truncate font-semibold">{TIER_META[tier].shortLabel}</span>
+                <span className="text-[10px] text-white truncate font-bold leading-none">
+                  {TIER_META[tier].shortLabel}
+                </span>
               </div>
-              <span className="text-[9.5px] text-[#F9DE91]/85 font-medium pl-[18px] truncate">
+              <span className="text-[9.5px] text-[#F9DE91] font-semibold pl-4 mt-0.5 leading-none truncate">
                 {priceK >= 1000 ? `${(priceK / 1000).toFixed(priceK % 1000 === 0 ? 0 : 1)}tr` : `${priceK}k`}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>

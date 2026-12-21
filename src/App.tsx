@@ -374,9 +374,9 @@ export function App() {
         </button>
       )}
 
-      {/* Subtle Transient Toast Notification */}
+      {/* Subtle Transient Toast Notification (positioned cleanly below Mobile utility bar!) */}
       {toastMessage && (
-        <div className="pointer-events-none fixed top-[74px] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full spatial-glass border border-[#E8B951]/55 text-xs font-medium text-[#F9DE91]">
+        <div className="pointer-events-none fixed top-[104px] lg:top-[74px] left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-3.5 py-1.5 rounded-full spatial-glass border border-[#E8B951]/55 text-[11px] lg:text-xs font-medium text-[#F9DE91] text-center truncate shadow-xl">
           {toastMessage}
         </div>
       )}

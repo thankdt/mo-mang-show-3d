@@ -358,10 +358,10 @@ export function MobileExperience() {
           1A. MOBILE 2D-FIRST FULL-SCREEN SEAT & TICKET SELECTION VIEW (Default after picking a show!)
          ==================================================================== */}
       {isMobile2DPrimary && (
-        <div className="fixed inset-0 z-20 flex flex-col bg-[#070B12] text-white overflow-hidden">
-          {/* Compact Sticky Top Bar: Logo + Show Switcher + Prominent 1-Tap "Xem 3D" + Menu */}
-          <header className="shrink-0 px-3 pt-safe pb-2.5 border-b border-white/10 bg-[#0A101C]/95 backdrop-blur-xl flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
+        <div className="fixed inset-0 z-20 flex flex-col bg-[#060C1B] text-white overflow-hidden">
+          {/* Ultra-Slim Sticky Top Bar: Logo + Show Switcher + Tactile "Xem 3D" + Menu */}
+          <header className="shrink-0 px-2.5 pt-safe py-2 border-b border-white/10 bg-[#070E20]/98 backdrop-blur-xl flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setShowSheetOpen(true)}
@@ -374,7 +374,7 @@ export function MobileExperience() {
               <button
                 type="button"
                 onClick={() => setShowSheetOpen(true)}
-                className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[148px] sm:max-w-[240px] active:scale-[0.98] transition"
+                className="glass-pill rounded-full pl-1 pr-2 py-0.5 flex items-center gap-1.5 min-w-0 max-w-[144px] sm:max-w-[240px] active:scale-[0.98] transition"
                 aria-label="Đổi đêm nhạc"
               >
                 <img
@@ -404,12 +404,12 @@ export function MobileExperience() {
               <button
                 type="button"
                 onClick={() => setMenuSheetOpen(true)}
-                className="relative glass-pill rounded-full w-9 h-9 flex items-center justify-center text-white active:scale-95 transition"
+                className="relative glass-pill rounded-full w-8 h-8 flex items-center justify-center text-white active:scale-95 transition"
                 aria-label="Menu & Công cụ"
               >
                 <Menu className="w-4 h-4 text-[#F9DE91]" />
                 {ordersCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E8B951] text-[#141008] text-[9px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#E8B951] text-[#141008] text-[9px] font-bold flex items-center justify-center">
                     {ordersCount}
                   </span>
                 )}
@@ -417,12 +417,13 @@ export function MobileExperience() {
             </div>
           </header>
 
-          {/* Full-Height Interactive 2D Seat Map, Filters & Sticky Booking Bar */}
+          {/* Full-Height Clutter-Free Single-Screen Official 2D Map & Booking Dock */}
           <div className="flex-1 min-h-0 overflow-hidden">
             <RightBookingSidebar
               isDrawer
               isMobilePrimary2D
               onSwitchTo3D={handleSwitchTo3D}
+              onOpenShowPicker={() => setShowSheetOpen(true)}
             />
           </div>
         </div>
