@@ -5,6 +5,7 @@
 import type {
   AdminAuditLog,
   AdminUser,
+  BeverageScanLogRecord,
   BookingOrder,
   CommissionPayoutRecord,
   CommissionRuleRecord,
@@ -628,4 +629,50 @@ export const adminApi = {
         scanned_at: string;
       }>;
     }>(`/api/checkin/logs?showId=${encodeURIComponent(showId)}`),
+
+  // Beverage Voucher (Vé Nước) Barcode Scan, Undo, Stats & Audit Logs
+  scanBeverage: (payload: {
+    barcodeRaw?: string;
+    ticketCode?: string;
+    showId?: string;
+    stationName?: string;
+    quantity?: number;
+    note?: string;
+    commit?: boolean;
+  }) =>
+    apiFetch<{
+      ok: boolean;
+      code: string;
+      message: string;
+      ticket?: IssuedTicket;
+      show?: ShowEvent;
+      stats?: {
+        showId: string;
+        totalDrinks: number;
+        redeemedDrinks: number;
+        remainingDrinks: number;
+        redeemRatePct: number;
+      };
+    }>('/api/checkin/beverage/scan', { method: 'POST', body: JSON.stringify(payload) }),
+
+  undoBeverage: (ticketCode: string) =>
+    apiFetch<{ ok: boolean; error?: string }>(
+      `/api/checkin/beverage/undo/${encodeURIComponent(ticketCode)}`,
+      { method: 'POST', body: JSON.stringify({}) }
+    ),
+
+  getBeverageStats: (showId = 'ALL') =>
+    apiFetch<{
+      ok: boolean;
+      showId: string;
+      totalDrinks: number;
+      redeemedDrinks: number;
+      remainingDrinks: number;
+      redeemRatePct: number;
+    }>(`/api/checkin/beverage/stats?showId=${encodeURIComponent(showId)}`),
+
+  getBeverageLogs: (showId = 'ALL') =>
+    apiFetch<{ ok: boolean; logs: BeverageScanLogRecord[] }>(
+      `/api/checkin/beverage/logs?showId=${encodeURIComponent(showId)}`
+    ),
 };

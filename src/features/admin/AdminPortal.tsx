@@ -57,7 +57,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'customers', label: 'Khách hàng (CRM)', icon: Contact2, group: 'operations', roles: ['admin', 'agency', 'sales', 'ctv'] },
   { id: 'vouchers', label: 'Mã giảm giá', icon: Tag, group: 'operations', roles: ['admin', 'agency', 'sales', 'ctv'] },
   { id: 'agents', label: 'Đại lý & Chiết khấu', icon: Users, group: 'partners', roles: ['admin', 'agency', 'sales', 'ctv'] },
-  { id: 'checkin', label: 'Soát vé tại cổng', icon: QrCode, group: 'partners', roles: ['admin', 'checkin', 'agency', 'sales'] },
+  { id: 'checkin', label: 'Soát vé & Vé nước', icon: QrCode, group: 'partners', roles: ['admin', 'checkin', 'agency', 'sales'] },
   { id: 'integrations', label: 'Cấu hình & Nhật ký', icon: Settings, group: 'system', roles: ['admin'] },
 ];
 
@@ -210,6 +210,7 @@ export function AdminPortal() {
       if (
         [
           'checkin_update',
+          'beverage_update',
           'order_update',
           'seat_update',
           'shows_update',
