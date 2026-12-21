@@ -4,12 +4,13 @@ import { ThreeEvent, useFrame } from '@react-three/fiber';
 import { Html, useGLTF } from '@react-three/drei';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
-import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
-import type { SeatModelType, SeatRecord, SeatStatus } from '@/types/venue';
+import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
+import type { SeatModelType, SeatOverrideRecord, SeatRecord, SeatStatus } from '@/types/venue';
 
 interface ExtractedMeshPart {
   geometry: THREE.BufferGeometry;
@@ -345,10 +346,11 @@ function computeSeatColor(
   viewMode: 'realistic' | 'ticket',
   zoneHighlightActive: boolean,
   isInHighlightedZone: boolean,
+  effectiveTier = seat.tier,
   out: THREE.Color = SCRATCH_SEAT_COLOR
 ): THREE.Color {
   if (viewMode === 'ticket') {
-    out.set(TIER_META[seat.tier].color);
+    out.set(TIER_META[effectiveTier].color);
   } else if (seat.seatType === 'hammock-beanbag') {
     out.set(seat.realisticAccentHex ?? BEANBAG_PALETTE[seat.seatNumber % BEANBAG_PALETTE.length]);
   } else {
@@ -393,6 +395,7 @@ interface SeatGroupInstancedProps {
   seats: SeatRecord[];
   parts: ExtractedMeshPart[];
   statuses: Record<string, SeatStatus>;
+  overrides?: Record<string, SeatOverrideRecord>;
   cartSet: Set<string>;
   activeSeatId: string | null;
   hoveredSeatId: string | null;
@@ -407,6 +410,7 @@ function SeatGroupInstanced({
   seats,
   parts,
   statuses,
+  overrides,
   cartSet,
   activeSeatId,
   hoveredSeatId,
@@ -476,7 +480,8 @@ function SeatGroupInstanced({
           curHover === seat.id,
           viewMode,
           zoneHighlightActive,
-          highlightedZoneSeatIds.has(seat.id)
+          highlightedZoneSeatIds.has(seat.id),
+          overrides?.[seat.id]?.tier_override || seat.tier
         );
         mesh.setColorAt(idx, col);
       });
@@ -487,6 +492,7 @@ function SeatGroupInstanced({
     seatIndexById,
     parts,
     statuses,
+    overrides,
     cartSet,
     activeSeatId,
     viewMode,
@@ -514,7 +520,8 @@ function SeatGroupInstanced({
         isHoveredNow,
         viewMode,
         zoneHighlightActive,
-        highlightedZoneSeatIds.has(seat.id)
+        highlightedZoneSeatIds.has(seat.id),
+        overrides?.[seat.id]?.tier_override || seat.tier
       );
       meshRefs.current.forEach((mesh, pIdx) => {
         const part = parts[pIdx];
@@ -532,6 +539,7 @@ function SeatGroupInstanced({
     seats,
     parts,
     statuses,
+    overrides,
     cartSet,
     activeSeatId,
     viewMode,
@@ -568,6 +576,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
   const textures = useVenueTextures();
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
+  const overrides = useVenueStore((s) => s.seatOverridesByShow[s.selectedShowId]);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
   const hoveredSeatId = useVenueStore((s) => s.hoveredSeatId);
@@ -1158,7 +1167,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
 
   const shows = useVenueStore((s) => s.shows);
   const hoveredSeat = hoveredSeatId ? SEATS_BY_ID[hoveredSeatId] : null;
-  const activeShow = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
+  const activeShow = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? EMPTY_UPCOMING_SHOW;
 
   const showIndividualSeatTooltip =
     interactive && !isBroadOverview && Boolean(hoveredSeat) && cameraMode !== 'seat-view';
@@ -1183,6 +1192,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
           seats={seatsByType[seatType]}
           parts={modelParts[seatType]}
           statuses={statuses}
+          overrides={overrides}
           cartSet={cartSet}
           activeSeatId={activeSeatId}
           hoveredSeatId={isBroadOverview ? null : hoveredSeatId}
@@ -1402,8 +1412,8 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
                 <mesh position={[0, 1.15, 0]}>
                   <octahedronGeometry args={[0.09, 0]} />
                   <meshStandardMaterial
-                    color={isInCart ? '#F9DE91' : TIER_META[seat.tier].color}
-                    emissive={isInCart ? '#E8B951' : TIER_META[seat.tier].color}
+                    color={isInCart ? '#F9DE91' : TIER_META[overrides?.[seat.id]?.tier_override || seat.tier].color}
+                    emissive={isInCart ? '#E8B951' : TIER_META[overrides?.[seat.id]?.tier_override || seat.tier].color}
                     emissiveIntensity={2.2}
                     toneMapped={false}
                   />
@@ -1415,36 +1425,39 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
       </group>
 
       {/* Crisp Floating Hover Seat Tooltip (shown when inside a zone picking individual chairs!) */}
-      {showIndividualSeatTooltip && hoveredSeat && (
-        <Html
-          position={[hoveredSeat.position.x, hoveredSeat.position.y + 1.45, hoveredSeat.position.z]}
-          center
-          style={{ pointerEvents: 'none' }}
-        >
-          <div className="glass-panel rounded-lg px-2.5 py-1.5 text-[11px] whitespace-nowrap shadow-glass border border-[#E8B951]/45">
-            <div className="flex items-center gap-1.5 font-semibold text-[#F9DE91]">
-              <span
-                className="inline-block w-2 h-2 rounded-full"
-                style={{ backgroundColor: TIER_META[hoveredSeat.tier].color }}
-              />
-              <span>Ghế {hoveredSeat.id}</span>
-              <span className="text-[#A1A8B3] font-normal">• {hoveredSeat.tier}</span>
+      {showIndividualSeatTooltip && hoveredSeat && (() => {
+        const effHover = getEffectiveSeatPricing(activeShow, hoveredSeat, overrides);
+        return (
+          <Html
+            position={[hoveredSeat.position.x, hoveredSeat.position.y + 1.45, hoveredSeat.position.z]}
+            center
+            style={{ pointerEvents: 'none' }}
+          >
+            <div className="glass-panel rounded-lg px-2.5 py-1.5 text-[11px] whitespace-nowrap shadow-glass border border-[#E8B951]/45">
+              <div className="flex items-center gap-1.5 font-semibold text-[#F9DE91]">
+                <span
+                  className="inline-block w-2 h-2 rounded-full"
+                  style={{ backgroundColor: TIER_META[effHover.tier].color }}
+                />
+                <span>Ghế {hoveredSeat.id}</span>
+                <span className="text-[#A1A8B3] font-normal">• {effHover.tier}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 text-[10px] text-[#E5E7EB] mt-0.5">
+                <span>{effHover.price.toLocaleString('vi-VN')}đ</span>
+                <span className="text-[#A1A8B3]">
+                  {cartSet.has(hoveredSeat.id)
+                    ? 'Trong giỏ'
+                    : (statuses[hoveredSeat.id] ?? 'available') === 'available'
+                      ? 'Còn trống'
+                      : statuses[hoveredSeat.id] === 'sold'
+                        ? 'Đã bán'
+                        : 'Đang giữ'}
+                </span>
+              </div>
             </div>
-            <div className="flex items-center justify-between gap-3 text-[10px] text-[#E5E7EB] mt-0.5">
-              <span>{activeShow.tierPrices[hoveredSeat.tier].toLocaleString('vi-VN')}đ</span>
-              <span className="text-[#A1A8B3]">
-                {cartSet.has(hoveredSeat.id)
-                  ? 'Trong giỏ'
-                  : (statuses[hoveredSeat.id] ?? 'available') === 'available'
-                    ? 'Còn trống'
-                    : statuses[hoveredSeat.id] === 'sold'
-                      ? 'Đã bán'
-                      : 'Đang giữ'}
-              </span>
-            </div>
-          </div>
-        </Html>
-      )}
+          </Html>
+        );
+      })()}
     </group>
   );
 }

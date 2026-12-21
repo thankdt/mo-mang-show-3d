@@ -24,9 +24,11 @@ import {
   Sunrise,
   Tag,
   Ticket,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
+import { getSavedSellerSession } from '@/services/sellerPortalApi';
 
 // Lazy-load the 2D floorplan & sidebar chunk so Mobile Show Picker renders with minimal JS parse time,
 // then silently prefetch it during idle right after first paint for 0ms tap latency!
@@ -36,11 +38,10 @@ const RightBookingSidebar = lazy(() =>
 import { CAMERA_PRESETS } from '@/config/cameraPresets';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
-import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
-import { getEffectiveSeatPricing } from '@/utils/seatPricing';
-import { getShowLifecycle } from '@/utils/showLifecycle';
+import { getEffectiveSeatPricing, getShowPriceRange } from '@/utils/seatPricing';
+import { EMPTY_UPCOMING_SHOW, filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
 import type { GraphicsQuality, NavSection } from '@/types/venue';
 
 const MOOD_LABEL = {
@@ -118,6 +119,8 @@ export function MobileExperience() {
   const enterSeatView = useVenueStore((s) => s.enterSeatView);
   const toggleSeatInCart = useVenueStore((s) => s.toggleSeatInCart);
   const openCompareModal = useVenueStore((s) => s.openCompareModal);
+  const setSellerPortalOpen = useVenueStore((s) => s.setSellerPortalOpen);
+  const savedSeller = getSavedSellerSession();
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
   const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
   const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
@@ -145,10 +148,12 @@ export function MobileExperience() {
     return () => window.clearTimeout(t);
   }, []);
 
+  const visibleShows = useMemo(() => filterVisiblePublicShows(shows), [shows]);
+
   // Precompute available seat counts only for shows missing server-provided `availableCount`
   const availableByShow = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const sh of shows) {
+    for (const sh of visibleShows) {
       if (typeof sh.availableCount === 'number') {
         map[sh.id] = sh.availableCount;
         continue;
@@ -161,7 +166,7 @@ export function MobileExperience() {
       map[sh.id] = avail;
     }
     return map;
-  }, [seatStatusesByShow, shows]);
+  }, [seatStatusesByShow, visibleShows]);
 
   // Smoothly center the active zone thumbnail pill when user switches zones
   useEffect(() => {
@@ -175,7 +180,7 @@ export function MobileExperience() {
 
   if (isZenFullscreen || activeNav === 'admin') return null;
 
-  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
+  const show = visibleShows.find((x) => x.id === selectedShowId) ?? visibleShows[0] ?? EMPTY_UPCOMING_SHOW;
   const activeSeat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
   const total = cartSeatIds.reduce((sum, id) => {
     const s = SEATS_BY_ID[id];
@@ -237,14 +242,28 @@ export function MobileExperience() {
           <div className="shrink-0 px-4 pt-safe pb-3 border-b border-white/12 bg-gradient-to-b from-[#140E20]/84 to-[#140E20]/48">
             <div className="flex items-center justify-between gap-2 pt-2">
               <MoMangLogo compact />
-              <button
-                type="button"
-                onClick={handleSwitchTo3D}
-                className="px-3 py-1.5 rounded-full bg-white/[0.07] border border-white/15 text-[11px] font-medium text-white/80 active:scale-95 transition flex items-center gap-1"
-              >
-                <span>Khám phá 3D</span>
-                <ArrowRight className="w-3 h-3 text-[#F9DE91]" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSellerPortalOpen(true)}
+                  className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold active:scale-95 transition flex items-center gap-1 ${
+                    savedSeller
+                      ? 'bg-emerald-500/25 border border-emerald-400/45 text-emerald-200'
+                      : 'bg-[#E8B951]/15 border border-[#E8B951]/40 text-[#F9DE91]'
+                  }`}
+                >
+                  <TrendingUp className="w-3 h-3" />
+                  <span>{savedSeller ? 'KPI' : 'Sale / CTV'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSwitchTo3D}
+                  className="px-3 py-1.5 rounded-full bg-white/[0.07] border border-white/15 text-[11px] font-medium text-white/80 active:scale-95 transition flex items-center gap-1"
+                >
+                  <span>Khám phá 3D</span>
+                  <ArrowRight className="w-3 h-3 text-[#F9DE91]" />
+                </button>
+              </div>
             </div>
             <div className="mt-3">
               <div className="text-[10px] uppercase tracking-[0.22em] text-[#E8B951] font-semibold">
@@ -254,127 +273,151 @@ export function MobileExperience() {
                 Chọn đêm nhạc của bạn
               </h1>
               <p className="text-[12px] text-white/65 mt-1">
-                Chọn 1 trong {shows.length} minishow để xem sơ đồ vé 2D trực quan — bấm sang 3D bất cứ lúc nào.
+                {visibleShows.length > 0
+                  ? `Chọn 1 trong ${visibleShows.length} minishow để xem sơ đồ vé 2D trực quan — bấm sang 3D bất cứ lúc nào.`
+                  : 'Hiện chưa có đêm nhạc sắp diễn ra — bạn vẫn có thể khám phá không gian 3D Mơ Màng Show.'}
               </p>
             </div>
           </div>
 
           {/* Scrollable Editorial Poster Show Cards */}
           <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3.5 space-y-3.5 pb-safe">
-            {shows.map((sh, idx) => {
-              const availableCount =
-                typeof sh.availableCount === 'number'
-                  ? sh.availableCount
-                  : (availableByShow[sh.id] ?? ALL_SEATS.length);
-              const lc = getShowLifecycle(sh, availableCount);
-              const isFeatured = lc.isBookable && shows.findIndex((x) => getShowLifecycle(x).isBookable) === idx;
-              return (
+            {visibleShows.length === 0 ? (
+              <div className="rounded-[22px] p-6 bg-[#0E121C]/92 border border-white/12 text-center space-y-3">
+                <Calendar className="w-9 h-9 text-[#E8B951]/60 mx-auto" />
+                <div className="text-sm font-bold text-white">Chưa có đêm nhạc sắp diễn ra</div>
+                <p className="text-xs text-white/65">
+                  Các show đã kết thúc sẽ tự động ẩn. Lịch diễn mới sẽ cập nhật trực tiếp ngay khi mở bán.
+                </p>
                 <button
-                  key={sh.id}
                   type="button"
-                  onClick={() => handleEnterShow(sh.id, sh.artist)}
-                  className={`w-full text-left rounded-[22px] overflow-hidden border transition active:scale-[0.985] shadow-[0_12px_32px_rgba(0,0,0,0.45)] ${
-                    isFeatured
-                      ? 'bg-gradient-to-b from-[#171310]/95 to-[#0D1018]/95 border-[#E8B951]/55'
-                      : 'bg-[#0E121C]/92 border-white/12'
-                  } ${lc.effectiveStatus === 'ended' ? 'opacity-70' : ''}`}
+                  onClick={handleSwitchTo3D}
+                  className="gold-cta px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
                 >
-                  {/* Wide Poster Hero with Instant Warm Twilight Gradient & High-Priority Async WebP Decode */}
-                  <div
-                    className="relative w-full aspect-[16/9] overflow-hidden"
-                    style={{
-                      background:
-                        'linear-gradient(135deg, #2B1A2E 0%, #1B1526 52%, #0D111C 100%)',
-                    }}
+                  Khám phá sân khấu 3D <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              visibleShows.map((sh, idx) => {
+                const availableCount =
+                  typeof sh.availableCount === 'number'
+                    ? sh.availableCount
+                    : (availableByShow[sh.id] ?? ALL_SEATS.length);
+                const lc = getShowLifecycle(sh, availableCount);
+                const isFeatured = lc.isBookable && visibleShows.findIndex((x) => getShowLifecycle(x).isBookable) === idx;
+                return (
+                  <button
+                    key={sh.id}
+                    type="button"
+                    onClick={() => handleEnterShow(sh.id, sh.artist)}
+                    className={`w-full text-left rounded-[22px] overflow-hidden border transition active:scale-[0.985] shadow-[0_12px_32px_rgba(0,0,0,0.45)] ${
+                      isFeatured
+                        ? 'bg-gradient-to-b from-[#171310]/95 to-[#0D1018]/95 border-[#E8B951]/55'
+                        : 'bg-[#0E121C]/92 border-white/12'
+                    }`}
                   >
-                    <img
-                      src={assetUrl(sh.posterImage)}
-                      alt={sh.title}
-                      width={960}
-                      height={369}
-                      className="w-full h-full object-cover object-center"
-                      loading={idx < 2 ? 'eager' : 'lazy'}
-                      decoding="async"
-                      {...({ fetchpriority: idx === 0 ? 'high' : idx === 1 ? 'auto' : 'low' } as Record<string, string>)}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B0E16] via-[#0B0E16]/25 to-black/25" />
+                    {/* Wide Poster Hero with Instant Warm Twilight Gradient & High-Priority Async WebP Decode */}
+                    <div
+                      className="relative w-full aspect-[16/9] overflow-hidden"
+                      style={{
+                        background:
+                          'linear-gradient(135deg, #2B1A2E 0%, #1B1526 52%, #0D111C 100%)',
+                      }}
+                    >
+                      <img
+                        src={assetUrl(sh.posterImage)}
+                        alt={sh.title}
+                        width={960}
+                        height={369}
+                        className="w-full h-full object-cover object-center"
+                        loading={idx < 2 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        {...({ fetchpriority: idx === 0 ? 'high' : idx === 1 ? 'auto' : 'low' } as Record<string, string>)}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0E16] via-[#0B0E16]/25 to-black/25" />
 
-                    {/* Top badges */}
-                    <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-2">
-                      <span
-                        className="px-2.5 py-1 rounded-full text-[10px] font-semibold backdrop-blur-md border"
-                        style={{
-                          backgroundColor: isFeatured ? 'rgba(232,185,81,0.92)' : 'rgba(10,14,24,0.72)',
-                          color: isFeatured ? '#141008' : '#F9DE91',
-                          borderColor: isFeatured ? 'rgba(249,222,145,0.8)' : 'rgba(232,185,81,0.35)',
-                        }}
-                      >
-                        {isFeatured ? '★ Sắp diễn ra' : sh.genre}
-                      </span>
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-semibold backdrop-blur-md ${lc.darkBadgeClass}`}
-                      >
-                        {lc.isBookable ? `Còn ${availableCount}/${ALL_SEATS.length} ghế` : lc.label}
-                      </span>
-                    </div>
-
-                    {/* Artist & Subtitle anchored cleanly over bottom poster scrim */}
-                    <div className="absolute bottom-2.5 inset-x-3">
-                      <div className="font-editorial text-[22px] leading-tight font-semibold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
-                        {sh.artist}
+                      {/* Top badges */}
+                      <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-2">
+                        <span
+                          className="px-2.5 py-1 rounded-full text-[10px] font-semibold backdrop-blur-md border"
+                          style={{
+                            backgroundColor: isFeatured ? 'rgba(232,185,81,0.92)' : 'rgba(10,14,24,0.72)',
+                            color: isFeatured ? '#141008' : '#F9DE91',
+                            borderColor: isFeatured ? 'rgba(249,222,145,0.8)' : 'rgba(232,185,81,0.35)',
+                          }}
+                        >
+                          {isFeatured ? '★ Sắp diễn ra' : sh.genre}
+                        </span>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-semibold backdrop-blur-md ${lc.darkBadgeClass}`}
+                        >
+                          {lc.isBookable ? `Còn ${availableCount}/${ALL_SEATS.length} ghế` : lc.label}
+                        </span>
                       </div>
-                      <div className="text-[11px] text-white/80 line-clamp-1 mt-0.5">
-                        {sh.subtitle}
-                      </div>
-                    </div>
-                  </div>
 
-                  {/* Card Details + Gold Primary CTA */}
-                  <div className="px-3.5 py-3 space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-white/80">
-                      <span className="inline-flex items-center gap-1.5 text-[#F9DE91] font-medium">
-                        <Calendar className="w-3.5 h-3.5 shrink-0" />
-                        <span>{sh.dateLabel}</span>
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-white/70">
-                        <Clock className="w-3.5 h-3.5 shrink-0 text-[#E8B951]/80" />
-                        <span>{sh.timeLabel}</span>
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 text-[10.5px] text-white/55">
-                      <MapPin className="w-3 h-3 shrink-0 text-[#E8B951]/75" />
-                      <span className="truncate">{sh.venue}</span>
-                    </div>
-
-                    <div className="pt-1.5 border-t border-white/10 flex items-center justify-between gap-2">
-                      <div>
-                        <div className="text-[10px] text-white/50">Giá vé (gồm 01 đồ uống)</div>
-                        <div className="text-[13px] font-bold text-[#F9DE91]">
-                          {sh.tierPrices.Economy.toLocaleString('vi-VN')}đ – {sh.tierPrices.VVIP.toLocaleString('vi-VN')}đ
+                      {/* Artist & Subtitle anchored cleanly over bottom poster scrim */}
+                      <div className="absolute bottom-2.5 inset-x-3">
+                        <div className="font-editorial text-[22px] leading-tight font-semibold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+                          {sh.artist}
+                        </div>
+                        <div className="text-[11px] text-white/80 line-clamp-1 mt-0.5">
+                          {sh.subtitle}
                         </div>
                       </div>
-                      <span
-                        className={`shrink-0 px-3.5 py-2 rounded-xl text-[11.5px] font-bold flex items-center gap-1 ${
-                          lc.isBookable
-                            ? 'bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F3CE74] text-[#141008] shadow-[0_6px_18px_rgba(232,185,81,0.3)]'
-                            : 'bg-white/10 text-white/75 border border-white/15'
-                        }`}
-                      >
-                        <span>
-                          {lc.isBookable
-                            ? 'Chọn show này'
-                            : lc.effectiveStatus === 'sold_out'
-                              ? 'Hết vé • Xem 3D'
-                              : lc.label}
-                        </span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
                     </div>
-                  </div>
-                </button>
-              );
-            })}
+
+                    {/* Card Details + Gold Primary CTA */}
+                    <div className="px-3.5 py-3 space-y-2.5">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-white/80">
+                        <span className="inline-flex items-center gap-1.5 text-[#F9DE91] font-medium">
+                          <Calendar className="w-3.5 h-3.5 shrink-0" />
+                          <span>{sh.dateLabel}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-white/70">
+                          <Clock className="w-3.5 h-3.5 shrink-0 text-[#E8B951]/80" />
+                          <span>{sh.timeLabel}</span>
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 text-[10.5px] text-white/55">
+                        <MapPin className="w-3 h-3 shrink-0 text-[#E8B951]/75" />
+                        <span className="truncate">{sh.venue}</span>
+                      </div>
+
+                      <div className="pt-1.5 border-t border-white/10 flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-[10px] text-white/50">Giá vé (gồm 01 đồ uống)</div>
+                          <div className="text-[13px] font-bold text-[#F9DE91]">
+                            {(() => {
+                              const { min, max } = getShowPriceRange(sh);
+                              return min === max
+                                ? `${min.toLocaleString('vi-VN')}đ`
+                                : `${min.toLocaleString('vi-VN')}đ – ${max.toLocaleString('vi-VN')}đ`;
+                            })()}
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 px-3.5 py-2 rounded-xl text-[11.5px] font-bold flex items-center gap-1 ${
+                            lc.isBookable
+                              ? 'bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F3CE74] text-[#141008] shadow-[0_6px_18px_rgba(232,185,81,0.3)]'
+                              : 'bg-white/10 text-white/75 border border-white/15'
+                          }`}
+                        >
+                          <span>
+                            {lc.isBookable
+                              ? 'Chọn show này'
+                              : lc.effectiveStatus === 'sold_out'
+                                ? 'Hết vé • Xem 3D'
+                                : lc.label}
+                          </span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
             <div className="h-4" />
           </div>
         </div>
@@ -752,7 +795,7 @@ export function MobileExperience() {
                 {cartSeatIds.length > 0 ? `${cartSeatIds.length} ghế đã chọn` : 'Giá vé từ'}
               </div>
               <div className="text-xs font-bold text-[#F9DE91] truncate">
-                {(cartSeatIds.length > 0 ? total : show.tierPrices.Economy).toLocaleString('vi-VN')}đ
+                {(cartSeatIds.length > 0 ? total : getShowPriceRange(show).min).toLocaleString('vi-VN')}đ
               </div>
             </div>
 
@@ -838,7 +881,7 @@ export function MobileExperience() {
                 <div className="text-[10px] uppercase tracking-[0.2em] text-[#E8B951] font-semibold">
                   Mơ Màng Show Tam Đảo
                 </div>
-                <h3 className="text-sm font-bold text-white">Chọn đêm nhạc ({shows.length} show)</h3>
+                <h3 className="text-sm font-bold text-white">Chọn đêm nhạc ({visibleShows.length} show)</h3>
               </div>
               <button
                 type="button"
@@ -850,49 +893,55 @@ export function MobileExperience() {
               </button>
             </div>
             <div className="p-3 space-y-2 overflow-y-auto">
-              {shows.map((sh) => {
-                const selected = sh.id === selectedShowId;
-                const lc = getShowLifecycle(sh, availableByShow[sh.id]);
-                return (
-                  <button
-                    key={sh.id}
-                    type="button"
-                    onClick={() => {
-                      selectShow(sh.id);
-                      setActiveNav('seats');
-                      setMobileViewMode('2d');
-                      setShowSheetOpen(false);
-                    }}
-                    className={`w-full text-left p-2 rounded-2xl flex items-center gap-3 transition active:scale-[0.99] ${
-                      selected
-                        ? 'bg-[#E8B951]/20 border border-[#E8B951]/55'
-                        : 'bg-white/[0.04] border border-white/10'
-                    } ${lc.effectiveStatus === 'ended' ? 'opacity-65' : ''}`}
-                  >
-                    <img
-                      src={assetUrl(sh.posterImage)}
-                      alt={sh.artist}
-                      className="w-16 h-11 rounded-xl object-cover shrink-0 border border-white/15"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-white truncate">{sh.artist}</span>
-                        <span className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}>
-                          {lc.shortBadge}
-                        </span>
+              {visibleShows.length === 0 ? (
+                <div className="py-8 px-4 text-center text-xs text-white/65">
+                  Hiện chưa có đêm nhạc sắp diễn ra. Lịch diễn mới sẽ tự động hiển thị ngay khi mở bán.
+                </div>
+              ) : (
+                visibleShows.map((sh) => {
+                  const selected = sh.id === selectedShowId;
+                  const lc = getShowLifecycle(sh, availableByShow[sh.id]);
+                  return (
+                    <button
+                      key={sh.id}
+                      type="button"
+                      onClick={() => {
+                        selectShow(sh.id);
+                        setActiveNav('seats');
+                        setMobileViewMode('2d');
+                        setShowSheetOpen(false);
+                      }}
+                      className={`w-full text-left p-2 rounded-2xl flex items-center gap-3 transition active:scale-[0.99] ${
+                        selected
+                          ? 'bg-[#E8B951]/20 border border-[#E8B951]/55'
+                          : 'bg-white/[0.04] border border-white/10'
+                      }`}
+                    >
+                      <img
+                        src={assetUrl(sh.posterImage)}
+                        alt={sh.artist}
+                        className="w-16 h-11 rounded-xl object-cover shrink-0 border border-white/15"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-bold text-white truncate">{sh.artist}</span>
+                          <span className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}>
+                            {lc.shortBadge}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 text-[10.5px] text-[#F9DE91] mt-0.5">
+                          <Calendar className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{sh.dateLabel} • {sh.timeLabel}</span>
+                        </div>
+                        <div className="text-[10px] text-white/55 mt-0.5">
+                          Từ {getShowPriceRange(sh).min.toLocaleString('vi-VN')}đ
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1 text-[10.5px] text-[#F9DE91] mt-0.5">
-                        <Calendar className="w-3 h-3 shrink-0" />
-                        <span className="truncate">{sh.dateLabel} • {sh.timeLabel}</span>
-                      </div>
-                      <div className="text-[10px] text-white/55 mt-0.5">
-                        Từ {sh.tierPrices.Economy.toLocaleString('vi-VN')}đ
-                      </div>
-                    </div>
-                    {selected && <Check className="w-4 h-4 text-[#F9DE91] shrink-0 mr-1" />}
-                  </button>
-                );
-              })}
+                      {selected && <Check className="w-4 h-4 text-[#F9DE91] shrink-0 mr-1" />}
+                    </button>
+                  );
+                })
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -1088,6 +1137,20 @@ export function MobileExperience() {
                   ))}
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuSheetOpen(false);
+                  setSellerPortalOpen(true);
+                }}
+                className="w-full py-2.5 rounded-xl bg-emerald-500/18 border border-emerald-400/45 text-xs font-bold text-emerald-200 flex items-center justify-center gap-1.5"
+              >
+                <TrendingUp className="w-4 h-4" />
+                {savedSeller
+                  ? `KPI ${savedSeller.sellerCode || savedSeller.fullName}`
+                  : 'Đăng nhập Sale nhà / CTV & Xem KPI'}
+              </button>
 
               <button
                 type="button"

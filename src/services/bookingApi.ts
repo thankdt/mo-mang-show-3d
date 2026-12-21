@@ -1,4 +1,5 @@
 import {
+  activateAutoDetectedHuyApi,
   getHuyAdminUrl,
   huyCancelOrder,
   huyCreateOrderAndPayosPayment,
@@ -16,13 +17,19 @@ import {
   huySuggestSeats,
   huyValidatePromotion,
   isHuyBackendActive,
+  isHuyExplicitlyDisabled,
+  mapHuyShowToShowEvent,
+  onHuyBackendActivated,
   setRuntimeHuyAdminUrl,
+  type HuyShowSummary,
 } from '@/services/huyApiClient';
 import {
   connectHuyShowSocket,
+  createHuyRealtimeChannel,
   type HuyOrderExpiredPayload,
   type HuyOrderPaidPayload,
 } from '@/services/huyRealtime';
+import { sellerPublicLookup } from '@/services/sellerPortalApi';
 import type {
   BookingOrder,
   PayOSPaymentInfo,
@@ -34,7 +41,7 @@ import type {
 
 const API_BASE = '/api';
 
-export { getHuyAdminUrl, isHuyBackendActive, setRuntimeHuyAdminUrl };
+export { getHuyAdminUrl, isHuyBackendActive, onHuyBackendActivated, setRuntimeHuyAdminUrl };
 
 /** Detect static-only demo hosts (GitHub Pages / Netlify / Vercel static) when Huy API is NOT configured */
 export function isStaticDemoHost(): boolean {
@@ -103,13 +110,33 @@ export async function fetchLiveShows(): Promise<ShowEvent[] | null> {
   }
   if (isStaticDemoHost()) return null;
   try {
-    const res = await fetch(`${API_BASE}/shows`);
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data?.ok && Array.isArray(data.shows) ? (data.shows as ShowEvent[]) : null;
+    const res = await fetch(`${API_BASE}/shows`, { cache: 'no-store' });
+    if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
+      const data = await res.json();
+      if (data?.ok && Array.isArray(data.shows)) {
+        return data.shows as ShowEvent[];
+      }
+    }
   } catch {
-    return null;
+    // fall through to optional /api/v1 auto-discovery
   }
+
+  // Auto-discover Huy's NestJS `/api/v1` proxy on custom/staging domains when built without VITE_API_URL
+  if (!isHuyExplicitlyDisabled()) {
+    try {
+      const v1Res = await fetch('/api/v1/shows', { cache: 'no-store', credentials: 'include' });
+      if (v1Res.ok && (v1Res.headers.get('content-type') || '').includes('application/json')) {
+        const payload = await v1Res.json();
+        if (payload?.success === true && Array.isArray(payload.data)) {
+          activateAutoDetectedHuyApi('/api/v1');
+          return (payload.data as HuyShowSummary[]).map((raw) => mapHuyShowToShowEvent(raw));
+        }
+      }
+    } catch {
+      // Backend unavailable -> offline demo fallback
+    }
+  }
+  return null;
 }
 
 export async function lookupReferralSeller(
@@ -117,8 +144,17 @@ export async function lookupReferralSeller(
 ): Promise<{ fullName: string; role: string; refCode: string } | null> {
   if (!refCode) return null;
   if (isHuyBackendActive()) {
-    // Huy's backend validates agencyCode inside POST /api/v1/orders; display code cleanly without extra probe
-    return { fullName: `Đại lý ${refCode}`, role: 'agency', refCode };
+    const found = await sellerPublicLookup(refCode);
+    if (found) {
+      const roleLabel =
+        found.agencyType === 'SALES'
+          ? 'Sale của nhà'
+          : found.agencyType === 'CTV'
+            ? 'Cộng tác viên (CTV)'
+            : 'Đại lý';
+      return { fullName: found.name, role: roleLabel, refCode: found.code };
+    }
+    return { fullName: `Mã giới thiệu ${refCode}`, role: 'Đối tác', refCode };
   }
   if (isStaticDemoHost()) return null;
   try {
@@ -421,10 +457,17 @@ export async function confirmDemoOrderApi(payload: {
   }
 }
 
+export interface SeatSyncChannel {
+  setShowId: (showId?: string) => void;
+  disconnect: () => void;
+}
+
 /**
- * Subscribe to live seat-map broadcasts (Socket.IO in Huy mode, raw WebSocket `/ws` in local mode).
+ * Creates a persistent live seat + show catalog sync channel
+ * (Socket.IO in Huy mode, raw WebSocket `/ws` in local Express mode).
+ * Calling `setShowId` updates the active show room without tearing down the connection.
  */
-export function connectSeatSyncSocket(
+export function createSeatSyncChannel(
   onUpdate: (msg: {
     type: string;
     showId?: string;
@@ -434,13 +477,13 @@ export function connectSeatSyncSocket(
     [key: string]: unknown;
   }) => void,
   options?: string | null | { showId?: string; authToken?: string | null; onReconnectResync?: () => void }
-): () => void {
+): SeatSyncChannel {
   const showId = typeof options === 'object' && options ? options.showId : undefined;
   const authToken = typeof options === 'string' ? options : options?.authToken;
   const onReconnectResync = typeof options === 'object' && options ? options.onReconnectResync : undefined;
 
   if (isHuyBackendActive()) {
-    return connectHuyShowSocket({
+    return createHuyRealtimeChannel({
       showId,
       onSeatDelta: (sid, delta) => {
         onUpdate({ type: 'seat_delta', showId: sid, delta });
@@ -458,10 +501,11 @@ export function connectSeatSyncSocket(
   }
 
   if (isStaticDemoHost()) {
-    return () => {};
+    return { setShowId: () => {}, disconnect: () => {} };
   }
   let ws: WebSocket | null = null;
   let closed = false;
+  let hasOpenedOnce = false;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let initTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -471,6 +515,12 @@ export function connectSeatSyncSocket(
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const tokenQs = authToken ? `?token=${encodeURIComponent(authToken)}` : '';
       ws = new WebSocket(`${proto}//${window.location.host}/ws${tokenQs}`);
+      ws.onopen = () => {
+        if (hasOpenedOnce) {
+          onReconnectResync?.();
+        }
+        hasOpenedOnce = true;
+      };
       ws.onmessage = (ev) => {
         try {
           const parsed = JSON.parse(ev.data);
@@ -495,14 +545,34 @@ export function connectSeatSyncSocket(
   };
 
   initTimer = setTimeout(connect, 180);
-  return () => {
-    closed = true;
-    if (initTimer) clearTimeout(initTimer);
-    if (retryTimer) clearTimeout(retryTimer);
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.close();
-    }
+  return {
+    setShowId: () => {},
+    disconnect: () => {
+      closed = true;
+      if (initTimer) clearTimeout(initTimer);
+      if (retryTimer) clearTimeout(retryTimer);
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.close();
+      }
+    },
   };
+}
+
+/**
+ * Subscribe to live seat-map broadcasts (Socket.IO in Huy mode, raw WebSocket `/ws` in local mode).
+ */
+export function connectSeatSyncSocket(
+  onUpdate: (msg: {
+    type: string;
+    showId?: string;
+    statuses?: Record<string, SeatStatus>;
+    delta?: Record<string, SeatStatus>;
+    overrides?: SeatOverrideRecord[];
+    [key: string]: unknown;
+  }) => void,
+  options?: string | null | { showId?: string; authToken?: string | null; onReconnectResync?: () => void }
+): () => void {
+  return createSeatSyncChannel(onUpdate, options).disconnect;
 }
 
 /** Step 9 (Huy): Subscribe to real-time order:paid and order:expired events over Socket.IO */

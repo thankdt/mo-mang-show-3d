@@ -5,6 +5,9 @@ import path from 'node:path';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const huyProxyTarget = env.VITE_HUY_PROXY_TARGET || process.env.VITE_HUY_PROXY_TARGET || 'http://127.0.0.1:4000';
+  const remoteOriginHeaders = /^https:\/\//i.test(huyProxyTarget)
+    ? { origin: new URL(huyProxyTarget).origin }
+    : undefined;
 
   return {
   base: './',
@@ -22,12 +25,14 @@ export default defineConfig(({ mode }) => {
         target: huyProxyTarget,
         changeOrigin: true,
         secure: true,
+        ...(remoteOriginHeaders ? { headers: remoteOriginHeaders } : {}),
       },
       '/socket.io': {
         target: huyProxyTarget,
         ws: true,
         changeOrigin: true,
         secure: true,
+        ...(remoteOriginHeaders ? { headers: remoteOriginHeaders } : {}),
       },
       '/api': {
         target: 'http://127.0.0.1:4001',

@@ -282,6 +282,8 @@ export interface ShowEvent {
   posterImage: string;
   /** Effective tier pricing in VND (reflects active price phase if scheduled) */
   tierPrices: Record<TicketTier, number>;
+  /** Configured active tiers on this show (e.g. 2-tier show ['VIP', 'Standard']); defaults to all 4 tiers */
+  activeTiers?: TicketTier[];
   /** Base tier pricing configured directly on show */
   baseTierPrices?: Record<TicketTier, number>;
   activePricePhase?: {

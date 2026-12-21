@@ -102,13 +102,17 @@ export function createPublicRouter() {
   });
 
   // =========================================================================
-  // PUBLIC SHOWS & REFERRAL LOOKUP (Auto-end check + live sold-out lifecycle!)
+  // PUBLIC SHOWS & REFERRAL LOOKUP (Auto-end check + auto-hide ended shows!)
   // =========================================================================
   router.get('/shows', (_req, res) => {
     purgeExpiredLocksAndOrders();
-    const rows = db.prepare('SELECT * FROM shows ORDER BY show_date ASC, created_at ASC').all();
+    const rows = db
+      .prepare("SELECT * FROM shows WHERE status != 'ended' ORDER BY show_date ASC, created_at ASC")
+      .all();
     const availMap = computeShowAvailabilityMap(Date.now());
-    const shows = rows.map((row) => enrichShowWithLifecycle(row, availMap.get(row.id)));
+    const shows = rows
+      .map((row) => enrichShowWithLifecycle(row, availMap.get(row.id)))
+      .filter((sh) => sh.effectiveStatus !== 'ended');
     res.json({ ok: true, shows });
   });
 

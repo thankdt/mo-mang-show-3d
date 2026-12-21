@@ -18,8 +18,9 @@ import {
 import { CINEMATIC_TOUR_STOPS } from '@/config/cameraPresets';
 import { TIER_META } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
-import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
+import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
 
 const SHELTER_TEXT = {
   covered: 'Có mái che',
@@ -42,6 +43,7 @@ export function SeatViewHud() {
   const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
+  const showOverrides = useVenueStore((s) => s.seatOverridesByShow[s.selectedShowId]);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const tourStopIndex = useVenueStore((s) => s.tourStopIndex);
   const isMapPanelOpen = useVenueStore((s) => s.isMapPanelOpen);
@@ -63,7 +65,7 @@ export function SeatViewHud() {
   if (isZenFullscreen || activeNav !== 'seats') return null;
 
   const seat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
-  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
+  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? EMPTY_UPCOMING_SHOW;
 
   // 1. Cinematic Tour Caption Pill
   if (cameraMode === 'cinematic-tour') {
@@ -130,7 +132,8 @@ export function SeatViewHud() {
   if (cameraMode === 'seat-view' && seat) {
     const status = statuses[seat.id] ?? 'available';
     const inCart = cartSeatIds.includes(seat.id);
-    const price = show.tierPrices[seat.tier];
+    const effPricing = getEffectiveSeatPricing(show, seat, showOverrides);
+    const price = effPricing.price;
 
     return (
       <>
@@ -179,9 +182,9 @@ export function SeatViewHud() {
                   <span className="text-sm font-bold text-white tracking-tight truncate">Ghế {seat.id}</span>
                   <span
                     className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white shrink-0"
-                    style={{ backgroundColor: TIER_META[seat.tier].color }}
+                    style={{ backgroundColor: TIER_META[effPricing.tier].color }}
                   >
-                    {seat.tier}
+                    {effPricing.tier}
                   </span>
                   <span className="text-sm font-bold text-[#F9DE91] ml-auto sm:ml-0 shrink-0">
                     {price.toLocaleString('vi-VN')}đ
@@ -266,7 +269,8 @@ export function SeatViewHud() {
   if (seat && !isMapPanelOpen) {
     const status = statuses[seat.id] ?? 'available';
     const inCart = cartSeatIds.includes(seat.id);
-    const price = show.tierPrices[seat.tier];
+    const effPricing = getEffectiveSeatPricing(show, seat, showOverrides);
+    const price = effPricing.price;
 
     return (
       <div className="pointer-events-auto hidden lg:block fixed bottom-[76px] right-5 z-20 w-[312px]">
@@ -279,9 +283,9 @@ export function SeatViewHud() {
                 </span>
                 <span
                   className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
-                  style={{ backgroundColor: TIER_META[seat.tier].color }}
+                  style={{ backgroundColor: TIER_META[effPricing.tier].color }}
                 >
-                  {seat.tier}
+                  {effPricing.tier}
                 </span>
               </div>
               <div className="text-[11px] text-white/65 mt-1">

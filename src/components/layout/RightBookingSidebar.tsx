@@ -16,11 +16,10 @@ import {
 } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, MACRO_ZONES, SEATS_BY_ID } from '@/data/seatsData';
-import { DEMO_SHOWS } from '@/data/showsData';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { useVenueStore } from '@/store/useVenueStore';
-import { getEffectiveSeatPricing } from '@/utils/seatPricing';
-import { getShowLifecycle } from '@/utils/showLifecycle';
+import { getEffectiveSeatPricing, getShowActiveTiers, getShowPriceRange } from '@/utils/seatPricing';
+import { EMPTY_UPCOMING_SHOW, getShowLifecycle } from '@/utils/showLifecycle';
 import type { TicketTier } from '@/types/venue';
 
 function formatCountdown(msRemaining: number): string {
@@ -118,9 +117,16 @@ export function RightBookingSidebar({
     }
   }, [filterZone]);
 
-  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
+  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? EMPTY_UPCOMING_SHOW;
+  const showActiveTiers = useMemo(() => getShowActiveTiers(show), [show]);
   const showLifecycle = getShowLifecycle(show);
   const activeSeat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
+
+  useEffect(() => {
+    if (filterTier !== 'ALL' && !showActiveTiers.includes(filterTier)) {
+      setFilterTier('ALL');
+    }
+  }, [filterTier, showActiveTiers, setFilterTier]);
 
   const filteredSeats = useMemo(() => {
     const q = searchQuery.trim().toUpperCase();
@@ -143,7 +149,7 @@ export function RightBookingSidebar({
         return sum + (s ? getEffectiveSeatPricing(show, s, overrides).price : 0);
       }, 0);
     }
-    return activeSeat ? getEffectiveSeatPricing(show, activeSeat, overrides).price : show.tierPrices.Economy;
+    return activeSeat ? getEffectiveSeatPricing(show, activeSeat, overrides).price : getShowPriceRange(show).min;
   }, [cartSeatIds, activeSeat, show, overrides]);
 
   const handleBookNow = async () => {
@@ -779,7 +785,7 @@ export function RightBookingSidebar({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    {(['ALL', 'VVIP', 'VIP', 'Standard', 'Economy'] as Array<TicketTier | 'ALL'>).map((t) => (
+                    {(['ALL', ...showActiveTiers] as Array<TicketTier | 'ALL'>).map((t) => (
                       <button
                         key={t}
                         type="button"
@@ -920,6 +926,7 @@ export function RightBookingSidebar({
                     <div className="flex flex-wrap gap-1.5">
                       {cartSeatIds.map((id) => {
                         const s = SEATS_BY_ID[id];
+                        const effTier = s ? getEffectiveSeatPricing(show, s, overrides).tier : null;
                         return (
                           <span
                             key={id}
@@ -927,7 +934,7 @@ export function RightBookingSidebar({
                           >
                             <span
                               className="w-1.5 h-1.5 rounded-full"
-                              style={{ backgroundColor: s ? TIER_META[s.tier].color : '#E8B951' }}
+                              style={{ backgroundColor: effTier ? TIER_META[effTier].color : '#E8B951' }}
                             />
                             {id}
                             <button
@@ -1051,7 +1058,7 @@ export function RightBookingSidebar({
 
           <div className="flex items-center justify-between gap-1 text-[10px]">
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-              {(['ALL', 'VVIP', 'VIP', 'Standard', 'Economy'] as Array<TicketTier | 'ALL'>).map((t) => (
+              {(['ALL', ...showActiveTiers] as Array<TicketTier | 'ALL'>).map((t) => (
                 <button
                   key={t}
                   type="button"

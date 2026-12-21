@@ -2,10 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ALL_SEATS } from '@/data/seatsData';
+import { fetchLiveShows } from '@/services/bookingApi';
+import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
+import { getEffectiveSeatPricing, getShowActiveTiers, getShowPriceRange } from '@/utils/seatPricing';
+import { filterVisiblePublicShows, getShowLifecycle, isShowEnded } from '@/utils/showLifecycle';
 import {
   configureHuyApi,
   getHuyAdminUrl,
+  getHuyApiBaseUrl,
   getTrackedHold,
   huyCancelOrder,
   huyCreateOrderAndPayosPayment,
@@ -694,5 +699,328 @@ describe('Huy NestJS /api/v1 Integration Adapter (All 11 Steps)', () => {
     });
     expect(mappedRelative.posterImage).toBe('/api/v1/media/posters/01a297c2-ab03-7956-a7f3-1bb624cba000.png');
     expect(assetUrl(mappedRelative.posterImage)).toBe('/api/v1/media/posters/01a297c2-ab03-7956-a7f3-1bb624cba000.png');
+  });
+
+  it('auto-detects official momangshow.vn storefront domains without build-time VITE_API_URL and honors ?huyApi=off', () => {
+    const origWindow = globalThis.window;
+    const store = new Map<string, string>();
+    const mockSessionStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+
+    try {
+      configureHuyApi(null);
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: {
+          location: {
+            hostname: 'momangshow.vn',
+            origin: 'https://momangshow.vn',
+            search: '',
+          },
+        },
+      });
+      Object.defineProperty(globalThis, 'sessionStorage', {
+        configurable: true,
+        value: mockSessionStorage,
+      });
+
+      expect(getHuyApiBaseUrl()).toBe('/api/v1');
+      expect(isHuyBackendActive()).toBe(true);
+      expect(getHuyAdminUrl()).toBe('https://admin.momangshow.vn');
+
+      // Explicit ?huyApi=off disables auto-detection cleanly
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: {
+          location: {
+            hostname: 'www.momangshow.vn',
+            origin: 'https://www.momangshow.vn',
+            search: '?huyApi=off',
+          },
+        },
+      });
+      expect(getHuyApiBaseUrl()).toBeNull();
+      expect(isHuyBackendActive()).toBe(false);
+    } finally {
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: origWindow,
+      });
+    }
+  });
+
+  it('auto-discovers /api/v1/shows on custom domains when /api/shows returns SPA HTML', async () => {
+    const origWindow = globalThis.window;
+    try {
+      configureHuyApi(null);
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: {
+          location: {
+            hostname: 'staging.example.vn',
+            origin: 'https://staging.example.vn',
+            search: '',
+          },
+        },
+      });
+      Object.defineProperty(globalThis, 'sessionStorage', {
+        configurable: true,
+        value: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      });
+
+      globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === '/api/shows') {
+          return new Response('<!doctype html><html></html>', {
+            status: 200,
+            headers: { 'Content-Type': 'text/html' },
+          });
+        }
+        if (url === '/api/v1/shows') {
+          return jsonResponse({
+            success: true,
+            data: [
+              {
+                id: '01a29830-71f4-7bbb-b891-7cafe954c8e9',
+                slug: 'upcoming-live-show',
+                title: 'Live Admin Show',
+                subtitle: null,
+                eventId: 'ev-1',
+                eventTitle: 'Mơ Màng Show',
+                venue: {
+                  id: 'v-1',
+                  slug: 'tam-dao',
+                  name: 'Mơ Màng Coffee & Show',
+                  address: 'Tam Đảo',
+                  timezone: 'Asia/Ho_Chi_Minh',
+                },
+                artists: [],
+                startsAt: '2027-03-01T13:00:00.000Z',
+                endsAt: '2027-03-01T15:30:00.000Z',
+                checkinOpensAt: '2027-03-01T11:00:00.000Z',
+                status: 'ON_SALE',
+                holdDurationSeconds: 600,
+                maxSeatsPerOrder: 8,
+                isDemo: false,
+                posterUrl: null,
+                tiers: [
+                  { id: 't1', code: 'VIP', name: 'VIP', colorHex: '#E72D35', priceVnd: 199000, beverageQuantity: 1 },
+                ],
+                availability: { totalSeats: 869, availableSeats: 869, heldSeats: 0, soldSeats: 0 },
+              },
+            ],
+          });
+        }
+        return new Response('', { status: 404 });
+      });
+
+      const shows = await fetchLiveShows();
+      expect(shows?.length).toBe(1);
+      expect(shows?.[0].title).toBe('Live Admin Show');
+      expect(getHuyApiBaseUrl()).toBe('/api/v1');
+      expect(isHuyBackendActive()).toBe(true);
+    } finally {
+      configureHuyApi(null);
+      Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: origWindow,
+      });
+    }
+  });
+
+  it('automatically hides ended shows in showLifecycle and useVenueStore (both on refresh and as time passes)', async () => {
+    const pastIso = new Date(Date.now() - 60_000).toISOString();
+    const soonIso = new Date(Date.now() + 60_000).toISOString();
+    const futureIso = new Date(Date.now() + 3_600_000).toISOString();
+
+    const endedWithOpenFlag = mapHuyShowToShowEvent({
+      id: 'show-ended-1',
+      slug: 'ended-show',
+      title: 'Đêm nhạc đã kết thúc',
+      eventId: 'ev-1',
+      eventTitle: 'Mơ Màng Show',
+      venue: { id: 'v-1', slug: 'td', name: 'Mơ Màng', address: 'Tam Đảo', timezone: 'Asia/Ho_Chi_Minh' },
+      artists: [],
+      startsAt: new Date(Date.now() - 7_200_000).toISOString(),
+      endsAt: pastIso,
+      checkinOpensAt: new Date(Date.now() - 9_000_000).toISOString(),
+      status: 'ON_SALE',
+      holdDurationSeconds: 600,
+      maxSeatsPerOrder: 8,
+      isDemo: false,
+      posterUrl: null,
+      tiers: [],
+      availability: { totalSeats: 869, availableSeats: 869, heldSeats: 0, soldSeats: 0 },
+    });
+
+    const soonEndingShow = mapHuyShowToShowEvent({
+      id: 'show-soon-2',
+      slug: 'soon-show',
+      title: 'Đêm nhạc sắp kết thúc',
+      eventId: 'ev-1',
+      eventTitle: 'Mơ Màng Show',
+      venue: { id: 'v-1', slug: 'td', name: 'Mơ Màng', address: 'Tam Đảo', timezone: 'Asia/Ho_Chi_Minh' },
+      artists: [],
+      startsAt: new Date(Date.now() - 3_600_000).toISOString(),
+      endsAt: soonIso,
+      checkinOpensAt: new Date(Date.now() - 5_400_000).toISOString(),
+      status: 'ON_SALE',
+      holdDurationSeconds: 600,
+      maxSeatsPerOrder: 8,
+      isDemo: false,
+      posterUrl: null,
+      tiers: [],
+      availability: { totalSeats: 869, availableSeats: 869, heldSeats: 0, soldSeats: 0 },
+    });
+
+    const futureShow = mapHuyShowToShowEvent({
+      id: 'show-future-3',
+      slug: 'future-show',
+      title: 'Đêm nhạc sắp diễn ra',
+      eventId: 'ev-1',
+      eventTitle: 'Mơ Màng Show',
+      venue: { id: 'v-1', slug: 'td', name: 'Mơ Màng', address: 'Tam Đảo', timezone: 'Asia/Ho_Chi_Minh' },
+      artists: [],
+      startsAt: new Date(Date.now() + 1_800_000).toISOString(),
+      endsAt: futureIso,
+      checkinOpensAt: new Date(Date.now() + 600_000).toISOString(),
+      status: 'ON_SALE',
+      holdDurationSeconds: 600,
+      maxSeatsPerOrder: 8,
+      isDemo: false,
+      posterUrl: null,
+      tiers: [],
+      availability: { totalSeats: 869, availableSeats: 869, heldSeats: 0, soldSeats: 0 },
+    });
+
+    // Even when backend status was previously 'ON_SALE' (effectiveStatus='open'), past endAtIso is detected as ended
+    expect(isShowEnded(endedWithOpenFlag)).toBe(true);
+    expect(getShowLifecycle(endedWithOpenFlag).effectiveStatus).toBe('ended');
+    expect(filterVisiblePublicShows([endedWithOpenFlag, soonEndingShow, futureShow]).map((s) => s.id)).toEqual([
+      'show-soon-2',
+      'show-future-3',
+    ]);
+
+    // Store refresh filters out ended shows immediately
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith('/shows')) {
+        return jsonResponse({
+          success: true,
+          data: [
+            {
+              id: 'show-ended-1',
+              slug: 'ended-show',
+              title: 'Đêm nhạc đã kết thúc',
+              eventId: 'ev-1',
+              eventTitle: 'Mơ Màng Show',
+              venue: { id: 'v-1', slug: 'td', name: 'Mơ Màng', address: 'Tam Đảo', timezone: 'Asia/Ho_Chi_Minh' },
+              artists: [],
+              startsAt: new Date(Date.now() - 7_200_000).toISOString(),
+              endsAt: pastIso,
+              checkinOpensAt: new Date(Date.now() - 9_000_000).toISOString(),
+              status: 'ON_SALE',
+              holdDurationSeconds: 600,
+              maxSeatsPerOrder: 8,
+              isDemo: false,
+              posterUrl: null,
+              tiers: [],
+              availability: { totalSeats: 869, availableSeats: 869, heldSeats: 0, soldSeats: 0 },
+            },
+            {
+              id: 'show-soon-2',
+              slug: 'soon-show',
+              title: 'Đêm nhạc sắp kết thúc',
+              eventId: 'ev-1',
+              eventTitle: 'Mơ Màng Show',
+              venue: { id: 'v-1', slug: 'td', name: 'Mơ Màng', address: 'Tam Đảo', timezone: 'Asia/Ho_Chi_Minh' },
+              artists: [],
+              startsAt: new Date(Date.now() - 3_600_000).toISOString(),
+              endsAt: soonIso,
+              checkinOpensAt: new Date(Date.now() - 5_400_000).toISOString(),
+              status: 'ON_SALE',
+              holdDurationSeconds: 600,
+              maxSeatsPerOrder: 8,
+              isDemo: false,
+              posterUrl: null,
+              tiers: [],
+              availability: { totalSeats: 869, availableSeats: 869, heldSeats: 0, soldSeats: 0 },
+            },
+            {
+              id: 'show-future-3',
+              slug: 'future-show',
+              title: 'Đêm nhạc sắp diễn ra',
+              eventId: 'ev-1',
+              eventTitle: 'Mơ Màng Show',
+              venue: { id: 'v-1', slug: 'td', name: 'Mơ Màng', address: 'Tam Đảo', timezone: 'Asia/Ho_Chi_Minh' },
+              artists: [],
+              startsAt: new Date(Date.now() + 1_800_000).toISOString(),
+              endsAt: futureIso,
+              checkinOpensAt: new Date(Date.now() + 600_000).toISOString(),
+              status: 'ON_SALE',
+              holdDurationSeconds: 600,
+              maxSeatsPerOrder: 8,
+              isDemo: false,
+              posterUrl: null,
+              tiers: [],
+              availability: { totalSeats: 869, availableSeats: 869, heldSeats: 0, soldSeats: 0 },
+            },
+          ],
+        });
+      }
+      return jsonResponse({ success: true, data: { show: { id: 'show-soon-2' }, zones: [], tiers: [], seats: [], serverTime: new Date().toISOString() } });
+    });
+
+    await useVenueStore.getState().refreshShowsFromServer();
+    expect(useVenueStore.getState().shows.map((s) => s.id)).toEqual(['show-soon-2', 'show-future-3']);
+    expect(useVenueStore.getState().selectedShowId).toBe('show-soon-2');
+
+    // When time passes show-soon-2's endsAt, pruneEndedShows() hides it and auto-switches to show-future-3
+    useVenueStore.getState().pruneEndedShows(Date.parse(soonIso) + 1_000);
+    expect(useVenueStore.getState().shows.map((s) => s.id)).toEqual(['show-future-3']);
+    expect(useVenueStore.getState().selectedShowId).toBe('show-future-3');
+  });
+
+  it('tracks configured activeTiers & true min/max price range for 2-tier Admin shows without leaking fallback VVIP/Economy prices', () => {
+    const twoTierShow = mapHuyShowToShowEvent({
+      id: '01a29830-71f4-7bbb-b891-7cafe954c8e9',
+      slug: '21-12-quang-minh-thanh-la-999m',
+      title: '21.12: QUANG MINH - THANH LA',
+      subtitle: null,
+      eventId: 'ev-1',
+      eventTitle: 'Mơ Màng Show',
+      venue: { id: 'v-1', slug: 'td', name: 'Mơ Màng', address: 'Tam Đảo', timezone: 'Asia/Ho_Chi_Minh' },
+      artists: [],
+      startsAt: '2026-12-21T13:00:00.000Z',
+      endsAt: '2026-12-21T15:30:00.000Z',
+      checkinOpensAt: '2026-12-21T08:00:00.000Z',
+      status: 'ON_SALE',
+      holdDurationSeconds: 600,
+      maxSeatsPerOrder: 8,
+      isDemo: false,
+      posterUrl: 'https://momangshow.vn/api/v1/media/posters/01a2982f-916e-72ec-b6fa-e8d89fd389c7.jpg',
+      tiers: [
+        { id: 't1', code: 'VIP', name: 'VIP', colorHex: '#E72D35', priceVnd: 199000, beverageQuantity: 1 },
+        { id: 't2', code: 'Standard', name: 'Tiêu chuẩn', colorHex: '#244DFF', priceVnd: 149000, beverageQuantity: 1 },
+      ],
+      availability: { totalSeats: 869, availableSeats: 869, heldSeats: 0, soldSeats: 0 },
+    });
+
+    expect(getShowActiveTiers(twoTierShow)).toEqual(['VIP', 'Standard']);
+    expect(getShowPriceRange(twoTierShow)).toEqual({ min: 149000, max: 199000 });
+
+    const a1Override = {
+      'A1-01': { seat_id: 'A1-01', status: 'available' as const, tier_override: 'VIP' as const, price_override: null },
+    };
+    const eff = getEffectiveSeatPricing(twoTierShow, { id: 'A1-01', tier: 'VVIP' }, a1Override);
+    expect(eff.tier).toBe('VIP');
+    expect(eff.price).toBe(199000);
   });
 });

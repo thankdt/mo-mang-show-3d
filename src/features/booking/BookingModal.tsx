@@ -33,6 +33,7 @@ import {
 } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
 import type { BookingOrder, IssuedTicket, NotificationLogRecord } from '@/types/venue';
 
 function formatTimer(ms: number): string {
@@ -308,12 +309,12 @@ export function BookingModal() {
     };
   }, [isOpen, pendingOrder, completedOrder, recordPaidOrder, clearPendingCheckout, syncServerShowState]);
 
-  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0];
+  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? EMPTY_UPCOMING_SHOW;
   const showOverrides = seatOverridesByShow[show.id];
 
   // Re-validate active voucher live when cart seats change so capped/per-tier/min-seat discounts stay exact
   useEffect(() => {
-    if (!isOpen || !appliedVoucher || cartSeatIds.length === 0) return;
+    if (!isOpen || !show.id || !appliedVoucher || cartSeatIds.length === 0) return;
     let cancelled = false;
     void validateVoucherApi({
       showId: show.id,

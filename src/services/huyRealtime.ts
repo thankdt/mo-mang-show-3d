@@ -61,17 +61,36 @@ export interface HuyShowSocketHandlers {
   onReconnectResync?: () => void;
 }
 
+export interface HuyRealtimeChannel {
+  setShowId: (nextShowId?: string) => void;
+  disconnect: () => void;
+}
+
 /**
- * Connects to Huy's NestJS Socket.IO RealtimeGateway (`/socket.io`).
+ * Opens a persistent Socket.IO channel to Huy's NestJS RealtimeGateway (`/socket.io`).
  * Dynamically imports `socket.io-client` so static/local modes pay ZERO initial bundle cost.
- * Properly supplies `{ orderNumber, sessionId, lookupToken }` on `order:subscribe`
- * and triggers authoritative REST resync on every reconnect.
+ * Switching active shows only emits `show:leave`/`show:join` without tearing down the socket,
+ * ensuring zero missed `shows:updated` broadcasts during navigation or show switches.
  */
-export function connectHuyShowSocket(handlers: HuyShowSocketHandlers): () => void {
+export function createHuyRealtimeChannel(handlers: HuyShowSocketHandlers): HuyRealtimeChannel {
   const socketBaseUrl = getHuySocketBaseUrl();
   let hasConnectedOnce = false;
   let disposed = false;
   let socket: Socket | null = null;
+  let currentShowId: string | undefined = handlers.showId;
+  let joinedShowId: string | undefined = undefined;
+
+  const syncShowRoom = (s: Socket) => {
+    if (!s.connected) return;
+    if (joinedShowId && joinedShowId !== currentShowId) {
+      s.emit('show:leave', { showId: joinedShowId });
+      joinedShowId = undefined;
+    }
+    if (currentShowId && joinedShowId !== currentShowId) {
+      s.emit('show:join', { showId: currentShowId });
+      joinedShowId = currentShowId;
+    }
+  };
 
   void import('socket.io-client').then(({ io }) => {
     if (disposed) return;
@@ -87,9 +106,8 @@ export function connectHuyShowSocket(handlers: HuyShowSocketHandlers): () => voi
     socket = s;
 
     const joinRooms = () => {
-      if (handlers.showId) {
-        s.emit('show:join', { showId: handlers.showId });
-      }
+      joinedShowId = undefined;
+      syncShowRoom(s);
       if (handlers.orderNumber) {
         const token = handlers.lookupToken || getSavedHuyOrderToken(handlers.orderNumber);
         s.emit('order:subscribe', {
@@ -152,15 +170,34 @@ export function connectHuyShowSocket(handlers: HuyShowSocketHandlers): () => voi
     }
   });
 
-  return () => {
-    disposed = true;
-    if (socket) {
-      if (socket.connected && handlers.showId) {
-        socket.emit('show:leave', { showId: handlers.showId });
+  return {
+    setShowId: (nextShowId?: string) => {
+      currentShowId = nextShowId || undefined;
+      if (socket) {
+        syncShowRoom(socket);
       }
-      socket.removeAllListeners();
-      socket.disconnect();
-      socket = null;
-    }
+    },
+    disconnect: () => {
+      disposed = true;
+      if (socket) {
+        if (socket.connected && joinedShowId) {
+          socket.emit('show:leave', { showId: joinedShowId });
+        }
+        socket.removeAllListeners();
+        socket.disconnect();
+        socket = null;
+      }
+      joinedShowId = undefined;
+    },
   };
+}
+
+/**
+ * Connects to Huy's NestJS Socket.IO RealtimeGateway (`/socket.io`).
+ * Dynamically imports `socket.io-client` so static/local modes pay ZERO initial bundle cost.
+ * Properly supplies `{ orderNumber, sessionId, lookupToken }` on `order:subscribe`
+ * and triggers authoritative REST resync on every reconnect.
+ */
+export function connectHuyShowSocket(handlers: HuyShowSocketHandlers): () => void {
+  return createHuyRealtimeChannel(handlers).disconnect;
 }

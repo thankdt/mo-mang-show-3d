@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS } from '@/data/seatsData';
-import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
-import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getEffectiveSeatPricing, getShowActiveTiers } from '@/utils/seatPricing';
+import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
 import type { SeatRecord, TicketTier } from '@/types/venue';
 
 interface InteractiveSeatMap2DProps {
@@ -67,7 +67,7 @@ export function InteractiveSeatMap2D({
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
   const overrides = useVenueStore((s) => s.seatOverridesByShow[s.selectedShowId]);
-  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
+  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? EMPTY_UPCOMING_SHOW;
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
   const hoveredSeatId = useVenueStore((s) => s.hoveredSeatId);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
@@ -896,61 +896,74 @@ export function InteractiveSeatMap2D({
       </div>
 
       {/* Interactive Ticket Tier Legend (1-Tap Filter on Mobile Hero & Desktop!) */}
-      <div
-        className={`border-t border-white/10 grid grid-cols-4 shrink-0 ${
-          mobileHero
-            ? 'gap-1 px-2 py-1.5 bg-[#060E24]/95'
-            : fillHeight
-              ? 'gap-2 px-4 py-2.5 bg-[#060F28]/95'
-              : 'gap-1 px-2.5 py-2 bg-[#060F28]/95'
-        }`}
-      >
-        {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((tier) => {
-          const price = show.tierPrices[tier];
-          const priceK = Math.round(price / 1000);
-          const isSelected = filterTier === tier;
-          const isDimmed = filterTier !== 'ALL' && !isSelected;
-          return (
-            <button
-              key={tier}
-              type="button"
-              onClick={() => setFilterTier(isSelected ? 'ALL' : tier)}
-              className={`flex ${
-                fillHeight ? 'items-center justify-between px-3 py-1.5' : 'flex-col items-start px-1.5 py-1'
-              } rounded-lg border transition text-left min-w-0 cursor-pointer active:scale-[0.97] ${
-                isSelected
-                  ? 'bg-white/12 border-[#F9DE91]/70 shadow-sm'
-                  : 'bg-white/[0.03] border-transparent hover:bg-white/[0.07]'
-              } ${isDimmed ? 'opacity-45' : 'opacity-100'}`}
-            >
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span
-                  className={`${fillHeight ? 'w-3 h-3' : 'w-2.5 h-2.5'} rounded-[3px] shrink-0 shadow-sm`}
-                  style={{ backgroundColor: TIER_META[tier].color }}
-                />
-                <span
-                  className={`${
-                    fillHeight ? 'text-xs' : 'text-[10px]'
-                  } text-white truncate font-bold leading-none`}
+      {(() => {
+        const activeTiers = getShowActiveTiers(show);
+        const gridColsClass =
+          activeTiers.length === 1
+            ? 'grid-cols-1'
+            : activeTiers.length === 2
+              ? 'grid-cols-2'
+              : activeTiers.length === 3
+                ? 'grid-cols-3'
+                : 'grid-cols-4';
+        return (
+          <div
+            className={`border-t border-white/10 grid ${gridColsClass} shrink-0 ${
+              mobileHero
+                ? 'gap-1 px-2 py-1.5 bg-[#060E24]/95'
+                : fillHeight
+                  ? 'gap-2 px-4 py-2.5 bg-[#060F28]/95'
+                  : 'gap-1 px-2.5 py-2 bg-[#060F28]/95'
+            }`}
+          >
+            {activeTiers.map((tier) => {
+              const price = show.tierPrices[tier];
+              const priceK = Math.round(price / 1000);
+              const isSelected = filterTier === tier;
+              const isDimmed = filterTier !== 'ALL' && !isSelected;
+              return (
+                <button
+                  key={tier}
+                  type="button"
+                  onClick={() => setFilterTier(isSelected ? 'ALL' : tier)}
+                  className={`flex ${
+                    fillHeight ? 'items-center justify-between px-3 py-1.5' : 'flex-col items-start px-1.5 py-1'
+                  } rounded-lg border transition text-left min-w-0 cursor-pointer active:scale-[0.97] ${
+                    isSelected
+                      ? 'bg-white/12 border-[#F9DE91]/70 shadow-sm'
+                      : 'bg-white/[0.03] border-transparent hover:bg-white/[0.07]'
+                  } ${isDimmed ? 'opacity-45' : 'opacity-100'}`}
                 >
-                  {TIER_META[tier].shortLabel}
-                </span>
-              </div>
-              <span
-                className={`${
-                  fillHeight ? 'text-xs font-bold tabular-nums' : 'text-[9.5px] font-semibold pl-4 mt-0.5'
-                } text-[#F9DE91] leading-none truncate`}
-              >
-                {fillHeight
-                  ? `${price.toLocaleString('vi-VN')}đ`
-                  : priceK >= 1000
-                    ? `${(priceK / 1000).toFixed(priceK % 1000 === 0 ? 0 : 1)}tr`
-                    : `${priceK}k`}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span
+                      className={`${fillHeight ? 'w-3 h-3' : 'w-2.5 h-2.5'} rounded-[3px] shrink-0 shadow-sm`}
+                      style={{ backgroundColor: TIER_META[tier].color }}
+                    />
+                    <span
+                      className={`${
+                        fillHeight ? 'text-xs' : 'text-[10px]'
+                      } text-white truncate font-bold leading-none`}
+                    >
+                      {TIER_META[tier].shortLabel}
+                    </span>
+                  </div>
+                  <span
+                    className={`${
+                      fillHeight ? 'text-xs font-bold tabular-nums' : 'text-[9.5px] font-semibold pl-4 mt-0.5'
+                    } text-[#F9DE91] leading-none truncate`}
+                  >
+                    {fillHeight
+                      ? `${price.toLocaleString('vi-VN')}đ`
+                      : priceK >= 1000
+                        ? `${(priceK / 1000).toFixed(priceK % 1000 === 0 ? 0 : 1)}tr`
+                        : `${priceK}k`}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        );
+      })()}
     </div>
   );
 }

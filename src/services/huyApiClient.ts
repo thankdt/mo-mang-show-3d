@@ -325,7 +325,10 @@ const SESSION_ID_KEY = 'mm_session_id';
 const RUNTIME_API_URL_KEY = 'mm_huy_api_url';
 const RUNTIME_SOCKET_URL_KEY = 'mm_huy_socket_url';
 const RUNTIME_ADMIN_URL_KEY = 'mm_huy_admin_url';
+const RUNTIME_API_DISABLED_SENTINEL = '__LOCAL_OFF__';
 const ORDER_TOKENS_KEY = 'mm_huy_order_tokens_v1';
+const OFFICIAL_HUY_STOREFRONT_HOSTS = new Set(['momangshow.vn', 'www.momangshow.vn']);
+const OFFICIAL_HUY_ADMIN_URL = 'https://admin.momangshow.vn';
 
 interface StoredOrderToken {
   orderNumber: string;
@@ -337,12 +340,56 @@ interface StoredOrderToken {
 }
 
 let runtimeConfigOverride: { apiUrl?: string | null; socketUrl?: string | null; adminUrl?: string | null } | null = null;
+let autoDetectedHuyApiUrl: string | null = null;
+const huyActivationListeners = new Set<() => void>();
 
 /** Programmatic configuration hook (useful for tests or runtime switching) */
 export function configureHuyApi(
   cfg: { apiUrl?: string | null; socketUrl?: string | null; adminUrl?: string | null } | null,
 ): void {
   runtimeConfigOverride = cfg;
+  if (cfg === null || !cfg.apiUrl) {
+    autoDetectedHuyApiUrl = null;
+  }
+}
+
+export function onHuyBackendActivated(listener: () => void): () => void {
+  huyActivationListeners.add(listener);
+  return () => {
+    huyActivationListeners.delete(listener);
+  };
+}
+
+export function isHuyExplicitlyDisabled(): boolean {
+  if (runtimeConfigOverride !== null) {
+    return !runtimeConfigOverride.apiUrl;
+  }
+  const mode = import.meta.env.VITE_API_MODE?.trim().toLowerCase();
+  if (mode === 'local') return true;
+  if (typeof window !== 'undefined') {
+    try {
+      if (sessionStorage.getItem(RUNTIME_API_URL_KEY) === RUNTIME_API_DISABLED_SENTINEL) {
+        return true;
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return false;
+}
+
+export function activateAutoDetectedHuyApi(apiUrl = '/api/v1'): void {
+  if (runtimeConfigOverride !== null || isHuyExplicitlyDisabled()) return;
+  const normalized = apiUrl.trim().replace(/\/+$/, '');
+  if (!normalized || autoDetectedHuyApiUrl === normalized) return;
+  autoDetectedHuyApiUrl = normalized;
+  for (const listener of huyActivationListeners) {
+    try {
+      listener();
+    } catch {
+      // ignore listener errors
+    }
+  }
 }
 
 export function setRuntimeHuyAdminUrl(url: string | null): void {
@@ -363,10 +410,14 @@ function captureRuntimeApiFromUrl(): void {
     const paramSocket = (params.get('huySocket') || params.get('socketUrl') || '').trim();
     const paramAdmin = (params.get('huyAdmin') || params.get('adminUrl') || '').trim();
     if (paramApi) {
-      if (paramApi.toLowerCase() === 'off' || paramApi.toLowerCase() === 'local') {
-        sessionStorage.removeItem(RUNTIME_API_URL_KEY);
+      const lower = paramApi.toLowerCase();
+      if (lower === 'off' || lower === 'local') {
+        sessionStorage.setItem(RUNTIME_API_URL_KEY, RUNTIME_API_DISABLED_SENTINEL);
         sessionStorage.removeItem(RUNTIME_SOCKET_URL_KEY);
         sessionStorage.removeItem(RUNTIME_ADMIN_URL_KEY);
+        autoDetectedHuyApiUrl = null;
+      } else if (lower === 'auto' || lower === 'reset') {
+        sessionStorage.removeItem(RUNTIME_API_URL_KEY);
       } else {
         sessionStorage.setItem(RUNTIME_API_URL_KEY, paramApi.replace(/\/+$/, ''));
       }
@@ -398,6 +449,7 @@ export function getHuyApiBaseUrl(): string | null {
   if (typeof window !== 'undefined') {
     try {
       const stored = sessionStorage.getItem(RUNTIME_API_URL_KEY);
+      if (stored === RUNTIME_API_DISABLED_SENTINEL) return null;
       if (stored) return stored.replace(/\/+$/, '');
     } catch {
       // ignore
@@ -408,6 +460,13 @@ export function getHuyApiBaseUrl(): string | null {
   if (mode === 'local') return null;
   if (envUrl) return envUrl.replace(/\/+$/, '');
   if (mode === 'huy') return 'http://localhost:4000/api/v1';
+  if (autoDetectedHuyApiUrl) return autoDetectedHuyApiUrl;
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    if (OFFICIAL_HUY_STOREFRONT_HOSTS.has(host)) {
+      return '/api/v1';
+    }
+  }
   return null;
 }
 
@@ -444,7 +503,7 @@ export function isHuyBackendActive(): boolean {
 
 /**
  * Resolves Huy's official unified Admin + POS + Check-in PWA URL (Option 1 — Single Admin Portal).
- * Priority: programmatic override -> ?huyAdmin= / sessionStorage -> VITE_HUY_ADMIN_URL -> localhost:3001 when API is on :4000.
+ * Priority: programmatic override -> ?huyAdmin= / sessionStorage -> VITE_HUY_ADMIN_URL -> official domain / localhost:3001.
  */
 export function getHuyAdminUrl(): string | null {
   if (!isHuyBackendActive()) return null;
@@ -463,12 +522,22 @@ export function getHuyAdminUrl(): string | null {
   const envAdmin = import.meta.env.VITE_HUY_ADMIN_URL?.trim();
   if (envAdmin) return envAdmin.replace(/\/+$/, '');
 
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    if (OFFICIAL_HUY_STOREFRONT_HOSTS.has(host)) {
+      return OFFICIAL_HUY_ADMIN_URL;
+    }
+  }
+
   const apiBase = getHuyApiBaseUrl();
   if (apiBase) {
     try {
       const u = new URL(apiBase, typeof window !== 'undefined' ? window.location.origin : 'http://localhost:4000');
       if ((u.hostname === 'localhost' || u.hostname === '127.0.0.1') && u.port === '4000') {
         return `${u.protocol}//${u.hostname}:3001`;
+      }
+      if (OFFICIAL_HUY_STOREFRONT_HOSTS.has(u.hostname.toLowerCase()) || u.hostname.toLowerCase() === 'api.momangshow.vn') {
+        return OFFICIAL_HUY_ADMIN_URL;
       }
     } catch {
       // ignore invalid URL
@@ -853,11 +922,18 @@ export function mapHuyShowToShowEvent(raw: HuyShowSummary & { description?: stri
     Standard: matchedDemo?.tierPrices.Standard ?? 350000,
     Economy: matchedDemo?.tierPrices.Economy ?? 250000,
   };
+  const configuredTierSet = new Set<TicketTier>();
   for (const t of raw.tiers ?? []) {
     if (t.code in tierPrices) {
       tierPrices[t.code] = Number(t.priceVnd);
+      configuredTierSet.add(t.code);
     }
   }
+  const canonicalOrder: TicketTier[] = ['VVIP', 'VIP', 'Standard', 'Economy'];
+  const activeTiers =
+    configuredTierSet.size > 0
+      ? canonicalOrder.filter((code) => configuredTierSet.has(code))
+      : undefined;
 
   const artistLabel =
     raw.artists && raw.artists.length > 0
@@ -908,6 +984,7 @@ export function mapHuyShowToShowEvent(raw: HuyShowSummary & { description?: stri
     isDemoData: Boolean(raw.isDemo),
     posterImage: resolveHuyMediaUrl(raw.posterUrl) || matchedDemo?.posterImage || 'images/official/show-thanh-va.webp',
     tierPrices,
+    ...(activeTiers ? { activeTiers } : {}),
     baseTierPrices: { ...tierPrices },
     soldCount: sold,
     lockedCount: held,

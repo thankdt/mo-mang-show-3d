@@ -16,7 +16,6 @@ import {
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
-import { DEMO_SHOWS } from '@/data/showsData';
 import { AmphitheaterTiers } from '@/scene/architecture/AmphitheaterTiers';
 import { StructuralAndFacilities } from '@/scene/architecture/StructuralAndFacilities';
 import { SeatingSystem } from '@/scene/seating/SeatingSystem';
@@ -24,6 +23,8 @@ import { CurvedStage } from '@/scene/stage/CurvedStage';
 import { MountainTerrain } from '@/scene/terrain/MountainTerrain';
 import { PineForestAndFoliage } from '@/scene/vegetation/PineForestAndFoliage';
 import { useVenueStore } from '@/store/useVenueStore';
+import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
 import type { SeatRecord } from '@/types/venue';
 
 /**
@@ -193,8 +194,10 @@ export function SeatComparisonModal() {
   const seatAId = useVenueStore((s) => s.compareSeatA);
   const seatBId = useVenueStore((s) => s.compareSeatB);
   const setCompareSeats = useVenueStore((s) => s.setCompareSeats);
+  const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
+  const showOverrides = useVenueStore((s) => s.seatOverridesByShow[s.selectedShowId]);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const toggleSeatInCart = useVenueStore((s) => s.toggleSeatInCart);
   const enterSeatView = useVenueStore((s) => s.enterSeatView);
@@ -205,7 +208,7 @@ export function SeatComparisonModal() {
 
   const seatA = SEATS_BY_ID[seatAId] ?? ALL_SEATS[0];
   const seatB = SEATS_BY_ID[seatBId] ?? ALL_SEATS[450];
-  const show = DEMO_SHOWS.find((x) => x.id === selectedShowId) ?? DEMO_SHOWS[0];
+  const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? EMPTY_UPCOMING_SHOW;
 
   // Curated representative seat options across all 44 groups for effortless picking
   const seatOptions = useMemo(() => ALL_SEATS, []);
@@ -227,10 +230,11 @@ export function SeatComparisonModal() {
     onYaw: (v: number) => void,
     onChangeId: (id: string) => void
   ) => {
-    const price = show.tierPrices[seat.tier];
+    const eff = getEffectiveSeatPricing(show, seat, showOverrides);
+    const price = eff.price;
     const status = statuses[seat.id] ?? 'available';
     const inCart = cartSeatIds.includes(seat.id);
-    const tierMeta = TIER_META[seat.tier];
+    const tierMeta = TIER_META[eff.tier];
 
     return (
       <div className="flex flex-col gap-2.5 p-3.5 bg-[#0C131D]/90 border-t border-white/10">

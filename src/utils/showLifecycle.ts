@@ -14,7 +14,7 @@ export interface ShowLifecycleDisplay {
   noticeText: string | null;
 }
 
-function parseClientEndTimestampMs(show: ShowEvent): number | null {
+export function getShowEndTimestampMs(show: ShowEvent): number | null {
   if (show.endAtIso) {
     const parsed = Date.parse(show.endAtIso);
     if (Number.isFinite(parsed)) return parsed;
@@ -44,6 +44,57 @@ function parseClientEndTimestampMs(show: ShowEvent): number | null {
 }
 
 /**
+ * Returns true if the show is already marked ended or its scheduled Vietnam end time has elapsed.
+ */
+export function isShowEnded(show: ShowEvent, nowMs = Date.now()): boolean {
+  if (show.status === 'ended' || show.effectiveStatus === 'ended') {
+    return true;
+  }
+  const endMs = getShowEndTimestampMs(show);
+  return endMs !== null && nowMs >= endMs;
+}
+
+/**
+ * Filters public storefront shows so ended shows are automatically hidden everywhere.
+ */
+export function filterVisiblePublicShows(shows: ShowEvent[], nowMs = Date.now()): ShowEvent[] {
+  return shows.filter((sh) => !isShowEnded(sh, nowMs));
+}
+
+/**
+ * Neutral placeholder used only when 0 upcoming shows are currently scheduled so UI
+ * never falls back to a hardcoded past show.
+ */
+export const EMPTY_UPCOMING_SHOW: ShowEvent = {
+  id: '',
+  slug: 'dang-cap-nhat-lich-dien',
+  title: 'Mơ Màng Show — Đang cập nhật lịch diễn',
+  artist: 'Mơ Màng Show',
+  subtitle: 'Lịch diễn mới sẽ tự động cập nhật trực tiếp từ momangshow.vn',
+  dateLabel: 'Đang cập nhật lịch diễn',
+  timeLabel: '20:00 – 22:30',
+  checkInLabel: '18:00 – 20:00 (Soát vé & An ninh)',
+  venue: 'Mơ Màng Coffee & Show — Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ',
+  hotline: '092 900 9999 - 096 331 0889',
+  isDemoData: false,
+  posterImage: 'images/official/gallery-05-twilight-wide.webp',
+  tierPrices: {
+    VVIP: 650000,
+    VIP: 520000,
+    Standard: 390000,
+    Economy: 280000,
+  },
+  status: 'paused',
+  effectiveStatus: 'paused',
+  isBookable: false,
+  soldSeedOffset: 0,
+  accentColor: '#E8B951',
+  artistInitials: 'MM',
+  genre: 'Live Music Tam Đảo',
+  description: 'Hiện chưa có đêm nhạc sắp diễn ra. Lịch diễn mới sẽ tự động hiển thị ngay khi Ban tổ chức mở bán.',
+};
+
+/**
  * Single source of truth for show operational lifecycle display across Storefront & Admin.
  * Automatically reflects:
  * - Server `ended` or past Vietnam end time -> "Đã kết thúc"
@@ -53,7 +104,11 @@ function parseClientEndTimestampMs(show: ShowEvent): number | null {
  * - Low stock (<= 30 seats) -> "Sắp hết • còn X ghế"
  * - Normal -> "Đang mở bán"
  */
-export function getShowLifecycle(show: ShowEvent, fallbackAvailable?: number): ShowLifecycleDisplay {
+export function getShowLifecycle(
+  show: ShowEvent,
+  fallbackAvailable?: number,
+  nowMs = Date.now(),
+): ShowLifecycleDisplay {
   const avail =
     typeof show.availableCount === 'number'
       ? show.availableCount
@@ -62,20 +117,15 @@ export function getShowLifecycle(show: ShowEvent, fallbackAvailable?: number): S
         : null;
 
   let eff: EffectiveShowStatus = show.effectiveStatus || 'open';
-  if (!show.effectiveStatus) {
-    if (show.status === 'ended') {
-      eff = 'ended';
-    } else if (show.status === 'paused') {
+  if (isShowEnded(show, nowMs)) {
+    eff = 'ended';
+  } else if (!show.effectiveStatus) {
+    if (show.status === 'paused') {
       eff = 'paused';
+    } else if (avail !== null && avail <= 0) {
+      eff = (show.lockedCount ?? 0) > 0 ? 'all_held' : 'sold_out';
     } else {
-      const endMs = parseClientEndTimestampMs(show);
-      if (endMs !== null && Date.now() > endMs) {
-        eff = 'ended';
-      } else if (avail !== null && avail <= 0) {
-        eff = (show.lockedCount ?? 0) > 0 ? 'all_held' : 'sold_out';
-      } else {
-        eff = 'open';
-      }
+      eff = 'open';
     }
   }
 

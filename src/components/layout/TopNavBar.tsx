@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   Calendar,
   Check,
@@ -9,14 +9,15 @@ import {
   Sun,
   Sunrise,
   Ticket,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
+import { getSavedSellerSession } from '@/services/sellerPortalApi';
 import { SEATS_BY_ID } from '@/data/seatsData';
-import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
-import { getShowLifecycle } from '@/utils/showLifecycle';
+import { EMPTY_UPCOMING_SHOW, filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
 import { assetUrl } from '@/utils/assetUrl';
 import type { LightingMood, NavSection } from '@/types/venue';
 
@@ -51,7 +52,10 @@ export function TopNavBar() {
   const ordersCount = useVenueStore((s) => s.orders.length);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
+  const setSellerPortalOpen = useVenueStore((s) => s.setSellerPortalOpen);
+  const activeRefCode = useVenueStore((s) => s.activeRefCode);
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
+  const savedSeller = getSavedSellerSession();
   const resetCamera = useVenueStore((s) => s.resetCamera);
 
   const showDropdownOpen = useVenueStore((s) => s.isShowDropdownOpen);
@@ -71,9 +75,11 @@ export function TopNavBar() {
     return () => document.removeEventListener('mousedown', onOutside);
   }, [hasPickedShow, setShowDropdownOpen]);
 
+  const visibleShows = useMemo(() => filterVisiblePublicShows(shows), [shows]);
+
   if (isZenFullscreen || activeNav === 'admin') return null;
 
-  const activeShow = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? DEMO_SHOWS[0];
+  const activeShow = visibleShows.find((x) => x.id === selectedShowId) ?? visibleShows[0] ?? EMPTY_UPCOMING_SHOW;
   const cartTotal = cartSeatIds.reduce((sum, id) => {
     const s = SEATS_BY_ID[id];
     return sum + (s ? getEffectiveSeatPricing(activeShow, s, showOverrides).price : 0);
@@ -128,7 +134,7 @@ export function TopNavBar() {
           {showDropdownOpen && (
             <div className="absolute left-0 top-full mt-2 w-[360px] spatial-glass rounded-2xl p-2 space-y-1 z-50 max-h-[72vh] overflow-y-auto">
               <div className="flex items-center justify-between px-2.5 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#E8B951] font-semibold">
-                <span>Lịch diễn ({shows.length} đêm nhạc)</span>
+                <span>Lịch diễn ({visibleShows.length} đêm nhạc)</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -140,48 +146,54 @@ export function TopNavBar() {
                   Xem lịch →
                 </button>
               </div>
-              {shows.map((sh) => {
-                const selected = sh.id === selectedShowId;
-                const lc = getShowLifecycle(sh);
-                return (
-                  <button
-                    key={sh.id}
-                    type="button"
-                    onClick={() => {
-                      selectShow(sh.id);
-                      setShowDropdownOpen(false);
-                    }}
-                    className={`w-full text-left p-1.5 rounded-xl flex items-center gap-2.5 transition cursor-pointer ${
-                      selected
-                        ? 'bg-[#E8B951]/18 border border-[#E8B951]/45'
-                        : 'hover:bg-white/[0.07] border border-transparent'
-                    } ${lc.effectiveStatus === 'ended' ? 'opacity-65' : ''}`}
-                  >
-                    <img
-                      src={assetUrl(sh.posterImage)}
-                      alt={sh.artist}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-14 h-9 rounded-lg object-cover shrink-0 border border-white/15"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-semibold text-white truncate">{sh.artist}</span>
-                        <span
-                          className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}
-                        >
-                          {lc.shortBadge}
-                        </span>
+              {visibleShows.length === 0 ? (
+                <div className="px-3 py-5 text-center text-xs text-white/65">
+                  Hiện chưa có đêm nhạc sắp diễn ra. Lịch diễn mới sẽ tự động cập nhật ngay khi mở bán.
+                </div>
+              ) : (
+                visibleShows.map((sh) => {
+                  const selected = sh.id === selectedShowId;
+                  const lc = getShowLifecycle(sh);
+                  return (
+                    <button
+                      key={sh.id}
+                      type="button"
+                      onClick={() => {
+                        selectShow(sh.id);
+                        setShowDropdownOpen(false);
+                      }}
+                      className={`w-full text-left p-1.5 rounded-xl flex items-center gap-2.5 transition cursor-pointer ${
+                        selected
+                          ? 'bg-[#E8B951]/18 border border-[#E8B951]/45'
+                          : 'hover:bg-white/[0.07] border border-transparent'
+                      }`}
+                    >
+                      <img
+                        src={assetUrl(sh.posterImage)}
+                        alt={sh.artist}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-14 h-9 rounded-lg object-cover shrink-0 border border-white/15"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-white truncate">{sh.artist}</span>
+                          <span
+                            className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}
+                          >
+                            {lc.shortBadge}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 text-[10px] text-[#F9DE91] truncate mt-0.5">
+                          <Calendar className="w-2.5 h-2.5 shrink-0" />
+                          <span>{sh.dateLabel}</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1 text-[10px] text-[#F9DE91] truncate mt-0.5">
-                        <Calendar className="w-2.5 h-2.5 shrink-0" />
-                        <span>{sh.dateLabel}</span>
-                      </div>
-                    </div>
-                    {selected && <Check className="w-4 h-4 text-[#F9DE91] shrink-0 mr-1" />}
-                  </button>
-                );
-              })}
+                      {selected && <Check className="w-4 h-4 text-[#F9DE91] shrink-0 mr-1" />}
+                    </button>
+                  );
+                })
+              )}
             </div>
           )}
         </div>
@@ -271,6 +283,27 @@ export function TopNavBar() {
               <span>Sơ đồ 2D</span>
             </>
           )}
+        </button>
+
+        {/* Sale nhà / CTV Login & KPI Portal Button */}
+        <button
+          type="button"
+          onClick={() => setSellerPortalOpen(true)}
+          title="Đăng nhập Sale của nhà / Cộng tác viên (CTV) & Xem KPI"
+          className={`hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            savedSeller
+              ? 'bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 hover:bg-emerald-500/30'
+              : 'glass-pill text-white/90 hover:text-[#F9DE91] hover:border-[#E8B951]/60'
+          }`}
+        >
+          <TrendingUp
+            className={`w-3.5 h-3.5 ${savedSeller ? 'text-emerald-300' : 'text-[#E8B951]'}`}
+          />
+          <span>
+            {savedSeller
+              ? savedSeller.sellerCode || activeRefCode || 'KPI Sale/CTV'
+              : 'Sale / CTV'}
+          </span>
         </button>
 
         {/* Admin / Agency / Check-in Portal Button */}

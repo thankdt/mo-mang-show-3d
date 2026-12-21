@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   ArrowRight,
@@ -25,7 +25,8 @@ import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
 import { isHuyBackendActive, lookupOrderApi, resendOrderTicketsApi } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
-import { getShowLifecycle } from '@/utils/showLifecycle';
+import { getShowActiveTiers } from '@/utils/seatPricing';
+import { filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
 import type { BookingOrder, IssuedTicket } from '@/types/venue';
 
 function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
@@ -242,6 +243,7 @@ export function SecondaryViews() {
   const [lookupContact, setLookupContact] = useState('');
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupFeedback, setLookupFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const visibleShows = useMemo(() => filterVisiblePublicShows(shows), [shows]);
 
   const handleOrderLookup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -291,7 +293,7 @@ export function SecondaryViews() {
               {activeNav === 'about' && <Info className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
               <span className="truncate">
                 {activeNav === 'home' && 'Mơ Màng Coffee & Show — Digital Twin 3D'}
-                {activeNav === 'schedule' && `Lịch diễn (${shows.length} đêm nhạc)`}
+                {activeNav === 'schedule' && `Lịch diễn (${visibleShows.length} đêm nhạc)`}
                 {activeNav === 'my-tickets' && `Vé của tôi (${orders.length})`}
                 {activeNav === 'about' && 'Về Mơ Màng Show — Tam Đảo'}
               </span>
@@ -313,8 +315,8 @@ export function SecondaryViews() {
                 {/* Featured Upcoming Show Banner */}
                 <div className="relative rounded-2xl overflow-hidden border border-[#E8B951]/35 bg-[#0A111C]">
                   <img
-                    src={assetUrl(shows[0]?.posterImage || 'images/official/show-thanh-va.webp')}
-                    alt={shows[0]?.title || 'Mơ Màng Show'}
+                    src={assetUrl(visibleShows[0]?.posterImage || 'images/official/gallery-05-twilight-wide.webp')}
+                    alt={visibleShows[0]?.title || 'Mơ Màng Show'}
                     className="w-full h-44 sm:h-60 object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#070B10] via-[#070B10]/45 to-transparent flex flex-col justify-end p-5">
@@ -327,46 +329,48 @@ export function SecondaryViews() {
                   </div>
                 </div>
 
-                {/* Quick 5 Upcoming Shows Strip */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#F9DE91]">
-                      5 Đêm Nhạc Sắp Diễn Ra Tại Mơ Màng Show
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setActiveNav('schedule')}
-                      className="text-xs text-[#93C5FD] hover:underline"
-                    >
-                      Xem chi tiết lịch diễn →
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                    {shows.map((sh) => (
+                {/* Quick Upcoming Shows Strip */}
+                {visibleShows.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#F9DE91]">
+                        {visibleShows.length} Đêm Nhạc Sắp Diễn Ra Tại Mơ Màng Show
+                      </span>
                       <button
-                        key={sh.id}
                         type="button"
-                        onClick={() => {
-                          selectShow(sh.id);
-                          setActiveNav('seats');
-                        }}
-                        className="group text-left rounded-xl overflow-hidden bg-[#0D1521] border border-white/10 hover:border-[#E8B951]/60 transition"
+                        onClick={() => setActiveNav('schedule')}
+                        className="text-xs text-[#93C5FD] hover:underline"
                       >
-                        <div className="aspect-[16/9] overflow-hidden">
-                          <img
-                            src={assetUrl(sh.posterImage)}
-                            alt={sh.artist}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                          />
-                        </div>
-                        <div className="p-2">
-                          <div className="text-[11px] font-bold text-white truncate">{sh.artist}</div>
-                          <div className="text-[10px] text-[#F9DE91] truncate">{sh.dateLabel}</div>
-                        </div>
+                        Xem chi tiết lịch diễn →
                       </button>
-                    ))}
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                      {visibleShows.map((sh) => (
+                        <button
+                          key={sh.id}
+                          type="button"
+                          onClick={() => {
+                            selectShow(sh.id);
+                            setActiveNav('seats');
+                          }}
+                          className="group text-left rounded-xl overflow-hidden bg-[#0D1521] border border-white/10 hover:border-[#E8B951]/60 transition"
+                        >
+                          <div className="aspect-[16/9] overflow-hidden">
+                            <img
+                              src={assetUrl(sh.posterImage)}
+                              alt={sh.artist}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                            />
+                          </div>
+                          <div className="p-2">
+                            <div className="text-[11px] font-bold text-white truncate">{sh.artist}</div>
+                            <div className="text-[10px] text-[#F9DE91] truncate">{sh.dateLabel}</div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div className="rounded-xl p-4 bg-white/[0.04] border border-white/10">
@@ -425,91 +429,101 @@ export function SecondaryViews() {
                   </span>
                 </div>
                 <div className="space-y-3">
-                  {shows.map((sh) => {
-                    const isSelected = sh.id === selectedShowId;
-                    const lc = getShowLifecycle(sh);
-                    return (
-                      <div
-                        key={sh.id}
-                        className={`rounded-2xl overflow-hidden border transition flex flex-col md:flex-row ${
-                          isSelected
-                            ? 'bg-[#E8B951]/14 border-[#E8B951]/65'
-                            : 'bg-[#0B1220]/68 border-white/12 hover:border-white/25'
-                        } ${lc.effectiveStatus === 'ended' ? 'opacity-70' : ''}`}
-                      >
-                        <div className="md:w-[240px] shrink-0 bg-[#080D14]">
-                          <img
-                            src={assetUrl(sh.posterImage)}
-                            alt={sh.title}
-                            className="w-full h-40 md:h-full object-cover"
-                          />
-                        </div>
-                        <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                          <div className="space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-base font-bold text-white">{sh.title}</span>
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${lc.darkBadgeClass}`}>
-                                {lc.shortBadge}
-                              </span>
-                              {isSelected && (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#E8B951] text-[#141008] font-bold">
-                                  Đang xem trên 3D
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-4 text-xs text-[#C5CBD5]">
-                              <span className="inline-flex items-center gap-1 text-[#F9DE91] font-semibold">
-                                <Calendar className="w-3.5 h-3.5" /> {sh.dateLabel}
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <Clock className="w-3.5 h-3.5 text-[#E8B951]" /> {sh.timeLabel}
-                              </span>
-                              <span className="text-[11px] text-[#94A3B8]">Check-in: {sh.checkInLabel}</span>
-                            </div>
-                            <p className="text-xs text-[#A1A8B3]">{sh.description}</p>
+                  {visibleShows.length === 0 ? (
+                    <div className="py-12 px-4 rounded-2xl border border-white/10 bg-[#0B1220]/65 text-center space-y-2">
+                      <Calendar className="w-9 h-9 text-[#E8B951]/55 mx-auto" />
+                      <div className="text-sm font-semibold text-white">Hiện chưa có đêm nhạc sắp diễn ra</div>
+                      <p className="text-xs text-[#A1A8B3]">
+                        Các đêm nhạc đã kết thúc được tự động ẩn đi. Lịch diễn mới sẽ xuất hiện trực tiếp ngay khi Ban tổ chức mở bán.
+                      </p>
+                    </div>
+                  ) : (
+                    visibleShows.map((sh) => {
+                      const isSelected = sh.id === selectedShowId;
+                      const lc = getShowLifecycle(sh);
+                      return (
+                        <div
+                          key={sh.id}
+                          className={`rounded-2xl overflow-hidden border transition flex flex-col md:flex-row ${
+                            isSelected
+                              ? 'bg-[#E8B951]/14 border-[#E8B951]/65'
+                              : 'bg-[#0B1220]/68 border-white/12 hover:border-white/25'
+                          }`}
+                        >
+                          <div className="md:w-[240px] shrink-0 bg-[#080D14]">
+                            <img
+                              src={assetUrl(sh.posterImage)}
+                              alt={sh.title}
+                              className="w-full h-40 md:h-full object-cover"
+                            />
                           </div>
+                          <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                            <div className="space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-base font-bold text-white">{sh.title}</span>
+                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${lc.darkBadgeClass}`}>
+                                  {lc.shortBadge}
+                                </span>
+                                {isSelected && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#E8B951] text-[#141008] font-bold">
+                                    Đang xem trên 3D
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-4 text-xs text-[#C5CBD5]">
+                                <span className="inline-flex items-center gap-1 text-[#F9DE91] font-semibold">
+                                  <Calendar className="w-3.5 h-3.5" /> {sh.dateLabel}
+                                </span>
+                                <span className="inline-flex items-center gap-1">
+                                  <Clock className="w-3.5 h-3.5 text-[#E8B951]" /> {sh.timeLabel}
+                                </span>
+                                <span className="text-[11px] text-[#94A3B8]">Check-in: {sh.checkInLabel}</span>
+                              </div>
+                              <p className="text-xs text-[#A1A8B3]">{sh.description}</p>
+                            </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                            <div className="flex flex-wrap gap-1.5 text-[11px]">
-                              {(['VVIP', 'VIP', 'Standard', 'Economy'] as const).map((tier) => (
-                                <span
-                                  key={tier}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.06]"
-                                >
+                            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                                {getShowActiveTiers(sh).map((tier) => (
                                   <span
-                                    className="w-2 h-2 rounded-full"
-                                    style={{ backgroundColor: TIER_META[tier].color }}
-                                  />
-                                  <span className="text-[#CBD5E1]">{tier}:</span>
-                                  <strong className="text-[#F9DE91]">
-                                    {sh.tierPrices[tier].toLocaleString('vi-VN')}đ
-                                  </strong>
-                                </span>
-                              ))}
+                                    key={tier}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.06]"
+                                  >
+                                    <span
+                                      className="w-2 h-2 rounded-full"
+                                      style={{ backgroundColor: TIER_META[tier].color }}
+                                    />
+                                    <span className="text-[#CBD5E1]">{tier}:</span>
+                                    <strong className="text-[#F9DE91]">
+                                      {sh.tierPrices[tier].toLocaleString('vi-VN')}đ
+                                    </strong>
+                                  </span>
+                                ))}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  selectShow(sh.id);
+                                  setActiveNav('seats');
+                                }}
+                                className={
+                                  lc.isBookable
+                                    ? 'gold-cta shrink-0 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer'
+                                    : 'shrink-0 px-4 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-white/80 border border-white/15 cursor-pointer'
+                                }
+                              >
+                                {lc.isBookable
+                                  ? 'Chọn ghế đêm này'
+                                  : lc.effectiveStatus === 'sold_out'
+                                    ? 'Hết vé — Xem sơ đồ 3D'
+                                    : `${lc.label} — Xem 3D`}
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                selectShow(sh.id);
-                                setActiveNav('seats');
-                              }}
-                              className={
-                                lc.isBookable
-                                  ? 'gold-cta shrink-0 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer'
-                                  : 'shrink-0 px-4 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-white/80 border border-white/15 cursor-pointer'
-                              }
-                            >
-                              {lc.isBookable
-                                ? 'Chọn ghế đêm này'
-                                : lc.effectiveStatus === 'sold_out'
-                                  ? 'Hết vé — Xem sơ đồ 3D'
-                                  : `${lc.label} — Xem 3D`}
-                            </button>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                 </div>
               </div>
             )}

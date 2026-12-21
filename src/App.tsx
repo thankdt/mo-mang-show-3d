@@ -1,16 +1,19 @@
-import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
+import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, CreditCard, ExternalLink, Minimize2, QrCode, ShieldCheck } from 'lucide-react';
 import { MobileExperience } from '@/components/layout/MobileExperience';
 import { LoadingOverlay } from '@/components/ui/LoadingOverlay';
 import { ALL_SEATS } from '@/data/seatsData';
 import {
-  connectSeatSyncSocket,
+  createSeatSyncChannel,
   fetchOrderStatusApi,
   getHuyAdminUrl,
   isHuyBackendActive,
+  onHuyBackendActivated,
   setRuntimeHuyAdminUrl,
+  type SeatSyncChannel,
 } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
+import { getShowEndTimestampMs } from '@/utils/showLifecycle';
 
 // Lazy-load the 1.4MB Three.js/R3F 3D engine so Mobile & Desktop UI + Show Posters paint instantaneously (< 0.2s)!
 const MoMangCanvas = lazy(() =>
@@ -47,6 +50,10 @@ const SeatComparisonModal = lazy(() =>
 const AdminPortal = lazy(() =>
   import('@/features/admin/AdminPortal').then((m) => ({ default: m.AdminPortal }))
 );
+const SellerPortalModal = lazy(() =>
+  import('@/features/seller/SellerPortalModal').then((m) => ({ default: m.SellerPortalModal }))
+);
+import { getSavedSellerSession } from '@/services/sellerPortalApi';
 
 class WebGLErrorBoundary extends Component<
   { children: ReactNode; onFail: () => void },
@@ -174,7 +181,9 @@ function HuyAdminHandoffOverlay({ onBack }: { onBack: () => void }) {
  * Every UI control floats as whisper-thin liquid glass overlays with zero permanent sidebar wall.
  */
 export function App() {
+  const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
+  const backendConnected = useVenueStore((s) => s.backendConnected);
   const webglFailed = useVenueStore((s) => s.webglFailed);
   const setWebglFailed = useVenueStore((s) => s.setWebglFailed);
   const syncServerShowState = useVenueStore((s) => s.syncServerShowState);
@@ -187,12 +196,16 @@ export function App() {
   const activeNav = useVenueStore((s) => s.activeNav);
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
   const refreshShowsFromServer = useVenueStore((s) => s.refreshShowsFromServer);
+  const pruneEndedShows = useVenueStore((s) => s.pruneEndedShows);
   const captureReferralFromUrl = useVenueStore((s) => s.captureReferralFromUrl);
   const recordPaidOrder = useVenueStore((s) => s.recordPaidOrder);
   const pendingCheckout = useVenueStore((s) => s.pendingCheckout);
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
   const isCompareOpen = useVenueStore((s) => s.isCompareOpen);
   const isBookingModalOpen = useVenueStore((s) => s.isBookingModalOpen);
+  const isSellerPortalOpen = useVenueStore((s) => s.isSellerPortalOpen);
+  const setSellerPortalOpen = useVenueStore((s) => s.setSellerPortalOpen);
+  const applySellerReferral = useVenueStore((s) => s.applySellerReferral);
   const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
   const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
   const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
@@ -241,6 +254,28 @@ export function App() {
       return;
     }
 
+    // Restore logged-in Sale nhà / CTV referral attribution automatically on page load
+    const savedSeller = getSavedSellerSession();
+    if (savedSeller?.sellerCode) {
+      applySellerReferral(
+        savedSeller.sellerCode,
+        savedSeller.fullName,
+        savedSeller.agencyType === 'CTV' ? 'Cộng tác viên (CTV)' : 'Sale của nhà',
+      );
+    }
+
+    // Deep-link to Sale nhà / CTV login & KPI portal (`?seller=1`, `#sale`, `#ctv`, `/sale`, `/ctv`)
+    const initialParams = new URLSearchParams(window.location.search);
+    if (
+      initialParams.get('seller') === '1' ||
+      window.location.hash === '#sale' ||
+      window.location.hash === '#ctv' ||
+      window.location.pathname === '/sale' ||
+      window.location.pathname === '/ctv'
+    ) {
+      setSellerPortalOpen(true);
+    }
+
     // Deep-link handler for Gmail / Zalo OA (?ticketOrder=...&token=...) and PayOS return/cancel URLs (?order=...&return=1|cancel=1)
     // SECURITY RULE (FRONTEND-INTEGRATION.md Step 8): NEVER trust URL params to mark PAID — always verify via server API!
     const params = new URLSearchParams(window.location.search);
@@ -282,51 +317,114 @@ export function App() {
         }
       });
     }
-  }, [refreshShowsFromServer, captureReferralFromUrl, setActiveNav, recordPaidOrder, setToast, setBookingModalOpen]);
+  }, [
+    refreshShowsFromServer,
+    captureReferralFromUrl,
+    setActiveNav,
+    recordPaidOrder,
+    setToast,
+    setBookingModalOpen,
+    applySellerReferral,
+    setSellerPortalOpen,
+  ]);
 
   const shouldSyncSeatsNow = !isMobileViewport || hasPickedShow || mobileViewMode === '3d';
+  const activeShowIdForSocket =
+    shouldSyncSeatsNow && selectedShowId && (!isHuyBackendActive() || backendConnected)
+      ? selectedShowId
+      : undefined;
+  const activeShowIdRef = useRef<string | undefined>(activeShowIdForSocket);
+  activeShowIdRef.current = activeShowIdForSocket;
+  const realtimeChannelRef = useRef<SeatSyncChannel | null>(null);
+  const [realtimeEpoch, setRealtimeEpoch] = useState(0);
+
+  // If Huy's /api/v1 backend is auto-discovered at runtime (on custom staging domains), immediately upgrade the socket channel
+  useEffect(() => {
+    return onHuyBackendActivated(() => {
+      setRealtimeEpoch((n) => n + 1);
+    });
+  }, []);
 
   // Auto-refresh live show list when opening "Lịch diễn" or returning to tab so newly published Admin shows appear immediately
   useEffect(() => {
     if (activeNav === 'schedule') {
+      pruneEndedShows();
       void refreshShowsFromServer();
     }
-  }, [activeNav, refreshShowsFromServer]);
+  }, [activeNav, pruneEndedShows, refreshShowsFromServer]);
 
   useEffect(() => {
+    const syncNow = () => {
+      pruneEndedShows();
+      void refreshShowsFromServer();
+    };
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
-        void refreshShowsFromServer();
+        syncNow();
+      }
+    };
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncNow();
       }
     };
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onFocus);
     // Gentle fallback sync while tab is visible in case a corporate firewall blocks WebSockets
     const fallbackTimer = window.setInterval(() => {
+      pruneEndedShows();
       if (document.visibilityState === 'visible') {
         void refreshShowsFromServer();
       }
     }, 45_000);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onFocus);
       window.clearInterval(fallbackTimer);
     };
-  }, [refreshShowsFromServer]);
+  }, [pruneEndedShows, refreshShowsFromServer]);
 
+  // Exact auto-hide timer: the moment the soonest active show crosses its Vietnam end time, hide it immediately
   useEffect(() => {
-    const activeShowIdForSocket = shouldSyncSeatsNow && selectedShowId ? selectedShowId : undefined;
-    if (activeShowIdForSocket) {
-      void syncServerShowState(activeShowIdForSocket);
+    if (shows.length === 0) return;
+    const nowMs = Date.now();
+    let soonestEndMs: number | null = null;
+    for (const sh of shows) {
+      const endMs = getShowEndTimestampMs(sh);
+      if (endMs === null) continue;
+      if (endMs <= nowMs) {
+        pruneEndedShows(nowMs);
+        return;
+      }
+      if (soonestEndMs === null || endMs < soonestEndMs) {
+        soonestEndMs = endMs;
+      }
     }
-    const disconnect = connectSeatSyncSocket(
+    if (soonestEndMs === null) return;
+    // Cap timeout at 1 hour to stay well within 32-bit setTimeout bounds and re-check cleanly
+    const delayMs = Math.min(3_600_000, Math.max(1_000, soonestEndMs - nowMs + 500));
+    const timer = window.setTimeout(() => {
+      pruneEndedShows();
+      if (document.visibilityState === 'visible') {
+        void refreshShowsFromServer();
+      }
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [shows, pruneEndedShows, refreshShowsFromServer]);
+
+  // Keep a single persistent Socket.IO / WebSocket connection alive so show switches NEVER drop `shows:updated` broadcasts
+  useEffect(() => {
+    const channel = createSeatSyncChannel(
       (msg) => {
         if (msg.type === 'seat_delta' && msg.showId && msg.delta) {
           applySeatStatusDelta(msg.showId, msg.delta);
         } else if (msg.type === 'seat_update' && msg.showId && msg.statuses) {
           applyRemoteStatusUpdate(msg.showId, msg.statuses, msg.overrides);
         } else if (msg.type === 'shows_update') {
+          const currentActiveId = activeShowIdRef.current;
           const affectsActiveSeatMap = Boolean(
-            activeShowIdForSocket &&
-              (msg.showId === activeShowIdForSocket || msg.showId === '*') &&
+            currentActiveId &&
+              (msg.showId === currentActiveId || msg.showId === '*' || !msg.showId) &&
               msg.action !== 'DELETED' &&
               msg.action !== 'POSTER_UPDATED',
           );
@@ -334,21 +432,33 @@ export function App() {
         }
       },
       {
-        showId: activeShowIdForSocket,
+        showId: activeShowIdRef.current,
         onReconnectResync: () => {
-          void refreshShowsFromServer({ forceResyncSelectedShow: Boolean(activeShowIdForSocket) });
+          void refreshShowsFromServer({ forceResyncSelectedShow: Boolean(activeShowIdRef.current) });
         },
       }
     );
-    return disconnect;
+    realtimeChannelRef.current = channel;
+    return () => {
+      channel.disconnect();
+      if (realtimeChannelRef.current === channel) {
+        realtimeChannelRef.current = null;
+      }
+    };
   }, [
-    shouldSyncSeatsNow,
-    selectedShowId,
-    syncServerShowState,
+    realtimeEpoch,
     applyRemoteStatusUpdate,
     applySeatStatusDelta,
     refreshShowsFromServer,
   ]);
+
+  // Update active show room & sync seats whenever the selected live show changes (without disconnecting Socket.IO)
+  useEffect(() => {
+    realtimeChannelRef.current?.setShowId(activeShowIdForSocket);
+    if (activeShowIdForSocket) {
+      void syncServerShowState(activeShowIdForSocket);
+    }
+  }, [activeShowIdForSocket, syncServerShowState]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -483,6 +593,11 @@ export function App() {
       {isBookingModalOpen && (
         <Suspense fallback={null}>
           <BookingModal />
+        </Suspense>
+      )}
+      {isSellerPortalOpen && (
+        <Suspense fallback={null}>
+          <SellerPortalModal />
         </Suspense>
       )}
     </div>
