@@ -1522,9 +1522,10 @@ export async function huyCreateOrderAndPayosPayment(payload: {
         try {
           const { default: QRCode } = await import('qrcode');
           qrImageUrl = await QRCode.toDataURL(payos.qrCode, {
-            width: 320,
-            margin: 2,
-            color: { dark: '#0B121D', light: '#FFFFFF' },
+            width: 520,
+            margin: 1,
+            errorCorrectionLevel: 'H',
+            color: { dark: '#000000', light: '#FFFFFF' },
           });
         } catch {
           qrImageUrl = '';

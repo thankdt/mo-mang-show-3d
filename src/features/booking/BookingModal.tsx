@@ -6,9 +6,7 @@ import {
   Clock,
   Coffee,
   Copy,
-  CreditCard,
   Download,
-  ExternalLink,
   FileText,
   Mail,
   MessageSquare,
@@ -20,8 +18,8 @@ import {
   Trash2,
   UserCheck,
   X,
-  Zap,
 } from 'lucide-react';
+import { PayosVietQrCard } from '@/features/booking/PayosVietQrCard';
 import { TIER_META, VOUCHERS } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import {
@@ -242,7 +240,6 @@ export function BookingModal() {
   const [resendingEmail, setResendingEmail] = useState(false);
   const [resendFeedback, setResendFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const [completedOrder, setCompletedOrder] = useState<BookingOrder | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -358,12 +355,6 @@ export function BookingModal() {
   }, [cartSeatIds, show, showOverrides, appliedVoucher, appliedVoucherInfo]);
 
   if (!isOpen) return null;
-
-  const copyField = (val: string, key: string) => {
-    void navigator.clipboard?.writeText(val);
-    setCopiedField(key);
-    setTimeout(() => setCopiedField(null), 1800);
-  };
 
   const handleApplyVoucher = async () => {
     const trimmed = voucherInput.trim().toUpperCase();
@@ -510,7 +501,11 @@ export function BookingModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-0 sm:p-6">
-      <div className="glass-panel w-full max-w-2xl rounded-t-[28px] sm:rounded-2xl overflow-hidden border border-[#E8B951]/40 shadow-2xl max-h-[92dvh] flex flex-col pb-safe sm:pb-0">
+      <div
+        className={`glass-panel w-full ${
+          pendingOrder && paymentInfo ? 'max-w-[740px]' : 'max-w-2xl'
+        } rounded-t-[28px] sm:rounded-2xl overflow-hidden border border-[#E8B951]/40 shadow-2xl max-h-[92dvh] flex flex-col pb-safe sm:pb-0`}
+      >
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 bg-[#0A1018] border-b border-white/10 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -648,120 +643,18 @@ export function BookingModal() {
             </div>
           ) : pendingOrder && paymentInfo ? (
             /* ==============================================================
-               STEP 2: PAYOS AUTOMATIC VIETQR PAYMENT SCREEN
+               STEP 2: OFFICIAL PAYOS BRANDED VIETQR PAYMENT SCREEN
                ============================================================== */
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-amber-500/12 border border-amber-400/35 text-xs">
-                <span className="text-amber-200 flex items-center gap-1.5">
-                  <CreditCard className="w-4 h-4 text-[#E8B951]" />
-                  Quét mã VietQR bằng ứng dụng Ngân hàng — tự động xuất vé sau 3–10 giây
-                </span>
-                <span className="font-mono font-bold text-[#F9DE91] flex items-center gap-1 shrink-0">
-                  <Clock className="w-3.5 h-3.5" /> {formatTimer(paymentInfo.expiresAt - now)}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                {/* VietQR Image */}
-                <div className="rounded-2xl p-4 bg-white text-center shadow-xl flex flex-col items-center">
-                  <img
-                    src={paymentInfo.qrImageUrl}
-                    alt={`VietQR PayOS ${pendingOrder.orderCode}`}
-                    className="w-56 h-auto max-w-full rounded-lg"
-                  />
-                  <div className="mt-2 text-[11px] font-bold text-[#0B121D]">
-                    PayOS VietQR • {paymentInfo.mode === 'live' ? 'LIVE' : 'DEMO SANDBOX'}
-                  </div>
-                </div>
-
-                {/* Bank Transfer Info + Copy */}
-                <div className="space-y-2.5 text-xs">
-                  <div className="p-3 rounded-xl bg-white/[0.04] border border-white/10 space-y-2">
-                    <div className="flex justify-between gap-2">
-                      <span className="text-white/55">Ngân hàng:</span>
-                      <span className="font-bold text-white">{paymentInfo.bankInfo.bankName}</span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-white/55">Chủ tài khoản:</span>
-                      <span className="font-semibold text-white text-right">{paymentInfo.bankInfo.accountName}</span>
-                    </div>
-                    <div className="flex justify-between items-center gap-2">
-                      <span className="text-white/55">Số tài khoản:</span>
-                      <button
-                        type="button"
-                        onClick={() => copyField(paymentInfo.bankInfo.accountNumber, 'acc')}
-                        className="font-mono font-bold text-[#F9DE91] flex items-center gap-1 cursor-pointer"
-                      >
-                        {paymentInfo.bankInfo.accountNumber}
-                        <Copy className="w-3 h-3" />
-                      </button>
-                    </div>
-                    <div className="flex justify-between items-center gap-2">
-                      <span className="text-white/55">Số tiền chính xác:</span>
-                      <button
-                        type="button"
-                        onClick={() => copyField(String(paymentInfo.bankInfo.amount), 'amt')}
-                        className="font-mono font-bold text-emerald-300 flex items-center gap-1 cursor-pointer"
-                      >
-                        {paymentInfo.bankInfo.amount.toLocaleString('vi-VN')}đ
-                        <Copy className="w-3 h-3" />
-                      </button>
-                    </div>
-                    <div className="flex justify-between items-center gap-2 pt-1 border-t border-white/10">
-                      <span className="text-white/55">Nội dung CK:</span>
-                      <button
-                        type="button"
-                        onClick={() => copyField(paymentInfo.bankInfo.transferContent, 'desc')}
-                        className="font-mono font-bold text-[#F9DE91] bg-[#E8B951]/15 px-2 py-0.5 rounded flex items-center gap-1 cursor-pointer"
-                      >
-                        {paymentInfo.bankInfo.transferContent}
-                        <Copy className="w-3 h-3" />
-                      </button>
-                    </div>
-                    {copiedField && (
-                      <div className="text-[10.5px] text-emerald-300 text-right">Đã sao chép vào clipboard!</div>
-                    )}
-                  </div>
-
-                  {paymentInfo.checkoutUrl && (
-                    <a
-                      href={paymentInfo.checkoutUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white flex items-center justify-center gap-1.5"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5 text-[#F9DE91]" /> Mở trang thanh toán PayOS
-                    </a>
-                  )}
-
-                  {paymentInfo.allowSimulation && (
-                    <button
-                      type="button"
-                      disabled={simulatingPay}
-                      onClick={() => void handleSimulatePayOSPaid()}
-                      className="gold-cta w-full py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Zap className="w-4 h-4" />
-                      {simulatingPay
-                        ? 'Đang xử lý Webhook PayOS...'
-                        : 'Mô phỏng PayOS báo đã thanh toán (Test tự động)'}
-                    </button>
-                  )}
-
-                  <div className="text-[10.5px] text-white/50 text-center">
-                    Hệ thống đang tự động kiểm tra giao dịch PayOS mỗi 2.5 giây... (Bạn có thể đóng tạm cửa sổ mà không mất mã QR)
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={cancellingPending}
-                    onClick={() => void handleCancelPendingOrder()}
-                    className="w-full py-2 rounded-xl bg-red-500/12 hover:bg-red-500/22 border border-red-400/35 text-[11px] font-semibold text-red-200 cursor-pointer disabled:opacity-50"
-                  >
-                    {cancellingPending ? 'Đang hủy giữ chỗ...' : 'Hủy giữ chỗ để chọn lại ghế khác'}
-                  </button>
-                </div>
-              </div>
+            <div className="space-y-3">
+              <PayosVietQrCard
+                order={pendingOrder}
+                payment={paymentInfo}
+                remainingTimer={formatTimer(paymentInfo.expiresAt - now)}
+                cancelling={cancellingPending}
+                simulating={simulatingPay}
+                onCancel={() => void handleCancelPendingOrder()}
+                onSimulatePaid={() => void handleSimulatePayOSPaid()}
+              />
 
               {errorMsg && (
                 <div className="p-3 rounded-xl bg-red-500/15 border border-red-400/40 text-xs text-red-200 flex items-center gap-2">

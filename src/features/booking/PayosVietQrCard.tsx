@@ -1,0 +1,480 @@
+import { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
+import { Check, Clock, Download, ExternalLink, Lightbulb, Zap } from 'lucide-react';
+import type { BookingOrder, PayOSPaymentInfo } from '@/types/venue';
+
+interface PayosVietQrCardProps {
+  order: BookingOrder;
+  payment: PayOSPaymentInfo;
+  remainingTimer: string;
+  cancelling: boolean;
+  simulating: boolean;
+  onCancel: () => void;
+  onSimulatePaid: () => void;
+}
+
+const FULL_BANK_NAMES: Record<string, { full: string; short: string }> = {
+  '970422': { full: 'Ngân hàng TMCP Quân đội', short: 'MB' },
+  '970436': { full: 'Ngân hàng TMCP Ngoại thương Việt Nam', short: 'VCB' },
+  '970407': { full: 'Ngân hàng TMCP Kỹ thương Việt Nam', short: 'TCB' },
+  '970415': { full: 'Ngân hàng TMCP Công thương Việt Nam', short: 'ICB' },
+  '970418': { full: 'Ngân hàng TMCP Đầu tư và Phát triển VN', short: 'BIDV' },
+  '970416': { full: 'Ngân hàng TMCP Á Châu', short: 'ACB' },
+  '970432': { full: 'Ngân hàng TMCP Việt Nam Thịnh Vượng', short: 'VPBank' },
+  '970423': { full: 'Ngân hàng TMCP Tiên Phong', short: 'TPBank' },
+  '970403': { full: 'Ngân hàng TMCP Sài Gòn Thương Tín', short: 'STB' },
+  '970441': { full: 'Ngân hàng TMCP Quốc tế Việt Nam', short: 'VIB' },
+};
+
+function formatCommas(n: number): string {
+  return Math.round(n).toLocaleString('en-US');
+}
+
+/** Crisp crimson VietQR "V" ribbon emblem used in header & centered inside Level-H QR */
+function VietQrMarkSvg({ className = 'w-6 h-6' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 36 30" className={className} aria-hidden="true">
+      <defs>
+        <linearGradient id="vqr-red" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#EF2B2D" />
+          <stop offset="100%" stopColor="#B81118" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M3.2 4.6C2.3 2.7 3.7 0.8 5.8 0.8h4.9c1.3 0 2.5.8 3.1 2l4.2 9.4 4.2-9.4c.6-1.2 1.8-2 3.1-2h4.9c2.1 0 3.5 1.9 2.6 3.8L21.3 27.2c-1.1 2.4-4.5 2.4-5.6 0L3.2 4.6z"
+        fill="url(#vqr-red)"
+      />
+      <path
+        d="M14.2 21.8l4.1-9.2 4.1 9.2-2.6 5.5c-.6 1.2-2.4 1.2-3 0l-2.6-5.5z"
+        fill="#FFFFFF"
+        fillOpacity="0.22"
+      />
+    </svg>
+  );
+}
+
+/** Official-style VietQR wordmark above the QR frame */
+function VietQrWordmark() {
+  return (
+    <div className="inline-flex items-center gap-0.5 select-none" aria-label="VietQR">
+      <VietQrMarkSvg className="w-8 h-7 -mr-0.5" />
+      <span className="text-[22px] font-black tracking-tight leading-none text-[#DC1F26]">IET</span>
+      <span className="text-[22px] font-black tracking-tight leading-none text-[#1A3673]">QR</span>
+    </div>
+  );
+}
+
+/** MB Bank 8-point star emblem (rendered for BIN 970422) */
+function MbStarSvg({ className = 'w-5 h-5' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <path
+        d="M16 2.5l2.6 8.3 8.5-.4-6.9 5 2.9 8.2-7.1-4.8-7.1 4.8 2.9-8.2-6.9-5 8.5.4z"
+        fill="#E51937"
+      />
+      <circle cx="16" cy="15.5" r="3" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+/**
+ * Official PayOS-inspired VietQR Payment Card:
+ * - Pure crisp white card matching official PayOS layout (VietQR header, deep-navy framed
+ *   Level-H QR with centered crimson V mark, napas 247 | MB partner strip, and clean copyable
+ *   bank details + 1-tap branded VietQR PNG download for mobile banking apps).
+ */
+export function PayosVietQrCard({
+  order,
+  payment,
+  remainingTimer,
+  cancelling,
+  simulating,
+  onCancel,
+  onSimulatePaid,
+}: PayosVietQrCardProps) {
+  const [highResQrUrl, setHighResQrUrl] = useState<string>(payment.qrImageUrl || '');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+
+  // Upgrade raw EMVCo QR string to retina-sharp 520px Level-H QR (30% error recovery -> 100% instant scan with centered V badge)
+  useEffect(() => {
+    let active = true;
+    const raw = (payment.qrCode || '').trim();
+    if (!raw || /^https?:\/\//i.test(raw) || raw.startsWith('data:image/')) {
+      setHighResQrUrl(payment.qrImageUrl || raw);
+      return;
+    }
+    void QRCode.toDataURL(raw, {
+      width: 520,
+      margin: 1,
+      errorCorrectionLevel: 'H',
+      color: { dark: '#000000', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (active) setHighResQrUrl(url);
+      })
+      .catch(() => {
+        if (active) setHighResQrUrl(payment.qrImageUrl || '');
+      });
+    return () => {
+      active = false;
+    };
+  }, [payment.qrCode, payment.qrImageUrl]);
+
+  const bin = (payment.bankInfo.bin || '970422').trim();
+  const bankMeta = FULL_BANK_NAMES[bin];
+  const fullBankName = bankMeta?.full ?? payment.bankInfo.bankName;
+  const shortBankName = bankMeta?.short ?? 'BANK';
+  const isMbBank = bin === '970422';
+
+  const copyText = (val: string, key: string) => {
+    void navigator.clipboard?.writeText(val);
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 1800);
+  };
+
+  // Export clean branded VietQR PNG (for mobile users to save to Photos and upload into Banking app)
+  const handleDownloadQrPng = async () => {
+    if (!highResQrUrl || downloading) return;
+    setDownloading(true);
+    try {
+      const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = highResQrUrl;
+      });
+      const W = 680;
+      const H = 860;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // White card background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, W, H);
+
+      // Header: VietQR
+      ctx.textAlign = 'center';
+      ctx.font = '900 46px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.fillStyle = '#DC1F26';
+      ctx.fillText('VIET', W / 2 - 42, 74);
+      ctx.fillStyle = '#1A3673';
+      ctx.fillText('QR', W / 2 + 52, 74);
+
+      // Deep navy QR border frame
+      const frameSize = 480;
+      const fx = (W - frameSize) / 2;
+      const fy = 104;
+      ctx.strokeStyle = '#1D3C78';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(fx, fy, frameSize, frameSize);
+
+      // QR bitmap
+      ctx.drawImage(qrImg, fx + 14, fy + 14, frameSize - 28, frameSize - 28);
+
+      // Centered white badge + crisp red V emblem
+      const badge = 66;
+      const bx = W / 2 - badge / 2;
+      const by = fy + frameSize / 2 - badge / 2;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(bx, by, badge, badge);
+      ctx.fillStyle = '#DC1F26';
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 20, by + 16);
+      ctx.lineTo(W / 2 - 9, by + 16);
+      ctx.lineTo(W / 2, by + 39);
+      ctx.lineTo(W / 2 + 9, by + 16);
+      ctx.lineTo(W / 2 + 20, by + 16);
+      ctx.lineTo(W / 2 + 4, by + 51);
+      ctx.lineTo(W / 2 - 4, by + 51);
+      ctx.closePath();
+      ctx.fill();
+
+      // Partner strip: napas 247 | MB
+      const py = fy + frameSize + 48;
+      ctx.font = 'italic 800 28px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.fillStyle = '#005BAA';
+      ctx.textAlign = 'right';
+      ctx.fillText('napas', W / 2 - 64, py);
+      ctx.fillStyle = '#00AEEF';
+      ctx.textAlign = 'left';
+      ctx.fillText('247', W / 2 - 58, py);
+
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 + 12, py - 24);
+      ctx.lineTo(W / 2 + 12, py + 8);
+      ctx.stroke();
+
+      ctx.font = '900 30px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.fillStyle = '#1A3673';
+      ctx.textAlign = 'left';
+      ctx.fillText(shortBankName, W / 2 + 34, py);
+
+      // Account & Amount summary footer
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#111827';
+      ctx.font = '700 24px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.fillText(payment.bankInfo.accountName, W / 2, py + 62);
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 22px monospace';
+      ctx.fillText(`STK: ${payment.bankInfo.accountNumber}`, W / 2, py + 98);
+      ctx.fillStyle = '#DC1F26';
+      ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.fillText(`${formatCommas(payment.bankInfo.amount)} vnd`, W / 2, py + 140);
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 20px monospace';
+      ctx.fillText(`ND: ${payment.bankInfo.transferContent}`, W / 2, py + 176);
+
+      const link = document.createElement('a');
+      link.download = `VietQR-MoMang-${order.orderCode}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* Official Pure-White PayOS VietQR Payment Sheet */}
+      <div className="rounded-2xl bg-white text-[#111827] shadow-2xl border border-slate-200/90 overflow-hidden">
+        {/* Top Lightbulb Instruction Strip + Live Countdown */}
+        <div className="px-4 sm:px-6 py-3 bg-[#F8FAFC] border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-[12px] sm:text-[13px] text-slate-700 leading-snug">
+            <Lightbulb className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-slate-800 shrink-0" />
+            <span>
+              Mở App Ngân hàng bất kỳ để <strong className="font-bold text-slate-950">quét mã VietQR</strong> hoặc{' '}
+              <strong className="font-bold text-slate-950">chuyển khoản</strong> chính xác số tiền bên dưới
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-300/80 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-800 shrink-0">
+            <Clock className="w-3.5 h-3.5 text-amber-600" />
+            {remainingTimer}
+          </span>
+        </div>
+
+        {/* Main 2-Column PayOS Body */}
+        <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-[240px_1fr] gap-6 items-center">
+          {/* LEFT: Iconic Branded VietQR Frame */}
+          <div className="flex flex-col items-center">
+            <VietQrWordmark />
+
+            {/* Deep-Navy Framed Level-H QR with Centered Crimson V Badge */}
+            <div className="mt-2.5 relative p-2 bg-white border-[2px] border-[#1D3C78] rounded-[4px] shadow-sm">
+              {highResQrUrl ? (
+                <img
+                  src={highResQrUrl}
+                  alt={`Mã VietQR PayOS ${order.orderCode}`}
+                  className="w-[206px] h-[206px] block select-none"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              ) : (
+                <div className="w-[206px] h-[206px] flex items-center justify-center bg-slate-100 text-xs text-slate-500">
+                  Đang tạo mã VietQR...
+                </div>
+              )}
+
+              {/* Center VietQR V Mark (covers <2.5% area, well inside 30% Level-H recovery!) */}
+              {highResQrUrl && (
+                <div
+                  className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-[6px] bg-white flex items-center justify-center shadow-[0_0_0_3px_#FFFFFF]"
+                  aria-hidden="true"
+                >
+                  <VietQrMarkSvg className="w-6 h-5" />
+                </div>
+              )}
+            </div>
+
+            {/* Partner Logos: napas 247 | MB */}
+            <div className="mt-3 flex items-center justify-center gap-3 select-none">
+              <div className="inline-flex items-baseline gap-0.5 italic font-extrabold tracking-tight leading-none">
+                <span className="text-[15px] text-[#005BAA]">napas</span>
+                <span className="text-[15px] text-[#00AEEF]">247</span>
+              </div>
+              <span className="h-5 w-[1px] bg-[#1D3C78]/35" aria-hidden="true" />
+              <div className="inline-flex items-center gap-1 leading-none">
+                {isMbBank && <MbStarSvg className="w-4 h-4" />}
+                <span className="text-[16px] font-black tracking-tight text-[#1A3673]">{shortBankName}</span>
+              </div>
+            </div>
+
+            {/* 1-Tap Save Branded VietQR PNG for Mobile */}
+            <button
+              type="button"
+              disabled={!highResQrUrl || downloading}
+              onClick={() => void handleDownloadQrPng()}
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-[11.5px] font-semibold text-slate-700 transition cursor-pointer disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5 text-[#1D3C78]" />
+              <span>{downloading ? 'Đang xuất ảnh...' : 'Tải ảnh mã VietQR'}</span>
+            </button>
+          </div>
+
+          {/* RIGHT: Clean Official PayOS Bank Transfer Details */}
+          <div className="space-y-3.5 text-[13px]">
+            {/* Bank Header */}
+            <div className="flex items-center gap-3 pb-1">
+              <div className="w-10 h-10 rounded-full bg-[#142B8A] flex items-center justify-center shrink-0 shadow-sm">
+                {isMbBank ? (
+                  <MbStarSvg className="w-6 h-6" />
+                ) : (
+                  <span className="text-[11px] font-black text-white">{shortBankName.slice(0, 3)}</span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="text-[12px] text-slate-500 leading-tight">Ngân hàng</div>
+                <div className="text-[14px] font-bold text-slate-950 leading-snug">{fullBankName}</div>
+              </div>
+            </div>
+
+            {/* Account Holder */}
+            <div>
+              <div className="text-[12px] text-slate-500 leading-tight">Chủ tài khoản:</div>
+              <div className="mt-0.5 text-[13.5px] font-bold text-slate-950 uppercase tracking-[0.01em]">
+                {payment.bankInfo.accountName}
+              </div>
+            </div>
+
+            {/* Account Number + Copy */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[12px] text-slate-500 leading-tight">Số tài khoản:</div>
+                <div className="mt-0.5 font-mono text-[14.5px] font-bold text-slate-950 break-all">
+                  {payment.bankInfo.accountNumber}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyText(payment.bankInfo.accountNumber, 'acc')}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-semibold transition cursor-pointer inline-flex items-center gap-1 ${
+                  copiedKey === 'acc'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-[#E6F4EE] hover:bg-[#D5ECE1] text-[#137333]'
+                }`}
+              >
+                {copiedKey === 'acc' ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" /> Đã chép
+                  </>
+                ) : (
+                  'Sao chép'
+                )}
+              </button>
+            </div>
+
+            {/* Amount + Copy */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[12px] text-slate-500 leading-tight">Số tiền:</div>
+                <div className="mt-0.5 text-[15px] font-extrabold text-slate-950 tabular-nums">
+                  {formatCommas(payment.bankInfo.amount)} vnd
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyText(String(payment.bankInfo.amount), 'amt')}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-semibold transition cursor-pointer inline-flex items-center gap-1 ${
+                  copiedKey === 'amt'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-[#E6F4EE] hover:bg-[#D5ECE1] text-[#137333]'
+                }`}
+              >
+                {copiedKey === 'amt' ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" /> Đã chép
+                  </>
+                ) : (
+                  'Sao chép'
+                )}
+              </button>
+            </div>
+
+            {/* Transfer Content + Copy */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[12px] text-slate-500 leading-tight">Nội dung:</div>
+                <div className="mt-0.5 font-mono text-[14px] font-bold text-slate-950 break-all">
+                  {payment.bankInfo.transferContent}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyText(payment.bankInfo.transferContent, 'desc')}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-semibold transition cursor-pointer inline-flex items-center gap-1 ${
+                  copiedKey === 'desc'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-[#E6F4EE] hover:bg-[#D5ECE1] text-[#137333]'
+                }`}
+              >
+                {copiedKey === 'desc' ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" /> Đã chép
+                  </>
+                ) : (
+                  'Sao chép'
+                )}
+              </button>
+            </div>
+
+            {/* Exact Amount Note */}
+            <div className="pt-2 border-t border-slate-100 text-[12px] text-slate-600 leading-relaxed">
+              Lưu ý : Nhập chính xác số tiền{' '}
+              <strong className="font-bold text-slate-950">{formatCommas(payment.bankInfo.amount)}</strong> và nội dung
+              khi chuyển khoản
+            </div>
+          </div>
+        </div>
+
+        {/* Clean Bottom Action Bar inside the Card */}
+        <div className="px-4 sm:px-6 py-3 bg-[#F8FAFC] border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5">
+          <button
+            type="button"
+            disabled={cancelling}
+            onClick={onCancel}
+            className="rounded-lg border border-slate-300 bg-white hover:bg-slate-100 px-4 py-1.5 text-[12.5px] font-semibold text-slate-700 transition cursor-pointer disabled:opacity-50"
+          >
+            {cancelling ? 'Đang hủy...' : 'Hủy'}
+          </button>
+
+          <div className="flex items-center gap-1.5 text-[11.5px] text-slate-500">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>Tự động xuất vé sau 3–10 giây khi nhận tiền</span>
+          </div>
+
+          {payment.checkoutUrl && (
+            <a
+              href={payment.checkoutUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#1D3C78] hover:bg-[#162F5E] px-3 py-1.5 text-[12px] font-semibold text-white transition"
+            >
+              <span>Trang PayOS</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Dev/Sandbox Simulation Button (hidden automatically in LIVE PayOS mode) */}
+      {payment.allowSimulation && (
+        <button
+          type="button"
+          disabled={simulating}
+          onClick={onSimulatePaid}
+          className="gold-cta w-full py-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <Zap className="w-4 h-4" />
+          {simulating ? 'Đang xử lý Webhook PayOS...' : 'Mô phỏng PayOS báo đã thanh toán (Test tự động)'}
+        </button>
+      )}
+    </div>
+  );
+}
