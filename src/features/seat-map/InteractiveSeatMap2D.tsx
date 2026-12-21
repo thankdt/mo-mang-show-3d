@@ -272,7 +272,6 @@ export function InteractiveSeatMap2D({
     setPan({ x: 0, y: 0 });
   };
 
-  const showSeatNumbers = zoom >= 1.55;
   const stagePhotoUrl = assetUrl('images/official/gallery-05-twilight-wide.webp');
 
   return (
@@ -708,8 +707,11 @@ export function InteractiveSeatMap2D({
                       ? '#1E293B'
                       : tierColor;
 
-              const size = isInCart || isActive || isHovered ? 7.6 : 6.1;
-              const half = size / 2;
+              const boxW = isInCart || isActive || isHovered ? 7.8 : 6.6;
+              const boxH = isInCart || isActive || isHovered ? 7.2 : 5.8;
+              const halfW = boxW / 2;
+              const halfH = boxH / 2;
+              const isTwoDigit = seat.seatNumber >= 10;
 
               return (
                 <g
@@ -737,47 +739,47 @@ export function InteractiveSeatMap2D({
                 >
                   {(isInCart || isActive || isHovered) && (
                     <rect
-                      x={sx - half - 1.9}
-                      y={sy - half - 1.9}
-                      width={size + 3.8}
-                      height={size + 3.8}
-                      rx={2.5}
+                      x={sx - halfW - 1.8}
+                      y={sy - halfH - 1.8}
+                      width={boxW + 3.6}
+                      height={boxH + 3.6}
+                      rx={2.3}
                       fill="none"
                       stroke={isInCart ? '#F9DE91' : '#FFFFFF'}
-                      strokeWidth="1.5"
+                      strokeWidth="1.45"
                     />
                   )}
                   <rect
-                    x={sx - half}
-                    y={sy - half}
-                    width={size}
-                    height={size}
-                    rx={1.5}
+                    x={sx - halfW}
+                    y={sy - halfH}
+                    width={boxW}
+                    height={boxH}
+                    rx={1.35}
                     fill={fill}
-                    stroke={isInCart ? '#141008' : 'rgba(255,255,255,0.28)'}
-                    strokeWidth={isInCart ? 0.8 : 0.35}
+                    stroke={isInCart ? '#141008' : 'rgba(255,255,255,0.22)'}
+                    strokeWidth={isInCart ? 0.75 : 0.3}
                   />
                   {status === 'sold' ? (
                     <path
-                      d={`M${sx - 1.7} ${sy - 1.7} L${sx + 1.7} ${sy + 1.7} M${sx + 1.7} ${sy - 1.7} L${sx - 1.7} ${sy + 1.7}`}
+                      d={`M${sx - 1.6} ${sy - 1.6} L${sx + 1.6} ${sy + 1.6} M${sx + 1.6} ${sy - 1.6} L${sx - 1.6} ${sy + 1.6}`}
                       stroke="#94A3B8"
                       strokeWidth="0.7"
                     />
                   ) : (
-                    showSeatNumbers &&
-                    matchesFilter && (
-                      <text
-                        x={sx}
-                        y={sy + 1.35}
-                        textAnchor="middle"
-                        fill={isInCart ? '#141008' : '#FFFFFF'}
-                        fontSize="3.6"
-                        fontWeight="800"
-                        className="pointer-events-none select-none"
-                      >
-                        {seat.seatNumber}
-                      </text>
-                    )
+                    <text
+                      x={sx}
+                      y={sy + 0.15}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill={isInCart ? '#141008' : '#FFFFFF'}
+                      fontSize={isTwoDigit ? '3.15' : '3.55'}
+                      fontWeight="700"
+                      letterSpacing={isTwoDigit ? '-0.18' : '0'}
+                      fontFamily="system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
+                      className="pointer-events-none select-none"
+                    >
+                      {seat.seatNumber}
+                    </text>
                   )}
                   <title>{`${seat.id} (${seat.zoneLabel} • ${eff.tier} • ${eff.price.toLocaleString('vi-VN')}đ) — ${
                     isInCart
