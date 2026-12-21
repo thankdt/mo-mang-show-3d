@@ -21,8 +21,8 @@ db.exec('PRAGMA journal_mode = WAL;');
 db.exec('PRAGMA foreign_keys = ON;');
 db.exec('PRAGMA busy_timeout = 5000;');
 
-// Load canonical 874-seat catalog (IDs + exact tier/group/zone metadata) from exported venue dataset
-// Guarantees 100% (874/874) Frontend <-> Backend <-> QR Ticket <-> Admin Excel pricing & tier parity!
+// Load canonical 869-seat catalog (IDs + exact tier/group/zone metadata) from exported venue dataset
+// Guarantees 100% (869/869) Frontend <-> Backend <-> QR Ticket <-> Admin Excel pricing & tier parity!
 const SEATS_JSON_PATH = path.resolve(__dirname, '../public/data/seats-868.json');
 let CANONICAL_SEAT_SET = null;
 let CANONICAL_SEAT_MAP = null;
@@ -100,7 +100,7 @@ export function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
-/** Canonical server-side zone + tier resolver matching official 874-seat floorplan (100% synced with Frontend) */
+/** Canonical server-side zone + tier resolver matching official 869-seat floorplan (100% synced with Frontend) */
 export function inferSeatMeta(seatId) {
   const raw = String(seatId || '').trim().toUpperCase();
   if (CANONICAL_SEAT_MAP && CANONICAL_SEAT_MAP.has(raw)) {
@@ -156,7 +156,7 @@ export function extractIsoDateFromLabel(label) {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-export const TOTAL_VENUE_SEATS = 874;
+export const TOTAL_VENUE_SEATS = 869;
 
 /**
  * Compute exact Vietnam (UTC+7) end timestamp (epoch ms) of a show from show_date/date_label + time_label.

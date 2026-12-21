@@ -678,7 +678,7 @@ export function InteractiveSeatMap2D({
               CẦU THANG
             </text>
 
-            {/* === ALL 874 CRISP ROUNDED-SQUARE SEATS (WITH SEAT NUMBERS ON ZOOM!) === */}
+            {/* === ALL 869 CRISP ROUNDED-SQUARE SEATS (WITH SEAT NUMBERS ON ZOOM!) === */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
               const eff = getEffectiveSeatPricing(show, seat, overrides);

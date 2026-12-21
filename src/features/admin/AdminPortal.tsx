@@ -310,7 +310,7 @@ export function AdminPortal() {
                 <div className="flex items-start gap-3 p-3 rounded-xl bg-white/[0.06] border border-white/10">
                   <Layers className="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" strokeWidth={2} />
                   <div>
-                    <div className="text-[12.5px] font-semibold text-white">Sơ đồ 874 ghế đồng bộ 2D / 3D</div>
+                    <div className="text-[12.5px] font-semibold text-white">Sơ đồ 869 ghế đồng bộ 2D / 3D</div>
                     <div className="text-[11.5px] text-slate-300">Khóa ghế &amp; đổi giá từng vị trí tức thì</div>
                   </div>
                 </div>

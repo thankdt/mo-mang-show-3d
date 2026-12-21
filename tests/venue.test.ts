@@ -5,11 +5,11 @@ import { ALL_SEATS, buildInitialShowStatuses, SEAT_GROUPS, SEATS_BY_ID } from '@
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 
-describe('Mơ Màng Show Digital Twin — 874-Seat & 44-Group Data Integrity', () => {
-  it('contains exactly 874 unique simulated seats with zero duplicate IDs (12 A2 center hammock + 18 A5 seats)', () => {
-    expect(ALL_SEATS.length).toBe(874);
+describe('Mơ Màng Show Digital Twin — 869-Seat & 44-Group Data Integrity', () => {
+  it('contains exactly 869 unique simulated seats with zero duplicate IDs (A1-36 & E0-29..32 removed, 12 A2 hammock + 18 A5)', () => {
+    expect(ALL_SEATS.length).toBe(869);
     const idSet = new Set(ALL_SEATS.map((s) => s.id));
-    expect(idSet.size).toBe(874);
+    expect(idSet.size).toBe(869);
     const a5Seats = ALL_SEATS.filter((s) => s.groupCode === 'A5');
     expect(a5Seats.length).toBe(18);
     expect(a5Seats[0].id).toBe('A5-01');
@@ -60,11 +60,12 @@ describe('Mơ Màng Show Digital Twin — 874-Seat & 44-Group Data Integrity', (
     expect(types.has('bench-cushion')).toBe(true);
   });
 
-  it('keeps Khu A1 (2 front rows / 36 seats) intact and defines Khu A2 as the 12-seat center hammock row (A2-01..A2-12)', () => {
+  it('keeps Khu A1 (2 front rows / 35 seats without A1-36) and defines Khu A2 as 12-seat center hammock (A2-01..A2-12)', () => {
     const a1Seats = ALL_SEATS.filter((s) => s.groupCode === 'A1');
     const a2Seats = ALL_SEATS.filter((s) => s.groupCode === 'A2');
     const lvSeats = ALL_SEATS.filter((s) => s.groupCode === 'LV');
-    expect(a1Seats.length).toBe(36);
+    expect(a1Seats.length).toBe(35);
+    expect(SEATS_BY_ID['A1-36']).toBeUndefined();
     expect(a2Seats.length).toBe(12);
     expect(lvSeats.length).toBe(0);
     expect(a2Seats[0].id).toBe('A2-01');
@@ -76,10 +77,15 @@ describe('Mơ Màng Show Digital Twin — 874-Seat & 44-Group Data Integrity', (
     expect(new Set(a1Seats.map((s) => s.rowIndex))).toEqual(new Set([0, 1]));
   });
 
-  it('gives rows E0 and E1 identical orange-shell chairs and VIP ticket tier across all 32 seats', () => {
+  it('gives rows E0 (28 seats without E0-29..32) and E1 (32 seats) identical orange-shell chairs and VIP ticket tier', () => {
     const e0Seats = ALL_SEATS.filter((s) => s.groupCode === 'E0');
     const e1Seats = ALL_SEATS.filter((s) => s.groupCode === 'E1');
-    expect(e0Seats.length).toBe(32);
+    expect(e0Seats.length).toBe(28);
+    expect(SEATS_BY_ID['E0-28']).toBeDefined();
+    expect(SEATS_BY_ID['E0-29']).toBeUndefined();
+    expect(SEATS_BY_ID['E0-30']).toBeUndefined();
+    expect(SEATS_BY_ID['E0-31']).toBeUndefined();
+    expect(SEATS_BY_ID['E0-32']).toBeUndefined();
     expect(e1Seats.length).toBe(32);
     expect(new Set(e0Seats.map((s) => s.seatType))).toEqual(new Set(['orange-shell']));
     expect(new Set(e1Seats.map((s) => s.seatType))).toEqual(new Set(['orange-shell']));

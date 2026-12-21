@@ -31,7 +31,7 @@ export const CAMERA_PRESETS: CameraPreset[] = [
     id: 'zone-a1',
     label: 'Khu A1',
     shortLabel: 'Khu A1',
-    description: '2 dãy ghế cam VVIP đầu tiên (36 ghế A1-01..A1-36) chính diện sân khấu sát lối đá bước',
+    description: '2 dãy ghế cam VVIP đầu tiên (35 ghế A1-01..A1-35) chính diện sân khấu sát lối đá bước',
     position: [0.6, 3.85, -7.8],
     target: [0.7, 0.52, 0.65],
     fov: 52,

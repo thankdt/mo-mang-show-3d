@@ -50,7 +50,7 @@ const UPLOADS_DIR = path.resolve(__dirname, '../../public/images/uploads');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const MANAGEMENT_ROLES = ['admin', 'agency', 'sales', 'ctv'];
-const TOTAL_SEATS_PER_SHOW = 874;
+const TOTAL_SEATS_PER_SHOW = 869;
 
 function buildSellerScopeClause(user, alias = 'o') {
   const visibleIds = getVisibleSellerIds(user);

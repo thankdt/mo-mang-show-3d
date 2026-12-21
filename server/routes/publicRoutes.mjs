@@ -2,7 +2,7 @@
  * Public Storefront, Authentication & PayOS Webhook Routes (Production-Hardened P0 + P1)
  * - Rate-limited login (non-blocking async scrypt!), hold & checkout endpoints
  * - Atomic BEGIN IMMEDIATE lock BEFORE PayOS API call (eliminates check-then-act race condition!)
- * - Canonical 874-seat validation + deduplication + max 10 seats/order
+ * - Canonical 869-seat validation + deduplication + max 10 seats/order
  * - Protected GET /api/orders/:orderCode via viewToken or authorized staff JWT (eliminates IDOR!)
  * - Locked demo-confirm strictly behind sandbox allowSimulation & non-production guard!
  */
@@ -33,7 +33,7 @@ import {
 } from '../orderService.mjs';
 
 const HOLD_TTL_MS = Number(process.env.HOLD_TTL_MS || 10 * 60 * 1000);
-const TOTAL_VENUE_SEATS = 874;
+const TOTAL_VENUE_SEATS = 869;
 
 export function createPublicRouter() {
   const router = express.Router();

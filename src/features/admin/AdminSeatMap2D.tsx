@@ -133,7 +133,7 @@ export function AdminSeatMap2D({
               onChange={(e) => setFilterZone(e.target.value)}
               className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
             >
-              <option value="ALL">Mọi khu (874)</option>
+              <option value="ALL">Mọi khu (869)</option>
               {MACRO_ZONES.map((z) => (
                 <option key={z.label} value={z.label}>
                   Khu {z.label} ({z.count})
@@ -294,7 +294,7 @@ export function AdminSeatMap2D({
             <rect x="562" y="242" width="44" height="58" rx="4" fill="#5A3E24" opacity="0.85" />
             <text x="584" y="274" textAnchor="middle" fill="#FDE68A" fontSize="7.2" fontWeight="700">CẦU THANG</text>
 
-            {/* 874 Canonical Interactive Seats */}
+            {/* 869 Canonical Interactive Seats */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
               const eff = getEffectiveSeatPricing(show, seat, overrides);

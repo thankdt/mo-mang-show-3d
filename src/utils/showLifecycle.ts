@@ -117,7 +117,7 @@ export function getShowLifecycle(show: ShowEvent, fallbackAvailable?: number): S
       availableCount: 0,
       darkBadgeClass: 'bg-rose-500/25 text-rose-200 border border-rose-400/50',
       lightBadgeClass: 'bg-[#FEE2E2] text-[#B91C1C] border border-[#FCA5A5]',
-      noticeText: 'Suất diễn đã bán hết 874/874 vé. Hệ thống sẽ tự động mở lại ngay nếu có vé hủy.',
+      noticeText: 'Suất diễn đã bán hết 869/869 vé. Hệ thống sẽ tự động mở lại ngay nếu có vé hủy.',
     };
   }
 

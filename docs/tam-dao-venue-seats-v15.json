@@ -5,35 +5,35 @@
     "layoutSlug": "tam-dao-main-stage-v14",
     "layoutName": "Mơ Màng Coffee & Show Tam Đảo — Sân khấu tròn v15 (A1 2 dãy đầu, A2 Lưới võng 12 ghế & Cây thông cánh trái)",
     "svgViewBox": "0 0 640 460",
-    "exportedAt": "2026-12-21T07:46:46.830Z",
+    "exportedAt": "2026-12-21T07:58:37.880Z",
     "counts": {
-      "totalSeats": 874,
-      "uniqueSeatCodes": 874,
+      "totalSeats": 869,
+      "uniqueSeatCodes": 869,
       "groupCodes": 44,
       "zones": 14,
       "sections": 5,
       "byTier": {
-        "VVIP": 48,
-        "VIP": 475,
+        "VVIP": 47,
+        "VIP": 471,
         "Standard": 296,
         "Economy": 55
       },
       "bySeatType": {
-        "orange-shell": 409,
+        "orange-shell": 404,
         "hammock-beanbag": 22,
         "white-ornate": 353,
         "director-fold": 49,
         "bench-cushion": 41
       },
       "byShelter": {
-        "open-air": 141,
+        "open-air": 140,
         "semi-covered": 31,
-        "covered": 702
+        "covered": 698
       },
       "byAisleProximity": {
-        "aisle": 148,
+        "aisle": 147,
         "near-aisle": 20,
-        "middle": 706
+        "middle": 702
       }
     }
   },
@@ -273,7 +273,7 @@
       "id": "zone-a1",
       "label": "Khu A1",
       "shortLabel": "Khu A1",
-      "description": "2 dãy ghế cam VVIP đầu tiên (36 ghế A1-01..A1-36) chính diện sân khấu sát lối đá bước",
+      "description": "2 dãy ghế cam VVIP đầu tiên (35 ghế A1-01..A1-35) chính diện sân khấu sát lối đá bước",
       "position": [
         0.6,
         3.85,
@@ -592,7 +592,7 @@
       "code": "A1",
       "label": "A1",
       "section": "A",
-      "seatCount": 36,
+      "seatCount": 35,
       "sortOrder": 1
     },
     {
@@ -676,7 +676,7 @@
       "code": "E0 - E5",
       "label": "E0 - E5",
       "section": "E",
-      "seatCount": 192,
+      "seatCount": 188,
       "sortOrder": 13
     },
     {
@@ -857,47 +857,6 @@
       ]
     },
     {
-      "seatCode": "A1-36",
-      "groupCode": "A1",
-      "zoneLabel": "A1",
-      "section": "A",
-      "rowIndex": 1,
-      "seatNumber": 36,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": -4.04,
-        "y": 0.48,
-        "z": 1.15
-      },
-      "yaw": 2.887,
-      "elevation": 0.48,
-      "eyePosition": {
-        "x": -4.02,
-        "y": 1.6,
-        "z": 1.073
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.1,
-      "viewAngleOffsetDeg": 15,
-      "shelter": "open-air",
-      "aisleProximity": "aisle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 288,
-        "y": 256
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A1-35"
-      ]
-    },
-    {
       "seatCode": "A1-02",
       "groupCode": "A1",
       "zoneLabel": "A1",
@@ -969,7 +928,7 @@
       "distanceToStage": 15.9,
       "viewAngleOffsetDeg": 13,
       "shelter": "open-air",
-      "aisleProximity": "near-aisle",
+      "aisleProximity": "aisle",
       "obstructionNote": null,
       "map2D": {
         "x": 300.2,
@@ -977,8 +936,7 @@
       },
       "realisticAccentHex": null,
       "adjacencies": [
-        "A1-34",
-        "A1-36"
+        "A1-34"
       ]
     },
     {
@@ -1137,7 +1095,7 @@
       "distanceToStage": 15.7,
       "viewAngleOffsetDeg": 8,
       "shelter": "open-air",
-      "aisleProximity": "middle",
+      "aisleProximity": "near-aisle",
       "obstructionNote": null,
       "map2D": {
         "x": 324.7,
@@ -26898,175 +26856,7 @@
       },
       "realisticAccentHex": null,
       "adjacencies": [
-        "E0-27",
-        "E0-29"
-      ]
-    },
-    {
-      "seatCode": "E0-29",
-      "groupCode": "E0",
-      "zoneLabel": "E0 - E5",
-      "section": "E",
-      "rowIndex": 0,
-      "seatNumber": 29,
-      "seatType": "orange-shell",
-      "defaultTier": "VIP",
-      "capacity": 1,
-      "position": {
-        "x": 7.32,
-        "y": 4.95,
-        "z": 5.95
-      },
-      "yaw": -2.796,
-      "elevation": 4.95,
-      "eyePosition": {
-        "x": 7.293,
-        "y": 6.07,
-        "z": 5.875
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 22.1,
-      "viewAngleOffsetDeg": 20,
-      "shelter": "covered",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 501.5,
-        "y": 380
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "E0-28",
-        "E0-30"
-      ]
-    },
-    {
-      "seatCode": "E0-30",
-      "groupCode": "E0",
-      "zoneLabel": "E0 - E5",
-      "section": "E",
-      "rowIndex": 0,
-      "seatNumber": 30,
-      "seatType": "orange-shell",
-      "defaultTier": "VIP",
-      "capacity": 1,
-      "position": {
-        "x": 7.895,
-        "y": 4.95,
-        "z": 5.95
-      },
-      "yaw": -2.772,
-      "elevation": 4.95,
-      "eyePosition": {
-        "x": 7.866,
-        "y": 6.07,
-        "z": 5.875
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 22.3,
-      "viewAngleOffsetDeg": 21,
-      "shelter": "covered",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 512.3,
-        "y": 380
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "E0-29",
-        "E0-31"
-      ]
-    },
-    {
-      "seatCode": "E0-31",
-      "groupCode": "E0",
-      "zoneLabel": "E0 - E5",
-      "section": "E",
-      "rowIndex": 0,
-      "seatNumber": 31,
-      "seatType": "orange-shell",
-      "defaultTier": "VIP",
-      "capacity": 1,
-      "position": {
-        "x": 8.47,
-        "y": 4.95,
-        "z": 5.95
-      },
-      "yaw": -2.747,
-      "elevation": 4.95,
-      "eyePosition": {
-        "x": 8.439,
-        "y": 6.07,
-        "z": 5.876
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 22.5,
-      "viewAngleOffsetDeg": 23,
-      "shelter": "covered",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 523.2,
-        "y": 380
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "E0-30",
-        "E0-32"
-      ]
-    },
-    {
-      "seatCode": "E0-32",
-      "groupCode": "E0",
-      "zoneLabel": "E0 - E5",
-      "section": "E",
-      "rowIndex": 0,
-      "seatNumber": 32,
-      "seatType": "orange-shell",
-      "defaultTier": "VIP",
-      "capacity": 1,
-      "position": {
-        "x": 9.045,
-        "y": 4.95,
-        "z": 5.95
-      },
-      "yaw": -2.723,
-      "elevation": 4.95,
-      "eyePosition": {
-        "x": 9.013,
-        "y": 6.07,
-        "z": 5.877
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 22.7,
-      "viewAngleOffsetDeg": 24,
-      "shelter": "covered",
-      "aisleProximity": "aisle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 534,
-        "y": 380
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "E0-31"
+        "E0-27"
       ]
     },
     {

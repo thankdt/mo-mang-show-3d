@@ -110,7 +110,7 @@ const ZONE_HITBOX_DEFS: Array<{
     id: 'hb-a1',
     presetId: 'zone-a1',
     title: 'Khu A1',
-    subtitle: '2 dãy đầu VVIP chính diện sân khấu (36 ghế)',
+    subtitle: '2 dãy đầu VVIP chính diện sân khấu (35 ghế)',
     match: (s) => s.groupCode === 'A1',
     badgeLiftY: 1.05,
   },

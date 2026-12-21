@@ -1,5 +1,5 @@
 /**
- * Exports our canonical 874-seat 3D/2D Tam Đảo dataset into the EXACT SeatMapDataFile JSON
+ * Exports our canonical 869-seat 3D/2D Tam Đảo dataset into the EXACT SeatMapDataFile JSON
  * schema consumed by Huy's `backend/database/src/import-seats.ts` (`pnpm import:seats`).
  *
  * Usage:
@@ -61,7 +61,7 @@ for (const seats of byGroupRow.values()) {
   }
 }
 
-// Preserve deterministic 14-zone ordering (A1 [2 front rows, 36 seats], A2 [Lưới võng trung tâm, 12 seats])
+// Preserve deterministic 14-zone ordering (A1 [2 front rows, 35 seats], A2 [Lưới võng trung tâm, 12 seats])
 const ZONE_ORDER = [
   'A1',
   'A2',
@@ -213,11 +213,15 @@ for (const s of seats) {
     else adjLinks += 1;
   }
 }
-if (seats.length !== 874) errors.push(`Expected 874 seats, got ${seats.length}`);
+if (seats.length !== 869) errors.push(`Expected 869 seats, got ${seats.length}`);
+const a1Count = seats.filter((s) => s.groupCode === 'A1').length;
+if (a1Count !== 35) errors.push(`Expected 35 A1 seats, got ${a1Count}`);
 const a2Count = seats.filter((s) => s.groupCode === 'A2').length;
 if (a2Count !== 12) errors.push(`Expected 12 A2 seats, got ${a2Count}`);
 const a5Count = seats.filter((s) => s.groupCode === 'A5').length;
 if (a5Count !== 18) errors.push(`Expected 18 A5 seats, got ${a5Count}`);
+const e0Count = seats.filter((s) => s.groupCode === 'E0').length;
+if (e0Count !== 28) errors.push(`Expected 28 E0 seats, got ${e0Count}`);
 if (errors.length > 0) {
   console.error('Seat-map export validation FAILED:', errors.slice(0, 20));
   process.exit(1);

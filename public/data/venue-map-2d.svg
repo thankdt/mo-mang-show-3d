@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 460" width="1280" height="920">
   <rect width="640" height="460" fill="#07142F"/>
-  <text x="320" y="22" text-anchor="middle" fill="#F9DE91" font-family="sans-serif" font-size="12" font-weight="bold">SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW TAM ĐẢO (874 GHẾ • 44 NHÓM)</text>
+  <text x="320" y="22" text-anchor="middle" fill="#F9DE91" font-family="sans-serif" font-size="12" font-weight="bold">SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW TAM ĐẢO (869 GHẾ • 44 NHÓM)</text>
   <ellipse cx="348" cy="134" rx="64" ry="44" fill="#3F3223" stroke="#E8B951" stroke-width="2.2"/>
   <text x="348" y="138" text-anchor="middle" fill="#F9DE91" font-family="serif" font-size="14" font-weight="bold">SÂN KHẤU</text>
   <rect x="270" y="235" width="236" height="29" rx="4" fill="#0C224D" stroke="#EC008C" stroke-width="1"/>
@@ -10,7 +10,6 @@
   <text x="274" y="280" fill="#171206" font-family="sans-serif" font-size="7.5" font-weight="bold">A2</text>
   <text x="502" y="280" text-anchor="end" fill="#171206" font-family="sans-serif" font-size="7" font-weight="bold">LƯỚI VÕNG</text>
   <circle id="seat-A1-01" data-seat-id="A1-01" data-group="A1" data-tier="VVIP" cx="288" cy="243" r="3.4" fill="#EC008C" stroke="#ffffff44" stroke-width="0.5"><title>A1-01 (A1 • VVIP)</title></circle>
-  <circle id="seat-A1-36" data-seat-id="A1-36" data-group="A1" data-tier="VVIP" cx="288" cy="256" r="3.4" fill="#EC008C" stroke="#ffffff44" stroke-width="0.5"><title>A1-36 (A1 • VVIP)</title></circle>
   <circle id="seat-A1-02" data-seat-id="A1-02" data-group="A1" data-tier="VVIP" cx="300.2" cy="243" r="3.4" fill="#EC008C" stroke="#ffffff44" stroke-width="0.5"><title>A1-02 (A1 • VVIP)</title></circle>
   <circle id="seat-A1-35" data-seat-id="A1-35" data-group="A1" data-tier="VVIP" cx="300.2" cy="256" r="3.4" fill="#EC008C" stroke="#ffffff44" stroke-width="0.5"><title>A1-35 (A1 • VVIP)</title></circle>
   <circle id="seat-A1-03" data-seat-id="A1-03" data-group="A1" data-tier="VVIP" cx="312.5" cy="243" r="3.4" fill="#EC008C" stroke="#ffffff44" stroke-width="0.5"><title>A1-03 (A1 • VVIP)</title></circle>
@@ -632,10 +631,6 @@
   <circle id="seat-E0-26" data-seat-id="E0-26" data-group="E0" data-tier="VIP" cx="469" cy="380" r="3.4" fill="#E72D35" stroke="#ffffff44" stroke-width="0.5"><title>E0-26 (E0 - E5 • VIP)</title></circle>
   <circle id="seat-E0-27" data-seat-id="E0-27" data-group="E0" data-tier="VIP" cx="479.8" cy="380" r="3.4" fill="#E72D35" stroke="#ffffff44" stroke-width="0.5"><title>E0-27 (E0 - E5 • VIP)</title></circle>
   <circle id="seat-E0-28" data-seat-id="E0-28" data-group="E0" data-tier="VIP" cx="490.6" cy="380" r="3.4" fill="#E72D35" stroke="#ffffff44" stroke-width="0.5"><title>E0-28 (E0 - E5 • VIP)</title></circle>
-  <circle id="seat-E0-29" data-seat-id="E0-29" data-group="E0" data-tier="VIP" cx="501.5" cy="380" r="3.4" fill="#E72D35" stroke="#ffffff44" stroke-width="0.5"><title>E0-29 (E0 - E5 • VIP)</title></circle>
-  <circle id="seat-E0-30" data-seat-id="E0-30" data-group="E0" data-tier="VIP" cx="512.3" cy="380" r="3.4" fill="#E72D35" stroke="#ffffff44" stroke-width="0.5"><title>E0-30 (E0 - E5 • VIP)</title></circle>
-  <circle id="seat-E0-31" data-seat-id="E0-31" data-group="E0" data-tier="VIP" cx="523.2" cy="380" r="3.4" fill="#E72D35" stroke="#ffffff44" stroke-width="0.5"><title>E0-31 (E0 - E5 • VIP)</title></circle>
-  <circle id="seat-E0-32" data-seat-id="E0-32" data-group="E0" data-tier="VIP" cx="534" cy="380" r="3.4" fill="#E72D35" stroke="#ffffff44" stroke-width="0.5"><title>E0-32 (E0 - E5 • VIP)</title></circle>
   <circle id="seat-E1-01" data-seat-id="E1-01" data-group="E1" data-tier="VIP" cx="198" cy="391" r="3.4" fill="#E72D35" stroke="#ffffff44" stroke-width="0.5"><title>E1-01 (E0 - E5 • VIP)</title></circle>
   <circle id="seat-E1-02" data-seat-id="E1-02" data-group="E1" data-tier="VIP" cx="208.8" cy="391" r="3.4" fill="#E72D35" stroke="#ffffff44" stroke-width="0.5"><title>E1-02 (E0 - E5 • VIP)</title></circle>
   <circle id="seat-E1-03" data-seat-id="E1-03" data-group="E1" data-tier="VIP" cx="219.7" cy="391" r="3.4" fill="#E72D35" stroke="#ffffff44" stroke-width="0.5"><title>E1-03 (E0 - E5 • VIP)</title></circle>

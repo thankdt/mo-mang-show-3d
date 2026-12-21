@@ -129,7 +129,7 @@ function generateAllSeats(): SeatRecord[] {
   let beanIdx = 0;
 
   // =========================================================================
-  // 1. CENTER FRONT: KHU A1 (2 front rows: 1..18 front, 36..19 back = 36 seats)
+  // 1. CENTER FRONT: KHU A1 (2 front rows: 1..18 front [18], 35..19 back [17] = 35 seats; A1-36 removed)
   // =========================================================================
   for (let i = 0; i < 18; i++) {
     const t = i / 17;
@@ -154,10 +154,18 @@ function generateAllSeats(): SeatRecord[] {
         mapY: 243,
       })
     );
+    const backSeatNum = 36 - i;
+    if (backSeatNum === 36) continue; // A1-36 removed per official venue layout
+    const backProx =
+      backSeatNum === 35 || backSeatNum === 19
+        ? 'aisle'
+        : backSeatNum >= 33 || backSeatNum <= 21
+          ? 'near-aisle'
+          : 'middle';
     seats.push(
       makeSeat({
         groupCode: 'A1',
-        seatNumber: 36 - i,
+        seatNumber: backSeatNum,
         zoneLabel: 'A1',
         section: 'A',
         rowIndex: 1,
@@ -167,7 +175,7 @@ function generateAllSeats(): SeatRecord[] {
         y: 0.48,
         z: 1.15,
         shelter: 'open-air',
-        aisleProximity: prox,
+        aisleProximity: backProx,
         mapX,
         mapY: 256,
       })
@@ -656,7 +664,8 @@ function generateAllSeats(): SeatRecord[] {
     const mapY = 380 + rowIdx * 11;
     const seatType: SeatModelType = rowIdx <= 1 ? 'orange-shell' : 'white-ornate';
 
-    for (let i = 0; i < 32; i++) {
+    const rowSeatCount = rowIdx === 0 ? 28 : 32; // E0-29..E0-32 removed per official venue layout
+    for (let i = 0; i < rowSeatCount; i++) {
       const seatNum = i + 1;
       const t = i / 31;
       const x = -8.78 + i * 0.575 + staggerX; // 0.575m pitch + checkerboard stagger!
@@ -687,7 +696,12 @@ function generateAllSeats(): SeatRecord[] {
           z,
           shelter: 'covered',
           aisleProximity:
-            seatNum === 1 || seatNum === 13 || seatNum === 14 || seatNum === 27 || seatNum === 28 || seatNum === 32
+            seatNum === 1 ||
+            seatNum === 13 ||
+            seatNum === 14 ||
+            seatNum === 27 ||
+            seatNum === 28 ||
+            seatNum === rowSeatCount
               ? 'aisle'
               : 'middle',
           mapX,
