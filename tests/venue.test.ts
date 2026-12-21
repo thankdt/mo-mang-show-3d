@@ -5,11 +5,15 @@ import { ALL_SEATS, buildInitialShowStatuses, SEAT_GROUPS, SEATS_BY_ID } from '@
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 
-describe('Mơ Màng Show Digital Twin — 876-Seat & 45-Group Data Integrity', () => {
-  it('contains exactly 876 unique simulated seats with zero duplicate IDs (868 + 8 LV center hammock)', () => {
-    expect(ALL_SEATS.length).toBe(876);
+describe('Mơ Màng Show Digital Twin — 882-Seat & 45-Group Data Integrity', () => {
+  it('contains exactly 882 unique simulated seats with zero duplicate IDs (incl. full 18 A5 seats + 8 LV center hammock)', () => {
+    expect(ALL_SEATS.length).toBe(882);
     const idSet = new Set(ALL_SEATS.map((s) => s.id));
-    expect(idSet.size).toBe(876);
+    expect(idSet.size).toBe(882);
+    const a5Seats = ALL_SEATS.filter((s) => s.groupCode === 'A5');
+    expect(a5Seats.length).toBe(18);
+    expect(a5Seats[0].id).toBe('A5-01');
+    expect(a5Seats[17].id).toBe('A5-18');
   });
 
   it('covers all 45 specified seat groups (A1-A9, LV, B1-B12, C, D1-D10, E0-E5, E7-E12)', () => {

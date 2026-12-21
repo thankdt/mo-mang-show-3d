@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -26,8 +26,13 @@ import {
   Ticket,
   X,
 } from 'lucide-react';
-import { RightBookingSidebar } from '@/components/layout/RightBookingSidebar';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
+
+// Lazy-load the 2D floorplan & sidebar chunk so Mobile Show Picker renders with minimal JS parse time,
+// then silently prefetch it during idle right after first paint for 0ms tap latency!
+const RightBookingSidebar = lazy(() =>
+  import('@/components/layout/RightBookingSidebar').then((m) => ({ default: m.RightBookingSidebar }))
+);
 import { CAMERA_PRESETS } from '@/config/cameraPresets';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
@@ -123,10 +128,32 @@ export function MobileExperience() {
   const [menuSheetOpen, setMenuSheetOpen] = useState(false);
   const presetStripRef = useRef<HTMLDivElement>(null);
 
-  // Precompute available seat counts per show once per status update (avoids 4,380 iterations on every render)
+  // Idle-prefetch the 2D Seat Map chunk right after first paint so tapping any show opens instantly!
+  useEffect(() => {
+    const win = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(() => {
+        void import('@/components/layout/RightBookingSidebar');
+      }, { timeout: 650 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(() => {
+      void import('@/components/layout/RightBookingSidebar');
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  // Precompute available seat counts only for shows missing server-provided `availableCount`
   const availableByShow = useMemo(() => {
     const map: Record<string, number> = {};
     for (const sh of shows) {
+      if (typeof sh.availableCount === 'number') {
+        map[sh.id] = sh.availableCount;
+        continue;
+      }
       const st = seatStatusesByShow[sh.id] ?? {};
       let avail = 0;
       for (let i = 0; i < ALL_SEATS.length; i++) {
@@ -267,9 +294,9 @@ export function MobileExperience() {
                       width={960}
                       height={369}
                       className="w-full h-full object-cover object-center"
-                      loading="eager"
+                      loading={idx < 2 ? 'eager' : 'lazy'}
                       decoding="async"
-                      {...({ fetchpriority: idx < 3 ? 'high' : 'auto' } as Record<string, string>)}
+                      {...({ fetchpriority: idx === 0 ? 'high' : idx === 1 ? 'auto' : 'low' } as Record<string, string>)}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0B0E16] via-[#0B0E16]/25 to-black/25" />
 
@@ -419,11 +446,20 @@ export function MobileExperience() {
 
           {/* Full-Height Clutter-Free Single-Screen Official 2D Map & Booking Dock */}
           <div className="flex-1 min-h-0 overflow-hidden">
-            <RightBookingSidebar
-              isDrawer
-              isMobilePrimary2D
-              onSwitchTo3D={handleSwitchTo3D}
-            />
+            <Suspense
+              fallback={
+                <div className="h-full w-full flex flex-col items-center justify-center gap-2.5 text-xs text-[#F9DE91]/85">
+                  <div className="h-6 w-6 rounded-full border-2 border-[#E8B951] border-t-transparent animate-spin" />
+                  <span>Đang mở sơ đồ vé 2D...</span>
+                </div>
+              }
+            >
+              <RightBookingSidebar
+                isDrawer
+                isMobilePrimary2D
+                onSwitchTo3D={handleSwitchTo3D}
+              />
+            </Suspense>
           </div>
         </div>
       )}
@@ -769,7 +805,15 @@ export function MobileExperience() {
               </button>
             </div>
             <div className="flex-1 min-h-0 overflow-hidden">
-              <RightBookingSidebar isDrawer />
+              <Suspense
+                fallback={
+                  <div className="h-full w-full flex items-center justify-center text-xs text-[#F9DE91]/80">
+                    Đang mở sơ đồ ghế...
+                  </div>
+                }
+              >
+                <RightBookingSidebar isDrawer />
+              </Suspense>
             </div>
           </div>
         </div>

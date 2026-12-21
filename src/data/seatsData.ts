@@ -233,7 +233,7 @@ function generateAllSeats(): SeatRecord[] {
   }
 
   // =========================================================================
-  // 2. LEFT CLIFF WING: A3 (10 Net Beanbags), A4 (40: 2×20 @ 0.58m!), A5 (12), A6 (17)
+  // 2. LEFT CLIFF WING: A3 (10 Net Beanbags), A4 (40: 2×20 @ 0.58m!), A5 (18), A6 (17)
   // =========================================================================
   for (let i = 0; i < 10; i++) {
     const t = i / 9;
@@ -299,8 +299,8 @@ function generateAllSeats(): SeatRecord[] {
       })
     );
   }
-  for (let i = 0; i < 12; i++) {
-    const t = i / 11;
+  for (let i = 0; i < 18; i++) {
+    const t = i / 17;
     seats.push(
       makeSeat({
         groupCode: 'A5',
@@ -310,12 +310,12 @@ function generateAllSeats(): SeatRecord[] {
         rowIndex: 0,
         seatType: 'director-fold',
         tier: 'Standard',
-        x: -11.4 + i * 0.58,
+        x: -15.56 + t * 10.8, // Full 18-seat span (-15.56..-4.76, ~0.635m pitch) aligned edge-to-edge under A4!
         y: 0.82,
         z: -4.26, // 1.12m behind A4 row 2!
         shelter: 'open-air',
-        aisleProximity: i === 0 || i === 11 ? 'aisle' : 'middle',
-        mapX: 156 + t * 96,
+        aisleProximity: i === 0 || i === 17 ? 'aisle' : i <= 2 || i >= 15 ? 'near-aisle' : 'middle',
+        mapX: 108 + t * 144, // Exact full width beneath A4-21..A4-40 on official 2D floorplan!
         mapY: 211,
       })
     );

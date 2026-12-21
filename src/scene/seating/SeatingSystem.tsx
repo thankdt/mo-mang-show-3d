@@ -69,7 +69,7 @@ function extractModelParts(scene: THREE.Object3D, primaryNames: string[]): Extra
 const REALISTIC_BASE_COLORS: Record<SeatModelType, string> = {
   'orange-shell': '#E24C20',
   'white-ornate': '#EFE8DC',
-  'director-fold': '#262B35',
+  'director-fold': '#566378',
   'bench-cushion': '#D0D8F0', // tinted cleanly with indigo floral texture map!
   'hammock-beanbag': '#C98A26',
 };
@@ -835,8 +835,12 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
     });
     map['director-fold'].forEach((p) => {
       if (p.isPrimaryBody) {
-        p.material.roughness = 0.88;
-        p.material.metalness = 0.02;
+        p.material.roughness = 0.82;
+        p.material.metalness = 0.04;
+      } else if (p.material.name.toLowerCase().includes('aluminum')) {
+        p.material.color.set('#3A4354');
+        p.material.roughness = 0.36;
+        p.material.metalness = 0.55;
       }
     });
     map['hammock-beanbag'].forEach((p) => {

@@ -2423,13 +2423,13 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           toneMapped={isDay}
         />
       </mesh>
-      {/* A5 Riser Step (y = 0.82, z = -4.26) */}
-      <mesh position={[-8.2, 0.58, -4.26]} castShadow receiveShadow>
-        <boxGeometry args={[7.2, 0.48, 1.12]} />
+      {/* A5 Riser Step (y = 0.82, z = -4.26 — full 18-seat width spanning A5-01..A5-18!) */}
+      <mesh position={[-10.16, 0.58, -4.26]} castShadow receiveShadow>
+        <boxGeometry args={[11.6, 0.48, 1.12]} />
         <meshStandardMaterial {...woodProps} color="#765234" />
       </mesh>
-      <mesh position={[-8.2, 0.805, -4.825]}>
-        <boxGeometry args={[7.1, 0.016, 0.016]} />
+      <mesh position={[-10.16, 0.805, -4.825]}>
+        <boxGeometry args={[11.5, 0.016, 0.016]} />
         <meshStandardMaterial
           color="#FFE8B6"
           emissive="#FFB23E"

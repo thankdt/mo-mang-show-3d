@@ -5,35 +5,35 @@
     "layoutSlug": "tam-dao-main-stage-v14",
     "layoutName": "Mơ Màng Coffee & Show Tam Đảo — Sân khấu tròn v15 (Tách A1/A2 & Cây thông cánh trái)",
     "svgViewBox": "0 0 640 460",
-    "exportedAt": "2026-12-20T16:07:20.836Z",
+    "exportedAt": "2026-12-21T04:36:45.550Z",
     "counts": {
-      "totalSeats": 876,
-      "uniqueSeatCodes": 876,
+      "totalSeats": 882,
+      "uniqueSeatCodes": 882,
       "groupCodes": 45,
       "zones": 15,
       "sections": 5,
       "byTier": {
         "VVIP": 56,
         "VIP": 471,
-        "Standard": 294,
+        "Standard": 300,
         "Economy": 55
       },
       "bySeatType": {
         "orange-shell": 389,
         "hammock-beanbag": 18,
         "white-ornate": 385,
-        "director-fold": 43,
+        "director-fold": 49,
         "bench-cushion": 41
       },
       "byShelter": {
-        "open-air": 143,
+        "open-air": 149,
         "semi-covered": 31,
         "covered": 702
       },
       "byAisleProximity": {
         "aisle": 150,
-        "near-aisle": 16,
-        "middle": 710
+        "near-aisle": 20,
+        "middle": 712
       }
     }
   },
@@ -639,7 +639,7 @@
       "code": "A4 - A5",
       "label": "A4 - A5",
       "section": "A",
-      "seatCount": 52,
+      "seatCount": 58,
       "sortOrder": 5
     },
     {
@@ -5290,29 +5290,29 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -11.4,
+        "x": -15.56,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.298,
+      "yaw": 2.148,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -11.34,
+        "x": -15.493,
         "y": 1.94,
-        "z": -4.313
+        "z": -4.304
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 15.3,
-      "viewAngleOffsetDeg": 48,
+      "distanceToStage": 18.6,
+      "viewAngleOffsetDeg": 57,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
-        "x": 156,
+        "x": 108,
         "y": 211
       },
       "realisticAccentHex": null,
@@ -5331,29 +5331,29 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -10.82,
+        "x": -14.925,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.324,
+      "yaw": 2.168,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -10.762,
+        "x": -14.859,
         "y": 1.94,
-        "z": -4.315
+        "z": -4.305
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 14.8,
-      "viewAngleOffsetDeg": 47,
+      "distanceToStage": 18,
+      "viewAngleOffsetDeg": 56,
       "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
+      "aisleProximity": "near-aisle",
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
-        "x": 164.7,
+        "x": 116.5,
         "y": 211
       },
       "realisticAccentHex": null,
@@ -5373,29 +5373,29 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -10.24,
+        "x": -14.289,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.351,
+      "yaw": 2.188,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -10.183,
+        "x": -14.224,
         "y": 1.94,
-        "z": -4.316
+        "z": -4.306
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 14.4,
-      "viewAngleOffsetDeg": 45,
+      "distanceToStage": 17.5,
+      "viewAngleOffsetDeg": 55,
       "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
+      "aisleProximity": "near-aisle",
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
-        "x": 173.5,
+        "x": 124.9,
         "y": 211
       },
       "realisticAccentHex": null,
@@ -5415,29 +5415,29 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -9.66,
+        "x": -13.654,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.38,
+      "yaw": 2.21,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -9.605,
+        "x": -13.59,
         "y": 1.94,
-        "z": -4.318
+        "z": -4.308
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 14,
-      "viewAngleOffsetDeg": 44,
+      "distanceToStage": 17,
+      "viewAngleOffsetDeg": 53,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
-        "x": 182.2,
+        "x": 133.4,
         "y": 211
       },
       "realisticAccentHex": null,
@@ -5457,29 +5457,29 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -9.08,
+        "x": -13.019,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.411,
+      "yaw": 2.233,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -9.027,
+        "x": -12.956,
         "y": 1.94,
-        "z": -4.32
+        "z": -4.309
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 13.6,
-      "viewAngleOffsetDeg": 42,
+      "distanceToStage": 16.5,
+      "viewAngleOffsetDeg": 52,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 190.9,
+        "x": 141.9,
         "y": 211
       },
       "realisticAccentHex": null,
@@ -5499,29 +5499,29 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -8.5,
+        "x": -12.384,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.444,
+      "yaw": 2.257,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -8.449,
+        "x": -12.322,
         "y": 1.94,
-        "z": -4.321
+        "z": -4.311
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 13.2,
-      "viewAngleOffsetDeg": 40,
+      "distanceToStage": 16,
+      "viewAngleOffsetDeg": 51,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 199.6,
+        "x": 150.4,
         "y": 211
       },
       "realisticAccentHex": null,
@@ -5541,29 +5541,29 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -7.92,
+        "x": -11.748,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.479,
+      "yaw": 2.283,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -7.871,
+        "x": -11.688,
         "y": 1.94,
-        "z": -4.323
+        "z": -4.312
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 12.9,
-      "viewAngleOffsetDeg": 38,
+      "distanceToStage": 15.5,
+      "viewAngleOffsetDeg": 49,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 208.4,
+        "x": 158.8,
         "y": 211
       },
       "realisticAccentHex": null,
@@ -5583,29 +5583,29 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -7.34,
+        "x": -11.113,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.515,
+      "yaw": 2.31,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -7.293,
+        "x": -11.054,
         "y": 1.94,
-        "z": -4.325
+        "z": -4.314
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 12.5,
-      "viewAngleOffsetDeg": 36,
+      "distanceToStage": 15,
+      "viewAngleOffsetDeg": 48,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 217.1,
+        "x": 167.3,
         "y": 211
       },
       "realisticAccentHex": null,
@@ -5625,29 +5625,29 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -6.76,
+        "x": -10.478,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.554,
+      "yaw": 2.34,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -6.716,
+        "x": -10.42,
         "y": 1.94,
-        "z": -4.327
+        "z": -4.316
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 12.2,
-      "viewAngleOffsetDeg": 34,
+      "distanceToStage": 14.6,
+      "viewAngleOffsetDeg": 46,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 225.8,
+        "x": 175.8,
         "y": 211
       },
       "realisticAccentHex": null,
@@ -5667,29 +5667,29 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -6.18,
+        "x": -9.842,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.594,
+      "yaw": 2.371,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -6.138,
+        "x": -9.787,
         "y": 1.94,
-        "z": -4.328
+        "z": -4.317
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 11.9,
-      "viewAngleOffsetDeg": 31,
+      "distanceToStage": 14.1,
+      "viewAngleOffsetDeg": 44,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 234.5,
+        "x": 184.2,
         "y": 211
       },
       "realisticAccentHex": null,
@@ -5709,29 +5709,29 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -5.6,
+        "x": -9.207,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.637,
+      "yaw": 2.404,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -5.561,
+        "x": -9.153,
         "y": 1.94,
-        "z": -4.33
+        "z": -4.319
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 11.6,
-      "viewAngleOffsetDeg": 29,
+      "distanceToStage": 13.7,
+      "viewAngleOffsetDeg": 42,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 243.3,
+        "x": 192.7,
         "y": 211
       },
       "realisticAccentHex": null,
@@ -5751,14 +5751,266 @@
       "defaultTier": "Standard",
       "capacity": 1,
       "position": {
-        "x": -5.02,
+        "x": -8.572,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.682,
+      "yaw": 2.44,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -4.985,
+        "x": -8.52,
+        "y": 1.94,
+        "z": -4.321
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 13.3,
+      "viewAngleOffsetDeg": 40,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 201.2,
+        "y": 211
+      },
+      "realisticAccentHex": null,
+      "adjacencies": [
+        "A5-11",
+        "A5-13"
+      ]
+    },
+    {
+      "seatCode": "A5-13",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "rowIndex": 0,
+      "seatNumber": 13,
+      "seatType": "director-fold",
+      "defaultTier": "Standard",
+      "capacity": 1,
+      "position": {
+        "x": -7.936,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.477,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -7.887,
+        "y": 1.94,
+        "z": -4.323
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 12.9,
+      "viewAngleOffsetDeg": 38,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 209.6,
+        "y": 211
+      },
+      "realisticAccentHex": null,
+      "adjacencies": [
+        "A5-12",
+        "A5-14"
+      ]
+    },
+    {
+      "seatCode": "A5-14",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "rowIndex": 0,
+      "seatNumber": 14,
+      "seatType": "director-fold",
+      "defaultTier": "Standard",
+      "capacity": 1,
+      "position": {
+        "x": -7.301,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.518,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -7.254,
+        "y": 1.94,
+        "z": -4.325
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 12.5,
+      "viewAngleOffsetDeg": 36,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 218.1,
+        "y": 211
+      },
+      "realisticAccentHex": null,
+      "adjacencies": [
+        "A5-13",
+        "A5-15"
+      ]
+    },
+    {
+      "seatCode": "A5-15",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "rowIndex": 0,
+      "seatNumber": 15,
+      "seatType": "director-fold",
+      "defaultTier": "Standard",
+      "capacity": 1,
+      "position": {
+        "x": -6.666,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.56,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -6.622,
+        "y": 1.94,
+        "z": -4.327
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 12.1,
+      "viewAngleOffsetDeg": 33,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 226.6,
+        "y": 211
+      },
+      "realisticAccentHex": null,
+      "adjacencies": [
+        "A5-14",
+        "A5-16"
+      ]
+    },
+    {
+      "seatCode": "A5-16",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "rowIndex": 0,
+      "seatNumber": 16,
+      "seatType": "director-fold",
+      "defaultTier": "Standard",
+      "capacity": 1,
+      "position": {
+        "x": -6.031,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.605,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -5.99,
+        "y": 1.94,
+        "z": -4.329
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 11.8,
+      "viewAngleOffsetDeg": 31,
+      "shelter": "open-air",
+      "aisleProximity": "near-aisle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 235.1,
+        "y": 211
+      },
+      "realisticAccentHex": null,
+      "adjacencies": [
+        "A5-15",
+        "A5-17"
+      ]
+    },
+    {
+      "seatCode": "A5-17",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "rowIndex": 0,
+      "seatNumber": 17,
+      "seatType": "director-fold",
+      "defaultTier": "Standard",
+      "capacity": 1,
+      "position": {
+        "x": -5.395,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.653,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -5.358,
+        "y": 1.94,
+        "z": -4.331
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 11.5,
+      "viewAngleOffsetDeg": 28,
+      "shelter": "open-air",
+      "aisleProximity": "near-aisle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 243.5,
+        "y": 211
+      },
+      "realisticAccentHex": null,
+      "adjacencies": [
+        "A5-16",
+        "A5-18"
+      ]
+    },
+    {
+      "seatCode": "A5-18",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "rowIndex": 0,
+      "seatNumber": 18,
+      "seatType": "director-fold",
+      "defaultTier": "Standard",
+      "capacity": 1,
+      "position": {
+        "x": -4.76,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.703,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -4.726,
         "y": 1.94,
         "z": -4.332
       },
@@ -5767,8 +6019,8 @@
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 11.3,
-      "viewAngleOffsetDeg": 26,
+      "distanceToStage": 11.2,
+      "viewAngleOffsetDeg": 25,
       "shelter": "open-air",
       "aisleProximity": "aisle",
       "obstructionNote": null,
@@ -5778,7 +6030,7 @@
       },
       "realisticAccentHex": null,
       "adjacencies": [
-        "A5-11"
+        "A5-17"
       ]
     },
     {

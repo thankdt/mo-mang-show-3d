@@ -214,7 +214,9 @@ for (const s of seats) {
     else adjLinks += 1;
   }
 }
-if (seats.length !== 876) errors.push(`Expected 876 seats, got ${seats.length}`);
+if (seats.length !== 882) errors.push(`Expected 882 seats, got ${seats.length}`);
+const a5Count = seats.filter((s) => s.groupCode === 'A5').length;
+if (a5Count !== 18) errors.push(`Expected 18 A5 seats, got ${a5Count}`);
 if (errors.length > 0) {
   console.error('Seat-map export validation FAILED:', errors.slice(0, 20));
   process.exit(1);

@@ -1,13 +1,8 @@
 import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import { AlertTriangle, ArrowLeft, CreditCard, ExternalLink, Minimize2, QrCode, ShieldCheck } from 'lucide-react';
-import { BottomPresetStrip } from '@/components/layout/BottomPresetStrip';
 import { MobileExperience } from '@/components/layout/MobileExperience';
-import { RightBookingSidebar } from '@/components/layout/RightBookingSidebar';
-import { TopNavBar } from '@/components/layout/TopNavBar';
 import { LoadingOverlay } from '@/components/ui/LoadingOverlay';
 import { ALL_SEATS } from '@/data/seatsData';
-import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
-import { SeatViewHud } from '@/features/seat-view/SeatViewHud';
 import {
   connectSeatSyncSocket,
   fetchOrderStatusApi,
@@ -20,6 +15,23 @@ import { useVenueStore } from '@/store/useVenueStore';
 // Lazy-load the 1.4MB Three.js/R3F 3D engine so Mobile & Desktop UI + Show Posters paint instantaneously (< 0.2s)!
 const MoMangCanvas = lazy(() =>
   import('@/scene/MoMangCanvas').then((m) => ({ default: m.MoMangCanvas }))
+);
+
+// Lazy-load Desktop-only & post-selection UI chunks so Mobile initial boot only parses the lightweight Show Picker!
+const TopNavBar = lazy(() =>
+  import('@/components/layout/TopNavBar').then((m) => ({ default: m.TopNavBar }))
+);
+const BottomPresetStrip = lazy(() =>
+  import('@/components/layout/BottomPresetStrip').then((m) => ({ default: m.BottomPresetStrip }))
+);
+const RightBookingSidebar = lazy(() =>
+  import('@/components/layout/RightBookingSidebar').then((m) => ({ default: m.RightBookingSidebar }))
+);
+const SeatViewHud = lazy(() =>
+  import('@/features/seat-view/SeatViewHud').then((m) => ({ default: m.SeatViewHud }))
+);
+const InteractiveSeatMap2D = lazy(() =>
+  import('@/features/seat-map/InteractiveSeatMap2D').then((m) => ({ default: m.InteractiveSeatMap2D }))
 );
 
 // Lazy-load heavy non-initial modals & editorial views (defers qrcode + 2nd WebGL Canvas until opened!)
@@ -56,7 +68,9 @@ class WebGLErrorBoundary extends Component<
             <h2 className="text-base font-bold text-[#F9DE91]">
               Thiết bị không hỗ trợ WebGL 2 — Đã chuyển sang Sơ đồ 2D tương tác
             </h2>
-            <InteractiveSeatMap2D />
+            <Suspense fallback={null}>
+              <InteractiveSeatMap2D />
+            </Suspense>
           </div>
         </div>
       );
@@ -180,6 +194,7 @@ export function App() {
   const isCompareOpen = useVenueStore((s) => s.isCompareOpen);
   const isBookingModalOpen = useVenueStore((s) => s.isBookingModalOpen);
   const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
+  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
   const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
 
   // Strict viewport gating so Mobile never mounts/downloads hidden Desktop UI images (and vice-versa)!
@@ -269,7 +284,10 @@ export function App() {
     }
   }, [refreshShowsFromServer, captureReferralFromUrl, setActiveNav, recordPaidOrder, setToast, setBookingModalOpen]);
 
+  const shouldSyncSeatsNow = !isMobileViewport || hasPickedShow || mobileViewMode === '3d';
+
   useEffect(() => {
+    if (!shouldSyncSeatsNow) return;
     void syncServerShowState(selectedShowId);
     const disconnect = connectSeatSyncSocket(
       (msg) => {
@@ -289,7 +307,14 @@ export function App() {
       }
     );
     return disconnect;
-  }, [selectedShowId, syncServerShowState, applyRemoteStatusUpdate, applySeatStatusDelta, refreshShowsFromServer]);
+  }, [
+    shouldSyncSeatsNow,
+    selectedShowId,
+    syncServerShowState,
+    applyRemoteStatusUpdate,
+    applySeatStatusDelta,
+    refreshShowsFromServer,
+  ]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -317,7 +342,9 @@ export function App() {
               <div className="text-center text-xs text-amber-300">
                 Chế độ dự phòng 2D (WebGL tạm ngưng) — Toàn bộ {ALL_SEATS.length} ghế vẫn chọn và đặt bình thường.
               </div>
-              <InteractiveSeatMap2D />
+              <Suspense fallback={null}>
+                <InteractiveSeatMap2D />
+              </Suspense>
             </div>
           </div>
         ) : (
@@ -342,14 +369,30 @@ export function App() {
       {/* Progressive Asset Loading Splash (never blocks Admin Portal!) */}
       {!isAdminActive && <LoadingOverlay isMobileViewport={isMobileViewport} />}
 
-      {/* 2. DESKTOP FLOATING NAVIGATION, DOCK & 2D PANEL (strictly unmounted on < 1024px & while in Admin!) */}
-      {!isMobileViewport && !isAdminActive && <TopNavBar />}
+      {/* 2. DESKTOP FLOATING NAVIGATION, DOCK & 2D PANEL (strictly unmounted & lazy-loaded on < 1024px & while in Admin!) */}
+      {!isMobileViewport && !isAdminActive && (
+        <Suspense fallback={null}>
+          <TopNavBar />
+        </Suspense>
+      )}
 
-      {/* 3. EDITORIAL HERO WATERMARK / SEAT INSPECTOR / IMMERSIVE 360° SEAT-VIEW HUD */}
-      {!isAdminActive && <SeatViewHud />}
+      {/* 3. EDITORIAL HERO WATERMARK / SEAT INSPECTOR / IMMERSIVE 360° SEAT-VIEW HUD (skip on Mobile 2D/Entry!) */}
+      {!isAdminActive && (!isMobileViewport || mobileViewMode === '3d') && (
+        <Suspense fallback={null}>
+          <SeatViewHud />
+        </Suspense>
+      )}
 
-      {!isMobileViewport && !isAdminActive && sceneLoaded && <BottomPresetStrip />}
-      {!isMobileViewport && !isAdminActive && sceneLoaded && <RightBookingSidebar />}
+      {!isMobileViewport && !isAdminActive && sceneLoaded && (
+        <Suspense fallback={null}>
+          <BottomPresetStrip />
+        </Suspense>
+      )}
+      {!isMobileViewport && !isAdminActive && sceneLoaded && (
+        <Suspense fallback={null}>
+          <RightBookingSidebar />
+        </Suspense>
+      )}
 
       {/* Zen Fullscreen Restore Pill */}
       {isZenFullscreen && (

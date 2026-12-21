@@ -608,12 +608,13 @@ describe('Huy NestJS /api/v1 Integration Adapter (All 11 Steps)', () => {
     expect(resendRes.data?.ticketCount).toBe(2);
   });
 
-  it('validates exported docs/tam-dao-venue-seats-v15.json matches all 876 seats & 15 split zones', () => {
+  it('validates exported docs/tam-dao-venue-seats-v15.json matches all 882 seats & 15 split zones', () => {
     const filePath = path.resolve(process.cwd(), 'docs/tam-dao-venue-seats-v15.json');
     expect(fs.existsSync(filePath)).toBe(true);
     const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
     expect(data.seats.length).toBe(ALL_SEATS.length);
-    expect(data.seats.length).toBe(876);
+    expect(data.seats.length).toBe(882);
+    expect(data.seats.filter((s: { groupCode: string }) => s.groupCode === 'A5').length).toBe(18);
     expect(data.zones.length).toBe(15);
     expect(data.zones.some((z: { code: string }) => z.code === 'A1')).toBe(true);
     expect(data.zones.some((z: { code: string }) => z.code === 'A2')).toBe(true);

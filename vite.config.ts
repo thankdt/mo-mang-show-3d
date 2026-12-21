@@ -35,9 +35,30 @@ export default defineConfig({
   },
   build: {
     target: 'es2020',
+    modulePreload: {
+      resolveDependencies(_filename, deps) {
+        // Never preload heavy 3D engine / admin / modal chunks on initial HTML load
+        // so Mobile (<1024px) paints the Show Picker & 2D Floorplan with ZERO Three.js download!
+        return deps.filter(
+          (dep) =>
+            !/(^|\/)(three|r3f|drei|postfx|MoMangCanvas|PineForest|AdminPortal|SecondaryViews|BookingModal|SeatComparisonModal|socket\.io)-/.test(
+              dep
+            )
+        );
+      },
+    },
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Keep Vite's dynamic-import preload helper & shared Babel helpers in 'vendor'
+          // so Rollup NEVER hoists them into 'drei' (which would force index.js to load 1MB of Three.js on mobile!)
+          if (
+            id.includes('vite/preload-helper') ||
+            id.includes('commonjsHelpers') ||
+            id.includes('/@babel/runtime/')
+          ) {
+            return 'vendor';
+          }
           if (!id.includes('node_modules')) return undefined;
           if (
             id.includes('/react/') ||
