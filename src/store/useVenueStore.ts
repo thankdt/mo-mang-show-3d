@@ -17,6 +17,7 @@ import {
   suggestAdjacentSeatsApi,
 } from '@/services/bookingApi';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getTicketBeverageCode } from '@/utils/code128';
 import { EMPTY_UPCOMING_SHOW, filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
 import type {
   BookingOrder,
@@ -1096,12 +1097,16 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       const ticketCode = `TKT-${orderCode}-${seatId.replace('-', '')}`;
       return {
         ticketCode,
+        beverageCode: getTicketBeverageCode(ticketCode),
         orderCode,
         showId: show.id,
         seatId,
         zoneLabel: seat?.zoneLabel ?? seatId.split('-')[0],
         tier: eff?.tier ?? 'Standard',
         price: eff?.price ?? 350000,
+        beverageTotal: 1,
+        beverageRedeemed: 0,
+        beverageRemaining: 1,
         customerName: customer.name,
         customerPhone: customer.phone,
         customerEmail: customer.email,

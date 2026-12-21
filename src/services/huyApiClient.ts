@@ -1,5 +1,6 @@
 import { DEMO_SHOWS } from '@/data/showsData';
 import { SEATS_BY_ID } from '@/data/seatsData';
+import { getTicketBeverageCode } from '@/utils/code128';
 import type {
   BookingOrder,
   IssuedTicket,
@@ -1065,6 +1066,7 @@ export function mapHuyOrderToBookingOrder(
           return {
             ticketId: t.ticketId,
             ticketCode: t.ticketCode,
+            beverageCode: getTicketBeverageCode(t.ticketCode),
             orderCode: order.orderNumber,
             showId: order.showId,
             seatId: t.seatCode,
@@ -1072,8 +1074,17 @@ export function mapHuyOrderToBookingOrder(
             tier: normalizeTier(t.tierName, t.seatCode),
             price: item?.netPriceVnd ?? 0,
             admitCount: t.admitCount,
-            beverageTotal: t.beverageTotal,
-            beverageRemaining: t.beverageRemaining,
+            beverageTotal: typeof t.beverageTotal === 'number' ? t.beverageTotal : 1,
+            beverageRemaining:
+              typeof t.beverageRemaining === 'number'
+                ? t.beverageRemaining
+                : typeof t.beverageTotal === 'number'
+                  ? t.beverageTotal
+                  : 1,
+            beverageRedeemed:
+              typeof t.beverageTotal === 'number' && typeof t.beverageRemaining === 'number'
+                ? Math.max(0, t.beverageTotal - t.beverageRemaining)
+                : 0,
             pdfUrl: t.pdfUrl,
             pngUrl: t.pngUrl,
             k80Url: t.k80Url,
@@ -1642,7 +1653,7 @@ export async function huyCreateOrderAndPayosPayment(payload: {
       checkoutUrl: payos.checkoutUrl || '',
       qrCode: payos.qrCode || '',
       qrImageUrl,
-      expiresAt: Date.parse(payos.expiredAt) || Date.now() + 600_000,
+      expiresAt: Date.parse(payos.expiredAt) || Date.now() + 300_000,
       bankInfo: {
         bin: payos.bin || '970422',
         bankName: resolveBankNameFromBin(payos.bin),

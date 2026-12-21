@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Coffee,
   Copy,
   Download,
   Edit3,
@@ -21,9 +22,11 @@ import {
 import { TIER_META } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import { AdminSeatMap2D } from '@/features/admin/AdminSeatMap2D';
+import { Code128BarcodeSvg, MoMangETicketCard } from '@/features/tickets/MoMangETicketCard';
 import { adminApi } from '@/services/adminApi';
 import { AdminModalPortal } from './AdminModalPortal';
 import { fetchShowSeatStates, validateVoucherApi } from '@/services/bookingApi';
+import { getTicketBeverageCode } from '@/utils/code128';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 import type {
   AdminUser,
@@ -49,9 +52,18 @@ function csvSafeCell(value: unknown): string {
   return `"${str.replace(/"/g, '""')}"`;
 }
 
-function AdminSeatQrCard({ ticket }: { ticket: IssuedTicket }) {
+function AdminSeatQrCard({
+  ticket,
+  onOpenFullTicket,
+}: {
+  ticket: IssuedTicket;
+  onOpenFullTicket?: (t: IssuedTicket) => void;
+}) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'entry' | 'drink' | null>(null);
+  const beverageCode = getTicketBeverageCode(ticket.ticketCode, ticket.beverageCode);
+  const beverageTotal = ticket.beverageTotal ?? 1;
+  const beverageRemaining = ticket.beverageRemaining ?? Math.max(0, beverageTotal - (ticket.beverageRedeemed ?? 0));
 
   useEffect(() => {
     void QRCode.toDataURL(ticket.qrPayload, {
@@ -74,10 +86,24 @@ function AdminSeatQrCard({ ticket }: { ticket: IssuedTicket }) {
       </div>
       {qrUrl && (
         <div className="inline-block p-2 rounded-xl bg-white border border-black/[0.06]">
-          <img src={qrUrl} alt={ticket.ticketCode} className="w-32 h-32" />
+          <img src={qrUrl} alt={ticket.ticketCode} className="w-28 h-28" />
         </div>
       )}
-      <div className="font-mono text-[11px] font-medium text-[#515154]">{ticket.ticketCode}</div>
+      <div className="rounded-lg bg-white border border-black/[0.06] px-2 py-1.5">
+        <Code128BarcodeSvg value={ticket.ticketCode} height={30} fgColor="#0F172A" />
+        <div className="font-mono text-[10px] font-semibold text-[#334155] mt-1 truncate">{ticket.ticketCode}</div>
+      </div>
+      <div className="rounded-lg bg-amber-50/80 border border-amber-200 px-2 py-1.5 space-y-1">
+        <div className="flex items-center justify-between text-[10px] font-bold text-amber-900">
+          <span className="inline-flex items-center gap-1">
+            <Coffee className="w-3 h-3" /> Vé nước
+          </span>
+          <span className={beverageRemaining > 0 ? 'text-emerald-700' : 'text-rose-700'}>
+            {beverageRemaining > 0 ? `Còn ${beverageRemaining}/${beverageTotal}` : 'Đã đổi'}
+          </span>
+        </div>
+        <div className="font-mono text-[9.5px] font-bold text-amber-900 truncate">{beverageCode}</div>
+      </div>
       <div>
         {ticket.status === 'checked_in' ? (
           <span className="px-2.5 py-0.5 rounded-full bg-[#EAF8EE] text-[#248A3D] text-[11px] font-medium">
@@ -93,26 +119,37 @@ function AdminSeatQrCard({ ticket }: { ticket: IssuedTicket }) {
           </span>
         )}
       </div>
-      <div className="flex items-center gap-1.5 pt-1">
-        {qrUrl && (
-          <a
-            href={qrUrl}
-            download={`Ve-${ticket.seatId}-${ticket.ticketCode}.png`}
-            className="flex-1 apple-btn-secondary py-1.5 text-[11.5px] inline-flex items-center justify-center gap-1"
+      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+        {onOpenFullTicket && (
+          <button
+            type="button"
+            onClick={() => onOpenFullTicket(ticket)}
+            className="w-full apple-btn-primary py-1.5 text-[11.5px] inline-flex items-center justify-center gap-1 cursor-pointer"
           >
-            <Download className="w-3 h-3" /> Tải QR
-          </a>
+            <Eye className="w-3 h-3" /> Xem / In thẻ vé chuẩn
+          </button>
         )}
         <button
           type="button"
           onClick={() => {
-            void navigator.clipboard?.writeText(ticket.qrPayload);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1800);
+            void navigator.clipboard?.writeText(ticket.ticketCode);
+            setCopied('entry');
+            setTimeout(() => setCopied(null), 1800);
           }}
-          className="apple-btn-secondary px-2.5 py-1.5 text-[11.5px] inline-flex items-center gap-1 cursor-pointer"
+          className="flex-1 apple-btn-secondary py-1.5 text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer"
         >
-          <Copy className="w-3 h-3" /> {copied ? 'Đã copy' : 'Copy'}
+          <Copy className="w-3 h-3" /> {copied === 'entry' ? 'Đã copy' : 'Mã vé'}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(beverageCode);
+            setCopied('drink');
+            setTimeout(() => setCopied(null), 1800);
+          }}
+          className="flex-1 apple-btn-secondary py-1.5 text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer"
+        >
+          <Coffee className="w-3 h-3 text-amber-700" /> {copied === 'drink' ? 'Đã copy' : 'Mã nước'}
         </button>
       </div>
     </div>
@@ -148,6 +185,7 @@ export function TicketingTab({
   const [exportingCsv, setExportingCsv] = useState(false);
 
   const [selectedOrder, setSelectedOrder] = useState<BookingOrder | null>(null);
+  const [previewAdminTicket, setPreviewAdminTicket] = useState<IssuedTicket | null>(null);
   const [editingCustomer, setEditingCustomer] = useState(false);
   const [editCustForm, setEditCustForm] = useState({ name: '', phone: '', email: '', notes: '' });
   const [swapModalOpen, setSwapModalOpen] = useState(false);
@@ -1235,7 +1273,11 @@ export function TicketingTab({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                   {(selectedOrder.tickets || []).map((t) => (
-                    <AdminSeatQrCard key={t.ticketCode} ticket={t} />
+                    <AdminSeatQrCard
+                      key={t.ticketCode}
+                      ticket={t}
+                      onOpenFullTicket={(tk) => setPreviewAdminTicket(tk)}
+                    />
                   ))}
                 </div>
               </div>
@@ -1391,6 +1433,52 @@ export function TicketingTab({
                 >
                   Đóng
                 </button>
+              </div>
+            </div>
+          </div>
+        </AdminModalPortal>
+      )}
+      {previewAdminTicket && selectedOrder && (
+        <AdminModalPortal onClose={() => setPreviewAdminTicket(null)} zIndexClass="z-[120]">
+          <div className="fixed inset-0 flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div
+              className="admin-backdrop-enter fixed inset-0 bg-slate-900/55 backdrop-blur-[2px]"
+              onClick={() => setPreviewAdminTicket(null)}
+            />
+            <div className="admin-sheet-enter relative z-10 w-full sm:max-w-2xl bg-[#F8FAFC] rounded-t-[26px] sm:rounded-2xl border-t sm:border border-[#CBD5E1] shadow-2xl overflow-hidden max-h-[94dvh] flex flex-col">
+              <div className="px-4 sm:px-6 py-3.5 bg-white border-b border-[#CBD5E1] flex items-center justify-between gap-2 shrink-0">
+                <div className="min-w-0">
+                  <h3 className="text-[15.5px] font-bold text-[#0F172A] truncate">
+                    Thẻ Vé Điện Tử Chuẩn — Ghế {previewAdminTicket.seatId}
+                  </h3>
+                  <p className="text-[12px] text-[#475569] truncate">
+                    Bao gồm QR chống giả, mã vạch vào cửa (Code 128) &amp; Cuống Vé Nước riêng cho Quầy Bar
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewAdminTicket(null)}
+                  className="p-1.5 rounded-lg text-[#475569] hover:text-[#0F172A] hover:bg-[#F1F5F9] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-4 sm:p-5 overflow-y-auto flex-1">
+                {(() => {
+                  const sh = shows.find((x) => x.id === selectedOrder.showId);
+                  return (
+                    <MoMangETicketCard
+                      ticket={previewAdminTicket}
+                      showTitle={selectedOrder.showTitle}
+                      showDate={selectedOrder.showDateLabel}
+                      showTime={selectedOrder.showTimeLabel}
+                      venue={sh?.venue}
+                      posterImage={sh?.posterImage}
+                      showTerms
+                      theme="light"
+                    />
+                  );
+                })()}
               </div>
             </div>
           </div>

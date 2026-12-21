@@ -9,9 +9,322 @@ import express from 'express';
 import { db, serializeShowRow } from '../db.mjs';
 import { requireAuth } from '../auth.mjs';
 import { parseQrInput, serializeTicketRow } from '../qrTickets.mjs';
+import { getTicketBeverageCode } from '../code128.mjs';
 import { broadcastEvent } from '../orderService.mjs';
 
 const CHECKIN_ROLES = ['admin', 'checkin', 'agency', 'sales'];
+
+function recordBeverageLog({
+  ticketCode = null,
+  beverageCode = null,
+  orderCode = null,
+  showId = null,
+  seatId = null,
+  quantity = 1,
+  result,
+  message,
+  staffUser,
+  stationName = 'Quầy Bar chính',
+  note = '',
+  scannedAt = null,
+}) {
+  const now = new Date().toISOString();
+  db.prepare(`
+    INSERT INTO beverage_logs (
+      ticket_code, beverage_code, order_code, show_id, seat_id, quantity,
+      result, message, staff_user_id, staff_name, station_name, note, scanned_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    ticketCode,
+    beverageCode,
+    orderCode,
+    showId,
+    seatId,
+    Number(quantity || 1),
+    result,
+    message,
+    staffUser?.id ?? null,
+    staffUser?.full_name ?? 'Nhân viên Bar',
+    stationName || 'Quầy Bar chính',
+    String(note || '').slice(0, 200),
+    scannedAt || now
+  );
+}
+
+export function computeShowBeverageStats(showId) {
+  const hasFilter = showId && showId !== 'ALL';
+  const row = hasFilter
+    ? db
+        .prepare(`
+          SELECT
+            COALESCE(SUM(CASE WHEN beverage_total > 0 THEN beverage_total ELSE 1 END), 0) as totalDrinks,
+            COALESCE(SUM(beverage_redeemed), 0) as redeemedDrinks,
+            COUNT(*) as totalTickets
+          FROM tickets
+          WHERE show_id = ? AND status != 'cancelled'
+        `)
+        .get(showId)
+    : db
+        .prepare(`
+          SELECT
+            COALESCE(SUM(CASE WHEN beverage_total > 0 THEN beverage_total ELSE 1 END), 0) as totalDrinks,
+            COALESCE(SUM(beverage_redeemed), 0) as redeemedDrinks,
+            COUNT(*) as totalTickets
+          FROM tickets
+          WHERE status != 'cancelled'
+        `)
+        .get();
+
+  const totalDrinks = Number(row?.totalDrinks || 0);
+  const redeemedDrinks = Number(row?.redeemedDrinks || 0);
+  const remainingDrinks = Math.max(0, totalDrinks - redeemedDrinks);
+  return {
+    showId: showId || 'ALL',
+    totalDrinks,
+    redeemedDrinks,
+    remainingDrinks,
+    redeemRatePct: totalDrinks > 0 ? Number(((redeemedDrinks / totalDrinks) * 100).toFixed(1)) : 0,
+  };
+}
+
+/**
+ * Atomic Beverage Voucher (Vé Nước) Barcode Scan & Redemption Engine
+ * Accepts DRK-{ticketCode}, bare {ticketCode}, or signed QR JSON.
+ * Uses BEGIN IMMEDIATE to prevent double-redemption across concurrent bar scanners!
+ */
+function processBeverageScan({
+  barcodeRaw,
+  ticketCodeInput,
+  expectedShowId,
+  quantity = 1,
+  commitRedeem = true,
+  staffUser,
+  stationName = 'Quầy Bar chính',
+  note = '',
+}) {
+  const raw = String(barcodeRaw || ticketCodeInput || '').trim();
+  const parsed = parseQrInput(raw);
+  if (!parsed.ok) {
+    return {
+      httpStatus: 400,
+      ok: false,
+      code: 'MALFORMED_BARCODE',
+      message: parsed.error || 'Mã vạch vé nước không hợp lệ.',
+    };
+  }
+
+  const cleanUpper = raw.toUpperCase();
+  const row =
+    db.prepare('SELECT * FROM tickets WHERE beverage_code = ?').get(cleanUpper) ||
+    db.prepare('SELECT * FROM tickets WHERE ticket_code = ?').get(parsed.ticketCode);
+
+  if (!row) {
+    if (commitRedeem) {
+      recordBeverageLog({
+        ticketCode: parsed.ticketCode || null,
+        beverageCode: parsed.beverageCode || cleanUpper,
+        showId: expectedShowId && expectedShowId !== 'ALL' ? expectedShowId : null,
+        result: 'not_found',
+        message: `Không tìm thấy mã vé nước ${cleanUpper}.`,
+        staffUser,
+        stationName,
+        note,
+      });
+    }
+    return {
+      httpStatus: 404,
+      ok: false,
+      code: 'TICKET_NOT_FOUND',
+      message: `Không tìm thấy mã vé nước ${cleanUpper} trên hệ thống.`,
+    };
+  }
+
+  const order = db.prepare('SELECT * FROM orders WHERE order_code = ?').get(row.order_code);
+  const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(row.show_id);
+  const ticket = serializeTicketRow(row);
+  const beverageCode = getTicketBeverageCode(row.ticket_code, row.beverage_code);
+
+  if (expectedShowId && expectedShowId !== 'ALL' && row.show_id !== expectedShowId) {
+    const msg = `Vé nước thuộc suất diễn khác: ${show?.title || row.show_id} (${show?.date_label || ''}).`;
+    if (commitRedeem) {
+      recordBeverageLog({
+        ticketCode: row.ticket_code,
+        beverageCode,
+        orderCode: row.order_code,
+        showId: row.show_id,
+        seatId: row.seat_id,
+        result: 'wrong_show',
+        message: msg,
+        staffUser,
+        stationName,
+        note,
+      });
+    }
+    return { httpStatus: 409, ok: false, code: 'WRONG_SHOW', message: msg, ticket, show: serializeShowRow(show) };
+  }
+
+  if (row.status === 'cancelled' || order?.payment_status === 'cancelled') {
+    const msg = `Vé ${row.seat_id} (${row.ticket_code}) đã bị hủy — không thể đổi đồ uống.`;
+    if (commitRedeem) {
+      recordBeverageLog({
+        ticketCode: row.ticket_code,
+        beverageCode,
+        orderCode: row.order_code,
+        showId: row.show_id,
+        seatId: row.seat_id,
+        result: 'cancelled',
+        message: msg,
+        staffUser,
+        stationName,
+        note,
+      });
+    }
+    return { httpStatus: 409, ok: false, code: 'TICKET_CANCELLED', message: msg, ticket, show: serializeShowRow(show) };
+  }
+
+  if (order && order.payment_status !== 'paid') {
+    const msg = `Đơn ${row.order_code} chưa hoàn tất thanh toán (${order.payment_status}).`;
+    return { httpStatus: 402, ok: false, code: 'ORDER_UNPAID', message: msg, ticket, show: serializeShowRow(show) };
+  }
+
+  const total = Math.max(1, Number(row.beverage_total ?? 1));
+  const redeemed = Math.max(0, Number(row.beverage_redeemed ?? 0));
+  const qty = Math.max(1, Math.min(total, Number(quantity || 1)));
+
+  if (redeemed + qty > total) {
+    const redeemedTime = row.beverage_redeemed_at
+      ? new Date(row.beverage_redeemed_at).toLocaleString('vi-VN')
+      : 'trước đó';
+    const msg = `VÉ NƯỚC ĐÃ ĐƯỢC ĐỔI (${redeemed}/${total}) lúc ${redeemedTime} bởi ${row.beverage_redeemed_by_name || 'nhân viên'} tại ${row.beverage_station || 'Quầy Bar'}.`;
+    if (commitRedeem) {
+      recordBeverageLog({
+        ticketCode: row.ticket_code,
+        beverageCode,
+        orderCode: row.order_code,
+        showId: row.show_id,
+        seatId: row.seat_id,
+        quantity: qty,
+        result: 'already_redeemed',
+        message: msg,
+        staffUser,
+        stationName,
+        note,
+      });
+    }
+    return {
+      httpStatus: 409,
+      ok: false,
+      code: 'BEVERAGE_ALREADY_REDEEMED',
+      message: msg,
+      ticket,
+      show: serializeShowRow(show),
+    };
+  }
+
+  if (!commitRedeem) {
+    return {
+      httpStatus: 200,
+      ok: true,
+      code: 'BEVERAGE_VALID',
+      message: `Vé nước HỢP LỆ — Ghế ${row.seat_id} (${row.tier}) còn ${total - redeemed}/${total} đồ uống.`,
+      ticket,
+      show: serializeShowRow(show),
+    };
+  }
+
+  const now = new Date().toISOString();
+  db.exec('BEGIN IMMEDIATE');
+  let changes = 0;
+  try {
+    const upd = db
+      .prepare(`
+        UPDATE tickets
+        SET beverage_redeemed = beverage_redeemed + ?,
+            beverage_redeemed_at = ?,
+            beverage_redeemed_by = ?,
+            beverage_redeemed_by_name = ?,
+            beverage_station = ?,
+            beverage_note = CASE WHEN ? != '' THEN ? ELSE beverage_note END
+        WHERE ticket_code = ?
+          AND status != 'cancelled'
+          AND (beverage_redeemed + ?) <= COALESCE(NULLIF(beverage_total, 0), 1)
+      `)
+      .run(
+        qty,
+        now,
+        staffUser?.id ?? null,
+        staffUser?.full_name ?? 'Nhân viên Bar',
+        stationName || 'Quầy Bar chính',
+        String(note || '').trim(),
+        String(note || '').trim().slice(0, 200),
+        row.ticket_code,
+        qty
+      );
+    changes = Number(upd.changes || 0);
+    db.exec('COMMIT');
+  } catch (err) {
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // ignore
+    }
+    return { httpStatus: 500, ok: false, code: 'SERVER_ERROR', message: err.message };
+  }
+
+  if (changes === 0) {
+    const latest = db.prepare('SELECT * FROM tickets WHERE ticket_code = ?').get(row.ticket_code);
+    return {
+      httpStatus: 409,
+      ok: false,
+      code: 'BEVERAGE_ALREADY_REDEEMED',
+      message: `Vé nước ghế ${row.seat_id} vừa được đổi tại quầy khác.`,
+      ticket: serializeTicketRow(latest),
+      show: serializeShowRow(show),
+    };
+  }
+
+  const updatedRow = db.prepare('SELECT * FROM tickets WHERE ticket_code = ?').get(row.ticket_code);
+  const updatedTicket = serializeTicketRow(updatedRow);
+  const noteSuffix = note ? ` • Món: ${note}` : '';
+  const successMsg = `Đổi đồ uống THÀNH CÔNG — Ghế ${updatedTicket.seatId} (${updatedTicket.tier}) • Còn ${updatedTicket.beverageRemaining}/${updatedTicket.beverageTotal}${noteSuffix}`;
+
+  recordBeverageLog({
+    ticketCode: updatedTicket.ticketCode,
+    beverageCode: updatedTicket.beverageCode,
+    orderCode: updatedTicket.orderCode,
+    showId: updatedTicket.showId,
+    seatId: updatedTicket.seatId,
+    quantity: qty,
+    result: 'success',
+    message: successMsg,
+    staffUser,
+    stationName,
+    note,
+    scannedAt: now,
+  });
+
+  const stats = computeShowBeverageStats(updatedTicket.showId);
+  broadcastEvent(
+    {
+      type: 'beverage_update',
+      action: 'redeemed',
+      showId: updatedTicket.showId,
+      ticket: updatedTicket,
+      stats,
+    },
+    'staff'
+  );
+
+  return {
+    httpStatus: 200,
+    ok: true,
+    code: 'BEVERAGE_REDEEMED_SUCCESS',
+    message: successMsg,
+    ticket: updatedTicket,
+    show: serializeShowRow(show),
+    stats,
+  };
+}
 
 function recordScanLog({
   ticketCode = null,
@@ -536,9 +849,9 @@ export function createCheckinRouter() {
     }
     if (q) {
       where.push(
-        '(t.ticket_code LIKE ? OR t.order_code LIKE ? OR t.seat_id LIKE ? OR t.customer_name LIKE ? OR t.customer_phone LIKE ?)'
+        '(t.ticket_code LIKE ? OR t.beverage_code LIKE ? OR t.order_code LIKE ? OR t.seat_id LIKE ? OR t.customer_name LIKE ? OR t.customer_phone LIKE ?)'
       );
-      params.push(like, like, like, like, like);
+      params.push(like, like, like, like, like, like);
     }
 
     const sql = `
@@ -564,6 +877,14 @@ export function createCheckinRouter() {
 
   router.post('/checkin/scan', requireAuth(CHECKIN_ROLES), (req, res) => {
     const { qrRaw, ticketCode, showId, gateName, commit = true } = req.body || {};
+    const parsedCheck = parseQrInput(qrRaw || ticketCode);
+    if (parsedCheck.ok && parsedCheck.isBeverage) {
+      return res.status(409).json({
+        ok: false,
+        code: 'BEVERAGE_CODE_AT_GATE',
+        message: `Đây là mã VÉ NƯỚC (${parsedCheck.beverageCode}) — vui lòng chuyển sang tab "Quầy Bar — Vé Nước" để quét đổi đồ uống!`,
+      });
+    }
     const out = processTicketScan({
       qrRaw,
       ticketCodeInput: ticketCode,
@@ -574,6 +895,100 @@ export function createCheckinRouter() {
       gateName: gateName || 'Quầy soát vé Web',
     });
     res.status(out.httpStatus).json(out);
+  });
+
+  // =========================================================================
+  // 3. BEVERAGE BARCODE MANAGEMENT ENDPOINTS (/api/checkin/beverage/* & /api/mobile/tickets/beverage/*)
+  // =========================================================================
+  router.post('/checkin/beverage/scan', requireAuth(CHECKIN_ROLES), (req, res) => {
+    const { barcodeRaw, ticketCode, showId, stationName, quantity = 1, note = '', commit = true } = req.body || {};
+    const out = processBeverageScan({
+      barcodeRaw,
+      ticketCodeInput: ticketCode,
+      expectedShowId: showId,
+      quantity,
+      commitRedeem: Boolean(commit),
+      staffUser: req.user,
+      stationName: stationName || 'Quầy Bar chính',
+      note,
+    });
+    res.status(out.httpStatus).json(out);
+  });
+
+  router.post('/mobile/tickets/beverage/redeem', requireAuth(CHECKIN_ROLES), (req, res) => {
+    const { barcodeRaw, ticketCode, showId, stationName, quantity = 1, note = '' } = req.body || {};
+    const out = processBeverageScan({
+      barcodeRaw,
+      ticketCodeInput: ticketCode,
+      expectedShowId: showId,
+      quantity,
+      commitRedeem: true,
+      staffUser: req.user,
+      stationName: stationName || 'Quầy Bar Mobile',
+      note,
+    });
+    res.status(out.httpStatus).json(out);
+  });
+
+  router.post('/checkin/beverage/undo/:ticketCode', requireAuth(['admin']), (req, res) => {
+    const rawCode = String(req.params.ticketCode || '').trim().toUpperCase();
+    const row =
+      db.prepare('SELECT * FROM tickets WHERE ticket_code = ? OR beverage_code = ?').get(rawCode, rawCode);
+    if (!row) return res.status(404).json({ ok: false, error: 'Không tìm thấy vé.' });
+    if (Number(row.beverage_redeemed || 0) <= 0) {
+      return res.status(409).json({ ok: false, error: 'Vé nước này chưa được đổi.' });
+    }
+    db.prepare(`
+      UPDATE tickets
+      SET beverage_redeemed = 0,
+          beverage_redeemed_at = NULL,
+          beverage_redeemed_by = NULL,
+          beverage_redeemed_by_name = NULL,
+          beverage_station = NULL,
+          beverage_note = ''
+      WHERE ticket_code = ?
+    `).run(row.ticket_code);
+
+    const beverageCode = getTicketBeverageCode(row.ticket_code, row.beverage_code);
+    recordBeverageLog({
+      ticketCode: row.ticket_code,
+      beverageCode,
+      orderCode: row.order_code,
+      showId: row.show_id,
+      seatId: row.seat_id,
+      quantity: 1,
+      result: 'undone',
+      message: `Admin hoàn tác trạng thái đổi nước ghế ${row.seat_id}`,
+      staffUser: req.user,
+      stationName: 'Admin Undo',
+    });
+
+    const stats = computeShowBeverageStats(row.show_id);
+    broadcastEvent(
+      {
+        type: 'beverage_update',
+        action: 'undone',
+        showId: row.show_id,
+        ticketCode: row.ticket_code,
+        stats,
+      },
+      'staff'
+    );
+    res.json({ ok: true, stats });
+  });
+
+  router.get('/checkin/beverage/stats', requireAuth(CHECKIN_ROLES), (req, res) => {
+    const showId = String(req.query.showId || 'ALL');
+    res.json({ ok: true, ...computeShowBeverageStats(showId) });
+  });
+
+  router.get('/checkin/beverage/logs', requireAuth(CHECKIN_ROLES), (req, res) => {
+    const showId = String(req.query.showId || 'ALL');
+    const rows =
+      showId && showId !== 'ALL'
+        ? db.prepare('SELECT * FROM beverage_logs WHERE show_id = ? ORDER BY id DESC LIMIT 100').all(showId)
+        : db.prepare('SELECT * FROM beverage_logs ORDER BY id DESC LIMIT 100').all();
+    res.json({ ok: true, logs: rows });
   });
 
   router.post('/checkin/undo/:ticketCode', requireAuth(['admin']), (req, res) => {

@@ -14,6 +14,7 @@
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import { db, getActivePricePhaseForShow, getVietnamDateStr, inferSeatMeta } from './db.mjs';
+import { BEVERAGE_BARCODE_PREFIX, getTicketBeverageCode } from './code128.mjs';
 
 const DEFAULT_QR_SECRET = 'momang-show-qr-hmac-secret-change-on-vps-2026';
 const QR_SECRET = process.env.QR_SIGNING_SECRET || DEFAULT_QR_SECRET;
@@ -95,11 +96,24 @@ export function parseQrInput(qrRaw) {
     }
   }
 
-  // Fallback: manual ticketCode entry (e.g. TKT-...)
+  // Beverage barcode (e.g. DRK-TKT-MM26-A110-9F4K)
+  const upper = trimmed.toUpperCase();
+  if (upper.startsWith(BEVERAGE_BARCODE_PREFIX)) {
+    return {
+      ok: true,
+      mode: 'beverage_barcode',
+      isBeverage: true,
+      beverageCode: upper,
+      ticketCode: upper.slice(BEVERAGE_BARCODE_PREFIX.length),
+    };
+  }
+
+  // Fallback: manual ticketCode or 1D entry Code 128 barcode (e.g. TKT-...)
   return {
     ok: true,
     mode: 'ticket_code',
-    ticketCode: trimmed.toUpperCase(),
+    isBeverage: false,
+    ticketCode: upper,
   };
 }
 
@@ -145,9 +159,10 @@ export function issueTicketsForOrder(orderCode) {
 
   const insTicket = db.prepare(`
     INSERT INTO tickets (
-      ticket_code, order_code, show_id, seat_id, zone_label, tier, price,
+      ticket_code, beverage_code, beverage_total, beverage_redeemed,
+      order_code, show_id, seat_id, zone_label, tier, price,
       customer_name, customer_phone, customer_email, qr_payload, qr_signature, status, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valid', ?)
+    ) VALUES (?, ?, 1, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valid', ?)
   `);
 
   const issued = [];
@@ -163,6 +178,7 @@ export function issueTicketsForOrder(orderCode) {
         : (tierPriceMap[tier] ?? 350000);
     const price = isZeroCostOrder ? 0 : baseSeatPrice;
     const ticketCode = generateTicketCode(seatId);
+    const beverageCode = getTicketBeverageCode(ticketCode);
     const { qrPayload, qrSignature } = buildSignedQrPayload({
       ticketCode,
       orderCode: order.order_code,
@@ -172,6 +188,7 @@ export function issueTicketsForOrder(orderCode) {
 
     insTicket.run(
       ticketCode,
+      beverageCode,
       order.order_code,
       order.show_id,
       seatId,
@@ -188,12 +205,20 @@ export function issueTicketsForOrder(orderCode) {
 
     issued.push({
       ticketCode,
+      beverageCode,
       orderCode: order.order_code,
       showId: order.show_id,
       seatId,
       zoneLabel: meta.zoneLabel,
       tier,
       price,
+      beverageTotal: 1,
+      beverageRedeemed: 0,
+      beverageRemaining: 1,
+      beverageRedeemedAt: null,
+      beverageRedeemedByName: null,
+      beverageStation: null,
+      beverageNote: null,
       customerName: order.customer_name,
       customerPhone: order.customer_phone,
       customerEmail: order.customer_email || '',
@@ -213,14 +238,25 @@ export function issueTicketsForOrder(orderCode) {
 
 export function serializeTicketRow(row) {
   if (!row) return null;
+  const beverageTotal = Math.max(1, Number(row.beverage_total ?? 1));
+  const beverageRedeemed = Math.max(0, Number(row.beverage_redeemed ?? 0));
+  const beverageRemaining = Math.max(0, beverageTotal - beverageRedeemed);
   return {
     ticketCode: row.ticket_code,
+    beverageCode: getTicketBeverageCode(row.ticket_code, row.beverage_code),
     orderCode: row.order_code,
     showId: row.show_id,
     seatId: row.seat_id,
     zoneLabel: row.zone_label,
     tier: row.tier,
     price: row.price,
+    beverageTotal,
+    beverageRedeemed,
+    beverageRemaining,
+    beverageRedeemedAt: row.beverage_redeemed_at || null,
+    beverageRedeemedByName: row.beverage_redeemed_by_name || null,
+    beverageStation: row.beverage_station || null,
+    beverageNote: row.beverage_note || null,
     customerName: row.customer_name,
     customerPhone: row.customer_phone,
     customerEmail: row.customer_email || '',

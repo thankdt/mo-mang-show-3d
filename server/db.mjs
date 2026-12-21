@@ -605,12 +605,30 @@ export function initDatabase() {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS beverage_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ticket_code TEXT,
+      beverage_code TEXT,
+      order_code TEXT,
+      show_id TEXT,
+      seat_id TEXT,
+      quantity INTEGER NOT NULL DEFAULT 1,
+      result TEXT NOT NULL,
+      message TEXT NOT NULL,
+      staff_user_id INTEGER,
+      staff_name TEXT,
+      station_name TEXT,
+      note TEXT DEFAULT '',
+      scanned_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_vouchers_code ON vouchers(code);
     CREATE INDEX IF NOT EXISTS idx_comm_rules_active ON commission_rules(active, show_id, target_role);
     CREATE INDEX IF NOT EXISTS idx_payouts_user ON commission_payouts(user_id, show_id);
     CREATE INDEX IF NOT EXISTS idx_price_phases_show ON show_price_phases(show_id, active);
     CREATE INDEX IF NOT EXISTS idx_audit_created ON admin_audit_logs(created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_care_logs_customer ON customer_care_logs(customer_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_beverage_logs_show ON beverage_logs(show_id, id DESC);
   `);
 
   // Safe schema migrations for existing SQLite databases
@@ -638,6 +656,24 @@ export function initDatabase() {
   ensureColumn('customers', 'next_follow_up_at', 'TEXT DEFAULT NULL');
   ensureColumn('customers', 'source', "TEXT NOT NULL DEFAULT 'web'");
   ensureColumn('customers', 'updated_at', "TEXT DEFAULT ''");
+  ensureColumn('tickets', 'beverage_code', "TEXT DEFAULT ''");
+  ensureColumn('tickets', 'beverage_total', 'INTEGER NOT NULL DEFAULT 1');
+  ensureColumn('tickets', 'beverage_redeemed', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn('tickets', 'beverage_redeemed_at', 'TEXT DEFAULT NULL');
+  ensureColumn('tickets', 'beverage_redeemed_by', 'INTEGER DEFAULT NULL');
+  ensureColumn('tickets', 'beverage_redeemed_by_name', 'TEXT DEFAULT NULL');
+  ensureColumn('tickets', 'beverage_station', 'TEXT DEFAULT NULL');
+  ensureColumn('tickets', 'beverage_note', "TEXT DEFAULT ''");
+
+  // Backfill beverage_code (DRK-{ticket_code}) for existing tickets
+  db.exec(`
+    UPDATE tickets
+    SET beverage_code = 'DRK-' || ticket_code
+    WHERE beverage_code IS NULL OR beverage_code = '';
+    UPDATE tickets
+    SET beverage_total = 1
+    WHERE beverage_total IS NULL OR beverage_total < 1;
+  `);
 
   // Backfill any orders missing customer links so every customer phone/email ever entered is tracked in CRM
   const orphanOrders = db

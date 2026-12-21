@@ -8,6 +8,7 @@
 import nodemailer from 'nodemailer';
 import { db, getSetting, setSetting } from './db.mjs';
 import { renderQrPngBuffer, serializeTicketRow } from './qrTickets.mjs';
+import { getTicketBeverageCode, renderCode128SvgBuffer } from './code128.mjs';
 import { escapeHtml } from './security.mjs';
 
 export function getNotificationConfig() {
@@ -140,30 +141,62 @@ async function sendGmailTickets({ order, show, tickets, cfg }) {
   for (let i = 0; i < tickets.length; i++) {
     const t = tickets[i];
     const cid = `ticket_qr_${i}@momangshow.vn`;
+    const entryBarCid = `ticket_bar_${i}@momangshow.vn`;
+    const drinkBarCid = `drink_bar_${i}@momangshow.vn`;
+    const beverageCode = getTicketBeverageCode(t.ticketCode, t.beverageCode);
     const pngBuf = await renderQrPngBuffer(t.qrPayload);
-    attachments.push({
-      filename: `${t.ticketCode}-${t.seatId}.png`,
-      content: pngBuf,
-      cid,
-      contentType: 'image/png',
-    });
+    const entryBarSvgBuf = renderCode128SvgBuffer(t.ticketCode, { barHeight: 52, fgColor: '#0F172A' });
+    const drinkBarSvgBuf = renderCode128SvgBuffer(beverageCode, { barHeight: 52, fgColor: '#78350F' });
+    attachments.push(
+      {
+        filename: `${t.ticketCode}-${t.seatId}.png`,
+        content: pngBuf,
+        cid,
+        contentType: 'image/png',
+      },
+      {
+        filename: `${t.ticketCode}-barcode.svg`,
+        content: entryBarSvgBuf,
+        cid: entryBarCid,
+        contentType: 'image/svg+xml',
+      },
+      {
+        filename: `${beverageCode}-drink-barcode.svg`,
+        content: drinkBarSvgBuf,
+        cid: drinkBarCid,
+        contentType: 'image/svg+xml',
+      }
+    );
+
+    const [rowPart, seatPart] = String(t.seatId || '').includes('-')
+      ? String(t.seatId).split('-')
+      : [t.seatId, '—'];
 
     ticketCardsHtml.push(`
-      <div style="background:#0E1624;border:1px solid #C9922A;border-radius:14px;padding:18px;margin:14px 0;text-align:center;">
-        <div style="font-size:11px;letter-spacing:2px;color:#E8B951;text-transform:uppercase;font-weight:700;">
-          VÉ ĐIỆN TỬ RIÊNG • GHẾ ${t.seatId}
+      <div style="background:#FFFFFF;color:#0F172A;border:2px solid #EA580C;border-radius:16px;overflow:hidden;margin:16px 0;">
+        <div style="background:#FFF7ED;padding:14px 18px;border-bottom:1.5px dashed #FDBA74;">
+          <div style="font-size:11px;letter-spacing:1.8px;color:#EA580C;text-transform:uppercase;font-weight:800;">MƠ MÀNG SHOW TAM ĐẢO • VÉ ĐIỆN TỬ</div>
+          <div style="font-size:16px;font-weight:800;color:#0F172A;margin-top:4px;">${escapeHtml(show?.title || order.show_id)}</div>
+          <div style="font-size:12px;color:#334155;margin-top:2px;">${escapeHtml(show?.venue || 'Mơ Màng Coffee & Show — Tam Đảo')}</div>
+          <div style="font-size:12px;color:#C2410C;font-weight:700;margin-top:2px;">${escapeHtml(show?.time_label || '')}, ${escapeHtml(show?.date_label || '')}</div>
         </div>
-        <div style="font-size:20px;font-weight:700;color:#FFFFFF;margin:6px 0 2px;">
-          Khu ${t.zoneLabel} — Ghế ${t.seatId}
+        <div style="padding:16px 18px;text-align:center;">
+          <div style="display:inline-block;background:#FFFFFF;border:1px solid #E2E8F0;padding:8px;border-radius:10px;">
+            <img src="cid:${cid}" alt="QR ${t.ticketCode}" width="160" height="160" style="display:block;" />
+          </div>
+          <div style="font-size:13px;color:#0F172A;margin-top:10px;line-height:1.7;">
+            <b>Loại vé:</b> ${escapeHtml(t.tier)} &nbsp;|&nbsp; <b>Khu vực:</b> ${escapeHtml(t.zoneLabel)}<br/>
+            <b>Hàng:</b> ${escapeHtml(rowPart)} &nbsp;|&nbsp; <b>Ghế:</b> ${escapeHtml(seatPart)} &nbsp;|&nbsp; <b>Đơn:</b> ${escapeHtml(order.order_code)}
+          </div>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #E2E8F0;">
+            <div style="font-size:10px;font-weight:700;color:#64748B;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">MÃ VẠCH SOÁT VÉ VÀO CỬA (CODE 128)</div>
+            <img src="cid:${entryBarCid}" alt="Barcode ${t.ticketCode}" style="max-width:100%;height:66px;" />
+          </div>
         </div>
-        <div style="font-size:12px;color:#F9DE91;margin-bottom:12px;">
-          Hạng ${t.tier} • ${formatVnd(t.price)} • Mã vé: <b>${t.ticketCode}</b>
-        </div>
-        <div style="display:inline-block;background:#FFFFFF;padding:10px;border-radius:10px;">
-          <img src="cid:${cid}" alt="QR ${t.ticketCode}" width="190" height="190" style="display:block;" />
-        </div>
-        <div style="font-size:11px;color:#94A3B8;margin-top:10px;">
-          Xuất trình mã QR này cho nhân viên soát vé tại cổng Mơ Màng Show Tam Đảo (18:00 – 20:00)
+        <div style="background:#FFFBEB;border-top:2px dashed #D97706;padding:12px 18px;text-align:center;">
+          <div style="font-size:12px;font-weight:800;color:#92400E;">☕ VÉ ĐỒ UỐNG MIỄN PHÍ — QUÉT BARCODE TẠI QUẦY BAR</div>
+          <div style="font-size:11px;color:#78350F;margin:3px 0 8px;">Áp dụng 01 đồ uống tự chọn • Ghế ${escapeHtml(t.seatId)} • Mã: <b>${escapeHtml(beverageCode)}</b></div>
+          <img src="cid:${drinkBarCid}" alt="Barcode Vé Nước ${beverageCode}" style="max-width:100%;height:66px;" />
         </div>
       </div>
     `);

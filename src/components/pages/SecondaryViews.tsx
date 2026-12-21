@@ -7,6 +7,7 @@ import {
   Coffee,
   Compass,
   Download,
+  Eye,
   FileText,
   Info,
   Mail,
@@ -22,14 +23,22 @@ import {
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEAT_GROUPS } from '@/data/seatsData';
 import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
+import { MoMangETicketCard } from '@/features/tickets/MoMangETicketCard';
 import { isHuyBackendActive, lookupOrderApi, resendOrderTicketsApi } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
+import { getTicketBeverageCode } from '@/utils/code128';
 import { getShowActiveTiers } from '@/utils/seatPricing';
 import { filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
-import type { BookingOrder, IssuedTicket } from '@/types/venue';
+import type { BookingOrder, IssuedTicket, ShowEvent } from '@/types/venue';
 
-function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
+function MiniTicketQr({
+  ticket,
+  onOpenFullTicket,
+}: {
+  ticket: IssuedTicket;
+  onOpenFullTicket: (t: IssuedTicket) => void;
+}) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [pngFailed, setPngFailed] = useState(false);
 
@@ -38,6 +47,9 @@ function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
   }, [ticket.qrPayload]);
 
   const hasHuyDownloads = Boolean(ticket.pdfUrl || ticket.pngUrl || ticket.k80Url);
+  const beverageCode = getTicketBeverageCode(ticket.ticketCode, ticket.beverageCode);
+  const beverageTotal = ticket.beverageTotal ?? 1;
+  const beverageRemaining = ticket.beverageRemaining ?? Math.max(0, beverageTotal - (ticket.beverageRedeemed ?? 0));
 
   return (
     <div className="rounded-xl p-2.5 bg-black/35 border border-white/10 flex items-center gap-3">
@@ -77,62 +89,82 @@ function MiniTicketQr({ ticket }: { ticket: IssuedTicket }) {
         </div>
         <div className="text-[10.5px] text-white/60 flex items-center flex-wrap gap-2">
           <span>Khu {ticket.zoneLabel}</span>
-          {typeof ticket.beverageTotal === 'number' && ticket.beverageTotal > 0 && (
-            <span className="inline-flex items-center gap-0.5 text-[#F9DE91]">
-              <Coffee className="w-3 h-3" /> {ticket.beverageRemaining ?? ticket.beverageTotal}/{ticket.beverageTotal} đồ uống
-            </span>
-          )}
+          <span
+            className={`inline-flex items-center gap-0.5 font-semibold ${
+              beverageRemaining > 0 ? 'text-[#F9DE91]' : 'text-rose-300'
+            }`}
+          >
+            <Coffee className="w-3 h-3" />{' '}
+            {beverageRemaining > 0 ? `${beverageRemaining}/${beverageTotal} đồ uống` : 'Đã đổi nước'}
+          </span>
         </div>
         <div className="font-mono text-[10px] text-[#F9DE91] truncate">{ticket.ticketCode}</div>
-        {hasHuyDownloads ? (
-          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[10.5px]">
-            {ticket.pdfUrl && (
-              <a
-                href={ticket.pdfUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-[#F9DE91] hover:underline font-semibold"
-              >
-                <FileText className="w-3 h-3" /> PDF
-              </a>
-            )}
-            {ticket.pngUrl && (
-              <a
-                href={ticket.pngUrl}
-                target="_blank"
-                rel="noreferrer"
-                download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
-                className="inline-flex items-center gap-1 text-sky-300 hover:underline"
-              >
-                <Download className="w-3 h-3" /> PNG
-              </a>
-            )}
-            {ticket.k80Url && (
-              <a
-                href={ticket.k80Url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-white/75 hover:underline"
-              >
-                <Printer className="w-3 h-3" /> K80
-              </a>
-            )}
-          </div>
-        ) : qrUrl ? (
-          <a
-            href={qrUrl}
-            download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
-            className="inline-flex items-center gap-1 text-[10.5px] text-sky-300 hover:underline pt-0.5"
+        <div className="font-mono text-[9.5px] text-amber-300/80 truncate">Vé nước: {beverageCode}</div>
+        <div className="flex flex-wrap items-center gap-2 pt-1 text-[10.5px]">
+          <button
+            type="button"
+            onClick={() => onOpenFullTicket(ticket)}
+            className="px-2 py-0.5 rounded-md bg-[#E8B951]/20 hover:bg-[#E8B951]/35 border border-[#E8B951]/45 text-[#F9DE91] font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
-            <Download className="w-3 h-3" /> Tải QR ghế {ticket.seatId}
-          </a>
-        ) : null}
+            <Eye className="w-3 h-3" /> Xem vé &amp; Barcode
+          </button>
+          {hasHuyDownloads ? (
+            <>
+              {ticket.pdfUrl && (
+                <a
+                  href={ticket.pdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[#F9DE91] hover:underline font-semibold"
+                >
+                  <FileText className="w-3 h-3" /> PDF
+                </a>
+              )}
+              {ticket.pngUrl && (
+                <a
+                  href={ticket.pngUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
+                  className="inline-flex items-center gap-1 text-sky-300 hover:underline"
+                >
+                  <Download className="w-3 h-3" /> PNG
+                </a>
+              )}
+              {ticket.k80Url && (
+                <a
+                  href={ticket.k80Url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-white/75 hover:underline"
+                >
+                  <Printer className="w-3 h-3" /> K80
+                </a>
+              )}
+            </>
+          ) : null}
+        </div>
       </div>
     </div>
   );
 }
 
-function TicketOrderCard({ order }: { order: BookingOrder }) {
+function TicketOrderCard({
+  order,
+  show,
+  onOpenFullTicket,
+}: {
+  order: BookingOrder;
+  show?: ShowEvent;
+  onOpenFullTicket: (payload: {
+    ticket: IssuedTicket;
+    showTitle: string;
+    showDate: string;
+    showTime: string;
+    venue?: string;
+    posterImage?: string;
+  }) => void;
+}) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
   const [resendMsg, setResendMsg] = useState<string | null>(null);
@@ -177,7 +209,20 @@ function TicketOrderCard({ order }: { order: BookingOrder }) {
       {tickets ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {tickets.map((t) => (
-            <MiniTicketQr key={t.ticketCode} ticket={t} />
+            <MiniTicketQr
+              key={t.ticketCode}
+              ticket={t}
+              onOpenFullTicket={(selectedTicket) =>
+                onOpenFullTicket({
+                  ticket: selectedTicket,
+                  showTitle: order.showTitle,
+                  showDate: order.showDateLabel,
+                  showTime: order.showTimeLabel,
+                  venue: show?.venue,
+                  posterImage: show?.posterImage,
+                })
+              }
+            />
           ))}
         </div>
       ) : (
@@ -243,7 +288,63 @@ export function SecondaryViews() {
   const [lookupContact, setLookupContact] = useState('');
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupFeedback, setLookupFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [previewTicketModal, setPreviewTicketModal] = useState<{
+    ticket: IssuedTicket;
+    showTitle: string;
+    showDate: string;
+    showTime: string;
+    venue?: string;
+    posterImage?: string;
+    isSample?: boolean;
+  } | null>(null);
   const visibleShows = useMemo(() => filterVisiblePublicShows(shows), [shows]);
+
+  const openSampleTicketPreview = () => {
+    const sampleShow =
+      shows.find((s) => s.id === selectedShowId) ?? visibleShows[0] ?? shows[0];
+    const sampleTicketCode = 'TKT-MM27-A110-8F4K9';
+    const sampleOrderCode = 'MM27-791868';
+    const sampleTicket: IssuedTicket = {
+      ticketCode: sampleTicketCode,
+      beverageCode: getTicketBeverageCode(sampleTicketCode),
+      orderCode: sampleOrderCode,
+      showId: sampleShow?.id || 'demo-show',
+      seatId: 'A1-10',
+      zoneLabel: 'A1 (Chính diện sân khấu)',
+      tier: 'VVIP',
+      price: sampleShow?.tierPrices.VVIP ?? 1350000,
+      beverageTotal: 1,
+      beverageRedeemed: 0,
+      beverageRemaining: 1,
+      customerName: 'Nguyễn Minh Anh',
+      customerPhone: '0912345678',
+      customerEmail: 'khachhang@momangshow.vn',
+      qrPayload: JSON.stringify({
+        v: 1,
+        t: sampleTicketCode,
+        o: sampleOrderCode,
+        s: sampleShow?.id || 'demo-show',
+        st: 'A1-10',
+        sig: 'sample-preview',
+      }),
+      qrSignature: 'sample-preview',
+      status: 'valid',
+      checkedInAt: null,
+      checkedInByName: null,
+      checkedInDevice: null,
+      gateName: null,
+      createdAt: new Date().toISOString(),
+    };
+    setPreviewTicketModal({
+      ticket: sampleTicket,
+      showTitle: sampleShow?.title || '01.01.2027 - KHẮC VIỆT + NAM EM',
+      showDate: sampleShow?.dateLabel || 'Thứ Sáu, 01/01/2027',
+      showTime: sampleShow?.timeLabel || '20:00 – 22:30',
+      venue: sampleShow?.venue || OFFICIAL_BRAND_INFO.address,
+      posterImage: sampleShow?.posterImage,
+      isSample: true,
+    });
+  };
 
   const handleOrderLookup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -539,11 +640,20 @@ export function SecondaryViews() {
                     <div className="text-xs font-bold text-[#F9DE91] flex items-center gap-1.5">
                       <Search className="w-3.5 h-3.5" /> Tra cứu vé điện tử đã đặt
                     </div>
-                    {isHuyBackendActive() && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/18 text-emerald-300 text-[10px] font-semibold">
-                        Kết nối Live API /api/v1
-                      </span>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={openSampleTicketPreview}
+                        className="px-2.5 py-1 rounded-lg bg-[#E8B951]/20 hover:bg-[#E8B951]/30 border border-[#E8B951]/45 text-[11px] font-bold text-[#F9DE91] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Eye className="w-3 h-3" /> Xem mẫu vé Barcode &amp; Vé Nước
+                      </button>
+                      {isHuyBackendActive() && (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/18 text-emerald-300 text-[10px] font-semibold">
+                          Kết nối Live API /api/v1
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <input
@@ -580,18 +690,32 @@ export function SecondaryViews() {
                     <p className="text-xs text-[#A1A8B3]">
                       Hãy chọn vị trí ghế trên sân khấu 3D hoặc nhập mã đơn ở trên để tải vé PDF/PNG.
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setActiveNav('seats')}
-                      className="gold-cta px-5 py-2.5 rounded-xl text-xs font-bold"
-                    >
-                      Chọn ghế ngay
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setActiveNav('seats')}
+                        className="gold-cta px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+                      >
+                        Chọn ghế ngay
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openSampleTicketPreview}
+                        className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-[#F9DE91] inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Xem mẫu vé chuẩn (Barcode + Vé Nước)
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {orders.map((order) => (
-                      <TicketOrderCard key={order.orderCode} order={order} />
+                      <TicketOrderCard
+                        key={order.orderCode}
+                        order={order}
+                        show={shows.find((s) => s.id === order.showId)}
+                        onOpenFullTicket={(payload) => setPreviewTicketModal(payload)}
+                      />
                     ))}
                   </div>
                 )}
@@ -662,6 +786,53 @@ export function SecondaryViews() {
           </div>
         </div>
       </div>
+
+      {/* Full Official E-Ticket Modal (QR + Entry Code 128 Barcode + Vé Nước Barcode + Print PDF / PNG) */}
+      {previewTicketModal && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewTicketModal(null);
+          }}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+        >
+          <div className="w-full max-w-2xl rounded-2xl bg-[#0A1018] border border-[#E8B951]/45 shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col my-auto">
+            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 bg-[#0F1724]">
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#F9DE91] flex items-center gap-2 truncate">
+                  <Ticket className="w-4 h-4 shrink-0" />
+                  <span>
+                    {previewTicketModal.isSample
+                      ? 'Mẫu Vé Điện Tử Chuẩn Mơ Màng Show (Barcode + Vé Nước)'
+                      : `Vé Điện Tử — Ghế ${previewTicketModal.ticket.seatId}`}
+                  </span>
+                </div>
+                <div className="text-[11px] text-white/60 truncate">
+                  Gồm QR chống giả, mã vạch vào cửa (Code 128) &amp; cuống Vé Nước riêng cho Quầy Bar
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewTicketModal(null)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
+                aria-label="Đóng thẻ vé"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 sm:p-5 overflow-y-auto flex-1">
+              <MoMangETicketCard
+                ticket={previewTicketModal.ticket}
+                showTitle={previewTicketModal.showTitle}
+                showDate={previewTicketModal.showDate}
+                showTime={previewTicketModal.showTime}
+                venue={previewTicketModal.venue}
+                posterImage={previewTicketModal.posterImage}
+                showTerms
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

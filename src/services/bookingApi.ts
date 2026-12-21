@@ -255,7 +255,7 @@ export async function requestSeatHold(showId: string, seatIds: string[]): Promis
     return {
       ok: true,
       heldSeats: seatIds,
-      expiresAt: Date.now() + 600_000,
+      expiresAt: Date.now() + 300_000,
       offlineFallback: true,
     };
   }
@@ -271,7 +271,7 @@ export async function requestSeatHold(showId: string, seatIds: string[]): Promis
     return {
       ok: true,
       heldSeats: seatIds,
-      expiresAt: Date.now() + 600_000,
+      expiresAt: Date.now() + 300_000,
       offlineFallback: true,
     };
   }

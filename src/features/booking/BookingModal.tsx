@@ -1,16 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import QRCode from 'qrcode';
 import {
   AlertCircle,
   CheckCircle2,
   Clock,
-  Coffee,
-  Copy,
-  Download,
   FileText,
   Mail,
   MessageSquare,
-  Printer,
   RefreshCw,
   Sparkles,
   Tag,
@@ -20,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { PayosVietQrCard } from '@/features/booking/PayosVietQrCard';
+import { MoMangETicketCard } from '@/features/tickets/MoMangETicketCard';
 import { TIER_META, VOUCHERS } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import {
@@ -67,139 +63,6 @@ function getNotifDisplay(
     tone: 'bg-red-500/20 text-red-200',
     title: found.error_message || found.errorMessage || 'Kiểm tra cấu hình trong Admin → Tích hợp',
   };
-}
-
-/** Standalone Per-Seat Individual QR E-Ticket Card (1 unique ticket per seat + Huy HMAC PDF/PNG/K80 downloads!) */
-function SingleSeatQrCard({ ticket, showTitle, showDate }: { ticket: IssuedTicket; showTitle: string; showDate: string }) {
-  const [qrUrl, setQrUrl] = useState<string | null>(null);
-  const [pngFailed, setPngFailed] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    void QRCode.toDataURL(ticket.qrPayload, {
-      width: 240,
-      margin: 2,
-      color: { dark: '#0B121D', light: '#FFFDF7' },
-    }).then(setQrUrl);
-  }, [ticket.qrPayload]);
-
-  const hasHuyDownloads = Boolean(ticket.pdfUrl || ticket.pngUrl || ticket.k80Url);
-
-  return (
-    <div className="rounded-2xl bg-gradient-to-b from-[#131D2B] to-[#0B121D] border border-[#E8B951]/45 p-4 text-center space-y-2.5 shadow-lg">
-      <div className="flex items-center justify-between gap-2 text-[10px]">
-        <span className="uppercase tracking-widest text-[#E8B951] font-bold">VÉ RIÊNG • GHẾ {ticket.seatId}</span>
-        <span
-          className="px-2 py-0.5 rounded-full text-white font-bold"
-          style={{ backgroundColor: TIER_META[ticket.tier].color }}
-        >
-          {ticket.tier}
-        </span>
-      </div>
-
-      <div>
-        <div className="text-sm font-bold text-white leading-tight">{showTitle}</div>
-        <div className="text-[11px] text-[#A1A8B3] mt-0.5">{showDate}</div>
-        <div className="text-xs font-semibold text-[#F9DE91] mt-1">
-          Khu {ticket.zoneLabel} • Ghế {ticket.seatId}
-        </div>
-        {(ticket.beverageTotal || ticket.admitCount) && (
-          <div className="flex items-center justify-center flex-wrap gap-1.5 mt-1.5 text-[10px]">
-            {ticket.admitCount && ticket.admitCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-white/10 text-white/85">
-                Sức chứa: {ticket.admitCount} người
-              </span>
-            )}
-            {typeof ticket.beverageTotal === 'number' && ticket.beverageTotal > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-[#F9DE91] inline-flex items-center gap-1">
-                <Coffee className="w-3 h-3" /> Đồ uống: còn {ticket.beverageRemaining ?? ticket.beverageTotal}/{ticket.beverageTotal}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {ticket.pngUrl && !pngFailed ? (
-        <div className="inline-block p-1.5 rounded-xl bg-[#FFFDF7] shadow-md max-w-full">
-          <img
-            src={ticket.pngUrl}
-            alt={`Thẻ vé ${ticket.ticketCode}`}
-            onError={() => setPngFailed(true)}
-            className="max-h-52 w-auto mx-auto rounded-lg"
-          />
-        </div>
-      ) : qrUrl ? (
-        <div className="inline-block p-2 rounded-xl bg-[#FFFDF7] shadow-md">
-          <img src={qrUrl} alt={`QR ${ticket.ticketCode}`} className="w-36 h-36" />
-        </div>
-      ) : null}
-
-      <div className="font-mono text-[11px] font-bold text-[#F9DE91] bg-black/40 py-1 px-2 rounded-lg">
-        {ticket.ticketCode}
-      </div>
-
-      {hasHuyDownloads ? (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {ticket.pdfUrl && (
-            <a
-              href={ticket.pdfUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="flex-1 min-w-[78px] py-1.5 px-2 rounded-lg bg-[#E8B951]/20 hover:bg-[#E8B951]/30 border border-[#E8B951]/45 text-[11px] font-semibold text-[#F9DE91] flex items-center justify-center gap-1"
-            >
-              <FileText className="w-3 h-3" /> Tải PDF
-            </a>
-          )}
-          {ticket.pngUrl && (
-            <a
-              href={ticket.pngUrl}
-              target="_blank"
-              rel="noreferrer"
-              download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
-              className="flex-1 min-w-[78px] py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white flex items-center justify-center gap-1"
-            >
-              <Download className="w-3 h-3 text-[#F9DE91]" /> Tải PNG
-            </a>
-          )}
-          {ticket.k80Url && (
-            <a
-              href={ticket.k80Url}
-              target="_blank"
-              rel="noreferrer"
-              className="py-1.5 px-2 rounded-lg bg-white/8 hover:bg-white/18 text-[11px] text-white/85 flex items-center gap-1"
-              title="Bản in nhiệt K80"
-            >
-              <Printer className="w-3 h-3" /> K80
-            </a>
-          )}
-        </div>
-      ) : (
-        <div className="flex items-center gap-1.5">
-          {qrUrl && (
-            <a
-              href={qrUrl}
-              download={`Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`}
-              className="flex-1 py-1.5 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white flex items-center justify-center gap-1"
-            >
-              <Download className="w-3 h-3 text-[#F9DE91]" /> Tải ảnh QR
-            </a>
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              void navigator.clipboard?.writeText(ticket.qrPayload);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2000);
-            }}
-            className="py-1.5 px-2.5 rounded-lg bg-white/8 hover:bg-white/18 text-[11px] text-[#F9DE91] flex items-center gap-1 cursor-pointer"
-            title="Copy chuỗi QR để dán test trên trang Soát vé / App Huy"
-          >
-            <Copy className="w-3 h-3" /> {copied ? 'Đã copy' : 'Copy QR'}
-          </button>
-        </div>
-      )}
-    </div>
-  );
 }
 
 export function BookingModal() {
@@ -504,7 +367,7 @@ export function BookingModal() {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-0 sm:p-6">
       <div
         className={`glass-panel w-full ${
-          pendingOrder && paymentInfo ? 'max-w-[740px]' : 'max-w-2xl'
+          completedOrder ? 'max-w-3xl' : pendingOrder && paymentInfo ? 'max-w-[740px]' : 'max-w-2xl'
         } rounded-t-[28px] sm:rounded-2xl overflow-hidden border border-[#E8B951]/40 shadow-2xl max-h-[92dvh] flex flex-col pb-safe sm:pb-0`}
       >
         {/* Header */}
@@ -584,18 +447,26 @@ export function BookingModal() {
               </div>
 
               <div className="text-xs text-white/75 text-center">
-                Mỗi ghế được cấp <strong className="text-[#F9DE91]">01 mã QR độc lập có chữ ký chống giả</strong> — xuất trình trực tiếp cho nhân viên quét QR tại cổng (App Huy / Quầy Web).
+                Mỗi ghế gồm <strong className="text-[#F9DE91]">01 Vé vào cửa (QR + Barcode chuẩn Code 128)</strong> và{' '}
+                <strong className="text-amber-300">01 Cuống Vé Nước có Barcode riêng</strong> để nhân viên Quầy Bar quét quản lý.
               </div>
 
-              <div className={`grid gap-3 ${issuedTickets.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 max-w-sm mx-auto'}`}>
-                {issuedTickets.map((t) => (
-                  <SingleSeatQrCard
-                    key={t.ticketCode}
-                    ticket={t}
-                    showTitle={completedOrder.showTitle}
-                    showDate={`${completedOrder.showDateLabel} • ${completedOrder.showTimeLabel}`}
-                  />
-                ))}
+              <div className="space-y-5 max-w-2xl mx-auto">
+                {issuedTickets.map((t) => {
+                  const matchedShow = shows.find((s) => s.id === completedOrder.showId) ?? show;
+                  return (
+                    <MoMangETicketCard
+                      key={t.ticketCode}
+                      ticket={t}
+                      showTitle={completedOrder.showTitle}
+                      showDate={completedOrder.showDateLabel}
+                      showTime={completedOrder.showTimeLabel}
+                      venue={matchedShow?.venue}
+                      posterImage={matchedShow?.posterImage}
+                      showTerms={issuedTickets.length === 1}
+                    />
+                  );
+                })}
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">

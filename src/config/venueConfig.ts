@@ -131,7 +131,7 @@ export const VENUE_CONFIG = {
     maxZ: 22.0,
   },
 
-  seatHoldDurationSeconds: 600,
+  seatHoldDurationSeconds: 300,
   maxSeatsPerOrder: 8,
 } as const;
 

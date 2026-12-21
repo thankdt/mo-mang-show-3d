@@ -152,6 +152,7 @@ export interface AdminAuditLog {
 export interface IssuedTicket {
   ticketId?: string;
   ticketCode: string;
+  beverageCode?: string;
   orderCode: string;
   showId: string;
   seatId: string;
@@ -160,7 +161,12 @@ export interface IssuedTicket {
   price: number;
   admitCount?: number;
   beverageTotal?: number;
+  beverageRedeemed?: number;
   beverageRemaining?: number;
+  beverageRedeemedAt?: string | null;
+  beverageRedeemedByName?: string | null;
+  beverageStation?: string | null;
+  beverageNote?: string | null;
   pdfUrl?: string;
   pngUrl?: string;
   k80Url?: string;
@@ -176,6 +182,22 @@ export interface IssuedTicket {
   checkedInDevice: string | null;
   gateName: string | null;
   createdAt: string;
+}
+
+export interface BeverageScanLogRecord {
+  id: number;
+  ticket_code: string;
+  beverage_code: string;
+  order_code: string;
+  show_id: string;
+  seat_id: string;
+  quantity: number;
+  result: string;
+  message: string;
+  staff_name: string;
+  station_name: string;
+  note: string;
+  scanned_at: string;
 }
 
 export interface NotificationLogRecord {
