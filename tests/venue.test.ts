@@ -5,27 +5,28 @@ import { ALL_SEATS, buildInitialShowStatuses, SEAT_GROUPS, SEATS_BY_ID } from '@
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
 
-describe('Mơ Màng Show Digital Twin — 882-Seat & 45-Group Data Integrity', () => {
-  it('contains exactly 882 unique simulated seats with zero duplicate IDs (incl. full 18 A5 seats + 8 LV center hammock)', () => {
-    expect(ALL_SEATS.length).toBe(882);
+describe('Mơ Màng Show Digital Twin — 870-Seat & 44-Group Data Integrity', () => {
+  it('contains exactly 870 unique simulated seats with zero duplicate IDs (A2 removed, full 18 A5 seats + 8 LV center hammock)', () => {
+    expect(ALL_SEATS.length).toBe(870);
     const idSet = new Set(ALL_SEATS.map((s) => s.id));
-    expect(idSet.size).toBe(882);
+    expect(idSet.size).toBe(870);
     const a5Seats = ALL_SEATS.filter((s) => s.groupCode === 'A5');
     expect(a5Seats.length).toBe(18);
     expect(a5Seats[0].id).toBe('A5-01');
     expect(a5Seats[17].id).toBe('A5-18');
   });
 
-  it('covers all 45 specified seat groups (A1-A9, LV, B1-B12, C, D1-D10, E0-E5, E7-E12)', () => {
+  it('covers all 44 specified seat groups (A1, LV, A3-A9, B1-B12, C, D1-D10, E0-E5, E7-E12)', () => {
     const expectedGroups = [
-      'A1', 'A2', 'LV', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9',
+      'A1', 'LV', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9',
       'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10', 'B11', 'B12',
       'C',
       'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10',
       'E0', 'E1', 'E2', 'E3', 'E4', 'E5',
       'E7', 'E8', 'E9', 'E10', 'E11', 'E12',
     ];
-    expect(SEAT_GROUPS.length).toBe(45);
+    expect(SEAT_GROUPS.length).toBe(44);
+    expect(SEAT_GROUPS).not.toContain('A2');
     for (const g of expectedGroups) {
       expect(SEAT_GROUPS).toContain(g);
     }
@@ -59,37 +60,43 @@ describe('Mơ Màng Show Digital Twin — 882-Seat & 45-Group Data Integrity', (
     expect(types.has('bench-cushion')).toBe(true);
   });
 
-  it('separates Khu A1 (exactly 2 front rows / 36 seats) from Khu A2 (separate 3rd row / 12 seats)', () => {
+  it('keeps Khu A1 (exactly 2 front rows / 36 seats) intact and removes row A2 completely', () => {
     const a1Seats = ALL_SEATS.filter((s) => s.groupCode === 'A1');
     const a2Seats = ALL_SEATS.filter((s) => s.groupCode === 'A2');
     expect(a1Seats.length).toBe(36);
-    expect(a2Seats.length).toBe(12);
+    expect(a2Seats.length).toBe(0);
     expect(new Set(a1Seats.map((s) => s.zoneLabel))).toEqual(new Set(['A1']));
-    expect(new Set(a2Seats.map((s) => s.zoneLabel))).toEqual(new Set(['A2']));
     expect(new Set(a1Seats.map((s) => s.rowIndex))).toEqual(new Set([0, 1]));
-    const maxA1Z = Math.max(...a1Seats.map((s) => s.position.z));
-    const minA2Z = Math.min(...a2Seats.map((s) => s.position.z));
-    expect(minA2Z - maxA1Z).toBeGreaterThan(1.1);
   });
 
-  it('has showcase reference seats A1-10, A2-06 & LV-04 available initially across all official upcoming shows', () => {
+  it('gives rows E0 and E1 identical orange-shell chairs and VIP ticket tier across all 32 seats', () => {
+    const e0Seats = ALL_SEATS.filter((s) => s.groupCode === 'E0');
+    const e1Seats = ALL_SEATS.filter((s) => s.groupCode === 'E1');
+    expect(e0Seats.length).toBe(32);
+    expect(e1Seats.length).toBe(32);
+    expect(new Set(e0Seats.map((s) => s.seatType))).toEqual(new Set(['orange-shell']));
+    expect(new Set(e1Seats.map((s) => s.seatType))).toEqual(new Set(['orange-shell']));
+    expect(new Set(e0Seats.map((s) => s.tier))).toEqual(new Set(['VIP']));
+    expect(new Set(e1Seats.map((s) => s.tier))).toEqual(new Set(['VIP']));
+  });
+
+  it('has showcase reference seats A1-10 & LV-04 available initially across all official upcoming shows', () => {
     expect(SEATS_BY_ID['A1-10']).toBeDefined();
-    expect(SEATS_BY_ID['A2-06']).toBeDefined();
+    expect(SEATS_BY_ID['A2-06']).toBeUndefined();
     expect(SEATS_BY_ID['LV-04']).toBeDefined();
     expect(DEMO_SHOWS.length).toBeGreaterThanOrEqual(5);
     for (const show of DEMO_SHOWS) {
       expect(show.posterImage).toBeTruthy();
       const statuses = buildInitialShowStatuses(show.soldSeedOffset);
       expect(statuses['A1-10']).toBe('available');
-      expect(statuses['A2-06']).toBe('available');
       expect(statuses['LV-04']).toBe('available');
     }
   });
 
-  it('exposes all 10 bottom camera presets and places hero stage pine clearly on stage left', () => {
-    expect(CAMERA_PRESETS.length).toBe(10);
+  it('exposes all 9 bottom camera presets (without zone-a2) and places hero stage pine clearly on stage left', () => {
+    expect(CAMERA_PRESETS.length).toBe(9);
     expect(CAMERA_PRESETS.some((p) => p.id === 'zone-a1')).toBe(true);
-    expect(CAMERA_PRESETS.some((p) => p.id === 'zone-a2')).toBe(true);
+    expect(CAMERA_PRESETS.some((p) => p.id === 'zone-a2')).toBe(false);
     expect(VENUE_CONFIG.heroPines.length).toBeGreaterThanOrEqual(4);
     const stagePine = VENUE_CONFIG.heroPines.find((p) => p.id === 'pine-stage-hero');
     expect(stagePine).toBeDefined();

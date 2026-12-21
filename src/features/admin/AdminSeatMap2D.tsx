@@ -133,7 +133,7 @@ export function AdminSeatMap2D({
               onChange={(e) => setFilterZone(e.target.value)}
               className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
             >
-              <option value="ALL">Mọi khu (876)</option>
+              <option value="ALL">Mọi khu (870)</option>
               {MACRO_ZONES.map((z) => (
                 <option key={z.label} value={z.label}>
                   Khu {z.label} ({z.count})
@@ -260,11 +260,9 @@ export function AdminSeatMap2D({
             <text x="206" y="307" fill="#93C5FD" fontSize="6.8" fontWeight="600">B2</text>
             <text x="206" y="317" fill="#93C5FD" fontSize="6.8" fontWeight="600">B3</text>
 
-            {/* Center: A1, A2, LV, B1-B3, B4, E0-E5 */}
+            {/* Center: A1, LV, B1-B3, B4, E0-E5 */}
             <rect x="272" y="235" width="234" height="24" rx="4.5" fill="#122347" stroke="#EC008C" strokeWidth="1" />
             <text x="276" y="250" fill="#F9A8D4" fontSize="7.5" fontWeight="700">A1</text>
-            <rect x="272" y="261.5" width="160" height="13.5" rx="4" fill="#152344" stroke="#F472B6" strokeWidth="0.9" />
-            <text x="276" y="271" fill="#FBCFE8" fontSize="7" fontWeight="700">A2</text>
             <rect x="272" y="277" width="234" height="13" rx="3.5" fill="#1E1A0E" stroke="#EAB308" strokeWidth="0.9" />
             <text x="276" y="286" fill="#FDE047" fontSize="6.8" fontWeight="700">LV</text>
             <text x="501" y="286" textAnchor="end" fill="#FDE047" fontSize="6.2" fontWeight="600">LƯỚI VÕNG</text>
@@ -296,7 +294,7 @@ export function AdminSeatMap2D({
             <rect x="562" y="242" width="44" height="58" rx="4" fill="#5A3E24" opacity="0.85" />
             <text x="584" y="274" textAnchor="middle" fill="#FDE68A" fontSize="7.2" fontWeight="700">CẦU THANG</text>
 
-            {/* 876 Canonical Interactive Seats */}
+            {/* 870 Canonical Interactive Seats */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
               const eff = getEffectiveSeatPricing(show, seat, overrides);

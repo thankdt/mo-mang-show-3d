@@ -599,12 +599,9 @@ export function InteractiveSeatMap2D({
             <text x="200" y="307" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B2</text>
             <text x="200" y="316" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B3</text>
 
-            {/* === CENTER: A1 (2 FRONT VVIP ROWS), A2 (VVIP ROW 3), GOLDEN LƯỚI VÕNG, B1–B3, B4, E0–E5 === */}
+            {/* === CENTER: A1 (2 FRONT VVIP ROWS), GOLDEN LƯỚI VÕNG, B1–B3, B4, E0–E5 === */}
             <rect x="270" y="235" width="236" height="24" rx="4" fill="#071952" stroke="#EC008C" strokeWidth="1.05" />
             <text x="272.5" y="249.5" fill="#F9A8D4" fontSize="6.5" fontWeight="900">A1</text>
-
-            <rect x="270" y="261.5" width="162" height="13.5" rx="3.5" fill="#0A1B56" stroke="#F472B6" strokeWidth="0.95" />
-            <text x="272.5" y="270.5" fill="#FBCFE8" fontSize="6.4" fontWeight="900">A2</text>
 
             {/* Golden LƯỚI VÕNG highlight strip matching official yellow banner */}
             <rect x="270" y="277.5" width="236" height="12.5" rx="3" fill="#FACC15" opacity="0.95" />
@@ -681,7 +678,7 @@ export function InteractiveSeatMap2D({
               CẦU THANG
             </text>
 
-            {/* === ALL 876 CRISP ROUNDED-SQUARE SEATS (WITH SEAT NUMBERS ON ZOOM!) === */}
+            {/* === ALL 870 CRISP ROUNDED-SQUARE SEATS (WITH SEAT NUMBERS ON ZOOM!) === */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
               const eff = getEffectiveSeatPricing(show, seat, overrides);

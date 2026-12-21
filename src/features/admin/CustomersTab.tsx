@@ -100,7 +100,7 @@ const CARE_CHANNEL_META: Record<CustomerCareChannel, { label: string; pill: stri
 const QUICK_TAGS = [
   'Khách VIP',
   'Đi theo nhóm',
-  'Thích hàng đầu A1-A2',
+  'Thích hàng đầu A1',
   'Fan Acoustic',
   'Mời show mới',
   'Khách doanh nghiệp',

@@ -28,7 +28,7 @@ try {
       venue: 'Mơ Màng Coffee & Show Tam Đảo',
       version: '3.0.0',
       isSimulatedEstimate: true,
-      note: '868 seat codes across 44 groups digitized directly from official floorplan 2778.png and calibrated in 3D from 53 field-capture photos. Physical meter dimensions remain simulated estimates until laser survey.',
+      note: `${ALL_SEATS.length} seat codes across ${SEAT_GROUPS.length} groups calibrated in 3D from 53 field-capture photos. Physical meter dimensions remain simulated estimates until laser survey.`,
       totalSeats: ALL_SEATS.length,
       totalGroups: SEAT_GROUPS.length,
       groups: SEAT_GROUPS,
@@ -51,7 +51,7 @@ try {
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 460" width="1280" height="920">
   <rect width="640" height="460" fill="#07142F"/>
-  <text x="320" y="22" text-anchor="middle" fill="#F9DE91" font-family="sans-serif" font-size="12" font-weight="bold">SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW TAM ĐẢO (868 GHẾ • 44 NHÓM — CHÍNH THỨC 2778.PNG)</text>
+  <text x="320" y="22" text-anchor="middle" fill="#F9DE91" font-family="sans-serif" font-size="12" font-weight="bold">SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW TAM ĐẢO (${ALL_SEATS.length} GHẾ • ${SEAT_GROUPS.length} NHÓM)</text>
   <circle cx="315" cy="96" r="52" fill="#3F3223" stroke="#E8B951" stroke-width="2.2"/>
   <text x="315" y="99" text-anchor="middle" fill="#F9DE91" font-family="serif" font-size="14" font-weight="bold">SÂN KHẤU</text>
   <rect x="200" y="218" width="218" height="17" rx="4" fill="#D4A617"/>

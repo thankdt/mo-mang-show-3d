@@ -129,8 +129,7 @@ function generateAllSeats(): SeatRecord[] {
   let beanIdx = 0;
 
   // =========================================================================
-  // 1. CENTER FRONT: KHU A1 (ONLY 2 front rows: 1..18 front, 36..19 back = 36 seats)
-  //    & SEPARATE KHU A2 (3rd row behind divider curb: 1..12 = 12 seats)!
+  // 1. CENTER FRONT: KHU A1 (2 front rows: 1..18 front, 36..19 back = 36 seats)
   // =========================================================================
   for (let i = 0; i < 18; i++) {
     const t = i / 17;
@@ -174,30 +173,8 @@ function generateAllSeats(): SeatRecord[] {
       })
     );
   }
-  for (let i = 0; i < 12; i++) {
-    const t = i / 11;
-    seats.push(
-      makeSeat({
-        groupCode: 'A2',
-        seatNumber: i + 1,
-        zoneLabel: 'A2',
-        section: 'A',
-        rowIndex: 0,
-        seatType: 'orange-shell',
-        tier: 'VVIP',
-        x: -4.2 + i * 0.58,
-        y: 0.78,
-        z: 2.41,
-        shelter: 'open-air',
-        aisleProximity: i === 0 || i === 11 ? 'aisle' : 'middle',
-        mapX: 286 + t * 136,
-        mapY: 268.5,
-      })
-    );
-  }
-
   // =========================================================================
-  // 1B. CENTER LƯỚI VÕNG (LV-01..LV-08): 8 Plush VVIP Hammock Beanbags behind A1–A2 (100% clickable & bookable!)
+  // 1B. CENTER LƯỚI VÕNG (LV-01..LV-08): 8 Plush VVIP Hammock Beanbags behind A1 (100% clickable & bookable!)
   // =========================================================================
   const centerHammockPalette = [
     '#C88A1E',
@@ -673,7 +650,7 @@ function generateAllSeats(): SeatRecord[] {
     const y = eCenterY[rowIdx];
     const staggerX = (rowIdx % 2) * 0.26;
     const mapY = 380 + rowIdx * 11;
-    const seatType: SeatModelType = rowIdx === 0 ? 'orange-shell' : 'white-ornate';
+    const seatType: SeatModelType = rowIdx <= 1 ? 'orange-shell' : 'white-ornate';
 
     for (let i = 0; i < 32; i++) {
       const seatNum = i + 1;
@@ -682,7 +659,7 @@ function generateAllSeats(): SeatRecord[] {
       const mapX = 198 + t * 336;
 
       let tier: TicketTier = 'VIP';
-      if (rowIdx === 0) {
+      if (rowIdx <= 1) {
         tier = 'VIP';
       } else if (rowIdx <= 3) {
         tier = seatNum === 13 || seatNum === 14 || seatNum === 27 || seatNum === 28 ? 'Standard' : 'VIP';
@@ -793,7 +770,7 @@ export function buildInitialShowStatuses(seedOffset: number): Record<string, Sea
       map[seat.id] = 'available';
     }
   }
-  for (const id of ['A1-10', 'A1-11', 'A2-06', 'A3-05', 'LV-04', 'LV-05', 'B4-10', 'D5-10', 'E0-15', 'C-04']) {
+  for (const id of ['A1-10', 'A1-11', 'A3-05', 'LV-04', 'LV-05', 'B4-10', 'D5-10', 'E0-15', 'C-04']) {
     if (map[id]) map[id] = 'available';
   }
   return map;

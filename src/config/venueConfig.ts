@@ -151,7 +151,7 @@ export const TIER_META: Record<
     shortLabel: 'VVIP',
     color: '#EC008C',
     glow: 'rgba(236, 0, 140, 0.45)',
-    description: 'Dãy ghế hồng A1–A2 thẳng sân khấu, gần nghệ sĩ nhất (gồm 01 đồ uống)',
+    description: 'Dãy ghế hồng A1 thẳng sân khấu, gần nghệ sĩ nhất (gồm 01 đồ uống)',
     defaultPrice: 550000,
   },
   VIP: {

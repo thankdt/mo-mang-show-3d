@@ -3,37 +3,37 @@
     "sourceUrl": "https://thankdt.github.io/mo-mang-show-3d/?v=15",
     "venueSlug": "mo-mang-coffee-show-tam-dao",
     "layoutSlug": "tam-dao-main-stage-v14",
-    "layoutName": "Mơ Màng Coffee & Show Tam Đảo — Sân khấu tròn v15 (Tách A1/A2 & Cây thông cánh trái)",
+    "layoutName": "Mơ Màng Coffee & Show Tam Đảo — Sân khấu tròn v15 (A1 2 dãy đầu & Cây thông cánh trái)",
     "svgViewBox": "0 0 640 460",
-    "exportedAt": "2026-12-21T04:36:45.550Z",
+    "exportedAt": "2026-12-21T05:25:16.423Z",
     "counts": {
-      "totalSeats": 882,
-      "uniqueSeatCodes": 882,
-      "groupCodes": 45,
-      "zones": 15,
+      "totalSeats": 870,
+      "uniqueSeatCodes": 870,
+      "groupCodes": 44,
+      "zones": 14,
       "sections": 5,
       "byTier": {
-        "VVIP": 56,
-        "VIP": 471,
-        "Standard": 300,
+        "VVIP": 44,
+        "VIP": 475,
+        "Standard": 296,
         "Economy": 55
       },
       "bySeatType": {
-        "orange-shell": 389,
+        "orange-shell": 409,
         "hammock-beanbag": 18,
-        "white-ornate": 385,
+        "white-ornate": 353,
         "director-fold": 49,
         "bench-cushion": 41
       },
       "byShelter": {
-        "open-air": 149,
+        "open-air": 137,
         "semi-covered": 31,
         "covered": 702
       },
       "byAisleProximity": {
-        "aisle": 150,
+        "aisle": 148,
         "near-aisle": 20,
-        "middle": 712
+        "middle": 702
       }
     }
   },
@@ -289,25 +289,6 @@
       "accentZone": "A1"
     },
     {
-      "id": "zone-a2",
-      "label": "Khu A2",
-      "shortLabel": "Khu A2",
-      "description": "Dãy ghế cam VVIP thứ 3 riêng biệt (12 ghế A2-01..A2-12) tách rời phía sau A1 và trước Lưới Võng",
-      "position": [
-        -0.9,
-        3.95,
-        -5.8
-      ],
-      "target": [
-        -0.95,
-        0.85,
-        2.41
-      ],
-      "fov": 50,
-      "thumbnailNote": "Khu VVIP A2 riêng biệt",
-      "accentZone": "A2"
-    },
-    {
       "id": "zone-a3",
       "label": "Khu A3 (Lưới)",
       "shortLabel": "Khu A3 (Lưới)",
@@ -558,7 +539,7 @@
       "shortLabel": "VVIP",
       "color": "#EC008C",
       "glow": "rgba(236, 0, 140, 0.45)",
-      "description": "Dãy ghế hồng A1–A2 thẳng sân khấu, gần nghệ sĩ nhất (gồm 01 đồ uống)",
+      "description": "Dãy ghế hồng A1 thẳng sân khấu, gần nghệ sĩ nhất (gồm 01 đồ uống)",
       "defaultPrice": 550000
     },
     "VIP": {
@@ -615,102 +596,95 @@
       "sortOrder": 1
     },
     {
-      "code": "A2",
-      "label": "A2",
-      "section": "A",
-      "seatCount": 12,
-      "sortOrder": 2
-    },
-    {
       "code": "Lưới võng trung tâm",
       "label": "Lưới võng trung tâm",
       "section": "A",
       "seatCount": 8,
-      "sortOrder": 3
+      "sortOrder": 2
     },
     {
       "code": "A3 (Lưới)",
       "label": "A3 (Lưới)",
       "section": "A",
       "seatCount": 10,
-      "sortOrder": 4
+      "sortOrder": 3
     },
     {
       "code": "A4 - A5",
       "label": "A4 - A5",
       "section": "A",
       "seatCount": 58,
-      "sortOrder": 5
+      "sortOrder": 4
     },
     {
       "code": "A6",
       "label": "A6",
       "section": "A",
       "seatCount": 17,
-      "sortOrder": 6
+      "sortOrder": 5
     },
     {
       "code": "A7 - A9",
       "label": "A7 - A9",
       "section": "A",
       "seatCount": 31,
-      "sortOrder": 7
+      "sortOrder": 6
     },
     {
       "code": "B1 - B4",
       "label": "B1 - B4",
       "section": "B",
       "seatCount": 110,
-      "sortOrder": 8
+      "sortOrder": 7
     },
     {
       "code": "B5 - B6",
       "label": "B5 - B6",
       "section": "B",
       "seatCount": 20,
-      "sortOrder": 9
+      "sortOrder": 8
     },
     {
       "code": "B7 - B12",
       "label": "B7 - B12",
       "section": "B",
       "seatCount": 84,
-      "sortOrder": 10
+      "sortOrder": 9
     },
     {
       "code": "C (Trong nhà)",
       "label": "C (Trong nhà)",
       "section": "C",
       "seatCount": 32,
-      "sortOrder": 11
+      "sortOrder": 10
     },
     {
       "code": "D1 - D2",
       "label": "D1 - D2",
       "section": "D",
       "seatCount": 8,
-      "sortOrder": 12
+      "sortOrder": 11
     },
     {
       "code": "D3 - D10",
       "label": "D3 - D10",
       "section": "D",
       "seatCount": 177,
-      "sortOrder": 13
+      "sortOrder": 12
     },
     {
       "code": "E0 - E5",
       "label": "E0 - E5",
       "section": "E",
       "seatCount": 192,
-      "sortOrder": 14
+      "sortOrder": 13
     },
     {
       "code": "E7 - E12",
       "label": "E7 - E12",
       "section": "E",
       "seatCount": 87,
-      "sortOrder": 15
+      "sortOrder": 14
     }
   ],
   "shows": [
@@ -2347,508 +2321,6 @@
       "realisticAccentHex": null,
       "adjacencies": [
         "A1-20"
-      ]
-    },
-    {
-      "seatCode": "A2-01",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 1,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": -4.2,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 2.897,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -4.181,
-        "y": 1.9,
-        "z": 2.332
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 17.3,
-      "viewAngleOffsetDeg": 14,
-      "shelter": "open-air",
-      "aisleProximity": "aisle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 286,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-02"
-      ]
-    },
-    {
-      "seatCode": "A2-02",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 2,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": -3.62,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 2.929,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -3.603,
-        "y": 1.9,
-        "z": 2.332
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 17.2,
-      "viewAngleOffsetDeg": 12,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 298.4,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-01",
-        "A2-03"
-      ]
-    },
-    {
-      "seatCode": "A2-03",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 3,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": -3.04,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 2.963,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -3.026,
-        "y": 1.9,
-        "z": 2.331
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 17.1,
-      "viewAngleOffsetDeg": 10,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 310.7,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-02",
-        "A2-04"
-      ]
-    },
-    {
-      "seatCode": "A2-04",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 4,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": -2.46,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 2.996,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -2.448,
-        "y": 1.9,
-        "z": 2.331
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 17,
-      "viewAngleOffsetDeg": 8,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 323.1,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-03",
-        "A2-05"
-      ]
-    },
-    {
-      "seatCode": "A2-05",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 5,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": -1.88,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 3.03,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -1.871,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.9,
-      "viewAngleOffsetDeg": 6,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 335.5,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-04",
-        "A2-06"
-      ]
-    },
-    {
-      "seatCode": "A2-06",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 6,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": -1.3,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 3.064,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -1.294,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.9,
-      "viewAngleOffsetDeg": 4,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 347.8,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-05",
-        "A2-07"
-      ]
-    },
-    {
-      "seatCode": "A2-07",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 7,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": -0.72,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 3.099,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -0.717,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.8,
-      "viewAngleOffsetDeg": 2,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 360.2,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-06",
-        "A2-08"
-      ]
-    },
-    {
-      "seatCode": "A2-08",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 8,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": -0.14,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 3.133,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -0.139,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.8,
-      "viewAngleOffsetDeg": 0,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 372.5,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-07",
-        "A2-09"
-      ]
-    },
-    {
-      "seatCode": "A2-09",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 9,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": 0.44,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": -3.115,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": 0.438,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.8,
-      "viewAngleOffsetDeg": 1,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 384.9,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-08",
-        "A2-10"
-      ]
-    },
-    {
-      "seatCode": "A2-10",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 10,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": 1.02,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": -3.081,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": 1.015,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.8,
-      "viewAngleOffsetDeg": 3,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 397.3,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-09",
-        "A2-11"
-      ]
-    },
-    {
-      "seatCode": "A2-11",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 11,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": 1.6,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": -3.047,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": 1.592,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.9,
-      "viewAngleOffsetDeg": 5,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 409.6,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-10",
-        "A2-12"
-      ]
-    },
-    {
-      "seatCode": "A2-12",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "rowIndex": 0,
-      "seatNumber": 12,
-      "seatType": "orange-shell",
-      "defaultTier": "VVIP",
-      "capacity": 1,
-      "position": {
-        "x": 2.18,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": -3.013,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": 2.17,
-        "y": 1.9,
-        "z": 2.331
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 17,
-      "viewAngleOffsetDeg": 7,
-      "shelter": "open-air",
-      "aisleProximity": "aisle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 422,
-        "y": 268.5
-      },
-      "realisticAccentHex": null,
-      "adjacencies": [
-        "A2-11"
       ]
     },
     {
@@ -27436,7 +26908,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27477,7 +26949,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 2,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27519,7 +26991,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 3,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27561,7 +27033,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 4,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27603,7 +27075,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 5,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27645,7 +27117,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 6,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27687,7 +27159,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 7,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27729,7 +27201,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 8,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27771,7 +27243,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 9,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27813,7 +27285,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 10,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27855,7 +27327,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 11,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27897,7 +27369,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 12,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -27939,8 +27411,8 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 13,
-      "seatType": "white-ornate",
-      "defaultTier": "Standard",
+      "seatType": "orange-shell",
+      "defaultTier": "VIP",
       "capacity": 1,
       "position": {
         "x": -1.62,
@@ -27981,8 +27453,8 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 14,
-      "seatType": "white-ornate",
-      "defaultTier": "Standard",
+      "seatType": "orange-shell",
+      "defaultTier": "VIP",
       "capacity": 1,
       "position": {
         "x": -1.045,
@@ -28023,7 +27495,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 15,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28065,7 +27537,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 16,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28107,7 +27579,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 17,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28149,7 +27621,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 18,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28191,7 +27663,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 19,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28233,7 +27705,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 20,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28275,7 +27747,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 21,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28317,7 +27789,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 22,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28359,7 +27831,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 23,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28401,7 +27873,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 24,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28443,7 +27915,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 25,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28485,7 +27957,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 26,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28527,8 +27999,8 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 27,
-      "seatType": "white-ornate",
-      "defaultTier": "Standard",
+      "seatType": "orange-shell",
+      "defaultTier": "VIP",
       "capacity": 1,
       "position": {
         "x": 6.43,
@@ -28569,8 +28041,8 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 28,
-      "seatType": "white-ornate",
-      "defaultTier": "Standard",
+      "seatType": "orange-shell",
+      "defaultTier": "VIP",
       "capacity": 1,
       "position": {
         "x": 7.005,
@@ -28611,7 +28083,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 29,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28653,7 +28125,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 30,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28695,7 +28167,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 31,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {
@@ -28737,7 +28209,7 @@
       "section": "E",
       "rowIndex": 1,
       "seatNumber": 32,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "defaultTier": "VIP",
       "capacity": 1,
       "position": {

@@ -1430,35 +1430,6 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
         </mesh>
       </group>
 
-      {/* Architectural Dark-Slate Separation Channel & Low Divider Curb clearly splitting Khu A1 (2 front rows) from Khu A2 */}
-      <group name="A1A2ZoneDivider">
-        <mesh position={[0.82, 0.22, 1.785]} receiveShadow>
-          <boxGeometry args={[11.4, 0.44, 0.27]} />
-          <meshStandardMaterial {...concreteProps} color="#343840" roughness={0.78} />
-        </mesh>
-        <mesh position={[-0.95, 0.495, 1.88]} castShadow>
-          <boxGeometry args={[7.8, 0.11, 0.055]} />
-          <meshStandardMaterial color="#181C24" roughness={0.48} metalness={0.62} />
-        </mesh>
-      </group>
-
-      {/* Separate Elevated Khu A2 Terrace (Row 3: 12 seats at z = 2.41, y = 0.78) right ahead of Lưới Võng */}
-      <group name="A2SeparateTerraceDeck">
-        <mesh position={[-0.95, 0.39, 2.41]} castShadow receiveShadow>
-          <boxGeometry args={[7.8, 0.78, 0.98]} />
-          <meshStandardMaterial {...woodProps} color="#8D613C" />
-        </mesh>
-        <mesh position={[-0.95, 0.762, 1.912]}>
-          <boxGeometry args={[7.8, 0.02, 0.02]} />
-          <meshStandardMaterial
-            color="#FFE8B6"
-            emissive="#FFB23E"
-            emissiveIntensity={cfg.ledStripIntensity * 0.95}
-            toneMapped={isDay}
-          />
-        </mesh>
-      </group>
-
       {/* CENTER LƯỚI VÕNG DECK (Timber Joists Wrapped in Dark Evergreen Pine Garland + Taut Black Rope Net — Photo 10!) */}
       <group position={[0.7, 1.04, 4.12]}>
         <mesh position={[0, -0.08, -1.16]} castShadow>

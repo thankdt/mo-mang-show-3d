@@ -57,7 +57,6 @@ const SHELTER_TEXT = {
 
 const ZONE_PRESET_LABELS: Record<string, string> = {
   'zone-a1': 'Khu A1 (2 dãy đầu)',
-  'zone-a2': 'Khu A2',
   'zone-lv': 'Lưới võng trung tâm',
   'zone-a3': 'Lưới võng A3',
   'zone-a4-a5': 'Khu A4–A5',

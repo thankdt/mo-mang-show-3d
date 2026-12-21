@@ -3,12 +3,11 @@
     "venue": "Mơ Màng Coffee & Show Tam Đảo",
     "version": "3.0.0",
     "isSimulatedEstimate": true,
-    "note": "868 seat codes across 44 groups digitized directly from official floorplan 2778.png and calibrated in 3D from 53 field-capture photos. Physical meter dimensions remain simulated estimates until laser survey.",
-    "totalSeats": 876,
-    "totalGroups": 45,
+    "note": "870 seat codes across 44 groups calibrated in 3D from 53 field-capture photos. Physical meter dimensions remain simulated estimates until laser survey.",
+    "totalSeats": 870,
+    "totalGroups": 44,
     "groups": [
       "A1",
-      "A2",
       "LV",
       "A3",
       "A4",
@@ -53,7 +52,7 @@
       "E11",
       "E12"
     ],
-    "generatedAt": "2026-12-18T15:25:22.436Z"
+    "generatedAt": "2026-12-21T05:25:15.100Z"
   },
   "seats": [
     {
@@ -1350,438 +1349,6 @@
       "map2D": {
         "x": 492,
         "y": 253
-      }
-    },
-    {
-      "id": "A2-01",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 1,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": -4.2,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 2.897,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -4.181,
-        "y": 1.9,
-        "z": 2.332
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 17.3,
-      "viewAngleOffsetDeg": 14,
-      "shelter": "open-air",
-      "aisleProximity": "aisle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 286,
-        "y": 268.5
-      }
-    },
-    {
-      "id": "A2-02",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 2,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": -3.62,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 2.929,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -3.603,
-        "y": 1.9,
-        "z": 2.332
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 17.2,
-      "viewAngleOffsetDeg": 12,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 298.4,
-        "y": 268.5
-      }
-    },
-    {
-      "id": "A2-03",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 3,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": -3.04,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 2.963,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -3.026,
-        "y": 1.9,
-        "z": 2.331
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 17.1,
-      "viewAngleOffsetDeg": 10,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 310.7,
-        "y": 268.5
-      }
-    },
-    {
-      "id": "A2-04",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 4,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": -2.46,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 2.996,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -2.448,
-        "y": 1.9,
-        "z": 2.331
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 17,
-      "viewAngleOffsetDeg": 8,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 323.1,
-        "y": 268.5
-      }
-    },
-    {
-      "id": "A2-05",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 5,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": -1.88,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 3.03,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -1.871,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.9,
-      "viewAngleOffsetDeg": 6,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 335.5,
-        "y": 268.5
-      }
-    },
-    {
-      "id": "A2-06",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 6,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": -1.3,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 3.064,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -1.294,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.9,
-      "viewAngleOffsetDeg": 4,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 347.8,
-        "y": 268.5
-      }
-    },
-    {
-      "id": "A2-07",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 7,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": -0.72,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 3.099,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -0.717,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.8,
-      "viewAngleOffsetDeg": 2,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 360.2,
-        "y": 268.5
-      }
-    },
-    {
-      "id": "A2-08",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 8,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": -0.14,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": 3.133,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": -0.139,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.8,
-      "viewAngleOffsetDeg": 0,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 372.5,
-        "y": 268.5
-      }
-    },
-    {
-      "id": "A2-09",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 9,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": 0.44,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": -3.115,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": 0.438,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.8,
-      "viewAngleOffsetDeg": 1,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 384.9,
-        "y": 268.5
-      }
-    },
-    {
-      "id": "A2-10",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 10,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": 1.02,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": -3.081,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": 1.015,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.8,
-      "viewAngleOffsetDeg": 3,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 397.3,
-        "y": 268.5
-      }
-    },
-    {
-      "id": "A2-11",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 11,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": 1.6,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": -3.047,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": 1.592,
-        "y": 1.9,
-        "z": 2.33
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 16.9,
-      "viewAngleOffsetDeg": 5,
-      "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 409.6,
-        "y": 268.5
-      }
-    },
-    {
-      "id": "A2-12",
-      "groupCode": "A2",
-      "zoneLabel": "A2",
-      "section": "A",
-      "seatNumber": 12,
-      "rowIndex": 0,
-      "seatType": "orange-shell",
-      "tier": "VVIP",
-      "position": {
-        "x": 2.18,
-        "y": 0.78,
-        "z": 2.41
-      },
-      "yaw": -3.013,
-      "elevation": 0.78,
-      "eyePosition": {
-        "x": 2.17,
-        "y": 1.9,
-        "z": 2.331
-      },
-      "lookTarget": {
-        "x": 0,
-        "y": 2.02,
-        "z": -14.4
-      },
-      "distanceToStage": 17,
-      "viewAngleOffsetDeg": 7,
-      "shelter": "open-air",
-      "aisleProximity": "aisle",
-      "obstructionNote": null,
-      "map2D": {
-        "x": 422,
-        "y": 268.5
       }
     },
     {
@@ -3900,29 +3467,29 @@
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -11.4,
+        "x": -15.56,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.298,
+      "yaw": 2.148,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -11.34,
+        "x": -15.493,
         "y": 1.94,
-        "z": -4.313
+        "z": -4.304
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 15.3,
-      "viewAngleOffsetDeg": 48,
+      "distanceToStage": 18.6,
+      "viewAngleOffsetDeg": 57,
       "shelter": "open-air",
       "aisleProximity": "aisle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
-        "x": 156,
+        "x": 108,
         "y": 211
       }
     },
@@ -3936,29 +3503,29 @@
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -10.82,
+        "x": -14.925,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.324,
+      "yaw": 2.168,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -10.762,
+        "x": -14.859,
         "y": 1.94,
-        "z": -4.315
+        "z": -4.305
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 14.8,
-      "viewAngleOffsetDeg": 47,
+      "distanceToStage": 18,
+      "viewAngleOffsetDeg": 56,
       "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
+      "aisleProximity": "near-aisle",
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
-        "x": 164.7,
+        "x": 116.5,
         "y": 211
       }
     },
@@ -3972,29 +3539,29 @@
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -10.24,
+        "x": -14.289,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.351,
+      "yaw": 2.188,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -10.183,
+        "x": -14.224,
         "y": 1.94,
-        "z": -4.316
+        "z": -4.306
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 14.4,
-      "viewAngleOffsetDeg": 45,
+      "distanceToStage": 17.5,
+      "viewAngleOffsetDeg": 55,
       "shelter": "open-air",
-      "aisleProximity": "middle",
-      "obstructionNote": null,
+      "aisleProximity": "near-aisle",
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
-        "x": 173.5,
+        "x": 124.9,
         "y": 211
       }
     },
@@ -4008,29 +3575,29 @@
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -9.66,
+        "x": -13.654,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.38,
+      "yaw": 2.21,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -9.605,
+        "x": -13.59,
         "y": 1.94,
-        "z": -4.318
+        "z": -4.308
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 14,
-      "viewAngleOffsetDeg": 44,
+      "distanceToStage": 17,
+      "viewAngleOffsetDeg": 53,
       "shelter": "open-air",
       "aisleProximity": "middle",
-      "obstructionNote": null,
+      "obstructionNote": "Gần trục cây thông cổ thụ cánh trái sân khấu (ước lượng mô phỏng)",
       "map2D": {
-        "x": 182.2,
+        "x": 133.4,
         "y": 211
       }
     },
@@ -4044,29 +3611,29 @@
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -9.08,
+        "x": -13.019,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.411,
+      "yaw": 2.233,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -9.027,
+        "x": -12.956,
         "y": 1.94,
-        "z": -4.32
+        "z": -4.309
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 13.6,
-      "viewAngleOffsetDeg": 42,
+      "distanceToStage": 16.5,
+      "viewAngleOffsetDeg": 52,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 190.9,
+        "x": 141.9,
         "y": 211
       }
     },
@@ -4080,29 +3647,29 @@
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -8.5,
+        "x": -12.384,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.444,
+      "yaw": 2.257,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -8.449,
+        "x": -12.322,
         "y": 1.94,
-        "z": -4.321
+        "z": -4.311
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 13.2,
-      "viewAngleOffsetDeg": 40,
+      "distanceToStage": 16,
+      "viewAngleOffsetDeg": 51,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 199.6,
+        "x": 150.4,
         "y": 211
       }
     },
@@ -4116,14 +3683,230 @@
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -7.92,
+        "x": -11.748,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.479,
+      "yaw": 2.283,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -7.871,
+        "x": -11.688,
+        "y": 1.94,
+        "z": -4.312
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 15.5,
+      "viewAngleOffsetDeg": 49,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 158.8,
+        "y": 211
+      }
+    },
+    {
+      "id": "A5-08",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "seatNumber": 8,
+      "rowIndex": 0,
+      "seatType": "director-fold",
+      "tier": "Standard",
+      "position": {
+        "x": -11.113,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.31,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -11.054,
+        "y": 1.94,
+        "z": -4.314
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 15,
+      "viewAngleOffsetDeg": 48,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 167.3,
+        "y": 211
+      }
+    },
+    {
+      "id": "A5-09",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "seatNumber": 9,
+      "rowIndex": 0,
+      "seatType": "director-fold",
+      "tier": "Standard",
+      "position": {
+        "x": -10.478,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.34,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -10.42,
+        "y": 1.94,
+        "z": -4.316
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 14.6,
+      "viewAngleOffsetDeg": 46,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 175.8,
+        "y": 211
+      }
+    },
+    {
+      "id": "A5-10",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "seatNumber": 10,
+      "rowIndex": 0,
+      "seatType": "director-fold",
+      "tier": "Standard",
+      "position": {
+        "x": -9.842,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.371,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -9.787,
+        "y": 1.94,
+        "z": -4.317
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 14.1,
+      "viewAngleOffsetDeg": 44,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 184.2,
+        "y": 211
+      }
+    },
+    {
+      "id": "A5-11",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "seatNumber": 11,
+      "rowIndex": 0,
+      "seatType": "director-fold",
+      "tier": "Standard",
+      "position": {
+        "x": -9.207,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.404,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -9.153,
+        "y": 1.94,
+        "z": -4.319
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 13.7,
+      "viewAngleOffsetDeg": 42,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 192.7,
+        "y": 211
+      }
+    },
+    {
+      "id": "A5-12",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "seatNumber": 12,
+      "rowIndex": 0,
+      "seatType": "director-fold",
+      "tier": "Standard",
+      "position": {
+        "x": -8.572,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.44,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -8.52,
+        "y": 1.94,
+        "z": -4.321
+      },
+      "lookTarget": {
+        "x": 0,
+        "y": 2.02,
+        "z": -14.4
+      },
+      "distanceToStage": 13.3,
+      "viewAngleOffsetDeg": 40,
+      "shelter": "open-air",
+      "aisleProximity": "middle",
+      "obstructionNote": null,
+      "map2D": {
+        "x": 201.2,
+        "y": 211
+      }
+    },
+    {
+      "id": "A5-13",
+      "groupCode": "A5",
+      "zoneLabel": "A4 - A5",
+      "section": "A",
+      "seatNumber": 13,
+      "rowIndex": 0,
+      "seatType": "director-fold",
+      "tier": "Standard",
+      "position": {
+        "x": -7.936,
+        "y": 0.82,
+        "z": -4.26
+      },
+      "yaw": 2.477,
+      "elevation": 0.82,
+      "eyePosition": {
+        "x": -7.887,
         "y": 1.94,
         "z": -4.323
       },
@@ -4138,28 +3921,28 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 208.4,
+        "x": 209.6,
         "y": 211
       }
     },
     {
-      "id": "A5-08",
+      "id": "A5-14",
       "groupCode": "A5",
       "zoneLabel": "A4 - A5",
       "section": "A",
-      "seatNumber": 8,
+      "seatNumber": 14,
       "rowIndex": 0,
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -7.34,
+        "x": -7.301,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.515,
+      "yaw": 2.518,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -7.293,
+        "x": -7.254,
         "y": 1.94,
         "z": -4.325
       },
@@ -4174,28 +3957,28 @@
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 217.1,
+        "x": 218.1,
         "y": 211
       }
     },
     {
-      "id": "A5-09",
+      "id": "A5-15",
       "groupCode": "A5",
       "zoneLabel": "A4 - A5",
       "section": "A",
-      "seatNumber": 9,
+      "seatNumber": 15,
       "rowIndex": 0,
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -6.76,
+        "x": -6.666,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.554,
+      "yaw": 2.56,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -6.716,
+        "x": -6.622,
         "y": 1.94,
         "z": -4.327
       },
@@ -4204,106 +3987,106 @@
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 12.2,
-      "viewAngleOffsetDeg": 34,
+      "distanceToStage": 12.1,
+      "viewAngleOffsetDeg": 33,
       "shelter": "open-air",
       "aisleProximity": "middle",
       "obstructionNote": null,
       "map2D": {
-        "x": 225.8,
+        "x": 226.6,
         "y": 211
       }
     },
     {
-      "id": "A5-10",
+      "id": "A5-16",
       "groupCode": "A5",
       "zoneLabel": "A4 - A5",
       "section": "A",
-      "seatNumber": 10,
+      "seatNumber": 16,
       "rowIndex": 0,
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -6.18,
+        "x": -6.031,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.594,
+      "yaw": 2.605,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -6.138,
+        "x": -5.99,
         "y": 1.94,
-        "z": -4.328
+        "z": -4.329
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 11.9,
+      "distanceToStage": 11.8,
       "viewAngleOffsetDeg": 31,
       "shelter": "open-air",
-      "aisleProximity": "middle",
+      "aisleProximity": "near-aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 234.5,
+        "x": 235.1,
         "y": 211
       }
     },
     {
-      "id": "A5-11",
+      "id": "A5-17",
       "groupCode": "A5",
       "zoneLabel": "A4 - A5",
       "section": "A",
-      "seatNumber": 11,
+      "seatNumber": 17,
       "rowIndex": 0,
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -5.6,
+        "x": -5.395,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.637,
+      "yaw": 2.653,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -5.561,
+        "x": -5.358,
         "y": 1.94,
-        "z": -4.33
+        "z": -4.331
       },
       "lookTarget": {
         "x": 0,
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 11.6,
-      "viewAngleOffsetDeg": 29,
+      "distanceToStage": 11.5,
+      "viewAngleOffsetDeg": 28,
       "shelter": "open-air",
-      "aisleProximity": "middle",
+      "aisleProximity": "near-aisle",
       "obstructionNote": null,
       "map2D": {
-        "x": 243.3,
+        "x": 243.5,
         "y": 211
       }
     },
     {
-      "id": "A5-12",
+      "id": "A5-18",
       "groupCode": "A5",
       "zoneLabel": "A4 - A5",
       "section": "A",
-      "seatNumber": 12,
+      "seatNumber": 18,
       "rowIndex": 0,
       "seatType": "director-fold",
       "tier": "Standard",
       "position": {
-        "x": -5.02,
+        "x": -4.76,
         "y": 0.82,
         "z": -4.26
       },
-      "yaw": 2.682,
+      "yaw": 2.703,
       "elevation": 0.82,
       "eyePosition": {
-        "x": -4.985,
+        "x": -4.726,
         "y": 1.94,
         "z": -4.332
       },
@@ -4312,8 +4095,8 @@
         "y": 2.02,
         "z": -14.4
       },
-      "distanceToStage": 11.3,
-      "viewAngleOffsetDeg": 26,
+      "distanceToStage": 11.2,
+      "viewAngleOffsetDeg": 25,
       "shelter": "open-air",
       "aisleProximity": "aisle",
       "obstructionNote": null,
@@ -22725,7 +22508,7 @@
       "section": "E",
       "seatNumber": 1,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -8.52,
@@ -22761,7 +22544,7 @@
       "section": "E",
       "seatNumber": 2,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -7.945,
@@ -22797,7 +22580,7 @@
       "section": "E",
       "seatNumber": 3,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -7.37,
@@ -22833,7 +22616,7 @@
       "section": "E",
       "seatNumber": 4,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -6.795,
@@ -22869,7 +22652,7 @@
       "section": "E",
       "seatNumber": 5,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -6.22,
@@ -22905,7 +22688,7 @@
       "section": "E",
       "seatNumber": 6,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -5.645,
@@ -22941,7 +22724,7 @@
       "section": "E",
       "seatNumber": 7,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -5.07,
@@ -22977,7 +22760,7 @@
       "section": "E",
       "seatNumber": 8,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -4.495,
@@ -23013,7 +22796,7 @@
       "section": "E",
       "seatNumber": 9,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -3.92,
@@ -23049,7 +22832,7 @@
       "section": "E",
       "seatNumber": 10,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -3.345,
@@ -23085,7 +22868,7 @@
       "section": "E",
       "seatNumber": 11,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -2.77,
@@ -23121,7 +22904,7 @@
       "section": "E",
       "seatNumber": 12,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -2.195,
@@ -23157,8 +22940,8 @@
       "section": "E",
       "seatNumber": 13,
       "rowIndex": 1,
-      "seatType": "white-ornate",
-      "tier": "Standard",
+      "seatType": "orange-shell",
+      "tier": "VIP",
       "position": {
         "x": -1.62,
         "y": 5.4,
@@ -23193,8 +22976,8 @@
       "section": "E",
       "seatNumber": 14,
       "rowIndex": 1,
-      "seatType": "white-ornate",
-      "tier": "Standard",
+      "seatType": "orange-shell",
+      "tier": "VIP",
       "position": {
         "x": -1.045,
         "y": 5.4,
@@ -23229,7 +23012,7 @@
       "section": "E",
       "seatNumber": 15,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": -0.47,
@@ -23265,7 +23048,7 @@
       "section": "E",
       "seatNumber": 16,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 0.105,
@@ -23301,7 +23084,7 @@
       "section": "E",
       "seatNumber": 17,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 0.68,
@@ -23337,7 +23120,7 @@
       "section": "E",
       "seatNumber": 18,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 1.255,
@@ -23373,7 +23156,7 @@
       "section": "E",
       "seatNumber": 19,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 1.83,
@@ -23409,7 +23192,7 @@
       "section": "E",
       "seatNumber": 20,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 2.405,
@@ -23445,7 +23228,7 @@
       "section": "E",
       "seatNumber": 21,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 2.98,
@@ -23481,7 +23264,7 @@
       "section": "E",
       "seatNumber": 22,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 3.555,
@@ -23517,7 +23300,7 @@
       "section": "E",
       "seatNumber": 23,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 4.13,
@@ -23553,7 +23336,7 @@
       "section": "E",
       "seatNumber": 24,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 4.705,
@@ -23589,7 +23372,7 @@
       "section": "E",
       "seatNumber": 25,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 5.28,
@@ -23625,7 +23408,7 @@
       "section": "E",
       "seatNumber": 26,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 5.855,
@@ -23661,8 +23444,8 @@
       "section": "E",
       "seatNumber": 27,
       "rowIndex": 1,
-      "seatType": "white-ornate",
-      "tier": "Standard",
+      "seatType": "orange-shell",
+      "tier": "VIP",
       "position": {
         "x": 6.43,
         "y": 5.4,
@@ -23697,8 +23480,8 @@
       "section": "E",
       "seatNumber": 28,
       "rowIndex": 1,
-      "seatType": "white-ornate",
-      "tier": "Standard",
+      "seatType": "orange-shell",
+      "tier": "VIP",
       "position": {
         "x": 7.005,
         "y": 5.4,
@@ -23733,7 +23516,7 @@
       "section": "E",
       "seatNumber": 29,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 7.58,
@@ -23769,7 +23552,7 @@
       "section": "E",
       "seatNumber": 30,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 8.155,
@@ -23805,7 +23588,7 @@
       "section": "E",
       "seatNumber": 31,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 8.73,
@@ -23841,7 +23624,7 @@
       "section": "E",
       "seatNumber": 32,
       "rowIndex": 1,
-      "seatType": "white-ornate",
+      "seatType": "orange-shell",
       "tier": "VIP",
       "position": {
         "x": 9.305,

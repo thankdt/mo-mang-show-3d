@@ -39,17 +39,6 @@ export const CAMERA_PRESETS: CameraPreset[] = [
     accentZone: 'A1',
   },
   {
-    id: 'zone-a2',
-    label: 'Khu A2',
-    shortLabel: 'Khu A2',
-    description: 'Dãy ghế cam VVIP thứ 3 riêng biệt (12 ghế A2-01..A2-12) tách rời phía sau A1 và trước Lưới Võng',
-    position: [-0.9, 3.95, -5.8],
-    target: [-0.95, 0.85, 2.41],
-    fov: 50,
-    thumbnailNote: 'Khu VVIP A2 riêng biệt',
-    accentZone: 'A2',
-  },
-  {
     id: 'zone-a3',
     label: 'Khu A3 (Lưới)',
     shortLabel: 'Khu A3 (Lưới)',

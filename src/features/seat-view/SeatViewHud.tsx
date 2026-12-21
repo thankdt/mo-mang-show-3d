@@ -367,7 +367,6 @@ export function SeatViewHud() {
               (
                 {
                   'zone-a1': 'Khu A1 (2 dãy đầu)',
-                  'zone-a2': 'Khu A2 (Dãy thứ 3)',
                   'zone-lv': 'Khu Lưới Võng trung tâm',
                   'zone-a3': 'Khu Lưới Võng A3',
                   'zone-a4-a5': 'Khu A4–A6',
