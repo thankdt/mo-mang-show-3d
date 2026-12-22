@@ -200,6 +200,8 @@ export function App() {
   const captureReferralFromUrl = useVenueStore((s) => s.captureReferralFromUrl);
   const recordPaidOrder = useVenueStore((s) => s.recordPaidOrder);
   const pendingCheckout = useVenueStore((s) => s.pendingCheckout);
+  const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
+  const clearCart = useVenueStore((s) => s.clearCart);
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
   const isCompareOpen = useVenueStore((s) => s.isCompareOpen);
   const isBookingModalOpen = useVenueStore((s) => s.isBookingModalOpen);
@@ -208,6 +210,11 @@ export function App() {
   const applySellerReferral = useVenueStore((s) => s.applySellerReferral);
   const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
   const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
+
+  // Mobile swipe-back / browser Back exit confirmation guard
+  const [mobileExitConfirmOpen, setMobileExitConfirmOpen] = useState(false);
+  const allowMobileExitRef = useRef(false);
+  const backGuardArmedRef = useRef(false);
 
   // Strict viewport gating so Mobile never mounts/downloads hidden Desktop UI images (and vice-versa)!
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
@@ -227,6 +234,103 @@ export function App() {
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
+
+  // Arm mobile swipe-back / hardware Back confirmation dialog so users never accidentally lose their booking.
+  // Push the guard entry upon user gesture (sticky activation) so Android Chrome's History Manipulation
+  // Intervention never skips our guard state, and stay cleanly on the base URL while the confirmation dialog is shown.
+  const armMobileExitGuard = () => {
+    if (typeof window === 'undefined' || allowMobileExitRef.current || backGuardArmedRef.current) {
+      return;
+    }
+    backGuardArmedRef.current = true;
+    window.history.pushState(
+      { ...(window.history.state ?? {}), momangMobileExitGuard: true },
+      '',
+      window.location.href,
+    );
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !isMobileViewport || isAdminActive) return;
+
+    // Mark current entry as base state without adding an unactivated history entry
+    if (!window.history.state?.momangMobileGuardBase && !window.history.state?.momangMobileExitGuard) {
+      window.history.replaceState(
+        { ...(window.history.state ?? {}), momangMobileGuardBase: true },
+        '',
+        window.location.href,
+      );
+    }
+
+    const handleFirstGesture = () => {
+      armMobileExitGuard();
+    };
+
+    const onPopState = () => {
+      if (allowMobileExitRef.current) return;
+      // Browser stepped back from our guard entry -> base entry (still on momangshow.vn)
+      backGuardArmedRef.current = false;
+      setMobileExitConfirmOpen(true);
+    };
+
+    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+    window.addEventListener('touchstart', handleFirstGesture, { passive: true });
+    window.addEventListener('keydown', handleFirstGesture, { passive: true });
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('touchstart', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, [isMobileViewport, isAdminActive]);
+
+  // Also ensure guard is armed whenever the user actively enters a booking flow (cart / checkout)
+  useEffect(() => {
+    if (!isMobileViewport || isAdminActive) return;
+    if (cartSeatIds.length > 0 || isBookingModalOpen || Boolean(pendingCheckout)) {
+      armMobileExitGuard();
+    }
+  }, [isMobileViewport, isAdminActive, cartSeatIds.length, isBookingModalOpen, pendingCheckout]);
+
+  // Warn before closing/reloading tab if user has seats held or payment QR open
+  useEffect(() => {
+    if (typeof window === 'undefined' || isAdminActive) return;
+    const hasActiveBookingFlow =
+      cartSeatIds.length > 0 || isBookingModalOpen || Boolean(pendingCheckout);
+    if (!hasActiveBookingFlow) return;
+
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (allowMobileExitRef.current) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [cartSeatIds.length, isBookingModalOpen, pendingCheckout, isAdminActive]);
+
+  const handleStayOnBooking = () => {
+    setMobileExitConfirmOpen(false);
+    // Re-arm inside a real user click so Chrome/Safari grants sticky user activation for the next swipe-back
+    armMobileExitGuard();
+  };
+
+  const handleConfirmMobileExit = () => {
+    setMobileExitConfirmOpen(false);
+    allowMobileExitRef.current = true;
+    backGuardArmedRef.current = false;
+    if (cartSeatIds.length > 0 && !pendingCheckout) {
+      void clearCart();
+    }
+    // We are already on the base entry after popstate; step back once to leave the page cleanly
+    window.history.back();
+    // If opened in a brand-new standalone tab with no previous history, try closing or inform user
+    window.setTimeout(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        window.close();
+      }
+    }, 350);
+  };
 
   useEffect(() => {
     if (shouldMount3D || isAdminActive) return;
@@ -613,6 +717,56 @@ export function App() {
         <Suspense fallback={null}>
           <SellerPortalModal />
         </Suspense>
+      )}
+
+      {/* Mobile Swipe-Back / Exit Confirmation Dialog */}
+      {mobileExitConfirmOpen && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          onClick={handleStayOnBooking}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl border border-[#E8B951]/45 bg-[#0D1526] p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-[#E8B951]/15 border border-[#E8B951]/45 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5 text-[#F9DE91]" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-[#F9DE91]">
+                  Bạn có muốn thoát không?
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-white/80">
+                  {pendingCheckout
+                    ? `Đơn ${pendingCheckout.order.orderCode} đang chờ xác nhận thanh toán QR PayOS. Nếu thoát ra bây giờ, bạn có thể gián đoạn quá trình nhận vé.`
+                    : cartSeatIds.length > 0
+                      ? `Bạn đang giữ chỗ ${cartSeatIds.length} ghế (${cartSeatIds.slice(0, 5).join(', ')}${cartSeatIds.length > 5 ? '...' : ''}). Nếu thoát ra, các ghế đang chọn sẽ bị nhả trống.`
+                      : 'Bạn đang ở trang đặt vé Mơ Màng Show. Bạn có chắc chắn muốn thoát khỏi trang này không?'}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={handleStayOnBooking}
+                className="gold-cta py-3 rounded-2xl text-xs font-extrabold text-center cursor-pointer active:scale-[0.98]"
+              >
+                Ở lại đặt vé
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmMobileExit}
+                className="py-3 rounded-2xl border border-red-500/45 bg-red-500/15 hover:bg-red-500/25 text-xs font-bold text-red-200 text-center cursor-pointer active:scale-[0.98]"
+              >
+                Thoát
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
