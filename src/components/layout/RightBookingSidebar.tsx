@@ -172,9 +172,6 @@ export function RightBookingSidebar({
     return { totalAvailable, byTier, byZone };
   }, [statuses, overrides]);
 
-  const hasActiveFilters =
-    filterZone !== 'ALL' || filterTier !== 'ALL' || onlyAvailable || searchQuery.trim().length > 0;
-
   const displayPrice = useMemo(() => {
     if (cartSeatIds.length > 0) {
       return cartSeatIds.reduce((sum, id) => {
@@ -781,84 +778,6 @@ export function RightBookingSidebar({
                     {showLifecycle.noticeText}
                   </div>
                 )}
-
-                {/* 0. Slim Live Availability Header Line + 1-Click Reset */}
-                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="relative flex h-1.5 w-1.5 shrink-0">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
-                    </span>
-                    <span className="text-[11px] font-medium text-white/75 truncate tabular-nums">
-                      Còn{' '}
-                      <strong className="font-bold text-white">
-                        {seatAvailability.totalAvailable}
-                      </strong>
-                      /{ALL_SEATS.length} ghế trống
-                    </span>
-                  </div>
-                  {hasActiveFilters ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFilterZone('ALL');
-                        setFilterTier('ALL');
-                        setOnlyAvailable(false);
-                        setSearchQuery('');
-                      }}
-                      className="shrink-0 text-[10.5px] font-semibold text-[#F9DE91] hover:text-white transition cursor-pointer"
-                    >
-                      Đặt lại lọc
-                    </button>
-                  ) : (
-                    <span className="shrink-0 text-[9.5px] font-semibold uppercase tracking-wider text-emerald-300/80">
-                      Realtime
-                    </span>
-                  )}
-                </div>
-
-                {/* 1. Compact Search + Available-Only Filter Row */}
-                <div className="flex items-center gap-1.5">
-                  <div className="relative flex-1 min-w-0">
-                    <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      id="seat-search-desktop"
-                      name="seatSearch"
-                      aria-label="Tìm mã ghế"
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Tìm mã ghế (VD: A1-10)..."
-                      className="w-full pl-8 pr-6 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.10] hover:border-white/20 text-[11.5px] text-white placeholder:text-white/40 focus:border-[#E8B951]/65 focus:bg-[#0B152C] focus:ring-2 focus:ring-[#E8B951]/15 outline-none transition"
-                    />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchQuery('')}
-                        aria-label="Xóa tìm kiếm"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-white/45 hover:text-white cursor-pointer"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setOnlyAvailable(!onlyAvailable)}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer shrink-0 flex items-center gap-1.5 whitespace-nowrap ${
-                      onlyAvailable
-                        ? 'bg-emerald-500/[0.18] text-emerald-200 border-emerald-400/50 shadow-[0_0_10px_rgba(16,185,129,0.16)]'
-                        : 'bg-white/[0.04] text-white/75 border-white/[0.10] hover:bg-white/[0.08] hover:text-white'
-                    }`}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        onlyAvailable ? 'bg-emerald-400' : 'bg-white/35'
-                      }`}
-                    />
-                    <span>Còn trống</span>
-                  </button>
-                </div>
 
                 {/* 2. Ultra-Compact 2-Line Tier Price Filter Cards */}
                 <div className="space-y-1.5">
