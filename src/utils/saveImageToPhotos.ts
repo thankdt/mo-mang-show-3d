@@ -1,11 +1,18 @@
 /**
  * Mobile-friendly image saver targeting iOS Photos (`Ảnh`) and Android Gallery.
  *
- * Why: `<a download="file.png">` with `data:image/png` on iOS Safari downloads into the
- * Files app (`Tệp`) instead of Photos (`Ảnh`), and on Zalo/Facebook WebViews it often fails.
- * Exporting crisp white-backed JPEG (`image/jpeg`) + using Web Share Level 2 (`navigator.share`
- * with `files`) opens the native iOS/Android sheet ("Lưu hình ảnh / Save Image") directly into
- * the Photos library so banking apps can immediately pick the QR image.
+ * Platform-specific strategy:
+ * - iOS (Safari / Chrome): `<a download>` saves into Files (`Tệp`), NOT Photos (`Ảnh`).
+ *   Invoking Web Share Level 2 (`navigator.share({ files: [jpegFile] })`) synchronously with a
+ *   pre-rendered JPEG File opens the native iOS sheet with "Lưu hình ảnh" -> directly into Photos!
+ *   On iOS in-app WebViews (Zalo / Facebook) where file share is unavailable, opens a full-size
+ *   JPEG preview sheet for 1-touch long-press "Lưu vào Ảnh".
+ * - Android (Chrome / Samsung Internet): downloading a real `image/jpeg` Blob ObjectURL saves
+ *   automatically in 1 tap and Android MediaStore immediately indexes it into Gallery / Photos
+ *   so banking apps can pick the QR image right away.
+ * - Android in-app WebViews (Zalo / Facebook): tries `navigator.share({ files })` first, then
+ *   falls back to the crisp full-size JPEG preview sheet.
+ * - Desktop: instant 1-click `.jpg` Blob ObjectURL download.
  */
 
 export function isMobileTouchDevice(): boolean {
@@ -28,15 +35,22 @@ export function isInAppWebView(): boolean {
   return /Zalo|FBAN|FBAV|Instagram|Line|MicroMessenger/i.test(navigator.userAgent || '');
 }
 
-function ensureJpgFileName(rawName: string): string {
+export function ensureJpgFileName(rawName: string): string {
   const cleaned = rawName.trim().replace(/\.(png|webp|jpeg|jpg)$/i, '');
   return `${cleaned || 'MoMangShow-QR'}.jpg`;
+}
+
+export interface PreparedJpegPhoto {
+  blob: Blob;
+  dataUrl: string;
+  file?: File;
 }
 
 export async function canvasToJpegBlob(
   canvas: HTMLCanvasElement,
   quality = 0.96,
-): Promise<{ blob: Blob; dataUrl: string }> {
+  fileName?: string,
+): Promise<PreparedJpegPhoto> {
   const dataUrl = canvas.toDataURL('image/jpeg', quality);
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
@@ -60,13 +74,21 @@ export async function canvasToJpegBlob(
       quality,
     );
   });
-  return { blob, dataUrl };
+  const file =
+    fileName && typeof File !== 'undefined'
+      ? new File([blob], ensureJpgFileName(fileName), {
+          type: 'image/jpeg',
+          lastModified: Date.now(),
+        })
+      : undefined;
+  return { blob, dataUrl, file };
 }
 
 export async function dataUrlToJpegBlob(
   sourceDataUrl: string,
   quality = 0.95,
-): Promise<{ blob: Blob; dataUrl: string }> {
+  fileName?: string,
+): Promise<PreparedJpegPhoto> {
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const el = new Image();
     el.crossOrigin = 'anonymous';
@@ -84,7 +106,7 @@ export async function dataUrlToJpegBlob(
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return canvasToJpegBlob(canvas, quality);
+  return canvasToJpegBlob(canvas, quality, fileName);
 }
 
 export type SavePhotoResult =
@@ -93,37 +115,34 @@ export type SavePhotoResult =
   | { method: 'download'; dataUrl: string }
   | { method: 'preview'; dataUrl: string };
 
-/**
- * Saves a rendered JPEG image directly toward the customer's Photos / Gallery app:
- * 1. On iOS/Android browsers supporting Web Share files (`navigator.canShare({ files })`),
- *    invokes the native share sheet ("Lưu hình ảnh" -> iOS Photos / Android Gallery).
- * 2. On iOS / in-app WebViews (Zalo, Facebook) without file sharing, returns `method: 'preview'`
- *    so the caller opens a full-bleed `<img>` preview for instant long-press "Lưu vào Ảnh".
- * 3. On Android Chrome & Desktop, triggers a real `image/jpeg` Blob ObjectURL download
- *    (which Android MediaStore automatically indexes into Gallery / Photos).
- */
 export async function saveImageBlobToPhotos(params: {
   blob: Blob;
   dataUrl: string;
+  file?: File;
   fileName: string;
   title: string;
   text?: string;
 }): Promise<SavePhotoResult> {
   const jpgName = ensureJpgFileName(params.fileName);
   const mobile = isMobileTouchDevice();
+  const ios = isIosDevice();
+  const inApp = isInAppWebView();
 
-  // 1. Mobile Native Share Sheet -> direct "Lưu hình ảnh" into Photos library (iOS & Android)
+  // 1. iOS & In-App WebViews: try native Web Share Level 2 FIRST (shows iOS "Lưu hình ảnh" -> Photos!)
   if (
     mobile &&
+    (ios || inApp) &&
     typeof navigator !== 'undefined' &&
     typeof navigator.share === 'function' &&
     typeof File !== 'undefined'
   ) {
     try {
-      const file = new File([params.blob], jpgName, {
-        type: 'image/jpeg',
-        lastModified: Date.now(),
-      });
+      const file =
+        params.file ??
+        new File([params.blob], jpgName, {
+          type: 'image/jpeg',
+          lastModified: Date.now(),
+        });
       const canShareFiles =
         typeof navigator.canShare === 'function'
           ? navigator.canShare({ files: [file] })
@@ -140,17 +159,18 @@ export async function saveImageBlobToPhotos(params: {
       if (err instanceof DOMException && err.name === 'AbortError') {
         return { method: 'cancelled', dataUrl: params.dataUrl };
       }
-      // Fall through gracefully to download / preview fallback
+      // Fall through cleanly to preview sheet below
     }
   }
 
   // 2. iOS or In-App WebViews (Zalo/FB) without Web Share file support:
-  //    `<a download>` saves to Files (not Photos) or gets blocked -> show instant Save-to-Photos sheet!
-  if (mobile && (isIosDevice() || isInAppWebView())) {
+  //    Never dump to Files app — show instant crisp JPEG sheet for 1-touch "Lưu vào Ảnh"
+  if (mobile && (ios || inApp)) {
     return { method: 'preview', dataUrl: params.dataUrl };
   }
 
-  // 3. Android Chrome & Desktop: real JPEG Blob ObjectURL download (auto-indexed in Android Gallery!)
+  // 3. Android regular browsers (Chrome/Samsung) & Desktop:
+  //    Direct 1-tap `image/jpeg` Blob download -> Android MediaStore auto-adds to Gallery / Photos!
   const objectUrl = URL.createObjectURL(params.blob);
   try {
     const link = document.createElement('a');

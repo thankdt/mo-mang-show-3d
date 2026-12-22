@@ -1,7 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Clock, Download, ExternalLink, Image as ImageIcon, Lightbulb, X, Zap } from 'lucide-react';
-import { canvasToJpegBlob, saveImageBlobToPhotos } from '@/utils/saveImageToPhotos';
+import {
+  canvasToJpegBlob,
+  saveImageBlobToPhotos,
+  type PreparedJpegPhoto,
+} from '@/utils/saveImageToPhotos';
 import type { BookingOrder, PayOSPaymentInfo } from '@/types/venue';
 
 interface PayosVietQrCardProps {
@@ -98,6 +102,7 @@ export function PayosVietQrCard({
   const [downloading, setDownloading] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [mobilePhotoPreviewUrl, setMobilePhotoPreviewUrl] = useState<string | null>(null);
+  const preparedQrRef = useRef<PreparedJpegPhoto | null>(null);
 
   // Upgrade raw EMVCo QR string to retina-sharp 520px Level-H QR (30% error recovery -> 100% instant scan with centered V badge)
   useEffect(() => {
@@ -138,108 +143,145 @@ export function PayosVietQrCard({
     }, 1800);
   };
 
-  // Export clean branded VietQR PNG (for mobile users to save to Photos and upload into Banking app)
+  const buildBrandedQrPhoto = useCallback(async (): Promise<PreparedJpegPhoto | null> => {
+    if (!highResQrUrl) return null;
+    const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = highResQrUrl;
+    });
+    const W = 680;
+    const H = 860;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    // White card background
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+
+    // Header: VietQR
+    ctx.textAlign = 'center';
+    ctx.font = '900 46px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    ctx.fillStyle = '#DC1F26';
+    ctx.fillText('VIET', W / 2 - 42, 74);
+    ctx.fillStyle = '#1A3673';
+    ctx.fillText('QR', W / 2 + 52, 74);
+
+    // Deep navy QR border frame
+    const frameSize = 480;
+    const fx = (W - frameSize) / 2;
+    const fy = 104;
+    ctx.strokeStyle = '#1D3C78';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(fx, fy, frameSize, frameSize);
+
+    // QR bitmap
+    ctx.drawImage(qrImg, fx + 14, fy + 14, frameSize - 28, frameSize - 28);
+
+    // Centered white badge + crisp red V emblem
+    const badge = 66;
+    const bx = W / 2 - badge / 2;
+    const by = fy + frameSize / 2 - badge / 2;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(bx, by, badge, badge);
+    ctx.fillStyle = '#DC1F26';
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 20, by + 16);
+    ctx.lineTo(W / 2 - 9, by + 16);
+    ctx.lineTo(W / 2, by + 39);
+    ctx.lineTo(W / 2 + 9, by + 16);
+    ctx.lineTo(W / 2 + 20, by + 16);
+    ctx.lineTo(W / 2 + 4, by + 51);
+    ctx.lineTo(W / 2 - 4, by + 51);
+    ctx.closePath();
+    ctx.fill();
+
+    // Partner strip: napas 247 | MB
+    const py = fy + frameSize + 48;
+    ctx.font = 'italic 800 28px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    ctx.fillStyle = '#005BAA';
+    ctx.textAlign = 'right';
+    ctx.fillText('napas', W / 2 - 64, py);
+    ctx.fillStyle = '#00AEEF';
+    ctx.textAlign = 'left';
+    ctx.fillText('247', W / 2 - 58, py);
+
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 + 12, py - 24);
+    ctx.lineTo(W / 2 + 12, py + 8);
+    ctx.stroke();
+
+    ctx.font = '900 30px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    ctx.fillStyle = '#1A3673';
+    ctx.textAlign = 'left';
+    ctx.fillText(shortBankName, W / 2 + 34, py);
+
+    // Account & Amount summary footer
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#111827';
+    ctx.font = '700 24px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    ctx.fillText(payment.bankInfo.accountName, W / 2, py + 62);
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 22px monospace';
+    ctx.fillText(`STK: ${payment.bankInfo.accountNumber}`, W / 2, py + 98);
+    ctx.fillStyle = '#DC1F26';
+    ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    ctx.fillText(`${formatCommas(payment.bankInfo.amount)} vnd`, W / 2, py + 140);
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 20px monospace';
+    ctx.fillText(`ND: ${payment.bankInfo.transferContent}`, W / 2, py + 176);
+
+    return canvasToJpegBlob(canvas, 0.96, `VietQR-MoMang-${order.orderCode}.jpg`);
+  }, [
+    highResQrUrl,
+    shortBankName,
+    payment.bankInfo.accountName,
+    payment.bankInfo.accountNumber,
+    payment.bankInfo.amount,
+    payment.bankInfo.transferContent,
+    order.orderCode,
+  ]);
+
+  // Pre-render branded VietQR JPEG ahead of time so iOS Safari `navigator.share({ files })` runs
+  // synchronously inside the click gesture (never losing transient user activation!).
+  useEffect(() => {
+    let active = true;
+    preparedQrRef.current = null;
+    if (!highResQrUrl) return;
+    void buildBrandedQrPhoto()
+      .then((photo) => {
+        if (active && photo) {
+          preparedQrRef.current = photo;
+        }
+      })
+      .catch(() => {
+        // Fallback builds on click if pre-render failed
+      });
+    return () => {
+      active = false;
+    };
+  }, [highResQrUrl, buildBrandedQrPhoto]);
+
+  // Export clean branded VietQR JPEG straight toward mobile Photos library / Gallery
   const handleDownloadQrPng = async () => {
     if (!highResQrUrl || downloading) return;
     setDownloading(true);
     try {
-      const qrImg = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => resolve(img);
-        img.onerror = reject;
-        img.src = highResQrUrl;
-      });
-      const W = 680;
-      const H = 860;
-      const canvas = document.createElement('canvas');
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
+      const prepared = preparedQrRef.current ?? (await buildBrandedQrPhoto());
+      if (!prepared) return;
+      preparedQrRef.current = prepared;
 
-      // White card background
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, W, H);
-
-      // Header: VietQR
-      ctx.textAlign = 'center';
-      ctx.font = '900 46px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-      ctx.fillStyle = '#DC1F26';
-      ctx.fillText('VIET', W / 2 - 42, 74);
-      ctx.fillStyle = '#1A3673';
-      ctx.fillText('QR', W / 2 + 52, 74);
-
-      // Deep navy QR border frame
-      const frameSize = 480;
-      const fx = (W - frameSize) / 2;
-      const fy = 104;
-      ctx.strokeStyle = '#1D3C78';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(fx, fy, frameSize, frameSize);
-
-      // QR bitmap
-      ctx.drawImage(qrImg, fx + 14, fy + 14, frameSize - 28, frameSize - 28);
-
-      // Centered white badge + crisp red V emblem
-      const badge = 66;
-      const bx = W / 2 - badge / 2;
-      const by = fy + frameSize / 2 - badge / 2;
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(bx, by, badge, badge);
-      ctx.fillStyle = '#DC1F26';
-      ctx.beginPath();
-      ctx.moveTo(W / 2 - 20, by + 16);
-      ctx.lineTo(W / 2 - 9, by + 16);
-      ctx.lineTo(W / 2, by + 39);
-      ctx.lineTo(W / 2 + 9, by + 16);
-      ctx.lineTo(W / 2 + 20, by + 16);
-      ctx.lineTo(W / 2 + 4, by + 51);
-      ctx.lineTo(W / 2 - 4, by + 51);
-      ctx.closePath();
-      ctx.fill();
-
-      // Partner strip: napas 247 | MB
-      const py = fy + frameSize + 48;
-      ctx.font = 'italic 800 28px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-      ctx.fillStyle = '#005BAA';
-      ctx.textAlign = 'right';
-      ctx.fillText('napas', W / 2 - 64, py);
-      ctx.fillStyle = '#00AEEF';
-      ctx.textAlign = 'left';
-      ctx.fillText('247', W / 2 - 58, py);
-
-      ctx.strokeStyle = '#94A3B8';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(W / 2 + 12, py - 24);
-      ctx.lineTo(W / 2 + 12, py + 8);
-      ctx.stroke();
-
-      ctx.font = '900 30px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-      ctx.fillStyle = '#1A3673';
-      ctx.textAlign = 'left';
-      ctx.fillText(shortBankName, W / 2 + 34, py);
-
-      // Account & Amount summary footer
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#111827';
-      ctx.font = '700 24px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-      ctx.fillText(payment.bankInfo.accountName, W / 2, py + 62);
-      ctx.fillStyle = '#334155';
-      ctx.font = '600 22px monospace';
-      ctx.fillText(`STK: ${payment.bankInfo.accountNumber}`, W / 2, py + 98);
-      ctx.fillStyle = '#DC1F26';
-      ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-      ctx.fillText(`${formatCommas(payment.bankInfo.amount)} vnd`, W / 2, py + 140);
-      ctx.fillStyle = '#475569';
-      ctx.font = '600 20px monospace';
-      ctx.fillText(`ND: ${payment.bankInfo.transferContent}`, W / 2, py + 176);
-
-      const { blob, dataUrl } = await canvasToJpegBlob(canvas, 0.96);
       const saved = await saveImageBlobToPhotos({
-        blob,
-        dataUrl,
+        blob: prepared.blob,
+        dataUrl: prepared.dataUrl,
+        file: prepared.file,
         fileName: `VietQR-MoMang-${order.orderCode}.jpg`,
         title: `Mã VietQR Mơ Màng Show — ${order.orderCode}`,
         text: `Quét mã VietQR để thanh toán đơn ${order.orderCode} (${formatCommas(payment.bankInfo.amount)}đ)`,
@@ -248,10 +290,10 @@ export function PayosVietQrCard({
       if (saved.method === 'preview') {
         setMobilePhotoPreviewUrl(saved.dataUrl);
       } else if (saved.method === 'share') {
-        setSaveFeedback('Đã mở bảng lưu vào Ảnh (chọn "Lưu hình ảnh")');
+        setSaveFeedback('Chọn "Lưu hình ảnh" để lưu thẳng vào thư mục Ảnh');
         window.setTimeout(() => setSaveFeedback(null), 4000);
       } else if (saved.method === 'download') {
-        setSaveFeedback('Đã lưu ảnh VietQR (.jpg) vào thư viện Ảnh / Tải về');
+        setSaveFeedback('Đã lưu ảnh VietQR (.jpg) vào thư mục Ảnh / Tải về');
         window.setTimeout(() => setSaveFeedback(null), 4000);
       }
     } finally {

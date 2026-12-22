@@ -377,7 +377,6 @@ export function BookingModal() {
         };
       }
 
-      const pdVnd = partnerDiscount?.discountVnd ?? 0;
       let pDisc = 0;
       let vat = 0;
       let vatRate = 0;
@@ -385,24 +384,13 @@ export function BookingModal() {
         pDisc = appliedVoucherInfo.discount;
         vat = appliedVoucherInfo.vatVnd ?? 0;
         vatRate = appliedVoucherInfo.vatRatePercent ?? 0;
-        const combinedDisc = Math.min(sub, pDisc + pdVnd);
-        const computedTotal =
-          appliedVoucherInfo.total > 0 || combinedDisc >= sub
-            ? appliedVoucherInfo.total
-            : Math.max(0, sub - combinedDisc) + vat;
-        return {
-          subtotal: sub,
-          promoDiscount: pDisc,
-          partnerDiscountVnd: pdVnd,
-          discount: combinedDisc,
-          vatVnd: vat,
-          vatRatePercent: vatRate,
-          total: computedTotal,
-        };
       } else if (appliedVoucher && VOUCHERS[appliedVoucher]) {
         const v = VOUCHERS[appliedVoucher];
         pDisc = v.type === 'percent' ? Math.round((sub * v.value) / 100) : v.value;
       }
+      const pdVnd = partnerDiscount
+        ? Math.floor((Math.max(0, sub - pDisc) * partnerDiscount.rateBps) / 10000)
+        : 0;
       const combinedDisc = Math.min(sub, pDisc + pdVnd);
       return {
         subtotal: sub,
@@ -411,7 +399,7 @@ export function BookingModal() {
         discount: combinedDisc,
         vatVnd: vat,
         vatRatePercent: vatRate,
-        total: Math.max(0, sub - combinedDisc),
+        total: Math.max(0, sub - combinedDisc) + vat,
       };
     }, [cartSeatIds, show, showOverrides, appliedVoucher, appliedVoucherInfo, partnerDiscount, serverTotals]);
 
@@ -447,6 +435,21 @@ export function BookingModal() {
       return;
     }
     if (!res.ok || !res.valid || !res.voucherCode) {
+      if (res.partnerDiscount !== undefined) {
+        setPartnerDiscount(res.partnerDiscount);
+        if (typeof res.total === 'number' && typeof res.subtotal === 'number') {
+          const pdAmt = res.partnerDiscount?.discountVnd ?? 0;
+          setServerTotals({
+            subtotal: res.subtotal,
+            promoDiscount: 0,
+            partnerDiscountVnd: pdAmt,
+            discount: pdAmt,
+            vatVnd: res.vatVnd ?? 0,
+            vatRatePercent: res.vatRatePercent ?? 0,
+            total: res.total,
+          });
+        }
+      }
       setManualVoucherCode(null);
       setAppliedVoucherInfo(null);
       setVoucherMsg({ ok: false, text: res.error || 'Mã ưu đãi không hợp lệ cho suất diễn này.' });
