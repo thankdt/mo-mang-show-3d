@@ -433,7 +433,11 @@ export function InteractiveSeatMap2D({
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
       >
-        <svg viewBox="2 6 624 446" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
+        <svg
+          viewBox="2 6 624 446"
+          className={`w-full h-full ${mobileHero ? 'pt-1.5' : ''}`}
+          preserveAspectRatio={mobileHero ? 'xMidYMin meet' : 'xMidYMid meet'}
+        >
           <defs>
             {/* Official starry royal-blue backdrop gradients */}
             <linearGradient id="mm2dBg" x1="0" y1="0" x2="0" y2="1">
@@ -466,7 +470,7 @@ export function InteractiveSeatMap2D({
             transform={`translate(${320 + pan.x * zoom}, ${230 + pan.y * zoom}) scale(${zoom}) translate(-320, -230)`}
           >
             {/* === LUMINOUS STARRY MIDNIGHT BACKDROP (Matching Official Map!) === */}
-            <rect x="-240" y="-180" width="1120" height="820" fill="url(#mm2dBg)" />
+            <rect x="-240" y="-180" width="1120" height="1060" fill="url(#mm2dBg)" />
             <rect x="0" y="0" width="640" height="460" fill="url(#mm2dStageBeam)" />
             {/* Subtle concert light shafts */}
             <polygon points="300,0 396,0 442,218 254,218" fill="#60A5FA" opacity="0.065" />
@@ -929,33 +933,42 @@ export function InteractiveSeatMap2D({
           </g>
         </svg>
 
-        {/* === FLOATING GLASS OVERLAYS (Mobile Hero Mode) === */}
+        {/* === FLOATING GLASS OVERLAYS (Mobile Hero Mode — Bottom Sky Only so 2D Map sits clean & high at top!) === */}
         {mobileHero && (
           <>
-            {/* Top-left compact live availability / lifecycle badge */}
-            <div className="pointer-events-none absolute top-2 left-2.5 flex items-center gap-1.5">
-              <span className="px-2.5 py-1 rounded-full bg-[#06102B]/80 backdrop-blur-md border border-white/15 text-[10.5px] font-semibold text-[#BFDBFE] flex items-center gap-1.5 shadow-lg">
+            {/* Bottom-left compact live availability + zoom/pinch hint in open lower sky */}
+            <div className="pointer-events-none absolute bottom-2 left-2.5 z-10 flex flex-wrap items-center gap-1.5 max-w-[66%]">
+              <span className="px-2 py-0.5 rounded-full bg-[#06102B]/80 backdrop-blur-md border border-white/15 text-[10px] font-semibold text-[#BFDBFE] flex items-center gap-1 shadow-lg tabular-nums">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 {stats.available}/{stats.total} trống
               </span>
               {statusBadge && (
                 <span
-                  className={`px-2 py-1 rounded-full text-[10px] font-bold backdrop-blur-md shadow-lg ${statusBadge.className}`}
+                  className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold backdrop-blur-md shadow-lg ${statusBadge.className}`}
                 >
                   {statusBadge.label}
                 </span>
               )}
+              {zoom > 1.05 ? (
+                <span className="px-2 py-0.5 rounded-full bg-[#06102B]/80 backdrop-blur-md border border-[#E8B951]/35 text-[10px] font-semibold text-[#F9DE91] flex items-center gap-1 shadow-lg tabular-nums">
+                  <Maximize2 className="w-2.5 h-2.5" /> {zoom.toFixed(1)}x
+                </span>
+              ) : !activeSeatId && cartSeatIds.length === 0 ? (
+                <span className="px-2 py-0.5 rounded-full bg-[#06102B]/72 backdrop-blur-md border border-white/15 text-[9.5px] text-white/75 shadow-lg">
+                  Chụm 2 ngón phóng to
+                </span>
+              ) : null}
             </div>
 
-            {/* Bottom-right thumb-reachable floating vertical zoom capsule */}
-            <div className="absolute bottom-2.5 right-2.5 flex flex-col gap-1 p-1 rounded-2xl bg-[#06102B]/82 backdrop-blur-md border border-white/15 shadow-xl">
+            {/* Bottom-right thumb-reachable compact horizontal zoom capsule */}
+            <div className="absolute bottom-2 right-2.5 z-10 flex items-center gap-1 p-1 rounded-xl bg-[#06102B]/82 backdrop-blur-md border border-white/15 shadow-xl">
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(3.8, z + 0.55))}
                 aria-label="Phóng to sơ đồ"
-                className="w-8 h-8 rounded-xl bg-white/10 active:bg-white/25 text-white flex items-center justify-center transition"
+                className="w-7 h-7 rounded-lg bg-white/10 active:bg-white/25 text-white flex items-center justify-center transition"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
@@ -967,33 +980,20 @@ export function InteractiveSeatMap2D({
                   })
                 }
                 aria-label="Thu nhỏ sơ đồ"
-                className="w-8 h-8 rounded-xl bg-white/10 active:bg-white/25 text-white flex items-center justify-center transition"
+                className="w-7 h-7 rounded-lg bg-white/10 active:bg-white/25 text-white flex items-center justify-center transition"
               >
-                <Minus className="w-4 h-4" />
+                <Minus className="w-3.5 h-3.5" />
               </button>
               {zoom > 1.05 && (
                 <button
                   type="button"
                   onClick={resetView}
                   aria-label="Về toàn cảnh sơ đồ"
-                  className="w-8 h-8 rounded-xl bg-[#E8B951]/25 active:bg-[#E8B951]/40 text-[#F9DE91] flex items-center justify-center transition"
+                  className="w-7 h-7 rounded-lg bg-[#E8B951]/25 active:bg-[#E8B951]/40 text-[#F9DE91] flex items-center justify-center transition"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
               )}
-            </div>
-
-            {/* Top-right subtle zoom indicator (over empty upper sky, NEVER covering bottom-left E12-E7 seats!) */}
-            <div className="pointer-events-none absolute top-2 right-2.5">
-              {zoom > 1.05 ? (
-                <div className="px-2.5 py-1 rounded-full bg-[#06102B]/80 backdrop-blur-md border border-[#E8B951]/35 text-[10px] font-semibold text-[#F9DE91] flex items-center gap-1 shadow-lg">
-                  <Maximize2 className="w-2.5 h-2.5" /> {zoom.toFixed(1)}x
-                </div>
-              ) : !activeSeatId && cartSeatIds.length === 0 ? (
-                <div className="px-2.5 py-1 rounded-full bg-[#06102B]/72 backdrop-blur-md border border-white/15 text-[10px] text-white/75 shadow-lg">
-                  Chụm 2 ngón phóng to
-                </div>
-              ) : null}
             </div>
           </>
         )}
