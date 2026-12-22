@@ -284,11 +284,11 @@ export function TopNavBar() {
           )}
         </button>
 
-        {/* Sale nhà / CTV Login & KPI Portal Button */}
+        {/* Sales nhà / CTV ngoài / Đại Lý The Q Login & KPI Portal Button */}
         <button
           type="button"
           onClick={() => setSellerPortalOpen(true)}
-          title="Đăng nhập Sale của nhà / Cộng tác viên (CTV) & Xem KPI"
+          title="Đăng nhập Sales nhà / CTV ngoài / Đại Lý The Q & Xem KPI"
           className={`hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             savedSeller
               ? 'bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 hover:bg-emerald-500/30'
@@ -300,7 +300,7 @@ export function TopNavBar() {
           />
           <span>
             {savedSeller
-              ? savedSeller.sellerCode || activeRefCode || 'KPI Sale/CTV'
+              ? savedSeller.sellerCode || activeRefCode || 'KPI'
               : 'Sale / CTV'}
           </span>
         </button>

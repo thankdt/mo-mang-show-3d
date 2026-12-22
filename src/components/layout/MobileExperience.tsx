@@ -1148,7 +1148,7 @@ export function MobileExperience() {
                 <TrendingUp className="w-4 h-4" />
                 {savedSeller
                   ? `KPI ${savedSeller.sellerCode || savedSeller.fullName}`
-                  : 'Đăng nhập Sale nhà / CTV & Xem KPI'}
+                  : 'Đăng nhập Sales / CTV / Đại Lý The Q'}
               </button>
 
               <button

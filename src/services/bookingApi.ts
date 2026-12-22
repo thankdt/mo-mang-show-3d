@@ -175,10 +175,10 @@ export async function lookupReferralSeller(
     if (found) {
       const roleLabel =
         found.agencyType === 'SALES'
-          ? 'Sale của nhà'
+          ? 'Sales nhà'
           : found.agencyType === 'CTV'
-            ? 'Cộng tác viên (CTV)'
-            : 'Đại lý';
+            ? 'CTV ngoài (CTV)'
+            : 'Đại Lý The Q';
       return { fullName: found.name, role: roleLabel, refCode: found.code };
     }
     return { fullName: `Mã giới thiệu ${refCode}`, role: 'Đối tác', refCode };

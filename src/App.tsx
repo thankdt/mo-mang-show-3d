@@ -253,24 +253,30 @@ export function App() {
       return;
     }
 
-    // Restore logged-in Sale nhà / CTV referral attribution automatically on page load
+    // Restore logged-in Sales nhà / CTV ngoài / Đại Lý The Q referral attribution automatically on page load
     const savedSeller = getSavedSellerSession();
     if (savedSeller?.sellerCode) {
       applySellerReferral(
         savedSeller.sellerCode,
         savedSeller.fullName,
-        savedSeller.agencyType === 'CTV' ? 'Cộng tác viên (CTV)' : 'Sale của nhà',
+        savedSeller.agencyType === 'CTV'
+          ? 'CTV ngoài (CTV)'
+          : savedSeller.agencyType === 'AGENCY'
+            ? 'Đại Lý The Q'
+            : 'Sales nhà',
       );
     }
 
-    // Deep-link to Sale nhà / CTV login & KPI portal (`?seller=1`, `#sale`, `#ctv`, `/sale`, `/ctv`)
+    // Deep-link to Sales nhà / CTV ngoài / Đại Lý The Q login & KPI portal (`?seller=1`, `#sale`, `#ctv`, `#theq`, `/sale`, `/ctv`, `/theq`)
     const initialParams = new URLSearchParams(window.location.search);
     if (
       initialParams.get('seller') === '1' ||
       window.location.hash === '#sale' ||
       window.location.hash === '#ctv' ||
+      window.location.hash === '#theq' ||
       window.location.pathname === '/sale' ||
-      window.location.pathname === '/ctv'
+      window.location.pathname === '/ctv' ||
+      window.location.pathname === '/theq'
     ) {
       setSellerPortalOpen(true);
     }

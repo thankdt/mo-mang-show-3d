@@ -27,9 +27,9 @@ import {
 import { useVenueStore } from '@/store/useVenueStore';
 
 const PARTNER_LABEL: Record<SellerPartnerType, string> = {
-  SALES: 'Sale của nhà',
-  CTV: 'Cộng tác viên (CTV)',
-  AGENCY: 'Đại lý phân phối',
+  SALES: 'Sales nhà',
+  CTV: 'CTV ngoài (CTV)',
+  AGENCY: 'Đại Lý The Q',
 };
 
 function formatVnd(amount: number): string {
@@ -179,13 +179,15 @@ export function SellerPortalModal() {
   };
 
   const isCtv = kpi?.seller?.agencyType === 'CTV';
+  const isTheQ = kpi?.seller?.agencyType === 'AGENCY';
+  const isSales = kpi?.seller?.agencyType === 'SALES';
 
   return (
     <div
       className="fixed inset-0 z-50 bg-[#060913]/88 backdrop-blur-xl flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label="Cổng đăng nhập và KPI Sale nhà / CTV"
+      aria-label="Cổng đăng nhập và KPI Sales nhà / CTV ngoài / Đại Lý The Q"
     >
       <div className="relative w-full max-w-3xl max-h-[92dvh] overflow-y-auto rounded-[24px] bg-gradient-to-b from-[#13192B] to-[#0B101D] border border-[#E8B951]/35 shadow-[0_24px_80px_rgba(0,0,0,0.75)] text-white">
         {/* Sticky Top Bar */}
@@ -202,14 +204,16 @@ export function SellerPortalModal() {
               <h2 className="text-sm sm:text-base font-bold text-[#F9DE91] truncate">
                 {kpi
                   ? isCtv
-                    ? 'Cổng Cộng tác viên (CTV) — Thống kê bán vé'
-                    : 'Cổng Sale của nhà — KPI & Hoa hồng theo Show'
-                  : 'Đăng nhập Sale của nhà / Cộng tác viên (CTV)'}
+                    ? 'Cổng CTV ngoài — Doanh số & Hoa hồng theo Show'
+                    : isTheQ
+                      ? 'Cổng Đại Lý The Q — Chiết khấu ưu đãi & Doanh số'
+                      : 'Cổng Sales nhà — Thống kê KPI theo Show'
+                  : 'Đăng nhập Sales nhà / CTV ngoài / Đại Lý The Q'}
               </h2>
               <p className="text-[11px] text-white/60 truncate">
                 {kpi
                   ? `${kpi.user.fullName} · ${kpi.user.email}`
-                  : 'Theo dõi KPI, số lượng vé bán, % hoa hồng từng show và link giới thiệu.'}
+                  : 'Theo dõi KPI, số lượng vé bán, chiết khấu từng show và link giới thiệu.'}
               </p>
             </div>
           </div>
@@ -259,11 +263,12 @@ export function SellerPortalModal() {
             <form onSubmit={handleLogin} className="max-w-md mx-auto py-4 space-y-4">
               <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-4 text-xs text-white/75 space-y-1.5">
                 <div className="font-semibold text-[#F9DE91] flex items-center gap-1.5">
-                  <Award className="w-4 h-4" /> Dành cho Sale nhà &amp; Cộng tác viên Mơ Màng Show
+                  <Award className="w-4 h-4" /> Dành cho Sales nhà, CTV ngoài &amp; Đại Lý The Q
                 </div>
                 <p className="leading-relaxed">
                   Đăng nhập bằng tài khoản được Quản trị viên cấp để tự động gắn mã giới thiệu khi
-                  đặt vé hộ khách, xem % hoa hồng riêng từng show và thống kê KPI theo thời gian thực.
+                  đặt vé hộ khách, theo dõi KPI theo thời gian thực và xem mức chiết khấu từng show
+                  (dành cho CTV ngoài &amp; Đại Lý The Q).
                 </p>
               </div>
 
@@ -331,12 +336,13 @@ export function SellerPortalModal() {
             <div className="py-10 text-center space-y-3 max-w-md mx-auto">
               <UserCheck className="w-10 h-10 text-[#E8B951] mx-auto" />
               <div className="text-base font-bold text-white">
-                Tài khoản chưa gắn mã Sale nhà / CTV
+                Tài khoản chưa gắn mã Sales nhà / CTV / Đại Lý The Q
               </div>
               <p className="text-xs text-white/70 leading-relaxed">
                 Tài khoản <strong>{kpi.user.email}</strong> đã đăng nhập thành công nhưng chưa được
-                gắn hồ sơ bán hàng Sale nhà hoặc Cộng tác viên. Vui lòng liên hệ Quản trị viên để
-                gán chức danh <strong>Sale của nhà</strong> hoặc <strong>Cộng tác viên (CTV)</strong>.
+                gắn hồ sơ bán hàng. Vui lòng liên hệ Quản trị viên để gán chức danh{' '}
+                <strong>Sales nhà</strong>, <strong>Cộng tác viên (CTV)</strong> hoặc{' '}
+                <strong>Đại Lý The Q</strong>.
               </p>
             </div>
           ) : (
@@ -350,7 +356,9 @@ export function SellerPortalModal() {
                       className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wide ${
                         isCtv
                           ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                          : 'bg-[#E8B951]/25 text-[#F9DE91] border border-[#E8B951]/50'
+                          : isTheQ
+                            ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/50'
+                            : 'bg-[#E8B951]/25 text-[#F9DE91] border border-[#E8B951]/50'
                       }`}
                     >
                       {PARTNER_LABEL[kpi.seller.agencyType]}
@@ -358,12 +366,18 @@ export function SellerPortalModal() {
                     <span className="font-mono text-sm font-bold text-white px-2.5 py-0.5 rounded-lg bg-black/40 border border-white/15">
                       {kpi.seller.code}
                     </span>
-                    <span className="text-xs text-white/75">
-                      Hoa hồng mặc định:{' '}
-                      <strong className="text-[#F9DE91]">
-                        {formatPct(kpi.seller.defaultCommissionRateBps)}
-                      </strong>
-                    </span>
+                    {isSales ? (
+                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/10 text-white/80 border border-white/15">
+                        Lương cứng · Không áp dụng chiết khấu %
+                      </span>
+                    ) : (
+                      <span className="text-xs text-white/75">
+                        Chiết khấu mặc định:{' '}
+                        <strong className="text-[#F9DE91]">
+                          {formatPct(kpi.seller.defaultCommissionRateBps)}
+                        </strong>
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -371,7 +385,9 @@ export function SellerPortalModal() {
                       setActiveNav('seats');
                       setSellerPortalOpen(false);
                       setToast(
-                        `Đang đặt vé với mã ${kpi.seller!.code} — đơn sẽ tự động tính KPI & hoa hồng của bạn`,
+                        isSales
+                          ? `Đang đặt vé với mã ${kpi.seller!.code} — đơn sẽ tự động ghi nhận KPI của bạn`
+                          : `Đang đặt vé với mã ${kpi.seller!.code} — đơn sẽ tự động tính doanh số & hoa hồng của bạn`,
                       );
                     }}
                     className="gold-cta px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
@@ -424,12 +440,16 @@ export function SellerPortalModal() {
                 )}
               </div>
 
-              {/* 4 KPI Summary Cards */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {/* KPI Summary Cards */}
+              <div
+                className={`grid gap-2.5 ${
+                  isSales ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 lg:grid-cols-4'
+                }`}
+              >
                 <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
                   <div className="text-[11px] text-white/60 flex items-center gap-1">
                     <Ticket className="w-3.5 h-3.5 text-emerald-400" />
-                    {isCtv ? 'Số lượng vé bán' : 'Vé đã chốt (KPI)'}
+                    {isSales ? 'Vé đã chốt (KPI)' : 'Số lượng vé bán'}
                   </div>
                   <div className="mt-1 text-2xl font-bold text-emerald-300 tabular-nums">
                     {kpi.summary.ticketsSoldCount} <span className="text-xs font-medium">vé</span>
@@ -442,7 +462,7 @@ export function SellerPortalModal() {
                 <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
                   <div className="text-[11px] text-white/60 flex items-center gap-1">
                     <TrendingUp className="w-3.5 h-3.5 text-[#E8B951]" />
-                    Tổng doanh số
+                    {isSales ? 'Tổng doanh số (KPI)' : 'Tổng doanh số'}
                   </div>
                   <div className="mt-1 text-lg sm:text-xl font-bold text-white tabular-nums">
                     {formatVnd(kpi.summary.grossRevenueVnd)}
@@ -454,28 +474,45 @@ export function SellerPortalModal() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
-                  <div className="text-[11px] text-white/60 flex items-center gap-1">
-                    <Percent className="w-3.5 h-3.5 text-[#F9DE91]" />
-                    Tổng hoa hồng
+                {isSales ? (
+                  <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
+                    <div className="text-[11px] text-white/60 flex items-center gap-1">
+                      <Award className="w-3.5 h-3.5 text-[#F9DE91]" />
+                      Chính sách lương
+                    </div>
+                    <div className="mt-1 text-base sm:text-lg font-bold text-white">
+                      Lương cứng
+                    </div>
+                    <div className="text-[11px] text-white/55 mt-0.5">
+                      Không áp dụng chiết khấu %
+                    </div>
                   </div>
-                  <div className="mt-1 text-lg sm:text-xl font-bold text-[#F9DE91] tabular-nums">
-                    {formatVnd(kpi.summary.totalCommissionVnd)}
-                  </div>
-                  <div className="text-[11px] text-white/50 tabular-nums mt-0.5">
-                    Tính tự động theo từng show
-                  </div>
-                </div>
+                ) : (
+                  <>
+                    <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
+                      <div className="text-[11px] text-white/60 flex items-center gap-1">
+                        <Percent className="w-3.5 h-3.5 text-[#F9DE91]" />
+                        Tổng hoa hồng
+                      </div>
+                      <div className="mt-1 text-lg sm:text-xl font-bold text-[#F9DE91] tabular-nums">
+                        {formatVnd(kpi.summary.totalCommissionVnd)}
+                      </div>
+                      <div className="text-[11px] text-white/50 tabular-nums mt-0.5">
+                        {isTheQ ? 'Mức ưu đãi Đại Lý The Q' : 'Tính tự động theo từng show'}
+                      </div>
+                    </div>
 
-                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
-                  <div className="text-[11px] text-white/60">Trạng thái quyết toán</div>
-                  <div className="mt-1 text-lg sm:text-xl font-bold text-amber-300 tabular-nums">
-                    {formatVnd(kpi.summary.accruedCommissionVnd)}
-                  </div>
-                  <div className="text-[11px] text-emerald-300/85 tabular-nums mt-0.5">
-                    Đã nhận: {formatVnd(kpi.summary.settledCommissionVnd)}
-                  </div>
-                </div>
+                    <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
+                      <div className="text-[11px] text-white/60">Trạng thái quyết toán</div>
+                      <div className="mt-1 text-lg sm:text-xl font-bold text-amber-300 tabular-nums">
+                        {formatVnd(kpi.summary.accruedCommissionVnd)}
+                      </div>
+                      <div className="text-[11px] text-emerald-300/85 tabular-nums mt-0.5">
+                        Đã nhận: {formatVnd(kpi.summary.settledCommissionVnd)}
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Sub-tabs: Per-Show Commission & KPI vs Recent Orders */}
@@ -489,7 +526,9 @@ export function SellerPortalModal() {
                       : 'text-white/65 hover:text-white bg-white/[0.04]'
                   }`}
                 >
-                  Hoa hồng &amp; KPI theo từng Show ({kpi.byShow.length})
+                  {isSales
+                    ? `KPI theo từng Show (${kpi.byShow.length})`
+                    : `Hoa hồng & Doanh số theo Show (${kpi.byShow.length})`}
                 </button>
                 <button
                   type="button"
@@ -525,12 +564,14 @@ export function SellerPortalModal() {
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs tabular-nums">
-                          <div className="text-right">
-                            <div className="text-[10px] text-white/50">Mức HH show</div>
-                            <span className="inline-block px-2 py-0.5 rounded-md bg-[#E8B951]/20 text-[#F9DE91] font-bold">
-                              {formatPct(sh.effectiveRateBps)}
-                            </span>
-                          </div>
+                          {!isSales && (
+                            <div className="text-right">
+                              <div className="text-[10px] text-white/50">Mức HH show</div>
+                              <span className="inline-block px-2 py-0.5 rounded-md bg-[#E8B951]/20 text-[#F9DE91] font-bold">
+                                {formatPct(sh.effectiveRateBps)}
+                              </span>
+                            </div>
+                          )}
                           <div className="text-right">
                             <div className="text-[10px] text-white/50">Số vé bán</div>
                             <div className="font-bold text-emerald-300">{sh.ticketsSoldCount} vé</div>
@@ -539,12 +580,14 @@ export function SellerPortalModal() {
                             <div className="text-[10px] text-white/50">Doanh số</div>
                             <div className="font-semibold text-white">{formatVnd(sh.revenueVnd)}</div>
                           </div>
-                          <div className="text-right min-w-[82px]">
-                            <div className="text-[10px] text-white/50">Hoa hồng</div>
-                            <div className="font-bold text-[#F9DE91]">
-                              {formatVnd(sh.commissionVnd)}
+                          {!isSales && (
+                            <div className="text-right min-w-[82px]">
+                              <div className="text-[10px] text-white/50">Hoa hồng</div>
+                              <div className="font-bold text-[#F9DE91]">
+                                {formatVnd(sh.commissionVnd)}
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </div>
                       </div>
                     ))
@@ -595,9 +638,11 @@ export function SellerPortalModal() {
                         </div>
                         <div className="text-right tabular-nums">
                           <div className="font-semibold text-white">{formatVnd(ord.totalVnd)}</div>
-                          <div className="text-[11px] text-[#F9DE91] font-bold">
-                            +{formatVnd(ord.commissionVnd)} ({formatPct(ord.appliedRateBps)})
-                          </div>
+                          {!isSales && (
+                            <div className="text-[11px] text-[#F9DE91] font-bold">
+                              +{formatVnd(ord.commissionVnd)} ({formatPct(ord.appliedRateBps)})
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))

@@ -715,8 +715,10 @@ export function BookingModal() {
                 <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/12 border border-emerald-400/35 text-xs text-emerald-200">
                   <UserCheck className="w-4 h-4 shrink-0 text-emerald-400" />
                   <span>
-                    Mã hỗ trợ đại lý / CTV: <strong className="font-mono text-white">{activeRefCode}</strong>
-                    {activeRefSeller ? ` (${activeRefSeller.fullName})` : ''}
+                    Mã giới thiệu: <strong className="font-mono text-white">{activeRefCode}</strong>
+                    {activeRefSeller
+                      ? ` (${activeRefSeller.fullName} · ${activeRefSeller.role})`
+                      : ''}
                   </span>
                 </div>
               )}
