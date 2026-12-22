@@ -10,20 +10,24 @@ import {
   Compass,
   Cpu,
   Eye,
+  Home,
   Info,
   Layers,
+  List,
   Map as MapIcon,
   MapPin,
   Menu,
   Moon,
   Plus,
   RotateCcw,
+  Search,
   Sparkles,
   Sun,
   Sunrise,
   Tag,
   Ticket,
   TrendingUp,
+  Users,
   X,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
@@ -41,7 +45,7 @@ import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import { getEffectiveSeatPricing, getShowPriceRange, getShowTierColor } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW, filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
-import type { GraphicsQuality, NavSection } from '@/types/venue';
+import type { GraphicsQuality } from '@/types/venue';
 
 const MOOD_LABEL = {
   night: 'Đêm',
@@ -66,13 +70,6 @@ const ZONE_PRESET_LABELS: Record<string, string> = {
   'zone-e': 'Tầng trên E',
 };
 
-const MOBILE_NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof Sparkles }> = [
-  { id: 'seats', label: 'Chọn ghế 2D/3D', icon: MapIcon },
-  { id: 'schedule', label: 'Lịch diễn', icon: Calendar },
-  { id: 'about', label: 'Giới thiệu', icon: Info },
-  { id: 'my-tickets', label: 'Vé của tôi', icon: Ticket },
-];
-
 /**
  * V5.0 DEDICATED FLAGSHIP MOBILE & TABLET SPATIAL EXPERIENCE (< 1024px):
  * - Single clean floating top header (Compact Logo + Show Switcher + Lighting Mood + Menu)
@@ -88,6 +85,13 @@ export function MobileExperience() {
   const setMobileDrawerOpen = useVenueStore((s) => s.setMobileDrawerOpen);
   const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
   const setMobileViewMode = useVenueStore((s) => s.setMobileViewMode);
+  const sidebarTab = useVenueStore((s) => s.sidebarTab);
+  const setSidebarTab = useVenueStore((s) => s.setSidebarTab);
+  const onlyAvailable = useVenueStore((s) => s.onlyAvailable);
+  const setOnlyAvailable = useVenueStore((s) => s.setOnlyAvailable);
+  const searchQuery = useVenueStore((s) => s.searchQuery);
+  const setSearchQuery = useVenueStore((s) => s.setSearchQuery);
+  const findAdjacentSeats = useVenueStore((s) => s.findAdjacentSeats);
   const activeSeatId = useVenueStore((s) => s.activeSeatId);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
   const ordersCount = useVenueStore((s) => s.orders.length);
@@ -180,6 +184,8 @@ export function MobileExperience() {
   if (isZenFullscreen || activeNav === 'admin') return null;
 
   const show = visibleShows.find((x) => x.id === selectedShowId) ?? visibleShows[0] ?? EMPTY_UPCOMING_SHOW;
+  const showLifecycle = getShowLifecycle(show, availableByShow[show.id]);
+  const hasMenuActiveTools = sidebarTab === 'list' || onlyAvailable || searchQuery.trim().length > 0;
   const activeSeat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
   const total = cartSeatIds.reduce((sum, id) => {
     const s = SEATS_BY_ID[id];
@@ -492,11 +498,13 @@ export function MobileExperience() {
                 aria-label="Menu & Công cụ"
               >
                 <Menu className="w-3.5 h-3.5 text-[#F9DE91]" />
-                {ordersCount > 0 && (
+                {ordersCount > 0 ? (
                   <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-[#E8B951] text-[#141008] text-[8.5px] font-bold flex items-center justify-center">
                     {ordersCount}
                   </span>
-                )}
+                ) : hasMenuActiveTools ? (
+                  <span className="absolute top-0 right-0 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#070E20]" />
+                ) : null}
               </button>
             </div>
           </header>
@@ -1005,108 +1013,286 @@ export function MobileExperience() {
       )}
 
       {/* ====================================================================
-          7. MOBILE NAVIGATION & 3D TOOLS BOTTOM SHEET
+          7. REDESIGNED LUXURY MOBILE MENU & SEAT TOOLS BOTTOM SHEET
          ==================================================================== */}
       {menuSheetOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex flex-col justify-end"
+          className="fixed inset-0 z-50 bg-black/72 backdrop-blur-sm flex flex-col justify-end"
           onClick={() => setMenuSheetOpen(false)}
         >
           <div
-            className="mobile-sheet-glass w-full max-h-[82dvh] rounded-t-[28px] flex flex-col overflow-hidden pb-safe"
+            className="mobile-sheet-glass w-full max-h-[86dvh] rounded-t-[26px] flex flex-col overflow-hidden pb-safe"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Native Drag Handle */}
             <div className="pt-2.5 pb-1 flex justify-center shrink-0">
-              <div className="w-10 h-1 rounded-full bg-white/25" />
+              <div className="w-9 h-1 rounded-full bg-white/25" />
             </div>
-            <div className="flex items-center justify-between px-4 pb-3 border-b border-white/10">
-              <span className="text-sm font-bold text-[#F9DE91]">Menu & Công cụ 3D</span>
+
+            {/* Branded Sheet Header */}
+            <div className="flex items-center justify-between gap-2 px-4 pb-3 border-b border-white/[0.08] shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <MoMangLogo compact className="h-6 w-auto shrink-0" />
+                <div className="min-w-0 leading-tight">
+                  <div className="text-[12.5px] font-bold text-white truncate">
+                    {formatShowDisplayName(show.artist)}
+                  </div>
+                  <div className="text-[10px] text-[#F9DE91]/80 truncate">
+                    Công cụ chọn ghế &amp; Điều hướng
+                  </div>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setMenuSheetOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center"
+                className="w-7 h-7 rounded-full bg-white/[0.08] border border-white/[0.10] text-white/85 flex items-center justify-center shrink-0 active:scale-95 transition"
                 aria-label="Đóng menu"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <div className="p-4 space-y-4 overflow-y-auto">
-              {/* Quick 2D vs 3D Mode Switcher */}
-              <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-white/[0.05] border border-white/10">
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleSwitchTo2D();
-                    setMenuSheetOpen(false);
-                  }}
-                  className={`py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold transition ${
-                    activeNav === 'seats' && mobileViewMode === '2d'
-                      ? 'bg-[#E8B951] text-[#141008]'
-                      : 'text-white/80'
-                  }`}
-                >
-                  <MapIcon className="w-4 h-4" /> Sơ đồ vé 2D
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleSwitchTo3D();
-                    setMenuSheetOpen(false);
-                  }}
-                  className={`py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold transition ${
-                    activeNav === 'seats' && mobileViewMode === '3d'
-                      ? 'bg-[#E8B951] text-[#141008]'
-                      : 'text-white/80'
-                  }`}
-                >
-                  <Box className="w-4 h-4" /> Không gian 3D
-                </button>
-              </div>
-
-              {/* Main Navigation Grid */}
-              <div className="grid grid-cols-2 gap-2">
-                {MOBILE_NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeNav === item.id;
-                  return (
+            <div className="p-3.5 space-y-3.5 overflow-y-auto">
+              {/* SECTION 1: Seat Map Tools (Search + 3-Way Mode + 2 Adjacent + Only Available) */}
+              <div className="rounded-2xl p-3 bg-white/[0.035] border border-white/[0.08] space-y-2.5">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="text-[9.5px] uppercase tracking-[0.16em] text-white/45 font-bold">
+                    Tìm &amp; Chọn ghế nhanh
+                  </span>
+                  {(onlyAvailable || searchQuery.trim()) && (
                     <button
-                      key={item.id}
                       type="button"
                       onClick={() => {
-                        setActiveNav(item.id);
+                        setOnlyAvailable(false);
+                        setSearchQuery('');
+                      }}
+                      className="text-[10.5px] font-semibold text-[#F9DE91]"
+                    >
+                      Đặt lại lọc
+                    </button>
+                  )}
+                </div>
+
+                {/* Inline Seat Code Search */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setActiveNav('seats');
+                    setMobileViewMode('2d');
+                    setMenuSheetOpen(false);
+                  }}
+                  className="relative flex items-center gap-1.5"
+                >
+                  <div className="relative flex-1 min-w-0">
+                    <Search className="w-3.5 h-3.5 text-white/45 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="seat-search-mobile-menu"
+                      name="seatSearch"
+                      aria-label="Tìm mã ghế"
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Tìm mã ghế (VD: A1-10, D5-10)..."
+                      className="w-full pl-8 pr-7 py-2 rounded-xl bg-black/40 border border-white/[0.10] text-[13px] text-white placeholder:text-white/40 focus:border-[#E8B951]/60 outline-none"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Xóa tìm kiếm"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-white/50 active:text-white"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {searchQuery.trim() && (
+                    <button
+                      type="submit"
+                      className="px-3 py-2 rounded-xl bg-[#E8B951] text-[#141008] text-[11.5px] font-bold shrink-0 active:scale-95 transition"
+                    >
+                      Tìm
+                    </button>
+                  )}
+                </form>
+
+                {/* Unified 3-Way View Mode Switcher: Sơ đồ 2D | Danh sách | 3D */}
+                <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/40 border border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSidebarTab('map');
+                      handleSwitchTo2D();
+                      setMenuSheetOpen(false);
+                    }}
+                    className={`py-2 px-1.5 rounded-lg flex items-center justify-center gap-1 text-[11px] font-bold transition ${
+                      activeNav === 'seats' && mobileViewMode === '2d' && sidebarTab === 'map'
+                        ? 'bg-[#E8B951] text-[#141008] shadow-sm'
+                        : 'text-white/75 active:text-white'
+                    }`}
+                  >
+                    <MapIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>Sơ đồ</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSidebarTab('list');
+                      handleSwitchTo2D();
+                      setMenuSheetOpen(false);
+                    }}
+                    className={`py-2 px-1.5 rounded-lg flex items-center justify-center gap-1 text-[11px] font-bold transition ${
+                      activeNav === 'seats' && mobileViewMode === '2d' && sidebarTab === 'list'
+                        ? 'bg-[#E8B951] text-[#141008] shadow-sm'
+                        : 'text-white/75 active:text-white'
+                    }`}
+                  >
+                    <List className="w-3.5 h-3.5 shrink-0" />
+                    <span>Danh sách</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleSwitchTo3D();
+                      setMenuSheetOpen(false);
+                    }}
+                    className={`py-2 px-1.5 rounded-lg flex items-center justify-center gap-1 text-[11px] font-bold transition ${
+                      activeNav === 'seats' && mobileViewMode === '3d'
+                        ? 'bg-[#E8B951] text-[#141008] shadow-sm'
+                        : 'text-white/75 active:text-white'
+                    }`}
+                  >
+                    <Box className="w-3.5 h-3.5 shrink-0" />
+                    <span>Xem 3D</span>
+                  </button>
+                </div>
+
+                {/* Quick Pick 2 Adjacent Seats + Only Available Toggle */}
+                <div className={`grid gap-2 ${showLifecycle.isBookable ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  {showLifecycle.isBookable && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSidebarTab('map');
+                        handleSwitchTo2D();
+                        findAdjacentSeats(2);
                         setMenuSheetOpen(false);
                       }}
-                      className={`p-3 rounded-2xl flex items-center justify-between gap-2 text-xs font-semibold transition active:scale-[0.98] ${
-                        active
-                          ? 'bg-[#E8B951] text-[#141008]'
-                          : 'bg-white/[0.06] text-white border border-white/10'
-                      }`}
+                      className="py-2 px-2.5 rounded-xl bg-[#E8B951]/[0.14] active:bg-[#E8B951]/25 border border-[#E8B951]/40 text-[11.5px] font-bold text-[#F9DE91] flex items-center justify-center gap-1.5 active:scale-[0.98] transition"
                     >
-                      <span className="flex items-center gap-2">
-                        <Icon className="w-4 h-4" />
-                        <span>{item.label}</span>
-                      </span>
-                      {item.id === 'my-tickets' && ordersCount > 0 && (
-                        <span
-                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            active ? 'bg-[#141008]/20 text-[#141008]' : 'bg-[#E8B951] text-[#141008]'
-                          }`}
-                        >
-                          {ordersCount}
-                        </span>
-                      )}
+                      <Users className="w-3.5 h-3.5 shrink-0" />
+                      <span>Chọn 2 ghế liền</span>
                     </button>
-                  );
-                })}
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOnlyAvailable(!onlyAvailable);
+                    }}
+                    className={`py-2 px-2.5 rounded-xl border text-[11.5px] font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition ${
+                      onlyAvailable
+                        ? 'bg-emerald-500/[0.20] text-emerald-200 border-emerald-400/50'
+                        : 'bg-white/[0.05] text-white/85 border-white/[0.10]'
+                    }`}
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full ${
+                        onlyAvailable ? 'bg-emerald-400' : 'bg-white/35'
+                      }`}
+                    />
+                    <span>{onlyAvailable ? 'Đang lọc: Ghế trống' : 'Chỉ hiện ghế trống'}</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Quick 3D Spatial Tools */}
-              <div className="space-y-2">
-                <div className="text-[10px] uppercase tracking-[0.18em] text-white/50 font-semibold px-0.5">
-                  Tiện ích không gian 3D
+              {/* SECTION 2: Clean 4-Tile Native Navigation Bar */}
+              <div className="space-y-1.5">
+                <div className="text-[9.5px] uppercase tracking-[0.16em] text-white/45 font-bold px-0.5">
+                  Điều hướng
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-4 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleGoHome}
+                    className="py-2.5 px-1 rounded-xl bg-white/[0.04] active:bg-white/[0.10] border border-white/[0.08] flex flex-col items-center justify-center gap-1 text-[10.5px] font-semibold text-white/85 transition active:scale-[0.97]"
+                  >
+                    <Home className="w-4 h-4 text-[#F9DE91]" />
+                    <span>Trang chủ</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveNav('schedule');
+                      setMenuSheetOpen(false);
+                    }}
+                    className={`py-2.5 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 text-[10.5px] font-semibold transition active:scale-[0.97] ${
+                      activeNav === 'schedule'
+                        ? 'bg-[#E8B951]/[0.18] border-[#E8B951]/55 text-[#F9DE91]'
+                        : 'bg-white/[0.04] border-white/[0.08] text-white/85'
+                    }`}
+                  >
+                    <Calendar className="w-4 h-4 text-[#F9DE91]" />
+                    <span>Lịch diễn</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveNav('my-tickets');
+                      setMenuSheetOpen(false);
+                    }}
+                    className={`relative py-2.5 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 text-[10.5px] font-semibold transition active:scale-[0.97] ${
+                      activeNav === 'my-tickets'
+                        ? 'bg-[#E8B951]/[0.18] border-[#E8B951]/55 text-[#F9DE91]'
+                        : 'bg-white/[0.04] border-white/[0.08] text-white/85'
+                    }`}
+                  >
+                    <Ticket className="w-4 h-4 text-[#F9DE91]" />
+                    <span>Vé của tôi</span>
+                    {ordersCount > 0 && (
+                      <span className="absolute top-1.5 right-1.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#E8B951] text-[#141008] text-[9px] font-bold flex items-center justify-center">
+                        {ordersCount}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveNav('about');
+                      setMenuSheetOpen(false);
+                    }}
+                    className={`py-2.5 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 text-[10.5px] font-semibold transition active:scale-[0.97] ${
+                      activeNav === 'about'
+                        ? 'bg-[#E8B951]/[0.18] border-[#E8B951]/55 text-[#F9DE91]'
+                        : 'bg-white/[0.04] border-white/[0.08] text-white/85'
+                    }`}
+                  >
+                    <Info className="w-4 h-4 text-[#F9DE91]" />
+                    <span>Giới thiệu</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* SECTION 3: 3D Experience & Seat Comparison Tools */}
+              <div className="rounded-2xl p-3 bg-white/[0.03] border border-white/[0.07] space-y-2.5">
+                <div className="flex items-center justify-between px-0.5">
+                  <span className="text-[9.5px] uppercase tracking-[0.16em] text-white/45 font-bold">
+                    Không gian 3D &amp; So sánh
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveNav('seats');
+                      setMobileViewMode('3d');
+                      resetCamera();
+                      setMenuSheetOpen(false);
+                    }}
+                    className="text-[10.5px] font-semibold text-[#F9DE91] inline-flex items-center gap-1"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Toàn cảnh
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -1115,13 +1301,14 @@ export function MobileExperience() {
                       setCameraMode(cameraMode === 'cinematic-tour' ? 'overview' : 'cinematic-tour');
                       setMenuSheetOpen(false);
                     }}
-                    className={`py-2.5 px-3 rounded-xl flex items-center gap-2 text-xs font-medium border ${
+                    className={`py-2 px-2.5 rounded-xl flex items-center gap-2 text-[11px] font-medium border transition active:scale-[0.98] ${
                       cameraMode === 'cinematic-tour'
                         ? 'bg-[#E8B951]/20 text-[#F9DE91] border-[#E8B951]/55'
-                        : 'bg-white/[0.05] text-white/90 border-white/10'
+                        : 'bg-white/[0.04] text-white/85 border-white/[0.08]'
                     }`}
                   >
-                    <Sparkles className="w-4 h-4 text-[#F9DE91]" /> Tour tự động 360°
+                    <Sparkles className="w-3.5 h-3.5 text-[#F9DE91] shrink-0" />
+                    <span className="truncate">Tour tự động 360°</span>
                   </button>
                   <button
                     type="button"
@@ -1131,9 +1318,10 @@ export function MobileExperience() {
                       goToExtraView('top-down');
                       setMenuSheetOpen(false);
                     }}
-                    className="py-2.5 px-3 rounded-xl bg-white/[0.05] border border-white/10 flex items-center gap-2 text-xs font-medium text-white/90"
+                    className="py-2 px-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-2 text-[11px] font-medium text-white/85 active:scale-[0.98] transition"
                   >
-                    <Compass className="w-4 h-4 text-[#F9DE91]" /> Nhìn từ trên cao
+                    <Compass className="w-3.5 h-3.5 text-[#F9DE91] shrink-0" />
+                    <span className="truncate">Nhìn từ trên cao</span>
                   </button>
                   <button
                     type="button"
@@ -1141,9 +1329,10 @@ export function MobileExperience() {
                       setMenuSheetOpen(false);
                       openCompareModal();
                     }}
-                    className="py-2.5 px-3 rounded-xl bg-white/[0.05] border border-white/10 flex items-center gap-2 text-xs font-medium text-white/90"
+                    className="py-2 px-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center gap-2 text-[11px] font-medium text-white/85 active:scale-[0.98] transition"
                   >
-                    <ArrowLeftRight className="w-4 h-4 text-[#F9DE91]" /> So sánh 2 ghế
+                    <ArrowLeftRight className="w-3.5 h-3.5 text-[#F9DE91] shrink-0" />
+                    <span className="truncate">So sánh 2 ghế</span>
                   </button>
                   <button
                     type="button"
@@ -1151,65 +1340,59 @@ export function MobileExperience() {
                       toggleZoneLabels();
                       setMenuSheetOpen(false);
                     }}
-                    className={`py-2.5 px-3 rounded-xl flex items-center gap-2 text-xs font-medium border ${
+                    className={`py-2 px-2.5 rounded-xl flex items-center gap-2 text-[11px] font-medium border transition active:scale-[0.98] ${
                       showZoneLabels
                         ? 'bg-[#E8B951]/20 text-[#F9DE91] border-[#E8B951]/55'
-                        : 'bg-white/[0.05] text-white/90 border-white/10'
+                        : 'bg-white/[0.04] text-white/85 border-white/[0.08]'
                     }`}
                   >
-                    <Tag className="w-4 h-4 text-[#F9DE91]" /> Nhãn khu 3D: {showZoneLabels ? 'Bật' : 'Tắt'}
+                    <Tag className="w-3.5 h-3.5 text-[#F9DE91] shrink-0" />
+                    <span className="truncate">Nhãn khu: {showZoneLabels ? 'Bật' : 'Tắt'}</span>
                   </button>
                 </div>
-              </div>
 
-              {/* 3D Quality Selector + Reset View */}
-              <div className="rounded-2xl p-3 bg-white/[0.04] border border-white/10 flex items-center justify-between gap-2">
-                <span className="text-xs text-white/75 flex items-center gap-1.5">
-                  <Cpu className="w-4 h-4 text-[#E8B951]" /> Đồ họa 3D
-                </span>
-                <div className="flex items-center gap-1">
-                  {(['ULTRA', 'HIGH', 'MOBILE'] as GraphicsQuality[]).map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => setGraphicsQuality(q)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
-                        graphicsQuality === q
-                          ? 'bg-[#E8B951] text-[#141008]'
-                          : 'bg-white/[0.07] text-white/75'
-                      }`}
-                    >
-                      {q === 'MOBILE' ? 'NHẸ' : q}
-                    </button>
-                  ))}
+                {/* Inline 3D Graphics Quality Row */}
+                <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-white/70 flex items-center gap-1.5 font-medium">
+                    <Cpu className="w-3.5 h-3.5 text-[#E8B951]" /> Đồ họa 3D
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {(['ULTRA', 'HIGH', 'MOBILE'] as GraphicsQuality[]).map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => setGraphicsQuality(q)}
+                        className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition ${
+                          graphicsQuality === q
+                            ? 'bg-[#E8B951] text-[#141008]'
+                            : 'bg-white/[0.06] text-white/70'
+                        }`}
+                      >
+                        {q === 'MOBILE' ? 'NHẸ' : q}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
+              {/* SECTION 4: Partner / Sales / CTV Portal */}
               <button
                 type="button"
                 onClick={() => {
                   setMenuSheetOpen(false);
                   setSellerPortalOpen(true);
                 }}
-                className="w-full py-2.5 rounded-xl bg-emerald-500/18 border border-emerald-400/45 text-xs font-bold text-emerald-200 flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 px-3.5 rounded-xl bg-emerald-500/[0.16] active:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-200 flex items-center justify-between gap-2 transition active:scale-[0.99]"
               >
-                <TrendingUp className="w-4 h-4" />
-                {savedSeller
-                  ? `KPI ${savedSeller.sellerCode || savedSeller.fullName}`
-                  : 'Đăng nhập Sales / CTV / Đại Lý The Q'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveNav('seats');
-                  setMobileViewMode('3d');
-                  resetCamera();
-                  setMenuSheetOpen(false);
-                }}
-                className="w-full py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-xs font-semibold text-white/85 flex items-center justify-center gap-1.5"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-[#F9DE91]" /> Đặt lại góc nhìn Toàn cảnh
+                <span className="flex items-center gap-2 min-w-0">
+                  <TrendingUp className="w-4 h-4 shrink-0" />
+                  <span className="truncate">
+                    {savedSeller
+                      ? `Cổng KPI • ${savedSeller.sellerCode || savedSeller.fullName}`
+                      : 'Đăng nhập Sales / CTV / Đại Lý The Q'}
+                  </span>
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-80" />
               </button>
             </div>
           </div>

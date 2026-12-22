@@ -100,7 +100,6 @@ export function RightBookingSidebar({
   const setMobileDrawerOpen = useVenueStore((s) => s.setMobileDrawerOpen);
 
   const [now, setNow] = useState(Date.now());
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const zoneRailRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -211,123 +210,47 @@ export function RightBookingSidebar({
   // FLAGSHIP DEDICATED MOBILE 2D SINGLE-SCREEN LAYOUT (Zero Clutter, Max Map Area!)
   // ============================================================================
   if (isMobilePrimary2D) {
-    const showSearchInput = mobileSearchOpen || searchQuery.trim().length > 0;
+    const hasSearchQuery = searchQuery.trim().length > 0;
+    const showActiveFilterRibbon = sidebarTab === 'list' || onlyAvailable || hasSearchQuery;
     const statusBadge = showLifecycle.isBookable
       ? null
       : { label: showLifecycle.label, className: showLifecycle.darkBadgeClass };
 
     return (
       <div className="w-full h-full flex flex-col bg-[#060C1B] text-white overflow-hidden">
-        {/* 1. Frameless Hairline Sub-Bar (~30px — clean underline tabs + minimal micro-actions) */}
-        <div className="shrink-0 px-2.5 h-[32px] bg-[#060C1C] border-b border-white/[0.08] flex items-center justify-between gap-2">
-          {/* Clean Frameless Underline Tabs: Sơ đồ | Danh sách */}
-          <div className="flex items-stretch h-full gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSidebarTab('map')}
-              className={`relative px-0.5 text-[11px] font-semibold flex items-center gap-1 transition ${
-                sidebarTab === 'map' ? 'text-[#F9DE91]' : 'text-white/55 active:text-white'
-              }`}
-            >
-              <MapIcon className="w-3 h-3" />
-              <span>Sơ đồ</span>
-              {sidebarTab === 'map' && (
-                <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#E8B951]" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSidebarTab('list')}
-              className={`relative px-0.5 text-[11px] font-semibold flex items-center gap-1 transition ${
-                sidebarTab === 'list' ? 'text-[#F9DE91]' : 'text-white/55 active:text-white'
-              }`}
-            >
-              <List className="w-3 h-3" />
-              <span>Danh sách</span>
-              {sidebarTab === 'list' && (
-                <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#E8B951]" />
-              )}
-            </button>
-          </div>
-
-          {/* Right Micro-Actions: 2 liền · Trống · Search */}
-          <div className="flex items-center gap-1 min-w-0">
-            {showLifecycle.isBookable && (
+        {/* 1. Zero-Chrome by Default! Only appears if user turned on List / Search / Only-Available from Menu ☰ */}
+        {showActiveFilterRibbon && (
+          <div className="shrink-0 px-2.5 py-1.5 bg-[#070E20] border-b border-white/[0.08] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {sidebarTab === 'list' && (
               <button
                 type="button"
-                onClick={() => findAdjacentSeats(2)}
-                className="h-[22px] px-2 rounded-md bg-[#E8B951]/[0.12] active:bg-[#E8B951]/25 text-[10px] font-semibold text-[#F9DE91] flex items-center gap-1 whitespace-nowrap shrink-0 transition"
-                title="Tự chọn 2 ghế liền nhau"
+                onClick={() => setSidebarTab('map')}
+                className="shrink-0 px-2 py-1 rounded-md bg-[#E8B951]/[0.18] border border-[#E8B951]/45 text-[10.5px] font-bold text-[#F9DE91] flex items-center gap-1"
               >
-                <Users className="w-2.5 h-2.5 shrink-0" />
-                <span>2 liền</span>
+                <MapIcon className="w-3 h-3" /> Về sơ đồ
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setOnlyAvailable(!onlyAvailable)}
-              className={`h-[22px] px-2 rounded-md text-[10px] font-semibold transition whitespace-nowrap shrink-0 flex items-center gap-1 ${
-                onlyAvailable
-                  ? 'bg-emerald-500/[0.20] text-emerald-200'
-                  : 'bg-white/[0.06] text-white/75'
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  onlyAvailable ? 'bg-emerald-400' : 'bg-white/35'
-                }`}
-              />
-              <span>Trống</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (showSearchInput) {
-                  setSearchQuery('');
-                  setMobileSearchOpen(false);
-                } else {
-                  setMobileSearchOpen(true);
-                }
-              }}
-              aria-label="Tìm mã ghế"
-              className={`w-[22px] h-[22px] rounded-md flex items-center justify-center shrink-0 transition ${
-                showSearchInput
-                  ? 'bg-[#E8B951]/[0.22] text-[#F9DE91]'
-                  : 'bg-white/[0.06] text-white/75'
-              }`}
-            >
-              {showSearchInput ? <X className="w-3 h-3" /> : <Search className="w-3 h-3" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Collapsible Inline Search Input (ONLY takes space when user taps magnifying glass!) */}
-        {showSearchInput && (
-          <div className="shrink-0 px-2.5 py-1.5 bg-[#081126] border-b border-white/10 flex items-center gap-1.5">
-            <div className="relative flex-1">
-              <Search className="w-3.5 h-3.5 text-white/45 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                id="seat-search-mobile-2d"
-                name="seatSearch"
-                aria-label="Tìm mã ghế"
-                autoFocus
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Nhập mã ghế (VD: A1-10, A2-06, D5-10)..."
-                className="w-full pl-8 pr-8 py-2 rounded-xl bg-black/45 border border-[#E8B951]/40 text-[14px] sm:text-xs text-white placeholder:text-white/40 outline-none"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-white/55"
-                  aria-label="Xóa tìm kiếm"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+            {onlyAvailable && (
+              <button
+                type="button"
+                onClick={() => setOnlyAvailable(false)}
+                className="shrink-0 px-2 py-1 rounded-md bg-emerald-500/[0.18] border border-emerald-400/45 text-[10.5px] font-semibold text-emerald-200 flex items-center gap-1"
+              >
+                <span>Chỉ ghế trống</span>
+                <X className="w-3 h-3" />
+              </button>
+            )}
+            {hasSearchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="shrink-0 px-2 py-1 rounded-md bg-white/[0.08] border border-white/15 text-[10.5px] font-semibold text-white flex items-center gap-1"
+              >
+                <Search className="w-3 h-3 text-[#F9DE91]" />
+                <span>“{searchQuery.trim()}”</span>
+                <X className="w-3 h-3 text-white/60" />
+              </button>
+            )}
           </div>
         )}
 
