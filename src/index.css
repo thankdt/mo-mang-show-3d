@@ -618,6 +618,88 @@
   padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
 }
 
+/* ==========================================================================
+   MOBILE 2D APPLE WALLET VIP DEMO TICKET STUB — 60FPS GPU MOTION
+   ========================================================================== */
+@keyframes mmTicketEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.965);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mmTicketSwap {
+  0% {
+    opacity: 0.35;
+    transform: translate3d(8px, 0, 0) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mmTicketShimmer {
+  0% {
+    opacity: 0;
+    transform: translate3d(-130%, 0, 0) skewX(-22deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(230%, 0, 0) skewX(-22deg);
+  }
+}
+
+@keyframes mmZoneGridEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.mm-ticket-enter {
+  animation: mmTicketEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  will-change: transform, opacity;
+}
+
+.mm-ticket-swap {
+  animation: mmTicketSwap 190ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  will-change: transform, opacity;
+}
+
+.mm-ticket-shimmer {
+  pointer-events: none;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(249, 222, 145, 0.06) 30%,
+    rgba(255, 244, 204, 0.24) 50%,
+    rgba(249, 222, 145, 0.06) 70%,
+    transparent 100%
+  );
+  animation: mmTicketShimmer 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.mm-zone-grid-enter {
+  animation: mmZoneGridEnter 230ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .admin-tab-pane-active,
   .admin-crumb-enter,
@@ -625,7 +707,11 @@
   .admin-drawer-enter,
   .admin-drawer-right-enter,
   .admin-sheet-enter,
-  .admin-backdrop-enter {
+  .admin-backdrop-enter,
+  .mm-ticket-enter,
+  .mm-ticket-swap,
+  .mm-ticket-shimmer,
+  .mm-zone-grid-enter {
     animation: none;
   }
   .admin-nav-btn:active {

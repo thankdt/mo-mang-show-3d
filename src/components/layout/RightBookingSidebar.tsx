@@ -3,11 +3,15 @@ import {
   Armchair,
   ArrowLeftRight,
   Check,
+  ChevronDown,
+  Coffee,
   Eye,
   List,
   Map as MapIcon,
   Plus,
+  RotateCcw,
   Search,
+  ShieldCheck,
   Sparkles,
   Ticket,
   Trash2,
@@ -33,6 +37,16 @@ function formatCountdown(msRemaining: number): string {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function triggerLightHaptic(): void {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(12);
+    }
+  } catch {
+    // ignore unsupported haptic APIs
+  }
 }
 
 const COMPACT_ZONE_LABELS: Record<string, string> = {
@@ -93,6 +107,7 @@ export function RightBookingSidebar({
   const enterSeatView = useVenueStore((s) => s.enterSeatView);
   const toggleSeatInCart = useVenueStore((s) => s.toggleSeatInCart);
   const removeSeatFromCart = useVenueStore((s) => s.removeSeatFromCart);
+  const clearCart = useVenueStore((s) => s.clearCart);
   const findAdjacentSeats = useVenueStore((s) => s.findAdjacentSeats);
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
   const openCompareModal = useVenueStore((s) => s.openCompareModal);
@@ -100,16 +115,42 @@ export function RightBookingSidebar({
   const setMobileDrawerOpen = useVenueStore((s) => s.setMobileDrawerOpen);
 
   const [now, setNow] = useState(Date.now());
+  const [mobileZonePickerOpen, setMobileZonePickerOpen] = useState(false);
+  const [mobileMapResetSeq, setMobileMapResetSeq] = useState(0);
+  const [ticketShimmerSeq, setTicketShimmerSeq] = useState(0);
+  const prevCartLenRef = useRef(cartSeatIds.length);
   const zoneRailRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!holdExpiresAt) return;
+    setNow(Date.now());
     const t = setInterval(() => {
       setNow(Date.now());
       expireHoldIfNeeded();
     }, 1000);
     return () => clearInterval(t);
   }, [holdExpiresAt, expireHoldIfNeeded]);
+
+  // Mobile 2D ticket-morph lifecycle: trigger crisp shimmer + haptic on seat add; auto-close zone picker on clear/add
+  useEffect(() => {
+    if (!isMobilePrimary2D) {
+      prevCartLenRef.current = cartSeatIds.length;
+      return;
+    }
+    const prev = prevCartLenRef.current;
+    prevCartLenRef.current = cartSeatIds.length;
+    if (cartSeatIds.length === 0) {
+      setMobileZonePickerOpen(false);
+    } else if (cartSeatIds.length > prev) {
+      triggerLightHaptic();
+      setMobileZonePickerOpen(false);
+      setTicketShimmerSeq((n) => n + 1);
+    }
+  }, [cartSeatIds.length, isMobilePrimary2D]);
+
+  useEffect(() => {
+    setMobileZonePickerOpen(false);
+  }, [selectedShowId]);
 
   useEffect(() => {
     if (isDrawer || isMobilePrimary2D || !isMapPanelOpen) return;
@@ -216,6 +257,44 @@ export function RightBookingSidebar({
       ? null
       : { label: showLifecycle.label, className: showLifecycle.darkBadgeClass };
 
+    const showMobileTicketStub =
+      sidebarTab === 'map' && cartSeatIds.length > 0 && !mobileZonePickerOpen;
+    const previewSeatId =
+      cartSeatIds.length > 0
+        ? activeSeatId && cartSeatIds.includes(activeSeatId)
+          ? activeSeatId
+          : cartSeatIds[cartSeatIds.length - 1]
+        : null;
+    const previewSeat = previewSeatId ? SEATS_BY_ID[previewSeatId] ?? null : null;
+    const previewSeatIdx = previewSeatId ? cartSeatIds.indexOf(previewSeatId) : -1;
+
+    const holdDurationMs = Math.max(60, show.holdDurationSeconds ?? 300) * 1000;
+    const holdMsRemaining = holdExpiresAt ? Math.max(0, holdExpiresAt - now) : 0;
+    const holdProgressPct = holdExpiresAt
+      ? Math.max(0, Math.min(100, (holdMsRemaining / holdDurationMs) * 100))
+      : 100;
+    const isHoldUrgent = Boolean(holdExpiresAt && holdMsRemaining > 0 && holdMsRemaining < 60_000);
+
+    const handleMobileResetSelection = () => {
+      triggerLightHaptic();
+      void clearCart();
+      focusSeat(null);
+      setFilterZone('ALL');
+      setMobileZonePickerOpen(false);
+      setMobileMapResetSeq((n) => n + 1);
+    };
+
+    const handleMobileZonePick = (nextZone: string) => {
+      setFilterZone(nextZone);
+      if (cartSeatIds.length > 0) {
+        setMobileZonePickerOpen(false);
+      }
+    };
+
+    // Show a tiny non-disruptive notice only if user taps a sold/held seat while viewing their ticket stub
+    const tappedUnavailableWhileInStub =
+      showMobileTicketStub && activeSeat && !cartSeatIds.includes(activeSeat.id) ? activeSeat : null;
+
     return (
       <div className="w-full h-full flex flex-col bg-[#060C1B] text-white overflow-hidden">
         {/* 1. Zero-Chrome by Default! Only appears if user turned on List / Search / Only-Available from Menu ☰ */}
@@ -254,14 +333,18 @@ export function RightBookingSidebar({
           </div>
         )}
 
-        {/* 2. HERO FLEX-1 MAIN AREA: Full-Bleed Official 2D Map (guaranteed crisp height) OR Full-Height Seat List */}
+        {/* 2. HERO FLEX-1 MAIN AREA: Full-Bleed Official 2D Map (expands even higher during Ticket Morph!) OR Seat List */}
         <div
           className={`flex-1 flex flex-col overflow-hidden ${
             sidebarTab === 'map' ? 'min-h-[235px]' : 'min-h-0'
           }`}
         >
           {sidebarTab === 'map' ? (
-            <InteractiveSeatMap2D mobileHero statusBadge={statusBadge} />
+            <InteractiveSeatMap2D
+              mobileHero
+              statusBadge={statusBadge}
+              resetViewSeq={mobileMapResetSeq}
+            />
           ) : (
             <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-white/[0.06] bg-[#070D1D]">
               {filteredSeats.slice(0, 150).map((seat) => {
@@ -339,71 +422,355 @@ export function RightBookingSidebar({
           )}
         </div>
 
-        {/* 3. Scientific Full 3x5 Zone Grid on Map Tab (All 15 zones visible at once — eliminates empty sky void!); Slim 1-Row Rail on List Tab */}
+        {/* 3. MORPHING LOWER DECK ON MAP TAB:
+            - >= 1 seat selected: Apple Wallet Horizontal VIP Demo Ticket Stub (NO QR!) + "↺ Chọn lại" & "Đổi khu ▾"
+            - 0 seats (or temporary "Đổi khu"): Full 3x5 Scientific Live-Availability Zone Grid
+            - List Tab: Slim 1-Row Horizontal Zone Rail */}
         {sidebarTab === 'map' ? (
-          <div
-            className={`shrink-0 bg-gradient-to-b from-[#071024] to-[#060C1C] border-t border-white/[0.10] px-2.5 py-2 max-h-[40dvh] overflow-y-auto ${
-              !showLifecycle.isBookable && cartSeatIds.length === 0 && !activeSeat ? 'pb-safe' : ''
-            }`}
-          >
-            <div className="grid grid-cols-3 gap-1.5">
-              <button
-                type="button"
-                data-zone="ALL"
-                onClick={() => setFilterZone('ALL')}
-                className={`rounded-lg px-1.5 py-1.5 border text-center transition active:scale-[0.97] flex flex-col items-center justify-center ${
-                  filterZone === 'ALL'
-                    ? 'bg-gradient-to-b from-[#F3CE74] to-[#D49E35] text-[#141008] border-[#F9DE91] shadow-[0_3px_10px_rgba(232,185,81,0.28)]'
-                    : 'bg-white/[0.04] text-white/85 border-white/[0.08]'
-                }`}
-              >
-                <span className="text-[11px] font-bold leading-tight">Tất cả</span>
-                <span
-                  className={`text-[9.5px] tabular-nums leading-tight mt-0.5 ${
-                    filterZone === 'ALL' ? 'text-[#141008]/75 font-semibold' : 'text-white/45'
+          showMobileTicketStub && previewSeat ? (
+            (() => {
+              const previewEff = getEffectiveSeatPricing(show, previewSeat, overrides);
+              const previewTierColor = getShowTierColor(show, previewEff.tier);
+              const previewTierLabel = TIER_META[previewEff.tier].shortLabel;
+              const benefitTime = show.timeLabel || show.dateLabel;
+              return (
+                <div className="shrink-0 mm-ticket-enter bg-[#060C1C] border-t border-[#E8B951]/30 px-2.5 pt-2 pb-2.5">
+                  {/* Top Action Row: ↺ Chọn lại | Đổi khu ▾ | ⏱ MM:SS */}
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <button
+                      type="button"
+                      onClick={handleMobileResetSelection}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/[0.16] text-[11px] font-bold text-white/95 active:scale-95 transition"
+                    >
+                      <RotateCcw className="w-3 h-3 text-[#F9DE91]" />
+                      <span>Chọn lại</span>
+                    </button>
+
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setMobileZonePickerOpen(true)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.12] text-[10.5px] font-semibold text-white/80 active:scale-95 transition"
+                      >
+                        <span>Đổi khu</span>
+                        <ChevronDown className="w-3 h-3 text-[#F9DE91]/85" />
+                      </button>
+
+                      {holdExpiresAt && (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border font-mono text-[10.5px] font-bold tabular-nums ${
+                            isHoldUrgent
+                              ? 'bg-rose-500/20 border-rose-400/50 text-rose-200 animate-pulse'
+                              : 'bg-[#E8B951]/[0.12] border-[#E8B951]/35 text-[#F9DE91]'
+                          }`}
+                        >
+                          <span>⏱</span>
+                          <span>{formatCountdown(holdMsRemaining)}</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Optional Non-Disruptive Notice if user tapped a sold/held seat while holding tickets */}
+                  {tappedUnavailableWhileInStub && (() => {
+                    const st = statuses[tappedUnavailableWhileInStub.id] ?? 'available';
+                    return (
+                      <div className="mb-1.5 px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.10] flex items-center justify-between gap-2 text-[10.5px]">
+                        <span className="text-white/75 truncate">
+                          Ghế <strong className="text-white">{tappedUnavailableWhileInStub.id}</strong>{' '}
+                          {st === 'sold' ? 'đã có khách đặt' : st === 'reserved' ? 'đang có người giữ' : 'tạm khóa'}
+                        </span>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => enterSeatView(tappedUnavailableWhileInStub.id)}
+                            className="text-[#F9DE91] font-semibold"
+                          >
+                            Xem 3D
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => focusSeat(previewSeat.id, false)}
+                            aria-label="Đóng thông báo ghế"
+                            className="text-white/45 active:text-white"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Multi-Seat Deck Selector (Only visible when customer selected 2+ seats) */}
+                  {cartSeatIds.length >= 2 && (
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar mb-2 pb-0.5">
+                      {cartSeatIds.map((id) => {
+                        const s = SEATS_BY_ID[id];
+                        const effTier = s ? getEffectiveSeatPricing(show, s, overrides).tier : null;
+                        const isSelectedCard = id === previewSeat.id;
+                        return (
+                          <div
+                            key={id}
+                            className={`shrink-0 inline-flex items-center rounded-full border transition ${
+                              isSelectedCard
+                                ? 'bg-[#E8B951]/[0.20] border-[#E8B951]/75 text-[#F9DE91] shadow-[0_2px_10px_rgba(232,185,81,0.22)]'
+                                : 'bg-white/[0.05] border-white/[0.12] text-white/75'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => focusSeat(id, false)}
+                              className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 text-[10.5px] font-bold tabular-nums"
+                            >
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{
+                                  backgroundColor: effTier
+                                    ? getShowTierColor(show, effTier)
+                                    : '#E8B951',
+                                }}
+                              />
+                              <span>{id}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                triggerLightHaptic();
+                                void removeSeatFromCart(id);
+                              }}
+                              aria-label={`Bỏ ghế ${id}`}
+                              className="pr-2 pl-0.5 py-1 text-white/50 active:text-rose-300"
+                            >
+                              <X className="w-2.5 h-2.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Horizontal Apple Wallet VIP Demo Boarding-Pass Stub (STRICTLY NO QR / BARCODE!) */}
+                  <div className={`relative ${cartSeatIds.length >= 2 ? 'mb-1' : ''}`}>
+                    {/* Stacked Apple Wallet card edge underneath when holding 2+ seats */}
+                    {cartSeatIds.length >= 2 && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -bottom-1.5 inset-x-3 h-3 rounded-b-xl border border-white/[0.10] bg-[#0B152C]/90 shadow-md"
+                      />
+                    )}
+
+                    <div
+                      key={previewSeat.id}
+                      className="mm-ticket-swap relative rounded-2xl border border-[#E8B951]/35 overflow-hidden shadow-[0_10px_28px_rgba(0,0,0,0.52)]"
+                      style={{
+                        background: `radial-gradient(circle at 0% 0%, ${previewTierColor}2B 0%, rgba(11, 21, 44, 0.96) 52%, rgba(8, 15, 33, 0.99) 100%)`,
+                      }}
+                    >
+                      {/* One-shot champagne gold sheen sweep when a seat is added */}
+                      <span
+                        key={`shimmer-${ticketShimmerSeq}`}
+                        className="mm-ticket-shimmer z-10"
+                        aria-hidden="true"
+                      />
+
+                      {/* Live Hold Countdown Progress Hairline (2.5px along top edge) */}
+                      <div className="w-full h-[2.5px] bg-white/[0.08] overflow-hidden">
+                        <div
+                          className={`h-full transition-[width] duration-1000 ease-linear ${
+                            isHoldUrgent
+                              ? 'bg-gradient-to-r from-amber-400 to-rose-400'
+                              : 'bg-gradient-to-r from-[#F9DE91] via-[#E8B951] to-[#C9922A]'
+                          }`}
+                          style={{ width: `${holdProgressPct}%` }}
+                        />
+                      </div>
+
+                      <div className="relative flex items-stretch">
+                        {/* Left Live Admin Tier Accent Bar */}
+                        <div
+                          className="w-1 shrink-0"
+                          style={{ backgroundColor: previewTierColor }}
+                          aria-hidden="true"
+                        />
+
+                        {/* Main Ticket Info Body (~66%) */}
+                        <div className="flex-1 min-w-0 px-3 py-2.5 flex flex-col justify-between gap-1.5">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9.5px] font-extrabold uppercase tracking-wider text-white border shrink-0"
+                              style={{
+                                backgroundColor: `${previewTierColor}33`,
+                                borderColor: `${previewTierColor}99`,
+                              }}
+                            >
+                              <span
+                                className="w-1.5 h-1.5 rounded-full"
+                                style={{ backgroundColor: previewTierColor }}
+                              />
+                              {previewTierLabel}
+                            </span>
+                            <span className="text-[9px] font-bold uppercase tracking-[0.11em] text-[#F9DE91]/75 truncate">
+                              Vé xem trước
+                            </span>
+                            {cartSeatIds.length >= 2 && previewSeatIdx >= 0 && (
+                              <span className="ml-auto text-[9.5px] font-semibold text-white/45 tabular-nums shrink-0">
+                                {previewSeatIdx + 1}/{cartSeatIds.length}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="min-w-0">
+                            <div className="text-[18px] font-extrabold text-white tracking-tight leading-none tabular-nums truncate">
+                              GHẾ {previewSeat.id}
+                            </div>
+                            <div className="text-[10.5px] text-white/65 truncate mt-1">
+                              Khu {previewSeat.zoneLabel} • ~{previewSeat.distanceToStage}m sân khấu
+                            </div>
+                          </div>
+
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-1 text-[10px] font-medium text-[#F9DE91]/90 truncate">
+                              <Coffee className="w-3 h-3 shrink-0 text-[#E8B951]" />
+                              <span className="truncate">01 đồ uống • {benefitTime}</span>
+                            </div>
+                            <div className="flex items-center gap-1 text-[9.5px] text-white/45 truncate">
+                              <ShieldCheck className="w-2.5 h-2.5 shrink-0 text-emerald-400/80" />
+                              <span className="truncate">Mã QR chính thức cấp sau thanh toán</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Perforated Vertical Tear Line + Semicircular Die-Cut Notches */}
+                        <div className="relative w-0 shrink-0 flex items-center justify-center" aria-hidden="true">
+                          <div className="h-[calc(100%-20px)] border-l border-dashed border-white/[0.22]" />
+                          <span className="absolute -top-[8px] -left-[7px] w-[14px] h-[14px] rounded-full bg-[#060C1C] border border-[#E8B951]/35" />
+                          <span className="absolute -bottom-[8px] -left-[7px] w-[14px] h-[14px] rounded-full bg-[#060C1C] border border-[#E8B951]/35" />
+                        </div>
+
+                        {/* Right Tear-Off Price & Quick Action Stub (~34%) */}
+                        <div className="w-[112px] shrink-0 px-2.5 py-2.5 bg-white/[0.025] flex flex-col items-center justify-between gap-2">
+                          <div className="text-center">
+                            <div className="text-[9px] uppercase tracking-[0.08em] text-white/45 leading-none">
+                              Giá ghế
+                            </div>
+                            <div className="text-[14px] font-extrabold text-[#F9DE91] tabular-nums leading-tight mt-0.5">
+                              {previewEff.price.toLocaleString('vi-VN')}đ
+                            </div>
+                          </div>
+
+                          <div className="w-full flex flex-col gap-1">
+                            <button
+                              type="button"
+                              onClick={() => enterSeatView(previewSeat.id)}
+                              className="w-full py-1.5 px-2 rounded-lg bg-[#E8B951]/[0.16] border border-[#E8B951]/45 text-[#F9DE91] text-[10.5px] font-bold flex items-center justify-center gap-1 active:scale-95 transition"
+                            >
+                              <Eye className="w-3 h-3 shrink-0" />
+                              <span>Ngồi 3D</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openCompareModal(previewSeat.id)}
+                              className="w-full py-1 px-2 rounded-lg bg-white/[0.06] border border-white/[0.10] text-white/80 text-[10px] font-semibold flex items-center justify-center gap-1 active:scale-95 transition"
+                            >
+                              <ArrowLeftRight className="w-2.5 h-2.5 shrink-0 text-[#E8B951]" />
+                              <span>So sánh</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()
+          ) : (
+            <div
+              className={`shrink-0 mm-zone-grid-enter bg-gradient-to-b from-[#071024] to-[#060C1C] border-t border-white/[0.10] px-2.5 py-2 max-h-[40dvh] overflow-y-auto ${
+                !showLifecycle.isBookable && cartSeatIds.length === 0 && !activeSeat ? 'pb-safe' : ''
+              }`}
+            >
+              {/* When browsing another zone while already holding seats, show quick Reset / Back-to-Ticket bar */}
+              {cartSeatIds.length > 0 && (
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <button
+                    type="button"
+                    onClick={handleMobileResetSelection}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/[0.16] text-[11px] font-bold text-white/95 active:scale-95 transition"
+                  >
+                    <RotateCcw className="w-3 h-3 text-[#F9DE91]" />
+                    <span>Chọn lại</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileZonePickerOpen(false)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E8B951]/[0.18] border border-[#E8B951]/55 text-[11px] font-bold text-[#F9DE91] active:scale-95 transition"
+                  >
+                    <Ticket className="w-3 h-3" />
+                    <span>Về vé ({cartSeatIds.length})</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  data-zone="ALL"
+                  onClick={() => handleMobileZonePick('ALL')}
+                  className={`rounded-lg px-1.5 py-1.5 border text-center transition active:scale-[0.97] flex flex-col items-center justify-center ${
+                    filterZone === 'ALL'
+                      ? 'bg-gradient-to-b from-[#F3CE74] to-[#D49E35] text-[#141008] border-[#F9DE91] shadow-[0_3px_10px_rgba(232,185,81,0.28)]'
+                      : 'bg-white/[0.04] text-white/85 border-white/[0.08]'
                   }`}
                 >
-                  {seatAvailability.totalAvailable} trống
-                </span>
-              </button>
-              {MACRO_ZONES.map((z) => {
-                const active = filterZone === z.label;
-                const shortLabel = COMPACT_ZONE_LABELS[z.label] ?? z.label;
-                const zoneAvail = seatAvailability.byZone[z.label] ?? 0;
-                const soldOut = zoneAvail === 0;
-                return (
-                  <button
-                    key={z.label}
-                    data-zone={z.label}
-                    type="button"
-                    onClick={() => setFilterZone(active ? 'ALL' : z.label)}
-                    className={`rounded-lg px-1.5 py-1.5 border text-center transition active:scale-[0.97] flex flex-col items-center justify-center min-w-0 ${
-                      active
-                        ? 'bg-gradient-to-b from-[#E8B951]/25 to-[#C9922A]/[0.12] text-[#F9DE91] border-[#E8B951]/75 shadow-[0_3px_10px_rgba(232,185,81,0.18)]'
-                        : soldOut
-                          ? 'bg-white/[0.02] text-white/40 border-white/[0.05]'
-                          : 'bg-white/[0.04] text-white/85 border-white/[0.08]'
+                  <span className="text-[11px] font-bold leading-tight">Tất cả</span>
+                  <span
+                    className={`text-[9.5px] tabular-nums leading-tight mt-0.5 ${
+                      filterZone === 'ALL' ? 'text-[#141008]/75 font-semibold' : 'text-white/45'
                     }`}
                   >
-                    <span className="text-[11px] font-bold leading-tight truncate max-w-full">
-                      {shortLabel}
-                    </span>
-                    <span
-                      className={`text-[9.5px] tabular-nums leading-tight mt-0.5 ${
+                    {seatAvailability.totalAvailable} trống
+                  </span>
+                </button>
+                {MACRO_ZONES.map((z) => {
+                  const active = filterZone === z.label;
+                  const shortLabel = COMPACT_ZONE_LABELS[z.label] ?? z.label;
+                  const zoneAvail = seatAvailability.byZone[z.label] ?? 0;
+                  const soldOut = zoneAvail === 0;
+                  return (
+                    <button
+                      key={z.label}
+                      data-zone={z.label}
+                      type="button"
+                      onClick={() => handleMobileZonePick(active ? 'ALL' : z.label)}
+                      className={`rounded-lg px-1.5 py-1.5 border text-center transition active:scale-[0.97] flex flex-col items-center justify-center min-w-0 ${
                         active
-                          ? 'text-[#F9DE91]/85 font-semibold'
+                          ? 'bg-gradient-to-b from-[#E8B951]/25 to-[#C9922A]/[0.12] text-[#F9DE91] border-[#E8B951]/75 shadow-[0_3px_10px_rgba(232,185,81,0.18)]'
                           : soldOut
-                            ? 'text-rose-300/60'
-                            : 'text-white/45'
+                            ? 'bg-white/[0.02] text-white/40 border-white/[0.05]'
+                            : 'bg-white/[0.04] text-white/85 border-white/[0.08]'
                       }`}
                     >
-                      {soldOut ? 'Hết chỗ' : `${zoneAvail} trống`}
-                    </span>
-                  </button>
-                );
-              })}
+                      <span className="text-[11px] font-bold leading-tight truncate max-w-full">
+                        {shortLabel}
+                      </span>
+                      <span
+                        className={`text-[9.5px] tabular-nums leading-tight mt-0.5 ${
+                          active
+                            ? 'text-[#F9DE91]/85 font-semibold'
+                            : soldOut
+                              ? 'text-rose-300/60'
+                              : 'text-white/45'
+                        }`}
+                      >
+                        {soldOut ? 'Hết chỗ' : `${zoneAvail} trống`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )
         ) : (
           <div
             className={`shrink-0 bg-[#060D20] border-t border-white/10 px-2.5 py-2 ${
@@ -449,8 +816,11 @@ export function RightBookingSidebar({
           </div>
         )}
 
-        {/* 4. Contextual Compact Seat Inspector / Active Cart Strip (Only visible when needed!) */}
-        {activeSeat && (() => {
+        {/* 4. Contextual Compact Seat Inspector / Active Cart Strip:
+            - On Map Tab with >=1 seat: handled natively by the Apple Wallet VIP Ticket Stub (and "Về vé" pill in Đổi khu)
+            - On Map Tab with 0 seats: only shows if user inspects an unavailable seat
+            - On List Tab: shows active seat inspector & cart chips cleanly */}
+        {(sidebarTab === 'list' || cartSeatIds.length === 0) && activeSeat && (() => {
           const seatStatus = statuses[activeSeat.id] ?? 'available';
           const inCart = cartSeatIds.includes(activeSeat.id);
           const isUnavailable = seatStatus !== 'available' && !inCart;
@@ -529,7 +899,7 @@ export function RightBookingSidebar({
           );
         })()}
 
-        {cartSeatIds.length > 0 && (
+        {sidebarTab === 'list' && cartSeatIds.length > 0 && (
           <div className="shrink-0 px-2.5 py-1.5 bg-[#15120A] border-t border-[#E8B951]/30 flex items-center gap-2">
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0">
               {cartSeatIds.map((id) => {

@@ -21,6 +21,8 @@ interface InteractiveSeatMap2DProps {
   mobileHero?: boolean;
   /** Optional lifecycle status badge shown inside floating map overlay (e.g. "Đã kết thúc") */
   statusBadge?: { label: string; className: string } | null;
+  /** Increment to force-reset zoom/pan back to overview (e.g. mobile "Chọn lại") */
+  resetViewSeq?: number;
   onSeatPicked?: (seatId: string) => void;
 }
 
@@ -63,6 +65,7 @@ export function InteractiveSeatMap2D({
   fillHeight = false,
   mobileHero = false,
   statusBadge = null,
+  resetViewSeq = 0,
   onSeatPicked,
 }: InteractiveSeatMap2DProps) {
   const shows = useVenueStore((s) => s.shows);
@@ -164,11 +167,11 @@ export function InteractiveSeatMap2D({
     return map;
   }, []);
 
-  // Reset zoom/pan cleanly when switching shows so previous show's viewport never carries over
+  // Reset zoom/pan cleanly when switching shows or when caller requests explicit reset (e.g. "Chọn lại")
   useEffect(() => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
-  }, [selectedShowId]);
+  }, [selectedShowId, resetViewSeq]);
 
   // Auto-zoom cleanly onto the chosen zone when customer taps a zone pill (and reset cleanly on 'ALL')
   useEffect(() => {
