@@ -688,7 +688,7 @@ export function RightBookingSidebar({
           {/* Spacious 2-Column Split Body */}
           <div className="flex-1 min-h-0 flex overflow-hidden">
             {/* LEFT HERO PANEL: Large Interactive 2D SVG Map OR Spacious 2-Column Seat List */}
-            <div className="flex-1 min-w-0 min-h-0 p-3.5 xl:p-4 bg-[#040B1F]/90 flex flex-col overflow-hidden">
+            <div className="flex-1 min-w-0 min-h-0 p-2 bg-[#040B1F]/90 flex flex-col overflow-hidden">
               {sidebarTab === 'map' ? (
                 <InteractiveSeatMap2D fillHeight />
               ) : (

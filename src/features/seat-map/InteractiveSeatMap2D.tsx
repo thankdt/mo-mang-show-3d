@@ -370,42 +370,23 @@ export function InteractiveSeatMap2D({
             : 'rounded-xl overflow-hidden bg-gradient-to-b from-[#061A5E] via-[#072074] to-[#04103B] border border-[#3B6FE0]/45 shadow-inner flex flex-col'
       }
     >
-      {/* Compact Header (Desktop & Drawer mode only; Mobile Hero uses floating glass overlays to maximize map height!) */}
-      {!mobileHero && (
-        <div
-          className={`flex items-center justify-between gap-2 border-b border-white/10 bg-[#04113D]/75 shrink-0 ${
-            fillHeight ? 'px-4 py-2' : 'px-2.5 py-1.5'
-          }`}
-        >
-          <span
-            className={`font-bold tracking-wide text-white uppercase whitespace-nowrap truncate ${
-              fillHeight ? 'text-xs' : 'text-[10px]'
-            }`}
-          >
+      {/* Compact Header (Drawer & Admin mode only; Mobile Hero & Desktop Popup float controls directly over the 2D canvas to maximize map viewing area!) */}
+      {!mobileHero && !fillHeight && (
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#04113D]/75 shrink-0 px-2.5 py-1.5">
+          <span className="font-bold tracking-wide text-white uppercase whitespace-nowrap truncate text-[10px]">
             SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW
           </span>
           <div className="flex items-center gap-1.5 shrink-0">
-            <span
-              className={`text-[#93C5FD] font-semibold whitespace-nowrap mr-1 ${
-                fillHeight ? 'text-xs' : 'text-[10px]'
-              }`}
-            >
+            <span className="text-[#93C5FD] font-semibold whitespace-nowrap mr-1 text-[10px]">
               {stats.available}/{stats.total} trống
             </span>
-            {fillHeight && (
-              <span className="px-2 py-0.5 rounded-md bg-white/8 text-[11px] font-semibold text-[#F9DE91] tabular-nums">
-                {zoom.toFixed(1)}x
-              </span>
-            )}
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(3.8, z + 0.55))}
               title="Phóng to sơ đồ 2D"
-              className={`rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer ${
-                fillHeight ? 'p-1.5' : 'p-1'
-              }`}
+              className="rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer p-1"
             >
-              <Plus className={fillHeight ? 'w-3.5 h-3.5' : 'w-3 h-3'} />
+              <Plus className="w-3 h-3" />
             </button>
             <button
               type="button"
@@ -417,21 +398,17 @@ export function InteractiveSeatMap2D({
                 })
               }
               title="Thu nhỏ sơ đồ 2D"
-              className={`rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer ${
-                fillHeight ? 'p-1.5' : 'p-1'
-              }`}
+              className="rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer p-1"
             >
-              <Minus className={fillHeight ? 'w-3.5 h-3.5' : 'w-3 h-3'} />
+              <Minus className="w-3 h-3" />
             </button>
             <button
               type="button"
               onClick={resetView}
               title="Đặt lại sơ đồ 2D"
-              className={`rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer ${
-                fillHeight ? 'p-1.5' : 'p-1'
-              }`}
+              className="rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer p-1"
             >
-              <RotateCcw className={fillHeight ? 'w-3.5 h-3.5' : 'w-3 h-3'} />
+              <RotateCcw className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -1016,53 +993,95 @@ export function InteractiveSeatMap2D({
           </>
         )}
 
-        {!mobileHero && zoom > 1.05 && (
+        {/* === FLOATING GLASS OVERLAYS (Desktop Popup Mode — Zero Top Bar, Max 2D Map Space!) === */}
+        {fillHeight && !mobileHero && (
+          <>
+            {/* Bottom-left floating live availability pill (+ drag hint when zoomed) over open bottom-left sky */}
+            <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 flex items-center gap-1.5">
+              <span className="px-2.5 py-1 rounded-full bg-[#05102E]/80 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-[#BFDBFE] flex items-center gap-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.45)] tabular-nums">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                {stats.available}/{stats.total} trống
+              </span>
+              {zoom > 1.05 && (
+                <span className="px-2 py-1 rounded-full bg-[#05102E]/78 backdrop-blur-md border border-[#E8B951]/35 text-[10px] font-medium text-[#F9DE91] shadow-lg">
+                  Kéo để di chuyển
+                </span>
+              )}
+            </div>
+
+            {/* Bottom-right floating frosted-glass Zoom Control Capsule over open bottom-right space */}
+            <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-1 p-1 rounded-xl bg-[#05102E]/82 backdrop-blur-md border border-white/15 shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
+              <span className="px-2 py-0.5 rounded-lg bg-white/[0.08] text-[11px] font-bold text-[#F9DE91] tabular-nums select-none">
+                {zoom.toFixed(1)}x
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(3.8, z + 0.55))}
+                title="Phóng to sơ đồ 2D"
+                aria-label="Phóng to sơ đồ 2D"
+                className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setZoom((z) => {
+                    const next = Math.max(1, z - 0.55);
+                    if (next <= 1.02) setPan({ x: 0, y: 0 });
+                    return next;
+                  })
+                }
+                title="Thu nhỏ sơ đồ 2D"
+                aria-label="Thu nhỏ sơ đồ 2D"
+                className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={resetView}
+                title="Đặt lại sơ đồ 2D"
+                aria-label="Đặt lại sơ đồ 2D"
+                className={`w-7 h-7 rounded-lg flex items-center justify-center transition cursor-pointer ${
+                  zoom > 1.05
+                    ? 'bg-[#E8B951]/25 hover:bg-[#E8B951]/40 text-[#F9DE91]'
+                    : 'bg-white/10 hover:bg-white/20 text-white/85'
+                }`}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </>
+        )}
+
+        {!mobileHero && !fillHeight && zoom > 1.05 && (
           <div className="pointer-events-none absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-black/65 text-[9px] text-[#F9DE91] flex items-center gap-1">
             <Maximize2 className="w-2.5 h-2.5" /> {zoom.toFixed(1)}x (Kéo để di chuyển)
           </div>
         )}
       </div>
 
-      {/* Live Seat Status Strip (Matches Admin POS 2D Map 1:1) */}
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-white/10 bg-[#051032]/95 px-2.5 py-1 text-[10px] text-white/85">
-        <span className="inline-flex items-center gap-1">
-          <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-zinc-500 bg-black" />
-          Đen: Đã đặt ({stats.sold})
-        </span>
-        <span className="inline-flex items-center gap-1 text-amber-300">
-          <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-yellow-200 bg-amber-600" />
-          Đang giữ ({stats.held})
-        </span>
-        <span className="inline-flex items-center gap-1 text-[#F9DE91]">
-          <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[#F9DE91] bg-[#F9DE91]" />
-          Đang chọn ({cartSeatIds.length})
-        </span>
-      </div>
-
-      {/* Interactive Ticket Tier Legend (1-Tap Filter on Mobile Hero & Desktop!) */}
-      {(() => {
-        const activeTiers = getShowActiveTiers(show);
-        const gridColsClass =
-          activeTiers.length === 1
-            ? 'grid-cols-1'
-            : activeTiers.length === 2
-              ? 'grid-cols-2'
-              : activeTiers.length === 3
-                ? 'grid-cols-3'
-                : 'grid-cols-4';
-        return (
-          <div
-            className={`border-t border-white/10 grid ${gridColsClass} shrink-0 ${
-              mobileHero
-                ? 'gap-1 px-2 py-1.5 bg-[#060E24]/95'
-                : fillHeight
-                  ? 'gap-2 px-4 py-2.5 bg-[#060F28]/95'
-                  : 'gap-1 px-2.5 py-2 bg-[#060F28]/95'
-            }`}
-          >
+      {/* Bottom Legend Bar: Single Slim Row on Desktop Popup (`fillHeight`) for Max Map Height; Original 2-Row on Mobile/Drawer */}
+      {fillHeight && !mobileHero ? (
+        <div className="shrink-0 flex items-center justify-between gap-3 border-t border-white/10 bg-[#051032]/95 px-3 py-1.5 text-[10.5px]">
+          <div className="flex items-center gap-3 text-white/80 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-zinc-500 bg-black" />
+              Đã đặt ({stats.sold})
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-amber-300">
+              <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-yellow-200 bg-amber-600" />
+              Đang giữ ({stats.held})
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[#F9DE91]">
+              <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[#F9DE91] bg-[#F9DE91]" />
+              Đang chọn ({cartSeatIds.length})
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {activeTiers.map((tier) => {
               const price = show.tierPrices[tier];
-              const priceK = Math.round(price / 1000);
               const isSelected = filterTier === tier;
               const isDimmed = filterTier !== 'ALL' && !isSelected;
               return (
@@ -1070,44 +1089,97 @@ export function InteractiveSeatMap2D({
                   key={tier}
                   type="button"
                   onClick={() => setFilterTier(isSelected ? 'ALL' : tier)}
-                  className={`flex ${
-                    fillHeight ? 'items-center justify-between px-3 py-1.5' : 'flex-col items-start px-1.5 py-1'
-                  } rounded-lg border transition text-left min-w-0 cursor-pointer active:scale-[0.97] ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] transition cursor-pointer shrink-0 ${
                     isSelected
-                      ? 'bg-white/12 border-[#F9DE91]/70 shadow-sm'
-                      : 'bg-white/[0.03] border-transparent hover:bg-white/[0.07]'
+                      ? 'bg-white/[0.12] border-[#F9DE91]/70 shadow-sm'
+                      : 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.08]'
                   } ${isDimmed ? 'opacity-45' : 'opacity-100'}`}
                 >
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className={`${fillHeight ? 'w-3 h-3' : 'w-2.5 h-2.5'} rounded-[3px] shrink-0 shadow-sm`}
-                      style={{ backgroundColor: TIER_META[tier].color }}
-                    />
-                    <span
-                      className={`${
-                        fillHeight ? 'text-xs' : 'text-[10px]'
-                      } text-white truncate font-bold leading-none`}
-                    >
-                      {TIER_META[tier].shortLabel}
-                    </span>
-                  </div>
                   <span
-                    className={`${
-                      fillHeight ? 'text-xs font-bold tabular-nums' : 'text-[9.5px] font-semibold pl-4 mt-0.5'
-                    } text-[#F9DE91] leading-none truncate`}
-                  >
-                    {fillHeight
-                      ? `${price.toLocaleString('vi-VN')}đ`
-                      : priceK >= 1000
-                        ? `${(priceK / 1000).toFixed(priceK % 1000 === 0 ? 0 : 1)}tr`
-                        : `${priceK}k`}
+                    className="w-2.5 h-2.5 rounded-[3px] shrink-0"
+                    style={{ backgroundColor: TIER_META[tier].color }}
+                  />
+                  <span className="font-bold text-white">{TIER_META[tier].shortLabel}</span>
+                  <span className="font-bold text-[#F9DE91] tabular-nums">
+                    {price.toLocaleString('vi-VN')}đ
                   </span>
                 </button>
               );
             })}
           </div>
-        );
-      })()}
+        </div>
+      ) : (
+        <>
+          {/* Live Seat Status Strip (Matches Admin POS 2D Map 1:1) */}
+          <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-white/10 bg-[#051032]/95 px-2.5 py-1 text-[10px] text-white/85">
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-zinc-500 bg-black" />
+              Đen: Đã đặt ({stats.sold})
+            </span>
+            <span className="inline-flex items-center gap-1 text-amber-300">
+              <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-yellow-200 bg-amber-600" />
+              Đang giữ ({stats.held})
+            </span>
+            <span className="inline-flex items-center gap-1 text-[#F9DE91]">
+              <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[#F9DE91] bg-[#F9DE91]" />
+              Đang chọn ({cartSeatIds.length})
+            </span>
+          </div>
+
+          {/* Interactive Ticket Tier Legend (1-Tap Filter on Mobile Hero & Drawer!) */}
+          {(() => {
+            const gridColsClass =
+              activeTiers.length === 1
+                ? 'grid-cols-1'
+                : activeTiers.length === 2
+                  ? 'grid-cols-2'
+                  : activeTiers.length === 3
+                    ? 'grid-cols-3'
+                    : 'grid-cols-4';
+            return (
+              <div
+                className={`border-t border-white/10 grid ${gridColsClass} shrink-0 ${
+                  mobileHero ? 'gap-1 px-2 py-1.5 bg-[#060E24]/95' : 'gap-1 px-2.5 py-2 bg-[#060F28]/95'
+                }`}
+              >
+                {activeTiers.map((tier) => {
+                  const price = show.tierPrices[tier];
+                  const priceK = Math.round(price / 1000);
+                  const isSelected = filterTier === tier;
+                  const isDimmed = filterTier !== 'ALL' && !isSelected;
+                  return (
+                    <button
+                      key={tier}
+                      type="button"
+                      onClick={() => setFilterTier(isSelected ? 'ALL' : tier)}
+                      className={`flex flex-col items-start px-1.5 py-1 rounded-lg border transition text-left min-w-0 cursor-pointer active:scale-[0.97] ${
+                        isSelected
+                          ? 'bg-white/[0.12] border-[#F9DE91]/70 shadow-sm'
+                          : 'bg-white/[0.03] border-transparent hover:bg-white/[0.07]'
+                      } ${isDimmed ? 'opacity-45' : 'opacity-100'}`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-[3px] shrink-0 shadow-sm"
+                          style={{ backgroundColor: TIER_META[tier].color }}
+                        />
+                        <span className="text-[10px] text-white truncate font-bold leading-none">
+                          {TIER_META[tier].shortLabel}
+                        </span>
+                      </div>
+                      <span className="text-[9.5px] font-semibold pl-4 mt-0.5 text-[#F9DE91] leading-none truncate">
+                        {priceK >= 1000
+                          ? `${(priceK / 1000).toFixed(priceK % 1000 === 0 ? 0 : 1)}tr`
+                          : `${priceK}k`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </>
+      )}
     </div>
   );
 }
