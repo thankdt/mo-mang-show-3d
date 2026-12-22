@@ -711,6 +711,7 @@ interface ShowSeatRegistry {
   metaBySeatCode: Map<string, ShowSeatMeta>;
   zoneIdByLabel: Map<string, string>;
   baseTierPrices: Record<TicketTier, number>;
+  activeTiers: TicketTier[];
 }
 
 interface ActiveHoldTracker {
@@ -737,6 +738,7 @@ function getOrCreateRegistry(showId: string): ShowSeatRegistry {
       metaBySeatCode: new Map(),
       zoneIdByLabel: new Map(),
       baseTierPrices: { VVIP: 550000, VIP: 450000, Standard: 350000, Economy: 250000 },
+      activeTiers: [],
     };
     seatRegistryByShow.set(showId, reg);
   }
@@ -996,10 +998,14 @@ export function mapHuyShowToShowEvent(raw: HuyShowSummary & { description?: stri
     Economy: matchedDemo?.tierPrices.Economy ?? 250000,
   };
   const configuredTierSet = new Set<TicketTier>();
+  const tierColors: Partial<Record<TicketTier, string>> = {};
   for (const t of raw.tiers ?? []) {
     if (t.code in tierPrices) {
       tierPrices[t.code] = Number(t.priceVnd);
       configuredTierSet.add(t.code);
+      if (typeof t.colorHex === 'string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(t.colorHex.trim())) {
+        tierColors[t.code] = t.colorHex.trim();
+      }
     }
   }
   const canonicalOrder: TicketTier[] = ['VVIP', 'VIP', 'Standard', 'Economy'];
@@ -1057,6 +1063,7 @@ export function mapHuyShowToShowEvent(raw: HuyShowSummary & { description?: stri
     isDemoData: Boolean(raw.isDemo),
     posterImage: resolveHuyMediaUrl(raw.posterUrl) || matchedDemo?.posterImage || 'images/official/gallery-05-twilight-wide.webp',
     tierPrices,
+    ...(Object.keys(tierColors).length > 0 ? { tierColors } : {}),
     ...(activeTiers ? { activeTiers } : {}),
     baseTierPrices: { ...tierPrices },
     soldCount: sold,
@@ -1284,9 +1291,17 @@ export async function huyGetSeatMap(showId: string): Promise<{
   const payload = await huyRequest<HuySeatMapPayload>(`/shows/${encodeURIComponent(showId)}/seat-map`);
   const reg = getOrCreateRegistry(showId);
 
+  const configuredTiers: TicketTier[] = [];
   for (const t of payload.tiers ?? []) {
     reg.baseTierPrices[t.code] = Number(t.priceVnd);
+    if (!configuredTiers.includes(t.code)) {
+      configuredTiers.push(t.code);
+    }
   }
+  reg.activeTiers =
+    configuredTiers.length > 0
+      ? ALL_TICKET_TIERS.filter((code) => configuredTiers.includes(code))
+      : ALL_TICKET_TIERS;
   for (const z of payload.zones ?? []) {
     reg.zoneIdByLabel.set(z.label, z.id);
     reg.zoneIdByLabel.set(z.code, z.id);
@@ -1294,6 +1309,7 @@ export async function huyGetSeatMap(showId: string): Promise<{
 
   const statuses: Record<string, SeatStatus> = {};
   const overrides: SeatOverrideRecord[] = [];
+  const activeTierKeys = reg.activeTiers.length > 0 ? reg.activeTiers : ALL_TICKET_TIERS;
 
   for (const s of payload.seats ?? []) {
     const tierCode = s.tierCode ?? s.defaultTier;
@@ -1313,13 +1329,9 @@ export async function huyGetSeatMap(showId: string): Promise<{
 
     statuses[s.seatCode] = mapHuySeatStatus(s.status);
 
-    const activeTierKeys = Object.keys(reg.baseTierPrices) as TicketTier[];
     const localSeat = SEATS_BY_ID[s.seatCode];
     const expectedPresetTier = localSeat
-      ? resolveOfficialTamDaoTier(
-          localSeat,
-          activeTierKeys.length > 0 ? activeTierKeys : ALL_TICKET_TIERS,
-        )
+      ? resolveOfficialTamDaoTier(localSeat, activeTierKeys)
       : s.defaultTier;
     const hasTierOverride = tierCode !== expectedPresetTier;
     const hasPriceOverride = priceVnd > 0 && basePrice > 0 && priceVnd !== basePrice;
@@ -1350,6 +1362,7 @@ export async function huyGetSeatStatuses(showId: string): Promise<{
   const payload = await huyRequest<HuySeatStatusesPayload>(`/shows/${encodeURIComponent(showId)}/seats`);
   const statuses: Record<string, SeatStatus> = {};
   const overrides: SeatOverrideRecord[] = [];
+  const activeTierKeys = reg.activeTiers.length > 0 ? reg.activeTiers : ALL_TICKET_TIERS;
 
   for (const entry of Object.values(payload.statuses ?? {})) {
     reg.seatCodeToUuid.set(entry.seatCode, entry.seatId);
@@ -1365,13 +1378,9 @@ export async function huyGetSeatStatuses(showId: string): Promise<{
     });
     statuses[entry.seatCode] = mapHuySeatStatus(entry.status);
 
-    const activeTierKeys = Object.keys(reg.baseTierPrices) as TicketTier[];
     const localSeat = SEATS_BY_ID[entry.seatCode];
     const expectedPresetTier = localSeat
-      ? resolveOfficialTamDaoTier(
-          localSeat,
-          activeTierKeys.length > 0 ? activeTierKeys : ALL_TICKET_TIERS,
-        )
+      ? resolveOfficialTamDaoTier(localSeat, activeTierKeys)
       : entry.tierCode;
     const basePrice = reg.baseTierPrices[entry.tierCode] ?? 0;
     const hasTierOverride = entry.tierCode !== expectedPresetTier;

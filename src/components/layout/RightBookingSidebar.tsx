@@ -19,7 +19,12 @@ import { formatShowDisplayName } from '@/components/ui/SmartPosterImage';
 import { ALL_SEATS, MACRO_ZONES, SEATS_BY_ID } from '@/data/seatsData';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { useVenueStore } from '@/store/useVenueStore';
-import { getEffectiveSeatPricing, getShowActiveTiers, getShowPriceRange } from '@/utils/seatPricing';
+import {
+  getEffectiveSeatPricing,
+  getShowActiveTiers,
+  getShowPriceRange,
+  getShowTierColor,
+} from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW, getShowLifecycle } from '@/utils/showLifecycle';
 import type { TicketTier } from '@/types/venue';
 
@@ -141,7 +146,7 @@ export function RightBookingSidebar({
   const filteredSeats = useMemo(() => {
     const q = searchQuery.trim().toUpperCase();
     return ALL_SEATS.filter((s) => {
-      const effTier = overrides?.[s.id]?.tier_override || s.tier;
+      const effTier = getEffectiveSeatPricing(show, s, overrides).tier;
       if (filterZone !== 'ALL' && s.zoneLabel !== filterZone) return false;
       if (filterTier !== 'ALL' && effTier !== filterTier) return false;
       if (onlyAvailable && (statuses[s.id] ?? 'available') !== 'available') return false;
@@ -150,7 +155,7 @@ export function RightBookingSidebar({
     }).sort((a, b) =>
       a.groupCode === b.groupCode ? a.seatNumber - b.seatNumber : a.groupCode.localeCompare(b.groupCode, 'en', { numeric: true })
     );
-  }, [filterZone, filterTier, onlyAvailable, searchQuery, statuses, overrides]);
+  }, [show, filterZone, filterTier, onlyAvailable, searchQuery, statuses, overrides]);
 
   const seatAvailability = useMemo(() => {
     let totalAvailable = 0;
@@ -164,13 +169,13 @@ export function RightBookingSidebar({
     for (const s of ALL_SEATS) {
       if ((statuses[s.id] ?? 'available') === 'available') {
         totalAvailable += 1;
-        const effTier = overrides?.[s.id]?.tier_override || s.tier;
+        const effTier = getEffectiveSeatPricing(show, s, overrides).tier;
         byTier[effTier] = (byTier[effTier] ?? 0) + 1;
         byZone[s.zoneLabel] = (byZone[s.zoneLabel] ?? 0) + 1;
       }
     }
     return { totalAvailable, byTier, byZone };
-  }, [statuses, overrides]);
+  }, [show, statuses, overrides]);
 
   const displayPrice = useMemo(() => {
     if (cartSeatIds.length > 0) {
@@ -341,7 +346,7 @@ export function RightBookingSidebar({
                       <div className="flex items-center gap-1.5 font-semibold text-white">
                         <span
                           className="w-2.5 h-2.5 rounded-[3px] shrink-0"
-                          style={{ backgroundColor: TIER_META[eff.tier].color }}
+                          style={{ backgroundColor: getShowTierColor(show, eff.tier) }}
                         />
                         <span>{seat.id}</span>
                         <span className="text-[10.5px] text-white/55 font-normal truncate">
@@ -460,7 +465,7 @@ export function RightBookingSidebar({
                 <div className="flex items-center gap-1.5 text-xs font-bold text-white">
                   <span
                     className="w-2.5 h-2.5 rounded-[3px] shrink-0"
-                    style={{ backgroundColor: TIER_META[activeEff.tier].color }}
+                    style={{ backgroundColor: getShowTierColor(show, activeEff.tier) }}
                   />
                   <span className="truncate">Ghế {activeSeat.id}</span>
                   <span className="text-[#F9DE91] shrink-0">
@@ -529,6 +534,7 @@ export function RightBookingSidebar({
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0">
               {cartSeatIds.map((id) => {
                 const s = SEATS_BY_ID[id];
+                const effTier = s ? getEffectiveSeatPricing(show, s, overrides).tier : null;
                 return (
                   <span
                     key={id}
@@ -536,7 +542,7 @@ export function RightBookingSidebar({
                   >
                     <span
                       className="w-1.5 h-1.5 rounded-full"
-                      style={{ backgroundColor: s ? TIER_META[s.tier].color : '#E8B951' }}
+                      style={{ backgroundColor: effTier ? getShowTierColor(show, effTier) : '#E8B951' }}
                     />
                     {id}
                     <button
@@ -713,7 +719,7 @@ export function RightBookingSidebar({
                             <div className="flex items-center gap-1.5 font-semibold text-white">
                               <span
                                 className="w-2 h-2 rounded-full shrink-0"
-                                style={{ backgroundColor: TIER_META[eff.tier].color }}
+                                style={{ backgroundColor: getShowTierColor(show, eff.tier) }}
                               />
                               <span>{seat.id}</span>
                               <span className="text-[10px] text-white/50 font-normal truncate">
@@ -804,7 +810,7 @@ export function RightBookingSidebar({
                       const active = filterTier === t;
                       const dimmed = filterTier !== 'ALL' && !active;
                       const tierPrice = show.tierPrices[t];
-                      const tierColor = TIER_META[t].color;
+                      const tierColor = getShowTierColor(show, t);
                       const tierAvail = seatAvailability.byTier[t] ?? 0;
                       return (
                         <button
@@ -936,12 +942,12 @@ export function RightBookingSidebar({
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
                             className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: TIER_META[activeEff.tier].color }}
+                            style={{ backgroundColor: getShowTierColor(show, activeEff.tier) }}
                           />
                           <span className="text-[13px] font-bold text-white">Ghế {activeSeat.id}</span>
                           <span
                             className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold text-white"
-                            style={{ backgroundColor: TIER_META[activeEff.tier].color }}
+                            style={{ backgroundColor: getShowTierColor(show, activeEff.tier) }}
                           >
                             {activeEff.tier}
                           </span>
@@ -1040,7 +1046,7 @@ export function RightBookingSidebar({
                           >
                             <span
                               className="w-1.5 h-1.5 rounded-[2px]"
-                              style={{ backgroundColor: effTier ? TIER_META[effTier].color : '#E8B951' }}
+                              style={{ backgroundColor: effTier ? getShowTierColor(show, effTier) : '#E8B951' }}
                             />
                             <span>{id}</span>
                             <button
@@ -1242,7 +1248,7 @@ export function RightBookingSidebar({
                     <div className="flex items-center gap-1.5 font-semibold text-white">
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: TIER_META[eff.tier].color }}
+                        style={{ backgroundColor: getShowTierColor(show, eff.tier) }}
                       />
                       <span>{seat.id}</span>
                       <span className="text-[10px] text-white/50 font-normal">• {seat.zoneLabel}</span>
@@ -1303,7 +1309,7 @@ export function RightBookingSidebar({
                   <span className="text-sm font-bold text-white">Ghế {activeSeat.id}</span>
                   <span
                     className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
-                    style={{ backgroundColor: TIER_META[activeEff.tier].color }}
+                    style={{ backgroundColor: getShowTierColor(show, activeEff.tier) }}
                   >
                     {activeEff.tier}
                   </span>
@@ -1398,6 +1404,7 @@ export function RightBookingSidebar({
             <div className="flex flex-wrap gap-1">
               {cartSeatIds.map((id) => {
                 const s = SEATS_BY_ID[id];
+                const effTier = s ? getEffectiveSeatPricing(show, s, overrides).tier : null;
                 return (
                   <span
                     key={id}
@@ -1405,7 +1412,7 @@ export function RightBookingSidebar({
                   >
                     <span
                       className="w-1.5 h-1.5 rounded-full"
-                      style={{ backgroundColor: s ? TIER_META[s.tier].color : '#E8B951' }}
+                      style={{ backgroundColor: effTier ? getShowTierColor(show, effTier) : '#E8B951' }}
                     />
                     {id}
                     <button

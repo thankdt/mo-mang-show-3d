@@ -25,7 +25,7 @@ import {
   MoMangETicketCard,
   OrderBeverageVoucherCard,
 } from '@/features/tickets/MoMangETicketCard';
-import { TIER_META, VOUCHERS } from '@/config/venueConfig';
+import { VOUCHERS } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import {
   autoApplyVoucherApi,
@@ -42,7 +42,7 @@ import {
 } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 import { getOrderBeverageCode } from '@/utils/code128';
-import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getEffectiveSeatPricing, getShowTierColor } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
 import type {
   BookingOrder,
@@ -883,7 +883,7 @@ export function BookingModal() {
                           <div className="flex items-center gap-2">
                             <span
                               className="w-2.5 h-2.5 rounded-full"
-                              style={{ backgroundColor: TIER_META[eff.tier].color }}
+                              style={{ backgroundColor: getShowTierColor(show, eff.tier) }}
                             />
                             <span className="font-bold text-white">{seat.id}</span>
                             <span className="text-[#A1A8B3]">

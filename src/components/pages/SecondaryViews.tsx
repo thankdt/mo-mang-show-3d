@@ -29,7 +29,7 @@ import { isHuyBackendActive, lookupOrderApi, resendOrderTicketsApi } from '@/ser
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import { getOrderBeverageCode, getTicketBeverageCode } from '@/utils/code128';
-import { getShowActiveTiers } from '@/utils/seatPricing';
+import { getShowActiveTiers, getShowTierColor } from '@/utils/seatPricing';
 import { filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
 import type { BookingOrder, IssuedTicket, OrderBeverageVoucher, ShowEvent } from '@/types/venue';
 
@@ -712,7 +712,7 @@ export function SecondaryViews() {
                                   >
                                     <span
                                       className="w-2 h-2 rounded-full"
-                                      style={{ backgroundColor: TIER_META[tier].color }}
+                                      style={{ backgroundColor: getShowTierColor(sh, tier) }}
                                     />
                                     <span className="text-[#CBD5E1]">{tier}:</span>
                                     <strong className="text-[#F9DE91]">

@@ -36,11 +36,10 @@ const RightBookingSidebar = lazy(() =>
   import('@/components/layout/RightBookingSidebar').then((m) => ({ default: m.RightBookingSidebar }))
 );
 import { CAMERA_PRESETS } from '@/config/cameraPresets';
-import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
-import { getEffectiveSeatPricing, getShowPriceRange } from '@/utils/seatPricing';
+import { getEffectiveSeatPricing, getShowPriceRange, getShowTierColor } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW, filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
 import type { GraphicsQuality, NavSection } from '@/types/venue';
 
@@ -658,7 +657,7 @@ export function MobileExperience() {
                       <div className="flex items-center gap-1.5 text-xs font-bold text-white truncate">
                         <span
                           className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: TIER_META[activeEff.tier].color }}
+                          style={{ backgroundColor: getShowTierColor(show, activeEff.tier) }}
                         />
                         <span className="shrink-0">Ghế {activeSeat.id}</span>
                         <span className="text-[#F9DE91] truncate">

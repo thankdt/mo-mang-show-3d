@@ -1,6 +1,24 @@
+import { TIER_META } from '@/config/venueConfig';
 import type { SeatOverrideRecord, SeatRecord, ShowEvent, TicketTier } from '@/types/venue';
 
 export const ALL_TICKET_TIERS: TicketTier[] = ['VVIP', 'VIP', 'Standard', 'Economy'];
+
+const VALID_HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+
+/**
+ * Resolves the live display color for a ticket tier on a show, honoring Admin's
+ * configured `colorHex` and falling back cleanly to `TIER_META[tier].color`.
+ */
+export function getShowTierColor(
+  show: Pick<ShowEvent, 'tierColors'> | null | undefined,
+  tier: TicketTier
+): string {
+  const custom = show?.tierColors?.[tier]?.trim();
+  if (custom && VALID_HEX_COLOR_RE.test(custom)) {
+    return custom;
+  }
+  return TIER_META[tier].color;
+}
 
 export interface EffectiveSeatPrice {
   tier: TicketTier;

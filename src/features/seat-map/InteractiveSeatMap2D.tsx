@@ -4,7 +4,12 @@ import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS } from '@/data/seatsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
-import { getEffectiveSeatPricing, getOfficialPresetDisplayName, getShowActiveTiers } from '@/utils/seatPricing';
+import {
+  getEffectiveSeatPricing,
+  getOfficialPresetDisplayName,
+  getShowActiveTiers,
+  getShowTierColor,
+} from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
 import type { SeatRecord, TicketTier } from '@/types/venue';
 
@@ -817,7 +822,7 @@ export function InteractiveSeatMap2D({
                 (!onlyAvailable || status === 'available' || isInCart) &&
                 (!queryNorm || seat.id.toUpperCase().includes(queryNorm));
 
-              const tierColor = TIER_META[eff.tier].color;
+              const tierColor = getShowTierColor(show, eff.tier);
               const fill = isInCart
                 ? '#F9DE91'
                 : isSold
@@ -1097,7 +1102,7 @@ export function InteractiveSeatMap2D({
                 >
                   <span
                     className="w-2.5 h-2.5 rounded-[3px] shrink-0"
-                    style={{ backgroundColor: TIER_META[tier].color }}
+                    style={{ backgroundColor: getShowTierColor(show, tier) }}
                   />
                   <span className="font-bold text-white">{TIER_META[tier].shortLabel}</span>
                   <span className="font-bold text-[#F9DE91] tabular-nums">
@@ -1161,7 +1166,7 @@ export function InteractiveSeatMap2D({
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span
                           className="w-2.5 h-2.5 rounded-[3px] shrink-0 shadow-sm"
-                          style={{ backgroundColor: TIER_META[tier].color }}
+                          style={{ backgroundColor: getShowTierColor(show, tier) }}
                         />
                         <span className="text-[10px] text-white truncate font-bold leading-none">
                           {TIER_META[tier].shortLabel}

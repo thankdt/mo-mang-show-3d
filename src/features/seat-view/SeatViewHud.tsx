@@ -17,10 +17,9 @@ import {
 } from 'lucide-react';
 import { CINEMATIC_TOUR_STOPS } from '@/config/cameraPresets';
 import { formatShowDisplayName } from '@/components/ui/SmartPosterImage';
-import { TIER_META } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import { useVenueStore } from '@/store/useVenueStore';
-import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getEffectiveSeatPricing, getShowTierColor } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW, getShowLifecycle } from '@/utils/showLifecycle';
 
 const SHELTER_TEXT = {
@@ -199,7 +198,7 @@ export function SeatViewHud() {
                   <span className="text-sm font-bold text-white tracking-tight truncate">Ghế {seat.id}</span>
                   <span
                     className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white shrink-0"
-                    style={{ backgroundColor: TIER_META[effPricing.tier].color }}
+                    style={{ backgroundColor: getShowTierColor(show, effPricing.tier) }}
                   >
                     {effPricing.tier}
                   </span>
@@ -308,7 +307,7 @@ export function SeatViewHud() {
                 </span>
                 <span
                   className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
-                  style={{ backgroundColor: TIER_META[effPricing.tier].color }}
+                  style={{ backgroundColor: getShowTierColor(show, effPricing.tier) }}
                 >
                   {effPricing.tier}
                 </span>

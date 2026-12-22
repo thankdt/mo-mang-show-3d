@@ -2,13 +2,12 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { ThreeEvent, useFrame } from '@react-three/fiber';
 import { Html, useGLTF } from '@react-three/drei';
-import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
 import { useVenueTextures } from '@/scene/textures/useVenueTextures';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
-import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getEffectiveSeatPricing, getShowTierColor } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
 import type { SeatModelType, SeatOverrideRecord, SeatRecord, SeatStatus, ShowEvent } from '@/types/venue';
 
@@ -347,11 +346,11 @@ function computeSeatColor(
   viewMode: 'realistic' | 'ticket',
   zoneHighlightActive: boolean,
   isInHighlightedZone: boolean,
-  effectiveTier = seat.tier,
+  tierColorHex: string,
   out: THREE.Color = SCRATCH_SEAT_COLOR
 ): THREE.Color {
   if (viewMode === 'ticket') {
-    out.set(TIER_META[effectiveTier].color);
+    out.set(tierColorHex);
   } else if (seat.seatType === 'hammock-beanbag') {
     out.set(seat.realisticAccentHex ?? BEANBAG_PALETTE[seat.seatNumber % BEANBAG_PALETTE.length]);
   } else {
@@ -483,7 +482,7 @@ function SeatGroupInstanced({
           viewMode,
           zoneHighlightActive,
           highlightedZoneSeatIds.has(seat.id),
-          effTier
+          getShowTierColor(show, effTier)
         );
         mesh.setColorAt(idx, col);
       });
@@ -525,7 +524,7 @@ function SeatGroupInstanced({
         viewMode,
         zoneHighlightActive,
         highlightedZoneSeatIds.has(seat.id),
-        effTier
+        getShowTierColor(show, effTier)
       );
       meshRefs.current.forEach((mesh, pIdx) => {
         const part = parts[pIdx];
@@ -1408,7 +1407,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
               {/* Soft vertical glow pin when not sitting in that exact seat */}
               {!(cameraMode === 'seat-view' && activeSeatId === id) && (() => {
                 const effPinTier = getEffectiveSeatPricing(activeShow, seat, overrides).tier;
-                const pinColor = isInCart ? '#F9DE91' : TIER_META[effPinTier].color;
+                const pinColor = isInCart ? '#F9DE91' : getShowTierColor(activeShow, effPinTier);
                 return (
                   <mesh position={[0, 1.15, 0]}>
                     <octahedronGeometry args={[0.09, 0]} />
@@ -1439,7 +1438,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
               <div className="flex items-center gap-1.5 font-semibold text-[#F9DE91]">
                 <span
                   className="inline-block w-2 h-2 rounded-full"
-                  style={{ backgroundColor: TIER_META[effHover.tier].color }}
+                  style={{ backgroundColor: getShowTierColor(activeShow, effHover.tier) }}
                 />
                 <span>Ghế {hoveredSeat.id}</span>
                 <span className="text-[#A1A8B3] font-normal">• {effHover.tier}</span>

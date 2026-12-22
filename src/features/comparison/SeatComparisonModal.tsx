@@ -14,7 +14,6 @@ import {
   X,
 } from 'lucide-react';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
-import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
 import { AmphitheaterTiers } from '@/scene/architecture/AmphitheaterTiers';
 import { StructuralAndFacilities } from '@/scene/architecture/StructuralAndFacilities';
@@ -23,7 +22,7 @@ import { CurvedStage } from '@/scene/stage/CurvedStage';
 import { MountainTerrain } from '@/scene/terrain/MountainTerrain';
 import { PineForestAndFoliage } from '@/scene/vegetation/PineForestAndFoliage';
 import { useVenueStore } from '@/store/useVenueStore';
-import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getEffectiveSeatPricing, getShowTierColor } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
 import type { SeatRecord } from '@/types/venue';
 
@@ -234,7 +233,7 @@ export function SeatComparisonModal() {
     const price = eff.price;
     const status = statuses[seat.id] ?? 'available';
     const inCart = cartSeatIds.includes(seat.id);
-    const tierMeta = TIER_META[eff.tier];
+    const tierColor = getShowTierColor(show, eff.tier);
 
     return (
       <div className="flex flex-col gap-2.5 p-3.5 bg-[#0C131D]/90 border-t border-white/10">
@@ -263,9 +262,9 @@ export function SeatComparisonModal() {
           <div className="text-right">
             <span
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold text-white"
-              style={{ backgroundColor: tierMeta.color }}
+              style={{ backgroundColor: tierColor }}
             >
-              {seat.tier}
+              {eff.tier}
             </span>
           </div>
         </div>
