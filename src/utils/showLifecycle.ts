@@ -101,7 +101,6 @@ export const EMPTY_UPCOMING_SHOW: ShowEvent = {
  * - Admin `paused` -> "Tạm dừng"
  * - 0 seats free with temporary PayOS holds -> "Đang giữ hết chỗ" (auto-reopens if expired)
  * - 0 seats free & 0 holds -> "Hết vé" (auto-reopens if cancelled/unlocked)
- * - Low stock (<= 30 seats) -> "Sắp hết • còn X ghế"
  * - Normal -> "Đang mở bán"
  */
 export function getShowLifecycle(
@@ -185,20 +184,15 @@ export function getShowLifecycle(
     };
   }
 
-  const isLow = avail !== null && avail > 0 && avail <= 30;
   return {
     effectiveStatus: 'open',
     label: 'Đang mở bán',
-    shortBadge: isLow ? `Sắp hết • còn ${avail}` : avail !== null ? `Còn ${avail} ghế` : 'Đang mở bán',
+    shortBadge: 'Đang mở bán',
     isBookable: true,
     isClosed: false,
     availableCount: avail,
-    darkBadgeClass: isLow
-      ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
-      : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35',
-    lightBadgeClass: isLow
-      ? 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]'
-      : 'bg-[#ECFDF5] text-[#047857] border border-[#86EFAC]',
+    darkBadgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35',
+    lightBadgeClass: 'bg-[#ECFDF5] text-[#047857] border border-[#86EFAC]',
     noticeText: null,
   };
 }

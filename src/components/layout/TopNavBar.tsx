@@ -177,11 +177,13 @@ export function TopNavBar() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-semibold text-white truncate">{sh.artist}</span>
-                          <span
-                            className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}
-                          >
-                            {lc.shortBadge}
-                          </span>
+                          {!lc.isBookable && (
+                            <span
+                              className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}
+                            >
+                              {lc.shortBadge}
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-1 text-[10px] text-[#F9DE91] truncate mt-0.5">
                           <Calendar className="w-2.5 h-2.5 shrink-0" />

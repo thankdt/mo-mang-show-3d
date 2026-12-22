@@ -347,11 +347,13 @@ export function MobileExperience() {
                         >
                           {isFeatured ? '★ Sắp diễn ra' : sh.genre}
                         </span>
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-[10px] font-semibold backdrop-blur-md ${lc.darkBadgeClass}`}
-                        >
-                          {lc.isBookable ? `Còn ${availableCount}/${ALL_SEATS.length} ghế` : lc.label}
-                        </span>
+                        {!lc.isBookable && (
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-semibold backdrop-blur-md ${lc.darkBadgeClass}`}
+                          >
+                            {lc.label}
+                          </span>
+                        )}
                       </div>
 
                       {/* Artist & Subtitle anchored cleanly over bottom poster scrim */}
@@ -924,9 +926,11 @@ export function MobileExperience() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-bold text-white truncate">{sh.artist}</span>
-                          <span className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}>
-                            {lc.shortBadge}
-                          </span>
+                          {!lc.isBookable && (
+                            <span className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}>
+                              {lc.shortBadge}
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-1 text-[10.5px] text-[#F9DE91] mt-0.5">
                           <Calendar className="w-3 h-3 shrink-0" />
