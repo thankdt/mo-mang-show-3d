@@ -152,7 +152,7 @@ export const TIER_META: Record<
     shortLabel: 'VVIP',
     color: '#EC008C',
     glow: 'rgba(236, 0, 140, 0.45)',
-    description: 'Dãy ghế hồng A1 & khu Lưới võng A2 thẳng sân khấu, gần nghệ sĩ nhất (gồm 01 đồ uống)',
+    description: 'Dãy ghế hồng A1 & A2 thẳng chính diện sân khấu, gần nghệ sĩ nhất (gồm 01 đồ uống)',
     defaultPrice: 550000,
   },
   VIP: {
@@ -160,7 +160,7 @@ export const TIER_META: Record<
     shortLabel: 'VIP',
     color: '#E72D35',
     glow: 'rgba(231, 45, 53, 0.45)',
-    description: 'Khu trung tâm, lưới A3, hàng đầu D/E/B tầm nhìn thuận lợi (gồm 01 đồ uống)',
+    description: 'Khu trung tâm A4, A7–A9, hàng đầu B/C/D/E tầm nhìn đẹp (gồm 01 đồ uống)',
     defaultPrice: 450000,
   },
   Standard: {
@@ -168,7 +168,7 @@ export const TIER_META: Record<
     shortLabel: 'Standard',
     color: '#244DFF',
     glow: 'rgba(36, 77, 255, 0.45)',
-    description: 'Tầng giữa & khán đài thoáng rộng bao quát toàn bộ sân khấu (gồm 01 đồ uống)',
+    description: 'Khu Lưới A3, A5–A6, tầng giữa & khán đài thoáng rộng (gồm 01 đồ uống)',
     defaultPrice: 350000,
   },
   Economy: {

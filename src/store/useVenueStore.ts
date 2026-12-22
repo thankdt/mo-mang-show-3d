@@ -427,9 +427,9 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     > = {
       'zone-a2': {
         id: 'zone-a2',
-        position: [0.6, 4.4, -3.2],
-        target: [0.7, 1.1, 4.12],
-        fov: 52,
+        position: [-0.2, 3.6, -4.6],
+        target: [-0.8, 0.85, 2.25],
+        fov: 50,
       },
       'zone-a7-a9': {
         id: 'zone-a7-a9',
@@ -1028,9 +1028,10 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     }
 
     // Local / Demo mode: Group seats by groupCode in seatNumber order
+    const currentShow = state.shows.find((x) => x.id === showId) ?? state.shows[0] ?? EMPTY_UPCOMING_SHOW;
     const byGroup = new Map<string, typeof ALL_SEATS>();
     for (const s of ALL_SEATS) {
-      const effTier = overridesMap[s.id]?.tier_override || s.tier;
+      const effTier = getEffectiveSeatPricing(currentShow, s, overridesMap).tier;
       if (targetTier !== 'ALL' && effTier !== targetTier) continue;
       if (targetZone !== 'ALL' && s.zoneLabel !== targetZone) continue;
       const arr = byGroup.get(s.groupCode) ?? [];

@@ -118,23 +118,23 @@ function makeSeat(params: {
 }
 
 /**
- * Generates ALL 868 EXACT SEATS across ALL 44 OFFICIAL GROUPS matching `2778.png`
- * with TRUE-TO-LIFE 1:1 PHYSICAL PROPORTIONS (V4.1):
- * - Lateral seat pitch: 0.58m–0.62m across EVERY row (zero overlapping chairs!)
- * - Row-to-row depth pitch: 1.05m–1.16m (realistic legroom + round pedestal tables!)
- * - Stage Ø7.20m cantilevered deep at (0, 0.82, -11.8) with 2.10m fore-deck, 5 S-wave stairs & 3.30m promenade!
+ * Generates ALL 869 EXACT SEATS across ALL 44 OFFICIAL GROUPS synchronized 1:1 with the
+ * 3 official NEW Mơ Màng Show Tam Đảo 2D seating plans (2-tier Mơ Màng, 3-tier Mộng Mơ, 4-tier Vương Vấn):
+ * - Default tier matches 4-tier "Vương Vấn" (47 VVIP, 425 VIP, 339 Standard, 58 Economy)
+ * - Exact 2D SVG coordinates in viewBox="2 6 624 446" matching official walkways, BỒN HOA, KHU LƯỚI, LƯỚI VÕNG, continuous D10
+ * - True-to-life 1:1 3D proportions (0.58m–0.62m lateral pitch, 1.05m–1.16m row depth, A2 riser directly behind A1 and in front of LƯỚI VÕNG)
  */
 function generateAllSeats(): SeatRecord[] {
   const seats: SeatRecord[] = [];
   let beanIdx = 0;
 
   // =========================================================================
-  // 1. CENTER FRONT: KHU A1 (2 front rows: 1..18 front [18], 35..19 back [17] = 35 seats; A1-36 removed)
+  // 1. CENTER FRONT: KHU A1 (35 seats: 1..18 front [18], 35..19 back [17])
+  //    & KHU A2 (12 seats: 1..12 aligned left-flush directly behind A1, ABOVE LƯỚI VÕNG!)
   // =========================================================================
   for (let i = 0; i < 18; i++) {
-    const t = i / 17;
-    const x = -4.2 + i * 0.58; // exact 0.58m pitch -> 9.86m wide!
-    const mapX = 288 + t * 208;
+    const x = -4.2 + i * 0.58; // exact 0.58m pitch
+    const mapX = 285 + i * 12.2; // 285..492.4 inside unified A1–A2 box
     const prox = i === 0 || i === 17 ? 'aisle' : i <= 2 || i >= 15 ? 'near-aisle' : 'middle';
     seats.push(
       makeSeat({
@@ -151,11 +151,14 @@ function generateAllSeats(): SeatRecord[] {
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
-        mapY: 243,
+        mapY: 240.5,
       })
     );
     const backSeatNum = 36 - i;
-    if (backSeatNum === 36) continue; // A1-36 removed per official venue layout
+    if (backSeatNum === 36) continue; // A1-36 removed per official venue layout (Row 2 is 35..19 aligned under 1..17)
+    const backColIdx = i - 1; // 35 sits directly under 1, 34 under 2, ..., 19 under 17!
+    const backMapX = 285 + backColIdx * 12.2;
+    const backX = -4.2 + backColIdx * 0.58 + 0.16;
     const backProx =
       backSeatNum === 35 || backSeatNum === 19
         ? 'aisle'
@@ -171,35 +174,20 @@ function generateAllSeats(): SeatRecord[] {
         rowIndex: 1,
         seatType: 'orange-shell',
         tier: 'VVIP',
-        x: x + 0.16,
+        x: backX,
         y: 0.48,
         z: 1.15,
         shelter: 'open-air',
         aisleProximity: backProx,
-        mapX,
-        mapY: 256,
+        mapX: backMapX,
+        mapY: 250.5,
       })
     );
   }
-  // =========================================================================
-  // 1B. KHU A2 — CENTER LƯỚI VÕNG (A2-01..A2-12): 12 Plush VVIP Hammock Beanbags behind A1 (100% clickable & bookable!)
-  // =========================================================================
-  const centerHammockPalette = [
-    '#C88A1E',
-    '#9C2B3A',
-    '#D19524',
-    '#C4841B',
-    '#8E2A36',
-    '#CF9322',
-    '#A4323E',
-    '#C2851E',
-    '#983040',
-    '#CE9020',
-    '#8C2C38',
-    '#C6881D',
-  ];
-  for (let i = 0; i < centerHammockPalette.length; i++) {
-    const t = i / (centerHammockPalette.length - 1);
+
+  // KHU A2 (A2-01..A2-12): 12 VVIP seats directly behind A1 Row 2 and in front of LƯỚI VÕNG!
+  for (let i = 0; i < 12; i++) {
+    const prox = i === 0 || i === 11 ? 'aisle' : i <= 1 || i >= 10 ? 'near-aisle' : 'middle';
     seats.push(
       makeSeat({
         groupCode: 'A2',
@@ -207,25 +195,26 @@ function generateAllSeats(): SeatRecord[] {
         zoneLabel: 'A2',
         section: 'A',
         rowIndex: 0,
-        seatType: 'hammock-beanbag',
+        seatType: 'orange-shell',
         tier: 'VVIP',
-        x: -4.18 + t * 9.76, // 12 beanbags @ ~0.887m pitch centered at x=+0.70 cleanly inside the 10.6m rope net!
-        y: 1.07,
-        z: 4.12 + (i % 2 === 0 ? -0.14 : 0.14),
+        x: -4.2 + i * 0.58,
+        y: 0.74,
+        z: 2.25,
         shelter: 'open-air',
-        aisleProximity: i === 0 || i === centerHammockPalette.length - 1 ? 'aisle' : 'middle',
-        mapX: 294 + t * 156,
-        mapY: 277.5,
-        realisticAccentHex: centerHammockPalette[i],
+        aisleProximity: prox,
+        mapX: 285 + i * 12.2,
+        mapY: 260.5,
       })
     );
   }
 
   // =========================================================================
-  // 2. LEFT CLIFF WING: A3 (10 Net Beanbags), A4 (40: 2×20 @ 0.58m!), A5 (18), A6 (17)
+  // 2. LEFT CLIFF WING: A3 (10 Net Beanbags in 5 pairs, Standard!), A4 (40 VIP), A5 (18 Standard), A6 (17 Standard)
   // =========================================================================
+  const a3PairMapX = [113, 121.5, 136, 144.5, 159, 167.5, 182, 190.5, 205, 213.5];
   for (let i = 0; i < 10; i++) {
-    const t = i / 9;
+    const pairIdx = Math.floor(i / 2);
+    const inPair = i % 2;
     seats.push(
       makeSeat({
         groupCode: 'A3',
@@ -234,22 +223,21 @@ function generateAllSeats(): SeatRecord[] {
         section: 'A',
         rowIndex: 0,
         seatType: 'hammock-beanbag',
-        tier: 'VIP',
-        x: -14.8 + i * 1.0, // generous 1.0m pitch per plush beanbag!
+        tier: 'Standard',
+        x: -14.8 + pairIdx * 2.15 + inPair * 0.85,
         y: 0.34,
         z: -9.4,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 9 ? 'aisle' : 'middle',
-        mapX: 112 + t * 106,
-        mapY: 162,
+        mapX: a3PairMapX[i],
+        mapY: 165,
         realisticAccentHex: BEANBAG_COLORS[beanIdx++ % BEANBAG_COLORS.length],
       })
     );
   }
   for (let i = 0; i < 20; i++) {
-    const t = i / 19;
-    const x = -15.8 + i * 0.58; // exact 0.58m pitch (zero overlapping white chairs!)
-    const mapX = 108 + t * 144;
+    const x = -15.8 + i * 0.58; // exact 0.58m pitch
+    const mapX = 110 + i * 7.4; // 110..250.6 cleanly inside A4–A5 frame
     const prox = i === 0 || i === 19 ? 'aisle' : i <= 2 || i >= 17 ? 'near-aisle' : 'middle';
     seats.push(
       makeSeat({
@@ -266,7 +254,7 @@ function generateAllSeats(): SeatRecord[] {
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
-        mapY: 189,
+        mapY: 186,
       })
     );
     seats.push(
@@ -280,11 +268,11 @@ function generateAllSeats(): SeatRecord[] {
         tier: 'VIP',
         x: x + 0.24,
         y: 0.58,
-        z: -5.38, // 1.12m row pitch + checkerboard stagger!
+        z: -5.38,
         shelter: 'open-air',
         aisleProximity: prox,
         mapX,
-        mapY: 200,
+        mapY: 195,
       })
     );
   }
@@ -299,19 +287,18 @@ function generateAllSeats(): SeatRecord[] {
         rowIndex: 0,
         seatType: 'director-fold',
         tier: 'Standard',
-        x: -15.56 + t * 10.8, // Full 18-seat span (-15.56..-4.76, ~0.635m pitch) aligned edge-to-edge under A4!
+        x: -15.56 + t * 10.8,
         y: 0.82,
-        z: -4.26, // 1.12m behind A4 row 2!
+        z: -4.26,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 17 ? 'aisle' : i <= 2 || i >= 15 ? 'near-aisle' : 'middle',
-        mapX: 108 + t * 144, // Exact full width beneath A4-21..A4-40 on official 2D floorplan!
-        mapY: 211,
+        mapX: 110 + t * 140.6,
+        mapY: 205,
       })
     );
   }
-  // A6: 17 seats (9 front + 8 back @ 0.60m pitch × 1.05m depth)
+  // A6: 17 seats (Right col 1..9 front, Left col 10..17 back, uniform vertical pitch aligned at bottom!)
   for (let i = 0; i < 9; i++) {
-    const t = i / 8;
     seats.push(
       makeSeat({
         groupCode: 'A6',
@@ -326,13 +313,12 @@ function generateAllSeats(): SeatRecord[] {
         z: -4.05 - i * 0.6,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 8 ? 'aisle' : 'middle',
-        mapX: 92,
-        mapY: 224 - t * 76,
+        mapX: 93,
+        mapY: 216 - i * 8.2,
       })
     );
   }
   for (let i = 0; i < 8; i++) {
-    const t = i / 7;
     seats.push(
       makeSeat({
         groupCode: 'A6',
@@ -342,32 +328,36 @@ function generateAllSeats(): SeatRecord[] {
         rowIndex: 1,
         seatType: 'orange-shell',
         tier: 'Standard',
-        x: -18.35, // 1.05m row pitch!
+        x: -18.35,
         y: 1.84,
-        z: -4.32 - i * 0.6,
+        z: -4.05 - i * 0.6,
         shelter: 'open-air',
         aisleProximity: i === 0 || i === 7 ? 'aisle' : 'middle',
-        mapX: 82,
-        mapY: 224 - t * 66,
+        mapX: 83,
+        mapY: 216 - i * 8.2,
       })
     );
   }
 
   // =========================================================================
-  // 3. RIGHT GROUND DECK BESIDE STAGE: A7 (9), A8 (10), A9 (12) — 0.62m lateral × 1.05m row pitch!
+  // 3. RIGHT GROUND DECK BESIDE STAGE: A7 (9), A8 (10), A9 (12) — All VIP, tapered curve beside cloud stage!
   // =========================================================================
   const rightA = [
-    { code: 'A7', count: 9, x: 5.2, y: 0.22, zOff: 0.0, mapX: 432 },
-    { code: 'A8', count: 10, x: 6.25, y: 0.48, zOff: -0.26, mapX: 444 },
-    { code: 'A9', count: 12, x: 7.3, y: 0.74, zOff: 0.0, mapX: 456 },
+    { code: 'A7', count: 9, x: 5.2, y: 0.22, zOff: 0.0, mapX: 431 },
+    { code: 'A8', count: 10, x: 6.25, y: 0.48, zOff: -0.26, mapX: 442 },
+    { code: 'A9', count: 12, x: 7.3, y: 0.74, zOff: 0.0, mapX: 453 },
   ];
   for (const spec of rightA) {
     for (let i = 0; i < spec.count; i++) {
-      const t = i / (spec.count - 1);
+      const seatNum = i + 1;
+      // Match iconic official taper at top of A9 (11 & 12 step slightly left above A8-10/A9-10)
+      let mx = spec.mapX + i * 0.85;
+      if (spec.code === 'A9' && seatNum === 11) mx = 456.5;
+      if (spec.code === 'A9' && seatNum === 12) mx = 452.5;
       seats.push(
         makeSeat({
           groupCode: spec.code,
-          seatNumber: i + 1,
+          seatNumber: seatNum,
           zoneLabel: 'A7 - A9',
           section: 'A',
           rowIndex: 0,
@@ -378,25 +368,24 @@ function generateAllSeats(): SeatRecord[] {
           z: -6.0 + spec.zOff - i * 0.61,
           shelter: 'semi-covered',
           aisleProximity: i === 0 || i === spec.count - 1 ? 'aisle' : 'middle',
-          mapX: spec.mapX + t * 14,
-          mapY: 196 - t * (spec.count * 7.5),
+          mapX: mx,
+          mapY: 198 - i * 8.4,
         })
       );
     }
   }
 
   // =========================================================================
-  // 4. CENTER COVERED GALLERY: B1–B3 (23 each @ 1.12m pitch) + 1.55m Aisle + B4 (41 bench seats)
+  // 4. CENTER COVERED GALLERY: B1–B3 (23 each) + B4 (41 bench seats with Blue 26, 27, 36, 37!)
   // =========================================================================
   const bRows = [
     { code: 'B1', z: 5.95, y: 1.3, stagger: 0.0, mapY: 294, centerTier: 'VIP' as TicketTier },
-    { code: 'B2', z: 7.07, y: 1.58, stagger: 0.26, mapY: 304, centerTier: 'Standard' as TicketTier },
-    { code: 'B3', z: 8.19, y: 1.88, stagger: 0.0, mapY: 314, centerTier: 'Standard' as TicketTier },
+    { code: 'B2', z: 7.07, y: 1.58, stagger: 0.26, mapY: 303.5, centerTier: 'Standard' as TicketTier },
+    { code: 'B3', z: 8.19, y: 1.88, stagger: 0.0, mapY: 313, centerTier: 'Standard' as TicketTier },
   ];
   for (const br of bRows) {
-    // Left sub-block 1..4 (shifted East of Left Bar wall so 100% clear sightline to stage!)
+    // Left sub-block 1..4 (Standard)
     for (let i = 0; i < 4; i++) {
-      const t = i / 3;
       seats.push(
         makeSeat({
           groupCode: br.code,
@@ -411,14 +400,13 @@ function generateAllSeats(): SeatRecord[] {
           z: br.z,
           shelter: 'covered',
           aisleProximity: i === 0 || i === 3 ? 'aisle' : 'middle',
-          mapX: 215 + t * 34,
+          mapX: 216 + i * 11.2,
           mapY: br.mapY,
         })
       );
     }
-    // Center main block 5..23 (19 seats @ 0.57m pitch + checkerboard row stagger!)
+    // Center main block 5..23 (19 seats)
     for (let i = 0; i < 19; i++) {
-      const t = i / 18;
       seats.push(
         makeSeat({
           groupCode: br.code,
@@ -433,13 +421,13 @@ function generateAllSeats(): SeatRecord[] {
           z: br.z,
           shelter: 'covered',
           aisleProximity: i === 0 || i === 18 ? 'aisle' : 'middle',
-          mapX: 280 + t * 238,
+          mapX: 282 + i * 12.8,
           mapY: br.mapY,
         })
       );
     }
   }
-  // B4: Curved stepped wooden lounge bench after 1.55m walkway (20 + 21 = 41 seats @ 1.15m pitch!)
+  // B4 Row 1: 1..20 (ALL Standard)
   for (let i = 0; i < 20; i++) {
     const t = i / 19;
     seats.push(
@@ -456,39 +444,42 @@ function generateAllSeats(): SeatRecord[] {
         z: 10.55 + Math.sin(t * Math.PI * 2) * 0.14,
         shelter: 'covered',
         aisleProximity: i === 0 || i === 19 ? 'aisle' : 'middle',
-        mapX: 286 + t * 234,
-        mapY: 344,
+        mapX: 286 + i * 12.1,
+        mapY: 343,
       })
     );
   }
+  // B4 Row 2: 41..21 (VIP except 26, 27, 36, 37 which are Standard per official NEW floorplans!)
   for (let i = 0; i < 21; i++) {
     const t = i / 20;
+    const seatNum = 41 - i;
+    const isStandardB4 = seatNum === 26 || seatNum === 27 || seatNum === 36 || seatNum === 37;
     seats.push(
       makeSeat({
         groupCode: 'B4',
-        seatNumber: 41 - i,
+        seatNumber: seatNum,
         zoneLabel: 'B1 - B4',
         section: 'B',
         rowIndex: 1,
         seatType: 'bench-cushion',
-        tier: 'VIP',
+        tier: isStandardB4 ? 'Standard' : 'VIP',
         x: -4.85 + i * 0.58,
         y: 2.64,
         z: 11.7 + Math.sin(t * Math.PI * 2) * 0.14,
         shelter: 'covered',
-        aisleProximity: i === 0 || i === 20 ? 'aisle' : 'middle',
-        mapX: 286 + t * 244,
-        mapY: 356,
+        aisleProximity: i === 0 || i === 20 || isStandardB4 ? 'aisle' : 'middle',
+        mapX: 286 + i * 12.1,
+        mapY: 354,
       })
     );
   }
 
   // =========================================================================
-  // 5. LEFT FLOOR-2 BALCONY ABOVE BAR: B5 (10), B6 (10) & LEFT GALLERY: B7–B12 (84 seats — Unobstructed Stadium Curve!)
+  // 5. LEFT FLOOR-2 BALCONY ABOVE BAR: B5 (10), B6 (10) & LEFT GALLERY: B7–B12 (84 seats)
+  //    B10–B12 sit cleanly ABOVE BỒN HOA aligned flush at top with B7–B9 (rows 3..15)!
   // =========================================================================
   for (const [idx, code] of (['B5', 'B6'] as const).entries()) {
     for (let i = 0; i < 10; i++) {
-      const t = i / 9;
       seats.push(
         makeSeat({
           groupCode: code,
@@ -503,31 +494,40 @@ function generateAllSeats(): SeatRecord[] {
           z: 0.75 + idx * 1.1,
           shelter: 'covered',
           aisleProximity: i === 0 || i === 9 ? 'aisle' : 'middle',
-          mapX: 180 + t * 72,
-          mapY: 274 + idx * 10,
+          mapX: 179 + i * 8.1,
+          mapY: 272 + idx * 9,
         })
       );
     }
   }
-  const bLeftCols: Array<{ code: string; count: number; x: number; y: number; stagger: number; mapX: number }> = [
-    { code: 'B7', count: 15, x: -14.0, y: 3.18, stagger: 0.0, mapX: 60 },
-    { code: 'B8', count: 15, x: -15.1, y: 3.44, stagger: 0.28, mapX: 50 },
-    { code: 'B9', count: 15, x: -16.2, y: 3.71, stagger: 0.0, mapX: 40 },
-    { code: 'B10', count: 13, x: -17.3, y: 3.99, stagger: 0.28, mapX: 30 },
-    { code: 'B11', count: 13, x: -18.4, y: 4.28, stagger: 0.0, mapX: 20 },
-    { code: 'B12', count: 13, x: -19.5, y: 4.58, stagger: 0.28, mapX: 10 },
+  const bLeftCols: Array<{
+    code: string;
+    count: number;
+    rowStart: number;
+    x: number;
+    y: number;
+    stagger: number;
+    mapX: number;
+  }> = [
+    { code: 'B7', count: 15, rowStart: 0, x: -14.0, y: 3.18, stagger: 0.0, mapX: 62 },
+    { code: 'B8', count: 15, rowStart: 0, x: -15.1, y: 3.44, stagger: 0.28, mapX: 52 },
+    { code: 'B9', count: 15, rowStart: 0, x: -16.2, y: 3.71, stagger: 0.0, mapX: 42 },
+    { code: 'B10', count: 13, rowStart: 2, x: -17.3, y: 3.99, stagger: 0.28, mapX: 32 },
+    { code: 'B11', count: 13, rowStart: 2, x: -18.4, y: 4.28, stagger: 0.0, mapX: 22 },
+    { code: 'B12', count: 13, rowStart: 2, x: -19.5, y: 4.58, stagger: 0.28, mapX: 12 },
   ];
   for (const col of bLeftCols) {
     for (let i = 0; i < col.count; i++) {
-      const t = i / (col.count - 1);
       const seatNum = i + 1;
+      const gridRow = col.rowStart + i; // 0..14 for B7-B9; 2..14 for B10-B12 (leaving 0..1 cleanly for BỒN HOA!)
       let tier: TicketTier = 'Standard';
       if (col.code === 'B7' || col.code === 'B8') {
-        tier = seatNum >= 9 ? 'VIP' : 'Standard';
-      } else if (col.code === 'B9') {
-        tier = seatNum >= 11 ? 'VIP' : 'Standard';
+        tier = seatNum >= 6 ? 'VIP' : 'Standard';
+      } else if (col.code === 'B9' || col.code === 'B10') {
+        tier = 'Standard';
       } else {
-        tier = seatNum >= 7 && seatNum <= 10 ? 'Standard' : 'Economy';
+        // B11, B12 = Economy on 3-tier & 4-tier (Standard on 2-tier)
+        tier = 'Economy';
       }
       seats.push(
         makeSeat({
@@ -540,18 +540,18 @@ function generateAllSeats(): SeatRecord[] {
           tier,
           x: col.x,
           y: col.y,
-          z: 6.22 - i * 0.61 - col.stagger, // true 0.61m lateral spacing + checkerboard stagger!
+          z: 6.22 - gridRow * 0.61 - col.stagger,
           shelter: 'covered',
           aisleProximity: i === 0 || i === col.count - 1 ? 'aisle' : 'middle',
-          mapX: col.mapX + 4,
-          mapY: 266 - t * 116,
+          mapX: col.mapX,
+          mapY: 262 - gridRow * 8.0,
         })
       );
     }
   }
 
   // =========================================================================
-  // 6. GROUND-FLOOR INDOOR HOUSE BEHIND ROW A9: KHU C (32 white chairs) + UPPER GRANDSTAND D1–D2 (8) + D3–D10 (177)
+  // 6. KHU C (32 chairs: 1..8 VIP, 9..32 Standard) + D1–D2 (8 VIP, cleanly ABOVE white LỐI ĐI!) + D3–D10 (177 seats)
   // =========================================================================
   const cColY = [1.02, 1.32, 1.63, 1.95];
   for (let cCol = 0; cCol < 4; cCol++) {
@@ -572,13 +572,13 @@ function generateAllSeats(): SeatRecord[] {
           z: -6.75 - cRow * 0.78 - staggerZ,
           shelter: 'covered',
           aisleProximity: cRow === 0 || cRow === 7 ? 'aisle' : 'middle',
-          mapX: 484 + cCol * 10,
-          mapY: 162 - (cRow / 7) * 56,
+          mapX: 483 + cCol * 10.2,
+          mapY: 163 - cRow * 8.4,
         })
       );
     }
   }
-  // D1 (1..4) & D2 (1..4) elevated south-east VIP terrace (clears D3 & South cheek wall 100%!)
+  // D1 (1..4) & D2 (1..4) VIP terrace — placed cleanly ABOVE white LỐI ĐI natively!
   for (let r = 0; r < 2; r++) {
     const code = r === 0 ? 'D1' : 'D2';
     for (let i = 0; i < 4; i++) {
@@ -596,36 +596,47 @@ function generateAllSeats(): SeatRecord[] {
           z: 1.18 + r * 1.1,
           shelter: 'open-air',
           aisleProximity: i === 0 || i === 3 ? 'aisle' : 'middle',
-          mapX: 486 + i * 11,
-          mapY: 215 + r * 10,
+          mapX: 484 + i * 9.5,
+          mapY: 196 + r * 10,
         })
       );
     }
   }
-  // D3–D10: Parabolic C-Value Stadium Riser Curve + Checkerboard Half-Pitch Stagger (100% Clear Full-Stage Sightline from D10!)
+  // D3–D10: Right Grandstand
+  // - D3: 1..4 Standard, 5..22 VIP (11 & 12 ARE VIP!)
+  // - D4..D8: 1..4 Standard, 5..10 VIP, 11..12 Standard, 13..22 VIP
+  // - D9, D10: ALL Standard; D10 runs continuously 1..23 along right edge without aisle break!
   const dRowY = [3.96, 4.49, 5.04, 5.62, 6.22, 6.85, 7.5, 8.18];
   for (let rowIdx = 0; rowIdx < 8; rowIdx++) {
     const code = `D${rowIdx + 3}`;
-    const count = rowIdx === 7 ? 23 : 22;
+    const isD10 = code === 'D10';
+    const count = isD10 ? 23 : 22;
     const x = 8.65 + rowIdx * 1.16;
     const y = dRowY[rowIdx];
     const staggerZ = (rowIdx % 2) * 0.27;
-    const mapX = 538 + rowIdx * 10;
+    const mapX = 539 + rowIdx * 9.8;
 
     for (let i = 0; i < count; i++) {
       const seatNum = i + 1;
-      const aisleGap = seatNum >= 13 ? 1.05 : 0;
-      const z = -13.48 + i * 0.57 + aisleGap + staggerZ;
-      const mapAisle = seatNum >= 13 ? 12 : 0;
-      const mapY = 58 + i * 6.5 + mapAisle;
+      const aisleGap = !isD10 && seatNum >= 13 ? 1.05 : 0;
+      const z = isD10
+        ? -13.48 + i * ((21 * 0.57 + 1.05) / 22) + staggerZ
+        : -13.48 + i * 0.57 + aisleGap + staggerZ;
+
+      const mapY = isD10
+        ? 51 + i * (160.9 / 22)
+        : seatNum <= 12
+          ? 51 + (seatNum - 1) * 7.1
+          : 148 + (seatNum - 13) * 7.1;
 
       let tier: TicketTier = 'VIP';
-      if (code === 'D10') {
+      if (code === 'D9' || code === 'D10') {
         tier = 'Standard';
-      } else if (seatNum <= 4) {
-        tier = 'Standard';
+      } else if (code === 'D3') {
+        tier = seatNum <= 4 ? 'Standard' : 'VIP';
       } else {
-        tier = 'VIP';
+        // D4..D8: 1..4 & 11..12 Standard; 5..10 & 13..22 VIP
+        tier = seatNum <= 4 || seatNum === 11 || seatNum === 12 ? 'Standard' : 'VIP';
       }
 
       seats.push(
@@ -642,7 +653,7 @@ function generateAllSeats(): SeatRecord[] {
           z,
           shelter: 'covered',
           aisleProximity:
-            seatNum === 1 || seatNum === 12 || seatNum === 13 || seatNum === count
+            seatNum === 1 || (!isD10 && (seatNum === 12 || seatNum === 13)) || seatNum === count
               ? 'aisle'
               : 'middle',
           mapX,
@@ -653,7 +664,7 @@ function generateAllSeats(): SeatRecord[] {
   }
 
   // =========================================================================
-  // 7. FLOOR 2 CENTER GRANDSTAND ABOVE B1–B4: E0–E5 (Parabolic Stadium Curve + Checkerboard Stagger!)
+  // 7. FLOOR 2 CENTER GRANDSTAND ABOVE B1–B4: E0–E5 (188 seats — exact official colors!)
   // =========================================================================
   const eCenterY = [4.95, 5.4, 5.87, 6.36, 6.87, 7.4];
   for (let rowIdx = 0; rowIdx < 6; rowIdx++) {
@@ -661,25 +672,31 @@ function generateAllSeats(): SeatRecord[] {
     const z = 5.95 + rowIdx * 1.15;
     const y = eCenterY[rowIdx];
     const staggerX = (rowIdx % 2) * 0.26;
-    const mapY = 380 + rowIdx * 11;
+    const mapY = 379 + rowIdx * 11.2;
     const seatType: SeatModelType = rowIdx <= 1 ? 'orange-shell' : 'white-ornate';
 
     const rowSeatCount = rowIdx === 0 ? 28 : 32; // E0-29..E0-32 removed per official venue layout
     for (let i = 0; i < rowSeatCount; i++) {
       const seatNum = i + 1;
-      const t = i / 31;
-      const x = -8.78 + i * 0.575 + staggerX; // 0.575m pitch + checkerboard stagger!
-      const mapX = 198 + t * 336;
+      const x = -8.78 + i * 0.575 + staggerX;
+      const mapX = 198 + i * 10.85;
 
       let tier: TicketTier = 'VIP';
-      if (rowIdx <= 1) {
+      if (rowIdx === 0) {
         tier = 'VIP';
-      } else if (rowIdx <= 3) {
-        tier = seatNum === 13 || seatNum === 14 || seatNum === 27 || seatNum === 28 ? 'Standard' : 'VIP';
+      } else if (rowIdx === 1) {
+        tier =
+          seatNum === 13 || seatNum === 14 || seatNum === 27 || seatNum === 28 || seatNum === 29
+            ? 'Standard'
+            : 'VIP';
+      } else if (rowIdx === 2 || rowIdx === 3) {
+        tier =
+          seatNum === 13 || seatNum === 14 || seatNum === 27 || seatNum === 28 ? 'Standard' : 'VIP';
       } else if (rowIdx === 4) {
-        tier = seatNum <= 14 || seatNum === 27 || seatNum === 28 ? 'Standard' : 'VIP';
+        tier = 'Standard';
       } else {
-        tier = seatNum === 13 || seatNum === 14 || seatNum === 27 || seatNum === 28 ? 'Standard' : 'Economy';
+        // E5: ALL 32 seats Economy on 3/4-tier (Standard on 2-tier)
+        tier = 'Economy';
       }
 
       seats.push(
@@ -712,22 +729,24 @@ function generateAllSeats(): SeatRecord[] {
   }
 
   // =========================================================================
-  // 8. FLOOR 3 LEFT HIGH GRANDSTAND ABOVE B7–B12: E7–E12 (Parabolic Stadium Curve + Checkerboard Stagger!)
+  // 8. FLOOR 3 LEFT HIGH GRANDSTAND ABOVE B7–B12: E7–E12 (87 seats, uniform bottom-flush pitch!)
+  //    E7–E10 = ALL VIP; E11 = ALL Standard; E12 = Standard (2t & 4t) / Economy (3t)!
   // =========================================================================
   const eLeftCols: Array<{ code: string; count: number; x: number; y: number; stagger: number; mapX: number }> = [
-    { code: 'E7', count: 15, x: -14.2, y: 6.08, stagger: 0.0, mapX: 146 },
+    { code: 'E7', count: 15, x: -14.2, y: 6.08, stagger: 0.0, mapX: 146.5 },
     { code: 'E8', count: 15, x: -15.32, y: 6.6, stagger: 0.28, mapX: 136 },
-    { code: 'E9', count: 15, x: -16.44, y: 7.15, stagger: 0.0, mapX: 126 },
-    { code: 'E10', count: 14, x: -17.56, y: 7.73, stagger: 0.28, mapX: 116 },
-    { code: 'E11', count: 14, x: -18.68, y: 8.34, stagger: 0.0, mapX: 106 },
-    { code: 'E12', count: 14, x: -19.8, y: 8.98, stagger: 0.28, mapX: 96 },
+    { code: 'E9', count: 15, x: -16.44, y: 7.15, stagger: 0.0, mapX: 125.5 },
+    { code: 'E10', count: 14, x: -17.56, y: 7.73, stagger: 0.28, mapX: 115 },
+    { code: 'E11', count: 14, x: -18.68, y: 8.34, stagger: 0.0, mapX: 104.5 },
+    { code: 'E12', count: 14, x: -19.8, y: 8.98, stagger: 0.28, mapX: 94 },
   ];
   for (const col of eLeftCols) {
     for (let i = 0; i < col.count; i++) {
       const seatNum = i + 1;
-      const t = i / (col.count - 1);
       const tier: TicketTier =
-        ['E7', 'E8', 'E9', 'E10'].includes(col.code) && seatNum >= 5 ? 'VIP' : 'Standard';
+        col.code === 'E7' || col.code === 'E8' || col.code === 'E9' || col.code === 'E10'
+          ? 'VIP'
+          : 'Standard';
       seats.push(
         makeSeat({
           groupCode: col.code,
@@ -743,7 +762,7 @@ function generateAllSeats(): SeatRecord[] {
           shelter: 'covered',
           aisleProximity: i === 0 || i === col.count - 1 ? 'aisle' : 'middle',
           mapX: col.mapX,
-          mapY: 422 - t * 124,
+          mapY: 426 - i * 8.6,
         })
       );
     }

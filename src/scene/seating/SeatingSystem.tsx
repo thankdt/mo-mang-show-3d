@@ -119,8 +119,8 @@ const ZONE_HITBOX_DEFS: Array<{
   {
     id: 'hb-a2',
     presetId: 'zone-a2',
-    title: 'Khu A2 (Lưới Võng)',
-    subtitle: '12 gối lười VVIP trung tâm sát sân khấu',
+    title: 'Khu A2',
+    subtitle: '12 ghế VVIP chính diện ngay sau A1 & trước Lưới võng',
     match: (s) => s.groupCode === 'A2',
     badgeLiftY: 1.0,
   },

@@ -4,6 +4,8 @@ import { VENUE_CONFIG } from '@/config/venueConfig';
 import { ALL_SEATS, buildInitialShowStatuses, SEAT_GROUPS, SEATS_BY_ID } from '@/data/seatsData';
 import { DEMO_SHOWS } from '@/data/showsData';
 import { useVenueStore } from '@/store/useVenueStore';
+import { getOfficialPresetDisplayName, resolveOfficialTamDaoTier } from '@/utils/seatPricing';
+import type { TicketTier } from '@/types/venue';
 
 describe('Mơ Màng Show Digital Twin — 869-Seat & 44-Group Data Integrity', () => {
   it('contains exactly 869 unique simulated seats with zero duplicate IDs (A1-36 & E0-29..32 removed, 12 A2 hammock + 18 A5)', () => {
@@ -60,7 +62,7 @@ describe('Mơ Màng Show Digital Twin — 869-Seat & 44-Group Data Integrity', (
     expect(types.has('bench-cushion')).toBe(true);
   });
 
-  it('keeps Khu A1 (2 front rows / 35 seats without A1-36) and defines Khu A2 as 12-seat center hammock (A2-01..A2-12)', () => {
+  it('keeps Khu A1 (2 front rows / 35 seats without A1-36) and places Khu A2 (A2-01..A2-12) directly behind A1 above LƯỚI VÕNG', () => {
     const a1Seats = ALL_SEATS.filter((s) => s.groupCode === 'A1');
     const a2Seats = ALL_SEATS.filter((s) => s.groupCode === 'A2');
     const lvSeats = ALL_SEATS.filter((s) => s.groupCode === 'LV');
@@ -72,12 +74,14 @@ describe('Mơ Màng Show Digital Twin — 869-Seat & 44-Group Data Integrity', (
     expect(a2Seats[11].id).toBe('A2-12');
     expect(new Set(a1Seats.map((s) => s.zoneLabel))).toEqual(new Set(['A1']));
     expect(new Set(a2Seats.map((s) => s.zoneLabel))).toEqual(new Set(['A2']));
-    expect(new Set(a2Seats.map((s) => s.seatType))).toEqual(new Set(['hammock-beanbag']));
+    expect(new Set(a2Seats.map((s) => s.seatType))).toEqual(new Set(['orange-shell']));
     expect(new Set(a2Seats.map((s) => s.tier))).toEqual(new Set(['VVIP']));
+    expect(a2Seats[0].position.z).toBeCloseTo(2.25, 2);
+    expect(a2Seats[0].map2D.y).toBeCloseTo(260.5, 1);
     expect(new Set(a1Seats.map((s) => s.rowIndex))).toEqual(new Set([0, 1]));
   });
 
-  it('gives rows E0 (28 seats without E0-29..32) and E1 (32 seats) identical orange-shell chairs and VIP ticket tier', () => {
+  it('gives E0 (28 VIP seats without E0-29..32) and E1 (32 seats with 13,14,27,28,29 Standard) exact official tiers', () => {
     const e0Seats = ALL_SEATS.filter((s) => s.groupCode === 'E0');
     const e1Seats = ALL_SEATS.filter((s) => s.groupCode === 'E1');
     expect(e0Seats.length).toBe(28);
@@ -90,7 +94,52 @@ describe('Mơ Màng Show Digital Twin — 869-Seat & 44-Group Data Integrity', (
     expect(new Set(e0Seats.map((s) => s.seatType))).toEqual(new Set(['orange-shell']));
     expect(new Set(e1Seats.map((s) => s.seatType))).toEqual(new Set(['orange-shell']));
     expect(new Set(e0Seats.map((s) => s.tier))).toEqual(new Set(['VIP']));
-    expect(new Set(e1Seats.map((s) => s.tier))).toEqual(new Set(['VIP']));
+    const e1StandardIds = e1Seats.filter((s) => s.tier === 'Standard').map((s) => s.seatNumber);
+    expect(e1StandardIds).toEqual([13, 14, 27, 28, 29]);
+  });
+
+  it('matches all 3 official NEW Tam Đảo 2D seating plan tier presets (MƠ MÀNG / MỘNG MƠ / VƯƠNG VẤN)', () => {
+    const countPreset = (activeTiers: TicketTier[]) => {
+      const counts: Record<TicketTier, number> = { VVIP: 0, VIP: 0, Standard: 0, Economy: 0 };
+      for (const s of ALL_SEATS) {
+        counts[resolveOfficialTamDaoTier(s, activeTiers)] += 1;
+      }
+      return counts;
+    };
+
+    const twoTier: TicketTier[] = ['VIP', 'Standard'];
+    const threeTier: TicketTier[] = ['VIP', 'Standard', 'Economy'];
+    const fourTier: TicketTier[] = ['VVIP', 'VIP', 'Standard', 'Economy'];
+
+    expect(getOfficialPresetDisplayName(twoTier)).toBe('MƠ MÀNG');
+    expect(getOfficialPresetDisplayName(threeTier)).toBe('MỘNG MƠ');
+    expect(getOfficialPresetDisplayName(fourTier)).toBe('VƯƠNG VẤN');
+
+    expect(countPreset(twoTier)).toEqual({ VVIP: 0, VIP: 472, Standard: 397, Economy: 0 });
+    expect(countPreset(threeTier)).toEqual({ VVIP: 0, VIP: 472, Standard: 325, Economy: 72 });
+    expect(countPreset(fourTier)).toEqual({ VVIP: 47, VIP: 425, Standard: 339, Economy: 58 });
+
+    // Key edge-seat spot checks verified directly from official NEW PNGs
+    expect(SEATS_BY_ID['A3-01'].tier).toBe('Standard');
+    expect(SEATS_BY_ID['A3-10'].tier).toBe('Standard');
+    expect(SEATS_BY_ID['B4-26'].tier).toBe('Standard');
+    expect(SEATS_BY_ID['B4-27'].tier).toBe('Standard');
+    expect(SEATS_BY_ID['B4-36'].tier).toBe('Standard');
+    expect(SEATS_BY_ID['B4-37'].tier).toBe('Standard');
+    expect(SEATS_BY_ID['B4-25'].tier).toBe('VIP');
+    expect(SEATS_BY_ID['B7-05'].tier).toBe('Standard');
+    expect(SEATS_BY_ID['B7-06'].tier).toBe('VIP');
+    expect(SEATS_BY_ID['B8-05'].tier).toBe('Standard');
+    expect(SEATS_BY_ID['B8-06'].tier).toBe('VIP');
+    expect(SEATS_BY_ID['D3-11'].tier).toBe('VIP');
+    expect(SEATS_BY_ID['D3-12'].tier).toBe('VIP');
+    expect(SEATS_BY_ID['D4-11'].tier).toBe('Standard');
+    expect(SEATS_BY_ID['D8-12'].tier).toBe('Standard');
+    expect(SEATS_BY_ID['E7-01'].tier).toBe('VIP');
+    expect(SEATS_BY_ID['E10-01'].tier).toBe('VIP');
+    expect(SEATS_BY_ID['E11-01'].tier).toBe('Standard');
+    expect(resolveOfficialTamDaoTier(SEATS_BY_ID['E12-01'], threeTier)).toBe('Economy');
+    expect(resolveOfficialTamDaoTier(SEATS_BY_ID['E12-01'], fourTier)).toBe('Standard');
   });
 
   it('has showcase reference seats A1-10 & A2-06 available initially across all official upcoming shows', () => {

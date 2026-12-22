@@ -1,6 +1,7 @@
 import { DEMO_SHOWS } from '@/data/showsData';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import { getOrderBeverageCode, getTicketBeverageCode } from '@/utils/code128';
+import { ALL_TICKET_TIERS, resolveOfficialTamDaoTier } from '@/utils/seatPricing';
 import type {
   BookingOrder,
   IssuedTicket,
@@ -1281,7 +1282,15 @@ export async function huyGetSeatMap(showId: string): Promise<{
 
     statuses[s.seatCode] = mapHuySeatStatus(s.status);
 
-    const hasTierOverride = tierCode !== s.defaultTier;
+    const activeTierKeys = Object.keys(reg.baseTierPrices) as TicketTier[];
+    const localSeat = SEATS_BY_ID[s.seatCode];
+    const expectedPresetTier = localSeat
+      ? resolveOfficialTamDaoTier(
+          localSeat,
+          activeTierKeys.length > 0 ? activeTierKeys : ALL_TICKET_TIERS,
+        )
+      : s.defaultTier;
+    const hasTierOverride = tierCode !== expectedPresetTier;
     const hasPriceOverride = priceVnd > 0 && basePrice > 0 && priceVnd !== basePrice;
     if (s.status === 'BLOCKED' || hasTierOverride || hasPriceOverride) {
       overrides.push({
@@ -1325,9 +1334,16 @@ export async function huyGetSeatStatuses(showId: string): Promise<{
     });
     statuses[entry.seatCode] = mapHuySeatStatus(entry.status);
 
-    const defaultTier = SEATS_BY_ID[entry.seatCode]?.tier ?? entry.tierCode;
+    const activeTierKeys = Object.keys(reg.baseTierPrices) as TicketTier[];
+    const localSeat = SEATS_BY_ID[entry.seatCode];
+    const expectedPresetTier = localSeat
+      ? resolveOfficialTamDaoTier(
+          localSeat,
+          activeTierKeys.length > 0 ? activeTierKeys : ALL_TICKET_TIERS,
+        )
+      : entry.tierCode;
     const basePrice = reg.baseTierPrices[entry.tierCode] ?? 0;
-    const hasTierOverride = entry.tierCode !== defaultTier;
+    const hasTierOverride = entry.tierCode !== expectedPresetTier;
     const hasPriceOverride = entry.priceVnd > 0 && basePrice > 0 && entry.priceVnd !== basePrice;
     if (entry.status === 'BLOCKED' || hasTierOverride || hasPriceOverride) {
       overrides.push({

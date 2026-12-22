@@ -1429,6 +1429,22 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           />
         </mesh>
       </group>
+      {/* A2 Row 3 (z = 2.25, y = 0.74, 12 seats A2-01..A2-12 aligned directly behind A1 and in front of LƯỚI VÕNG!) */}
+      <group name="A2ThirdRowDeck">
+        <mesh position={[-0.95, 0.37, 2.25]} castShadow receiveShadow>
+          <boxGeometry args={[7.8, 0.74, 1.05]} />
+          <meshStandardMaterial {...woodProps} color="#8D623D" />
+        </mesh>
+        <mesh position={[-0.95, 0.722, 1.716]}>
+          <boxGeometry args={[7.8, 0.018, 0.018]} />
+          <meshStandardMaterial
+            color="#FFE8B6"
+            emissive="#FFB23E"
+            emissiveIntensity={cfg.ledStripIntensity * 0.85}
+            toneMapped={isDay}
+          />
+        </mesh>
+      </group>
 
       {/* CENTER LƯỚI VÕNG DECK (Timber Joists Wrapped in Dark Evergreen Pine Garland + Taut Black Rope Net — Photo 10!) */}
       <group position={[0.7, 1.04, 4.12]}>

@@ -221,7 +221,7 @@ export function AdminSeatMap2D({
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
       >
-        <svg viewBox="0 0 640 460" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
+        <svg viewBox="2 6 624 446" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
           <g transform={`translate(${320 + pan.x * zoom}, ${230 + pan.y * zoom}) scale(${zoom}) translate(-320, -230)`}>
             {/* Stage */}
             <ellipse cx="348" cy="140" rx="64" ry="44" fill="#2A231B" stroke="#E8B951" strokeWidth="2.2" />
@@ -234,65 +234,80 @@ export function AdminSeatMap2D({
             <rect x="328" y="185" width="40" height="34" rx="2" fill="#5A3E24" stroke="#E8B951" strokeWidth="0.8" />
 
             {/* Main Horizontal Promenade */}
-            <rect x="166" y="218" width="444" height="16" rx="3" fill="#E2E8F0" opacity="0.9" />
-            <text x="280" y="229" textAnchor="middle" fill="#0F172A" fontSize="9" fontWeight="700">LỐI ĐI</text>
-            <text x="486" y="229" textAnchor="middle" fill="#0F172A" fontSize="9" fontWeight="700">LỐI ĐI</text>
+            <rect x="166" y="218" width="444" height="13" rx="2.5" fill="#E2E8F0" opacity="0.92" />
+            <text x="272" y="227.5" textAnchor="middle" fill="#0F172A" fontSize="8.8" fontWeight="800">LỐI ĐI</text>
+            <text x="488" y="227.5" textAnchor="middle" fill="#0F172A" fontSize="8.8" fontWeight="800">LỐI ĐI</text>
 
-            {/* Left Cliff Zones */}
-            <rect x="6" y="140" width="66" height="148" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
-            <text x="39" y="282" textAnchor="middle" fill="#93C5FD" fontSize="7.5" fontWeight="600">B12 – B7</text>
-            <rect x="76" y="138" width="24" height="96" rx="4" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
-            <text x="88" y="232" textAnchor="middle" fill="#CBD5E1" fontSize="8" fontWeight="600">A6</text>
-            <rect x="104" y="144" width="124" height="32" rx="5" fill="#10213D" stroke="#F59E0B" strokeWidth="1" />
-            <text x="160" y="155" textAnchor="middle" fill="#FDE68A" fontSize="8" fontWeight="700">KHU LƯỚI (A3)</text>
-            <rect x="102" y="180" width="168" height="38" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
-            <text x="267" y="196" textAnchor="end" fill="#FCA5A5" fontSize="7.5" fontWeight="700">A4</text>
-            <text x="267" y="213" textAnchor="end" fill="#93C5FD" fontSize="7.5" fontWeight="700">A5</text>
+            {/* Left Cliff Zones: B12–B7 + BỒN HOA, A6, KHU LƯỚI A3, A4–A5 */}
+            <rect x="6" y="143" width="62" height="140" rx="4" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
+            <rect x="8.5" y="251.5" width="28" height="14.5" rx="2" fill="#0C1B36" stroke="#334E7B" strokeWidth="0.8" />
+            <text x="22.5" y="260.8" textAnchor="middle" fill="#CBD5E1" fontSize="4.9" fontWeight="700">BỒN HOA</text>
+            <text x="37" y="276.5" textAnchor="middle" fill="#93C5FD" fontSize="6.6" fontWeight="700">B12 – B7</text>
+
+            <rect x="76" y="143" width="24" height="87" rx="4" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
+            <text x="88" y="226.5" textAnchor="middle" fill="#CBD5E1" fontSize="7.4" fontWeight="700">A6</text>
+
+            <rect x="104" y="143" width="134" height="30" rx="4" fill="#10213D" stroke="#60A5FA" strokeWidth="1" />
+            <text x="164" y="155" textAnchor="middle" fill="#DBEAFE" fontSize="8" fontWeight="700">KHU LƯỚI (A3)</text>
+
+            <rect x="103" y="179" width="166" height="34" rx="4" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
+            <text x="266" y="193" textAnchor="end" fill="#FCA5A5" fontSize="7.4" fontWeight="700">A4</text>
+            <text x="266" y="207.5" textAnchor="end" fill="#93C5FD" fontSize="7.4" fontWeight="700">A5</text>
 
             {/* Bar + B5-B6 + B1-B3 Left */}
-            <rect x="166" y="238" width="90" height="24" rx="4" fill="#D4A617" />
-            <text x="211" y="253" textAnchor="middle" fill="#171206" fontSize="7.8" fontWeight="700">QUẦY VÉ • BAR</text>
-            <rect x="166" y="266" width="94" height="24" rx="4" fill="#10213D" stroke="#334E7B" strokeWidth="0.9" />
-            <text x="172" y="276" fill="#CBD5E1" fontSize="7" fontWeight="600">B5</text>
-            <text x="172" y="286" fill="#CBD5E1" fontSize="7" fontWeight="600">B6</text>
-            <rect x="200" y="288" width="60" height="34" rx="4" fill="#10213D" stroke="#334E7B" strokeWidth="0.9" />
-            <text x="206" y="297" fill="#FCA5A5" fontSize="6.8" fontWeight="600">B1</text>
-            <text x="206" y="307" fill="#93C5FD" fontSize="6.8" fontWeight="600">B2</text>
-            <text x="206" y="317" fill="#93C5FD" fontSize="6.8" fontWeight="600">B3</text>
+            <rect x="166" y="238" width="91" height="22" rx="3.5" fill="#D4A617" />
+            <text x="211.5" y="252" textAnchor="middle" fill="#171206" fontSize="7.4" fontWeight="700">QUẦY VÉ • BAR</text>
+            <rect x="164" y="266" width="94" height="21.5" rx="4" fill="#10213D" stroke="#334E7B" strokeWidth="0.9" />
+            <text x="167" y="274.5" fill="#CBD5E1" fontSize="6.5" fontWeight="600">B5</text>
+            <text x="167" y="283.5" fill="#CBD5E1" fontSize="6.5" fontWeight="600">B6</text>
+            <rect x="197" y="289" width="60" height="30" rx="4" fill="#10213D" stroke="#334E7B" strokeWidth="0.9" />
+            <text x="200" y="296.5" fill="#FCA5A5" fontSize="6.4" fontWeight="600">B1</text>
+            <text x="200" y="306" fill="#93C5FD" fontSize="6.4" fontWeight="600">B2</text>
+            <text x="200" y="315.5" fill="#93C5FD" fontSize="6.4" fontWeight="600">B3</text>
 
-            {/* Center: A1 (2 rows), A2 (12-seat Lưới võng), B1-B3, B4, E0-E5 */}
-            <rect x="272" y="235" width="234" height="29" rx="4.5" fill="#122347" stroke="#EC008C" strokeWidth="1" />
-            <text x="276" y="252" fill="#F9A8D4" fontSize="7.5" fontWeight="700">A1</text>
-            <rect x="272" y="267" width="234" height="21" rx="4" fill="#1E1A0E" stroke="#EAB308" strokeWidth="0.95" />
-            <text x="276" y="280" fill="#FDE047" fontSize="7.4" fontWeight="700">A2</text>
-            <text x="502" y="280" textAnchor="end" fill="#FDE047" fontSize="6.4" fontWeight="600">LƯỚI VÕNG</text>
-            <rect x="272" y="290" width="256" height="32" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
-            <rect x="272" y="334" width="268" height="30" rx="5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
-            <text x="276" y="352" fill="#E2E8F0" fontSize="8" fontWeight="600">B4</text>
+            {/* Center: Unified A1–A2 (3 front rows), Golden LƯỚI VÕNG below A2, B1–B3, B4, E0–E5 */}
+            <rect x="270" y="234" width="234" height="34" rx="4" fill="#122347" stroke="#EC008C" strokeWidth="1" />
+            <text x="273" y="248" fill="#F9A8D4" fontSize="7" fontWeight="700">A1</text>
+            <text x="273" y="262.5" fill="#F9A8D4" fontSize="7" fontWeight="700">A2</text>
+            <rect x="282" y="271.5" width="194" height="13" rx="2.5" fill="#EAB308" opacity="0.92" />
+            <text x="379" y="280.5" textAnchor="middle" fill="#0F172A" fontSize="7.2" fontWeight="800" letterSpacing="0.8">LƯỚI VÕNG</text>
+            <rect x="270" y="288" width="254" height="31" rx="4.5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
+            <rect x="270" y="335" width="268" height="28" rx="4.5" fill="#10213D" stroke="#334E7B" strokeWidth="1" />
+            <text x="273" y="351" fill="#E2E8F0" fontSize="7.8" fontWeight="600">B4</text>
 
             {/* E0-E5 & E7-E12 */}
-            <rect x="184" y="370" width="360" height="76" rx="6" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
+            <rect x="180" y="371" width="363" height="73" rx="5.5" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
             {['E0', 'E1', 'E2', 'E3', 'E4', 'E5'].map((lbl, idx) => (
-              <text key={lbl} x="188" y={383 + idx * 11} fill="#FDE68A" fontSize="7" fontWeight="600">
+              <text key={lbl} x="183" y={381.5 + idx * 11.2} fill="#FDE68A" fontSize="6.8" fontWeight="600">
                 {lbl}
               </text>
             ))}
-            <rect x="88" y="290" width="66" height="146" rx="5" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
-            <text x="121" y="446" textAnchor="middle" fill="#FDBA74" fontSize="7.5" fontWeight="600">E12 – E7</text>
+            <rect x="87" y="297" width="68" height="145" rx="4.5" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
+            <text x="121" y="438" textAnchor="middle" fill="#FDBA74" fontSize="7.2" fontWeight="700">E12 – E7</text>
 
             {/* Right Wing */}
-            <text x="444" y="208" textAnchor="middle" fill="#FCA5A5" fontSize="8" fontWeight="600">A7–A9</text>
-            <rect x="476" y="96" width="46" height="76" rx="5" fill="#10213D" stroke="#E8B951" strokeWidth="1" />
-            <text x="499" y="92" textAnchor="middle" fill="#F9DE91" fontSize="8" fontWeight="700">KHU C</text>
-            <rect x="478" y="208" width="52" height="24" rx="4" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
-            <text x="533" y="218" fill="#FCA5A5" fontSize="7" fontWeight="600">D1</text>
-            <text x="533" y="228" fill="#FCA5A5" fontSize="7" fontWeight="600">D2</text>
-            <rect x="530" y="48" width="90" height="172" rx="5" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
-            <rect x="532" y="136" width="86" height="10" rx="2" fill="#23488C" opacity="0.9" />
-            <text x="575" y="143" textAnchor="middle" fill="#DBEAFE" fontSize="6.6" fontWeight="600">LỐI ĐI D</text>
-            <text x="575" y="232" textAnchor="middle" fill="#FDBA74" fontSize="8" fontWeight="600">D3 – D10</text>
-            <rect x="562" y="242" width="44" height="58" rx="4" fill="#5A3E24" opacity="0.85" />
-            <text x="584" y="274" textAnchor="middle" fill="#FDE68A" fontSize="7.2" fontWeight="700">CẦU THANG</text>
+            <text x="442" y="209" textAnchor="middle" fill="#FCA5A5" fontSize="7.6" fontWeight="600">A7–A9</text>
+            <rect x="476" y="96" width="45" height="74" rx="4.5" fill="#10213D" stroke="#E8B951" strokeWidth="1" />
+            <text x="498.5" y="92" textAnchor="middle" fill="#F9DE91" fontSize="8" fontWeight="700">KHU C</text>
+            <rect x="477" y="189" width="46" height="24" rx="3.5" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
+            <text x="474" y="198" textAnchor="end" fill="#FCA5A5" fontSize="6.6" fontWeight="700">D1</text>
+            <text x="474" y="208" textAnchor="end" fill="#FCA5A5" fontSize="6.6" fontWeight="700">D2</text>
+            <rect x="533" y="45" width="83" height="173" rx="4.5" fill="#10213D" stroke="#F59E0B" strokeWidth="0.9" />
+            <rect x="534" y="133.5" width="69" height="10" rx="1.5" fill="#23488C" opacity="0.95" />
+            <text x="568.5" y="140.8" textAnchor="middle" fill="#DBEAFE" fontSize="6.2" fontWeight="700">LỐI ĐI</text>
+            <text x="574" y="227" textAnchor="middle" fill="#0F172A" fontSize="6.8" fontWeight="800">D3 – D10</text>
+            <rect x="574" y="239" width="26" height="70" rx="3.5" fill="#5A3E24" opacity="0.9" />
+            <text
+              x="587"
+              y="274"
+              textAnchor="middle"
+              fill="#FDE68A"
+              fontSize="7"
+              fontWeight="700"
+              transform="rotate(-90 587 274)"
+            >
+              CẦU THANG
+            </text>
 
             {/* 869 Canonical Interactive Seats */}
             {ALL_SEATS.map((seat) => {

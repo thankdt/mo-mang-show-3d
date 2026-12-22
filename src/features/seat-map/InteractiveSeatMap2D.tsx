@@ -4,7 +4,7 @@ import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS } from '@/data/seatsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
-import { getEffectiveSeatPricing, getShowActiveTiers } from '@/utils/seatPricing';
+import { getEffectiveSeatPricing, getOfficialPresetDisplayName, getShowActiveTiers } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
 import type { SeatRecord, TicketTier } from '@/types/venue';
 
@@ -42,11 +42,8 @@ const STAR_PARTICLES: Array<{ x: number; y: number; r: number; o: number }> = [
   { x: 586, y: 422, r: 1.0, o: 0.5 },
 ];
 
-/** Visual 2D projection helper: lifts D1–D2 cleanly above the white LỐI ĐI corridor just like the official floorplan */
+/** Visual 2D projection helper: seatsData.ts natively stores exact official NEW 2D floorplan coordinates */
 function getVisualSeatXY(seat: SeatRecord): { x: number; y: number } {
-  if (seat.groupCode === 'D1' || seat.groupCode === 'D2') {
-    return { x: seat.map2D.x, y: seat.map2D.y - 19 };
-  }
   return seat.map2D;
 }
 
@@ -359,6 +356,9 @@ export function InteractiveSeatMap2D({
   };
 
   const stagePhotoUrl = assetUrl('images/official/gallery-05-twilight-wide.webp');
+  const activeTiers = useMemo(() => getShowActiveTiers(show), [show]);
+  const officialPresetLabel = getOfficialPresetDisplayName(activeTiers);
+  const hasVVIP = activeTiers.includes('VVIP');
 
   return (
     <div
@@ -519,24 +519,35 @@ export function InteractiveSeatMap2D({
                 SƠ ĐỒ SÂN KHẤU MƠ MÀNG SHOW
               </text>
 
-              {/* Right Cloud Logo */}
-              <path
-                d="M562 38 C554 38 549 33 550 27 C551 21 556 18 562 19 C565 12 574 9 582 12 C588 8 600 10 603 18 C610 19 614 25 613 31 C612 36 606 39 600 38 Z"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="1.2"
+              {/* Right Official Tier-Plan Name (MƠ MÀNG / MỘNG MƠ / VƯƠNG VẤN — Matching Official NEW Maps!) */}
+              <rect
+                x="534"
+                y="14"
+                width="82"
+                height="24"
+                rx="6"
+                fill="#071952"
+                fillOpacity="0.82"
+                stroke="#F9DE91"
+                strokeOpacity="0.65"
+                strokeWidth="0.95"
               />
-              <text x="581" y="27" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="700" fontFamily="Cormorant Garamond, serif">
-                Mơ Màng
-              </text>
-              <text x="581" y="34" textAnchor="middle" fill="#93C5FD" fontSize="4.4" fontWeight="800" letterSpacing="0.5">
-                COFFEE+
+              <text
+                x="575"
+                y="29.5"
+                textAnchor="middle"
+                fill="#F9DE91"
+                fontSize="10.2"
+                fontWeight="900"
+                letterSpacing="0.9"
+              >
+                {officialPresetLabel}
               </text>
             </g>
 
-            {/* === BLUE ARCHITECTURAL CONNECTING WALKWAYS (Matching Official Map!) === */}
-            {/* Left entrance CỔNG CHÍNH vertical blue bar */}
-            <rect x="150" y="218" width="14" height="58" rx="2.5" fill="#2A5BD0" opacity="0.95" />
+            {/* === ARCHITECTURAL CONNECTING WALKWAYS (Matching Official NEW Maps!) === */}
+            {/* Left entrance CỔNG CHÍNH vertical warm brown bar */}
+            <rect x="150" y="218" width="14" height="58" rx="2.5" fill="#6D4724" opacity="0.96" />
             <text
               x="157"
               y="247"
@@ -642,33 +653,44 @@ export function InteractiveSeatMap2D({
               LỐI ĐI
             </text>
 
-            {/* === LEFT CLIFF ZONES: B12–B7, BỒN HOA, A6, KHU LƯỚI A3, A4–A5 === */}
-            <rect x="6" y="143" width="66" height="134" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
-            <text x="26" y="284" textAnchor="middle" fill="#E2E8F0" fontSize="5.4" fontWeight="800">
+            {/* === LEFT CLIFF ZONES: B12–B7 + BỒN HOA, A6, KHU LƯỚI A3, A4–A5 === */}
+            <rect x="6" y="143" width="62" height="140" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            {/* Crisp bordered BỒN HOA cleanly beneath B12–B10 and left of B9 */}
+            <rect x="8.5" y="251.5" width="28" height="14.5" rx="2" fill="#072276" stroke="#60A5FA" strokeWidth="0.7" />
+            <text x="22.5" y="260.8" textAnchor="middle" fill="#FFFFFF" fontSize="4.9" fontWeight="800">
               BỒN HOA
             </text>
-            <text x="39" y="294" textAnchor="middle" fill="#DBEAFE" fontSize="6.6" fontWeight="800">
-              B12 B11 B10 B9 B8 B7
-            </text>
+            {[
+              { lbl: 'B12', x: 12 },
+              { lbl: 'B11', x: 22 },
+              { lbl: 'B10', x: 32 },
+              { lbl: 'B9', x: 42 },
+              { lbl: 'B8', x: 52 },
+              { lbl: 'B7', x: 62 },
+            ].map((col) => (
+              <text key={col.lbl} x={col.x} y="276.5" textAnchor="middle" fill="#DBEAFE" fontSize="5.4" fontWeight="800">
+                {col.lbl}
+              </text>
+            ))}
 
-            <rect x="76" y="141" width="24" height="92" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
-            <text x="88" y="242" textAnchor="middle" fill="#FFFFFF" fontSize="7.6" fontWeight="800">
+            <rect x="76" y="143" width="24" height="87" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            <text x="88" y="226.5" textAnchor="middle" fill="#FFFFFF" fontSize="7.4" fontWeight="800">
               A6
             </text>
 
-            <rect x="104" y="139" width="134" height="33" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
-            <text x="150" y="151" textAnchor="middle" fill="#FFFFFF" fontSize="8.6" fontWeight="900" letterSpacing="0.5">
+            <rect x="104" y="143" width="134" height="30" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            <text x="164" y="155" textAnchor="middle" fill="#FFFFFF" fontSize="8.4" fontWeight="900" letterSpacing="0.5">
               KHU LƯỚI
             </text>
-            <text x="234" y="165" textAnchor="end" fill="#FFFFFF" fontSize="7.4" fontWeight="800">
+            <text x="233" y="167.5" textAnchor="end" fill="#FFFFFF" fontSize="7.4" fontWeight="800">
               A3
             </text>
 
-            <rect x="102" y="179" width="168" height="38" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
-            <text x="267" y="196" textAnchor="end" fill="#FFFFFF" fontSize="7.4" fontWeight="800">
+            <rect x="103" y="179" width="166" height="34" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            <text x="266" y="193" textAnchor="end" fill="#FFFFFF" fontSize="7.4" fontWeight="800">
               A4
             </text>
-            <text x="267" y="213" textAnchor="end" fill="#FFFFFF" fontSize="7.4" fontWeight="800">
+            <text x="266" y="207.5" textAnchor="end" fill="#FFFFFF" fontSize="7.4" fontWeight="800">
               A5
             </text>
 
@@ -692,56 +714,72 @@ export function InteractiveSeatMap2D({
               BẬC THANG
             </text>
 
-            <rect x="164" y="266" width="94" height="24" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.85" opacity="0.9" />
-            <text x="166.5" y="276" fill="#FFFFFF" fontSize="6.4" fontWeight="800">
+            <rect x="164" y="266" width="94" height="21.5" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.85" opacity="0.9" />
+            <text x="166.5" y="274.5" fill="#FFFFFF" fontSize="6.4" fontWeight="800">
               B5
             </text>
-            <text x="166.5" y="286" fill="#FFFFFF" fontSize="6.4" fontWeight="800">
+            <text x="166.5" y="283.5" fill="#FFFFFF" fontSize="6.4" fontWeight="800">
               B6
             </text>
 
-            <rect x="197" y="289" width="61" height="31" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.85" opacity="0.9" />
-            <text x="200" y="297" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B1</text>
-            <text x="200" y="307" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B2</text>
-            <text x="200" y="316" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B3</text>
+            <rect x="197" y="289" width="60" height="30" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.85" opacity="0.9" />
+            <text x="200" y="296.5" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B1</text>
+            <text x="200" y="306" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B2</text>
+            <text x="200" y="315.5" fill="#FFFFFF" fontSize="6.3" fontWeight="800">B3</text>
 
-            {/* === CENTER: A1 (2 FRONT VVIP ROWS), A2 GOLDEN LƯỚI VÕNG (12 SEATS), B1–B3, B4, E0–E5 === */}
-            <rect x="270" y="235" width="236" height="29" rx="4" fill="#071952" stroke="#EC008C" strokeWidth="1.05" />
-            <text x="273" y="252" fill="#F9A8D4" fontSize="6.8" fontWeight="900">A1</text>
+            {/* === CENTER: UNIFIED A1–A2 (3 FRONT ROWS), GOLDEN LƯỚI VÕNG BANNER BELOW A2, B1–B3, B4, E0–E5 === */}
+            <rect
+              x="270"
+              y="234"
+              width="234"
+              height="34"
+              rx="4"
+              fill="#071952"
+              stroke={hasVVIP ? '#EC008C' : '#60A5FA'}
+              strokeWidth="1.05"
+            />
+            <text x="273" y="248" fill={hasVVIP ? '#F9A8D4' : '#FFFFFF'} fontSize="6.8" fontWeight="900">A1</text>
+            <text x="273" y="262.5" fill={hasVVIP ? '#F9A8D4' : '#FFFFFF'} fontSize="6.8" fontWeight="900">A2</text>
 
-            {/* Golden LƯỚI VÕNG A2 highlight strip (12 VVIP hammock seats A2-01..A2-12) */}
-            <rect x="270" y="267" width="236" height="21" rx="4" fill="#FACC15" opacity="0.95" />
-            <text x="274" y="280" fill="#0F172A" fontSize="7.4" fontWeight="900">
-              A2
-            </text>
-            <text x="502" y="280" textAnchor="end" fill="#0F172A" fontSize="6.6" fontWeight="900" letterSpacing="0.5">
+            {/* Golden LƯỚI VÕNG banner cleanly BELOW A2 (zero overlapping seats, exact official NEW layout!) */}
+            <rect x="282" y="271.5" width="194" height="13" rx="2.5" fill="#FACC15" opacity="0.97" />
+            <text x="379" y="280.5" textAnchor="middle" fill="#0F172A" fontSize="7.4" fontWeight="900" letterSpacing="0.8">
               LƯỚI VÕNG
             </text>
 
-            <rect x="270" y="291" width="258" height="29" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
-            <rect x="270" y="335" width="270" height="29" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
-            <text x="273" y="352" fill="#FFFFFF" fontSize="7.4" fontWeight="800">B4</text>
+            <rect x="270" y="288" width="254" height="31" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            <rect x="270" y="335" width="268" height="28" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.9" />
+            <text x="273" y="351" fill="#FFFFFF" fontSize="7.4" fontWeight="800">B4</text>
 
             {/* E0 – E5 Center Floor 2 */}
-            <rect x="180" y="371" width="364" height="74" rx="5" fill="#05174D" stroke="#60A5FA" strokeWidth="0.95" opacity="0.92" />
+            <rect x="180" y="371" width="363" height="73" rx="5" fill="#05174D" stroke="#60A5FA" strokeWidth="0.95" opacity="0.92" />
             {['E0', 'E1', 'E2', 'E3', 'E4', 'E5'].map((lbl, idx) => (
-              <text key={lbl} x="183" y={382.5 + idx * 11} fill="#FFFFFF" fontSize="6.6" fontWeight="800">
+              <text key={lbl} x="183" y={381.5 + idx * 11.2} fill="#FFFFFF" fontSize="6.6" fontWeight="800">
                 {lbl}
               </text>
             ))}
 
             {/* E12 – E7 Left Floor 3 */}
-            <rect x="88" y="293" width="66" height="138" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.95" opacity="0.92" />
-            <text x="121" y="442" textAnchor="middle" fill="#DBEAFE" fontSize="6.6" fontWeight="800">
-              E12 E11 E10 E9 E8 E7
-            </text>
+            <rect x="87" y="297" width="68" height="145" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.95" opacity="0.92" />
+            {[
+              { lbl: 'E12', x: 94 },
+              { lbl: 'E11', x: 104.5 },
+              { lbl: 'E10', x: 115 },
+              { lbl: 'E9', x: 125.5 },
+              { lbl: 'E8', x: 136 },
+              { lbl: 'E7', x: 146.5 },
+            ].map((col) => (
+              <text key={col.lbl} x={col.x} y="438" textAnchor="middle" fill="#DBEAFE" fontSize="5.4" fontWeight="800">
+                {col.lbl}
+              </text>
+            ))}
 
-            {/* === RIGHT WING: A7–A9, TẦNG TRÊN C, D1–D2 (CLEANLY ABOVE LỐI ĐI!), D3–D10 === */}
-            <text x="444" y="209" textAnchor="middle" fill="#FFFFFF" fontSize="7.5" fontWeight="800">
-              A7 A8 A9
-            </text>
+            {/* === RIGHT WING: A7–A9, TẦNG TRÊN C, D1–D2 (CLEANLY ABOVE LỐI ĐI!), D3–D10 (CONTINUOUS D10!) === */}
+            <text x="431" y="209" textAnchor="middle" fill="#FFFFFF" fontSize="6.8" fontWeight="800">A7</text>
+            <text x="442" y="209" textAnchor="middle" fill="#FFFFFF" fontSize="6.8" fontWeight="800">A8</text>
+            <text x="453" y="209" textAnchor="middle" fill="#FFFFFF" fontSize="6.8" fontWeight="800">A9</text>
 
-            <rect x="476" y="94" width="45" height="76" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="1" opacity="0.92" />
+            <rect x="476" y="96" width="45" height="74" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="1" opacity="0.92" />
             <text x="498.5" y="84" textAnchor="middle" fill="#BFDBFE" fontSize="5.4" fontWeight="700">
               TẦNG TRÊN
             </text>
@@ -749,18 +787,18 @@ export function InteractiveSeatMap2D({
               C
             </text>
 
-            {/* D1–D2 positioned cleanly ABOVE white LỐI ĐI (zero overlap!) */}
-            <rect x="477" y="188" width="46" height="25" rx="3.5" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.95" />
-            <text x="474" y="198.5" textAnchor="end" fill="#FFFFFF" fontSize="6.4" fontWeight="800">D1</text>
-            <text x="474" y="208.5" textAnchor="end" fill="#FFFFFF" fontSize="6.4" fontWeight="800">D2</text>
+            {/* D1–D2 positioned cleanly ABOVE white LỐI ĐI */}
+            <rect x="477" y="189" width="46" height="24" rx="3.5" fill="#05174D" stroke="#60A5FA" strokeWidth="0.9" opacity="0.95" />
+            <text x="474" y="198" textAnchor="end" fill="#FFFFFF" fontSize="6.4" fontWeight="800">D1</text>
+            <text x="474" y="208" textAnchor="end" fill="#FFFFFF" fontSize="6.4" fontWeight="800">D2</text>
 
-            {/* D3–D10 Steep Right Grandstand + Horizontal LỐI ĐI */}
-            <rect x="533" y="46" width="84" height="171" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.95" opacity="0.92" />
-            <rect x="534" y="135" width="82" height="10" rx="1.5" fill="#2A5BD0" opacity="0.95" />
-            <text x="575" y="142.3" textAnchor="middle" fill="#FFFFFF" fontSize="6.3" fontWeight="800">
+            {/* D3–D10 Steep Right Grandstand + Horizontal LỐI ĐI stopping cleanly before continuous D10! */}
+            <rect x="533" y="45" width="83" height="173" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="0.95" opacity="0.92" />
+            <rect x="534" y="133.5" width="69" height="10" rx="1.5" fill="#2A5BD0" opacity="0.95" />
+            <text x="568.5" y="140.8" textAnchor="middle" fill="#FFFFFF" fontSize="6.2" fontWeight="800">
               LỐI ĐI
             </text>
-            <text x="575" y="227" textAnchor="middle" fill="#0F172A" fontSize="6.6" fontWeight="900">
+            <text x="574" y="227" textAnchor="middle" fill="#0F172A" fontSize="6.6" fontWeight="900">
               D3 – D10
             </text>
 
