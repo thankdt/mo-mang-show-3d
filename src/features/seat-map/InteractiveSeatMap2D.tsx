@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Minus, Plus, RotateCcw } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS } from '@/data/seatsData';
@@ -86,6 +86,14 @@ export function InteractiveSeatMap2D({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isInteracting, setIsInteracting] = useState(false);
 
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const panRef = useRef(pan);
+  panRef.current = pan;
+  const suppressClickRef = useRef(false);
+  const suppressTimerRef = useRef<number | null>(null);
+
   const dragRef = useRef<{ active: boolean; moved: boolean; sx: number; sy: number; px: number; py: number }>({
     active: false,
     moved: false,
@@ -96,6 +104,7 @@ export function InteractiveSeatMap2D({
   });
   const pinchRef = useRef<{
     active: boolean;
+    didPinch: boolean;
     startDist: number;
     startZoom: number;
     startMidX: number;
@@ -104,6 +113,7 @@ export function InteractiveSeatMap2D({
     startPanY: number;
   }>({
     active: false,
+    didPinch: false,
     startDist: 0,
     startZoom: 1,
     startMidX: 0,
@@ -111,6 +121,25 @@ export function InteractiveSeatMap2D({
     startPanX: 0,
     startPanY: 0,
   });
+
+  const markSuppressClick = useCallback(() => {
+    suppressClickRef.current = true;
+    if (suppressTimerRef.current !== null) {
+      window.clearTimeout(suppressTimerRef.current);
+    }
+    suppressTimerRef.current = window.setTimeout(() => {
+      suppressClickRef.current = false;
+      suppressTimerRef.current = null;
+    }, 90);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (suppressTimerRef.current !== null) {
+        window.clearTimeout(suppressTimerRef.current);
+      }
+    };
+  }, []);
 
   const cartSet = useMemo(() => new Set(cartSeatIds), [cartSeatIds]);
   const queryNorm = searchQuery.trim().toUpperCase();
@@ -132,6 +161,12 @@ export function InteractiveSeatMap2D({
     }
     return map;
   }, []);
+
+  // Reset zoom/pan cleanly when switching shows so previous show's viewport never carries over
+  useEffect(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, [selectedShowId]);
 
   // Auto-zoom cleanly onto the chosen zone when customer taps a zone pill (and reset cleanly on 'ALL')
   useEffect(() => {
@@ -157,31 +192,97 @@ export function InteractiveSeatMap2D({
   const stats = useMemo(() => {
     let total = 0;
     let available = 0;
+    let sold = 0;
+    let held = 0;
     for (const s of ALL_SEATS) {
-      const effTier = overrides?.[s.id]?.tier_override || s.tier;
+      const effTier = getEffectiveSeatPricing(show, s, overrides).tier;
       if (filterTier !== 'ALL' && effTier !== filterTier) continue;
       if (filterZone !== 'ALL' && s.zoneLabel !== filterZone) continue;
       if (queryNorm && !s.id.toUpperCase().includes(queryNorm)) continue;
       total++;
-      if ((statuses[s.id] ?? 'available') === 'available') available++;
+      const st = statuses[s.id] ?? 'available';
+      if (st === 'available') available++;
+      else if (st === 'sold') sold++;
+      else if (st === 'reserved') held++;
     }
-    return { total, available };
-  }, [statuses, overrides, filterTier, filterZone, queryNorm]);
+    return { total, available, sold, held };
+  }, [show, statuses, overrides, filterTier, filterZone, queryNorm]);
 
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    setZoom((z) => {
-      const next = Math.max(1, Math.min(3.8, z - Math.sign(e.deltaY) * 0.3));
-      if (next <= 1.02) setPan({ x: 0, y: 0 });
-      return next;
-    });
-  };
+  // Attach native non-passive wheel & touchmove listeners so preventDefault() blocks page scroll cleanly
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setZoom((z) => {
+        const next = Math.max(1, Math.min(3.8, z - Math.sign(e.deltaY) * 0.3));
+        if (next <= 1.02) setPan({ x: 0, y: 0 });
+        return next;
+      });
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinchRef.current.active) {
+        e.preventDefault();
+        pinchRef.current.didPinch = true;
+        const t1 = e.touches[0];
+        const t2 = e.touches[1];
+        const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        const nextZoom = Math.max(
+          1,
+          Math.min(3.8, pinchRef.current.startZoom * (dist / pinchRef.current.startDist))
+        );
+        const midX = (t1.clientX + t2.clientX) / 2;
+        const midY = (t1.clientY + t2.clientY) / 2;
+        const dx = (midX - pinchRef.current.startMidX) / nextZoom;
+        const dy = (midY - pinchRef.current.startMidY) / nextZoom;
+        setZoom(nextZoom);
+        if (nextZoom <= 1.02) {
+          setPan({ x: 0, y: 0 });
+        } else {
+          setPan({
+            x: Math.max(-265, Math.min(265, pinchRef.current.startPanX + dx)),
+            y: Math.max(-205, Math.min(205, pinchRef.current.startPanY + dy)),
+          });
+        }
+        return;
+      }
+      if (e.touches.length === 1 && dragRef.current.active && zoomRef.current > 1.02) {
+        e.preventDefault();
+        const t = e.touches[0];
+        if (Math.hypot(t.clientX - dragRef.current.sx, t.clientY - dragRef.current.sy) > 5) {
+          dragRef.current.moved = true;
+        }
+        const dx = (t.clientX - dragRef.current.sx) / zoomRef.current;
+        const dy = (t.clientY - dragRef.current.sy) / zoomRef.current;
+        setPan({
+          x: Math.max(-265, Math.min(265, dragRef.current.px + dx)),
+          y: Math.max(-205, Math.min(205, dragRef.current.py + dy)),
+        });
+      }
+    };
+
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('touchmove', onTouchMove);
+    };
+  }, []);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch') return;
-    if (zoom <= 1.02) return;
+    if (zoomRef.current <= 1.02) return;
     setIsInteracting(true);
-    dragRef.current = { active: true, moved: false, sx: e.clientX, sy: e.clientY, px: pan.x, py: pan.y };
+    dragRef.current = {
+      active: true,
+      moved: false,
+      sx: e.clientX,
+      sy: e.clientY,
+      px: panRef.current.x,
+      py: panRef.current.y,
+    };
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
@@ -189,8 +290,8 @@ export function InteractiveSeatMap2D({
     if (Math.hypot(e.clientX - dragRef.current.sx, e.clientY - dragRef.current.sy) > 5) {
       dragRef.current.moved = true;
     }
-    const dx = (e.clientX - dragRef.current.sx) / zoom;
-    const dy = (e.clientY - dragRef.current.sy) / zoom;
+    const dx = (e.clientX - dragRef.current.sx) / zoomRef.current;
+    const dy = (e.clientY - dragRef.current.sy) / zoomRef.current;
     setPan({
       x: Math.max(-265, Math.min(265, dragRef.current.px + dx)),
       y: Math.max(-205, Math.min(205, dragRef.current.py + dy)),
@@ -198,7 +299,11 @@ export function InteractiveSeatMap2D({
   };
 
   const handlePointerUp = () => {
+    if (dragRef.current.moved) {
+      markSuppressClick();
+    }
     dragRef.current.active = false;
+    dragRef.current.moved = false;
     setIsInteracting(false);
   };
 
@@ -209,63 +314,41 @@ export function InteractiveSeatMap2D({
       const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
       pinchRef.current = {
         active: true,
+        didPinch: false,
         startDist: Math.max(10, dist),
-        startZoom: zoom,
+        startZoom: zoomRef.current,
         startMidX: (t1.clientX + t2.clientX) / 2,
         startMidY: (t1.clientY + t2.clientY) / 2,
-        startPanX: pan.x,
-        startPanY: pan.y,
+        startPanX: panRef.current.x,
+        startPanY: panRef.current.y,
       };
       dragRef.current.active = false;
-    } else if (e.touches.length === 1 && zoom > 1.02) {
+      dragRef.current.moved = false;
+    } else if (e.touches.length === 1 && zoomRef.current > 1.02) {
       setIsInteracting(true);
       const t = e.touches[0];
-      dragRef.current = { active: true, moved: false, sx: t.clientX, sy: t.clientY, px: pan.x, py: pan.y };
-    }
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (e.touches.length === 2 && pinchRef.current.active) {
-      e.preventDefault();
-      const [t1, t2] = [e.touches[0], e.touches[1]];
-      const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-      const nextZoom = Math.max(1, Math.min(3.8, pinchRef.current.startZoom * (dist / pinchRef.current.startDist)));
-      const midX = (t1.clientX + t2.clientX) / 2;
-      const midY = (t1.clientY + t2.clientY) / 2;
-      const dx = (midX - pinchRef.current.startMidX) / nextZoom;
-      const dy = (midY - pinchRef.current.startMidY) / nextZoom;
-      setZoom(nextZoom);
-      if (nextZoom <= 1.02) {
-        setPan({ x: 0, y: 0 });
-      } else {
-        setPan({
-          x: Math.max(-265, Math.min(265, pinchRef.current.startPanX + dx)),
-          y: Math.max(-205, Math.min(205, pinchRef.current.startPanY + dy)),
-        });
-      }
-      return;
-    }
-    if (e.touches.length === 1 && dragRef.current.active && zoom > 1.02) {
-      e.preventDefault();
-      const t = e.touches[0];
-      if (Math.hypot(t.clientX - dragRef.current.sx, t.clientY - dragRef.current.sy) > 5) {
-        dragRef.current.moved = true;
-      }
-      const dx = (t.clientX - dragRef.current.sx) / zoom;
-      const dy = (t.clientY - dragRef.current.sy) / zoom;
-      setPan({
-        x: Math.max(-265, Math.min(265, dragRef.current.px + dx)),
-        y: Math.max(-205, Math.min(205, dragRef.current.py + dy)),
-      });
+      dragRef.current = {
+        active: true,
+        moved: false,
+        sx: t.clientX,
+        sy: t.clientY,
+        px: panRef.current.x,
+        py: panRef.current.y,
+      };
     }
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
+    if (pinchRef.current.didPinch || dragRef.current.moved) {
+      markSuppressClick();
+    }
     if (e.touches.length < 2) {
       pinchRef.current.active = false;
+      pinchRef.current.didPinch = false;
     }
     if (e.touches.length === 0) {
       dragRef.current.active = false;
+      dragRef.current.moved = false;
       setIsInteracting(false);
     }
   };
@@ -356,16 +439,15 @@ export function InteractiveSeatMap2D({
 
       {/* Interactive Zoom/Pan SVG mirroring official Mơ Màng Show floorplan */}
       <div
+        ref={viewportRef}
         className={`relative w-full select-none overflow-hidden ${
           mobileHero || fillHeight ? 'flex-1 min-h-0' : compact ? 'h-[248px]' : 'h-[310px] sm:h-[365px]'
         } ${zoom > 1.02 ? 'cursor-grab active:cursor-grabbing touch-none' : 'cursor-default touch-pan-y'}`}
-        onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
         onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchEnd}
       >
@@ -702,11 +784,14 @@ export function InteractiveSeatMap2D({
               CẦU THANG
             </text>
 
-            {/* === ALL 869 CRISP ROUNDED-SQUARE SEATS (WITH SEAT NUMBERS ON ZOOM!) === */}
+            {/* === ALL 869 CRISP ROUNDED-SQUARE SEATS (SYNCED 1:1 WITH POS: PURE BLACK = SOLD!) === */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
               const eff = getEffectiveSeatPricing(show, seat, overrides);
-              const isInCart = cartSet.has(seat.id);
+              const isSold = status === 'sold';
+              const isBlocked = status === 'unavailable';
+              const isInCart = cartSet.has(seat.id) && !isSold && !isBlocked;
+              const isHeldOther = status === 'reserved' && !isInCart;
               const isActive = activeSeatId === seat.id;
               const isHovered = hoveredSeatId === seat.id;
               const { x: sx, y: sy } = getVisualSeatXY(seat);
@@ -714,19 +799,27 @@ export function InteractiveSeatMap2D({
               const matchesFilter =
                 (filterTier === 'ALL' || eff.tier === filterTier) &&
                 (filterZone === 'ALL' || seat.zoneLabel === filterZone) &&
-                (!onlyAvailable || status === 'available') &&
+                (!onlyAvailable || status === 'available' || isInCart) &&
                 (!queryNorm || seat.id.toUpperCase().includes(queryNorm));
 
               const tierColor = TIER_META[eff.tier].color;
               const fill = isInCart
                 ? '#F9DE91'
-                : status === 'sold'
-                  ? '#334155'
-                  : status === 'reserved'
-                    ? '#92400E'
-                    : status === 'unavailable'
-                      ? '#1E293B'
+                : isSold
+                  ? '#050505'
+                  : isHeldOther
+                    ? '#D97706'
+                    : isBlocked
+                      ? '#334155'
                       : tierColor;
+
+              const stroke = isInCart
+                ? '#141008'
+                : isSold
+                  ? '#71717A'
+                  : isHeldOther
+                    ? '#FEF08A'
+                    : 'rgba(255,255,255,0.24)';
 
               const boxW = isInCart || isActive || isHovered ? 7.8 : 6.6;
               const boxH = isInCart || isActive || isHovered ? 7.2 : 5.8;
@@ -737,16 +830,13 @@ export function InteractiveSeatMap2D({
               return (
                 <g
                   key={seat.id}
-                  className="cursor-pointer"
-                  opacity={matchesFilter ? (status === 'sold' ? 0.36 : 1) : 0.14}
+                  className={isSold || isBlocked || isHeldOther ? 'cursor-not-allowed' : 'cursor-pointer'}
+                  opacity={matchesFilter ? (isBlocked ? 0.5 : 1) : 0.14}
                   onMouseEnter={() => setHoveredSeat(seat.id)}
                   onMouseLeave={() => setHoveredSeat(null)}
                   onClick={(e) => {
                     e.stopPropagation();
-                    if (dragRef.current.moved) {
-                      dragRef.current.moved = false;
-                      return;
-                    }
+                    if (suppressClickRef.current) return;
                     focusSeat(seat.id, true);
                     if (status === 'available' || isInCart) {
                       void toggleSeatInCart(seat.id);
@@ -777,14 +867,14 @@ export function InteractiveSeatMap2D({
                     height={boxH}
                     rx={1.35}
                     fill={fill}
-                    stroke={isInCart ? '#141008' : 'rgba(255,255,255,0.22)'}
-                    strokeWidth={isInCart ? 0.75 : 0.3}
+                    stroke={stroke}
+                    strokeWidth={isInCart ? 0.8 : isSold ? 0.55 : 0.32}
                   />
-                  {status === 'sold' ? (
+                  {isSold ? (
                     <path
-                      d={`M${sx - 1.6} ${sy - 1.6} L${sx + 1.6} ${sy + 1.6} M${sx + 1.6} ${sy - 1.6} L${sx - 1.6} ${sy + 1.6}`}
-                      stroke="#94A3B8"
-                      strokeWidth="0.7"
+                      d={`M${sx - 1.65} ${sy - 1.65} L${sx + 1.65} ${sy + 1.65} M${sx + 1.65} ${sy - 1.65} L${sx - 1.65} ${sy + 1.65}`}
+                      stroke="#D4D4D8"
+                      strokeWidth="0.75"
                     />
                   ) : (
                     <text
@@ -804,14 +894,14 @@ export function InteractiveSeatMap2D({
                   )}
                   <title>{`${seat.id} (${seat.zoneLabel} • ${eff.tier} • ${eff.price.toLocaleString('vi-VN')}đ) — ${
                     isInCart
-                      ? 'Đang chọn'
+                      ? 'Đang chọn (giữ 5 phút)'
                       : status === 'available'
                         ? 'Còn trống (Chạm để chọn • Nhấn đúp ngồi thử 3D)'
-                        : status === 'sold'
-                          ? 'Đã bán'
-                          : status === 'unavailable'
+                        : isSold
+                          ? 'Đã có khách đặt'
+                          : isBlocked
                             ? 'Tạm khóa'
-                            : 'Đang giữ chỗ'
+                            : 'Đang có khách giữ chỗ'
                   }`}</title>
                 </g>
               );
@@ -893,6 +983,22 @@ export function InteractiveSeatMap2D({
             <Maximize2 className="w-2.5 h-2.5" /> {zoom.toFixed(1)}x (Kéo để di chuyển)
           </div>
         )}
+      </div>
+
+      {/* Live Seat Status Strip (Matches Admin POS 2D Map 1:1) */}
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-0.5 border-t border-white/10 bg-[#051032]/95 px-2.5 py-1 text-[10px] text-white/85">
+        <span className="inline-flex items-center gap-1">
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-zinc-500 bg-black" />
+          Đen: Đã đặt ({stats.sold})
+        </span>
+        <span className="inline-flex items-center gap-1 text-amber-300">
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-yellow-200 bg-amber-600" />
+          Đang giữ ({stats.held})
+        </span>
+        <span className="inline-flex items-center gap-1 text-[#F9DE91]">
+          <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[#F9DE91] bg-[#F9DE91]" />
+          Đang chọn ({cartSeatIds.length})
+        </span>
       </div>
 
       {/* Interactive Ticket Tier Legend (1-Tap Filter on Mobile Hero & Desktop!) */}

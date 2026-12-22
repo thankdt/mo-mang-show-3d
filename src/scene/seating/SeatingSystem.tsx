@@ -80,8 +80,9 @@ const BEANBAG_PALETTE = ['#C88A1E', '#9B2D3A', '#BD5626', '#CFA034', '#8B2635', 
 
 // Pre-allocated shared Color constants & no-op raycaster -> ZERO heap/GC allocations on mouse hover!
 const NOOP_RAYCAST: THREE.Object3D['raycast'] = () => {};
+const COLOR_SOLD = new THREE.Color('#090B10');
 const COLOR_UNAVAILABLE = new THREE.Color('#22262E');
-const COLOR_RESERVED = new THREE.Color('#8C6A2E');
+const COLOR_RESERVED = new THREE.Color('#D97706');
 const COLOR_ZONE_HI_AVAIL = new THREE.Color('#FFF2BD');
 const COLOR_ZONE_HI_OTHER = new THREE.Color('#FFE09A');
 const COLOR_CART = new THREE.Color('#F9DE91');
@@ -357,33 +358,35 @@ function computeSeatColor(
     out.set(REALISTIC_BASE_COLORS[seat.seatType]);
   }
 
+  const safeInCart = isInCart && status !== 'sold' && status !== 'unavailable';
+
   if (status === 'sold') {
-    out.multiplyScalar(0.28);
+    out.copy(COLOR_SOLD);
   } else if (status === 'unavailable') {
     out.copy(COLOR_UNAVAILABLE);
-  } else if (status === 'reserved' && !isInCart) {
-    out.lerp(COLOR_RESERVED, 0.45);
+  } else if (status === 'reserved' && !safeInCart) {
+    out.lerp(COLOR_RESERVED, 0.65);
   }
 
   // Highlight selected zone rows brightly & gently dim non-selected zones for instant visual clarity!
   if (zoneHighlightActive) {
     if (isInHighlightedZone) {
-      if (status === 'available' || isInCart) {
+      if (status === 'available' || safeInCart) {
         out.lerp(COLOR_ZONE_HI_AVAIL, 0.48);
         out.multiplyScalar(1.24);
-      } else {
+      } else if (status !== 'sold') {
         out.lerp(COLOR_ZONE_HI_OTHER, 0.14);
       }
-    } else if (!isInCart && !isActive && !isHovered) {
+    } else if (!safeInCart && !isActive && !isHovered && status !== 'sold') {
       out.multiplyScalar(0.54);
     }
   }
 
-  if (isInCart) {
+  if (safeInCart) {
     out.lerp(COLOR_CART, viewMode === 'ticket' ? 0.55 : 0.42);
-  } else if (isActive) {
+  } else if (isActive && status !== 'sold') {
     out.lerp(COLOR_ACTIVE, 0.32);
-  } else if (isHovered) {
+  } else if (isHovered && status !== 'sold') {
     out.lerp(COLOR_HOVER, 0.3);
   }
 

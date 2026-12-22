@@ -679,26 +679,65 @@ export const useVenueStore = create<VenueState>((set, get) => ({
         if (key) ovMap[key] = ov;
       }
     }
-    set((s) => ({
-      backendConnected: true,
-      seatStatusesByShow: {
-        ...s.seatStatusesByShow,
-        [showId]: { ...serverState.statuses },
-      },
-      seatOverridesByShow: {
-        ...s.seatOverridesByShow,
-        [showId]: ovMap,
-      },
-    }));
+    const cartSnapshotBeforeSync = get().selectedShowId === showId ? [...get().cartSeatIds] : [];
+    set((s) => {
+      const nextStatuses = { ...serverState.statuses };
+      const isSelected = s.selectedShowId === showId;
+      const evicted = isSelected
+        ? s.cartSeatIds.filter((id) => {
+            const st = nextStatuses[id];
+            return st === 'sold' || st === 'unavailable';
+          })
+        : [];
+      const nextCart =
+        evicted.length > 0 ? s.cartSeatIds.filter((id) => !evicted.includes(id)) : s.cartSeatIds;
+      return {
+        backendConnected: true,
+        seatStatusesByShow: {
+          ...s.seatStatusesByShow,
+          [showId]: nextStatuses,
+        },
+        seatOverridesByShow: {
+          ...s.seatOverridesByShow,
+          [showId]: ovMap,
+        },
+        ...(evicted.length > 0
+          ? {
+              cartSeatIds: nextCart,
+              holdExpiresAt: nextCart.length > 0 ? s.holdExpiresAt : null,
+              toastMessage: `Ghế ${evicted.join(', ')} vừa có khách đặt hoặc đã tạm khóa!`,
+            }
+          : {}),
+      };
+    });
 
-    // Step 4 (Huy): Recover active hold + countdown + tabVersion on F5 or reconnect
+    // Step 4 (Huy): Recover active hold + countdown + tabVersion on F5 or reconnect,
+    // and clear ghost cart seats if the server hold already expired/released while tab slept
     if (isHuyBackendActive() && get().selectedShowId === showId) {
       const recovered = await recoverActiveSeatHold(showId);
-      if (recovered && get().selectedShowId === showId) {
+      const latest = get();
+      if (latest.selectedShowId !== showId) return;
+      if (recovered) {
         set({
           cartSeatIds: recovered.seatCodes,
           holdExpiresAt: recovered.expiresAt,
         });
+      } else if (
+        !latest.pendingCheckout &&
+        cartSnapshotBeforeSync.length > 0 &&
+        latest.cartSeatIds.length === cartSnapshotBeforeSync.length &&
+        latest.cartSeatIds.every((id, i) => id === cartSnapshotBeforeSync[i])
+      ) {
+        const hasAnyNonReserved = latest.cartSeatIds.some(
+          (id) => (serverState.statuses[id] ?? 'available') !== 'reserved',
+        );
+        if (hasAnyNonReserved) {
+          set({
+            cartSeatIds: [],
+            holdExpiresAt: null,
+            toastMessage: 'Phiên giữ ghế đã hết hạn — vui lòng chọn lại ghế.',
+          });
+        }
       }
     }
   },
@@ -716,6 +755,15 @@ export const useVenueStore = create<VenueState>((set, get) => ({
           [showId]: ovMap,
         };
       }
+      const isSelected = s.selectedShowId === showId;
+      const evicted = isSelected
+        ? s.cartSeatIds.filter((id) => {
+            const st = statuses[id];
+            return st === 'sold' || st === 'unavailable';
+          })
+        : [];
+      const nextCart =
+        evicted.length > 0 ? s.cartSeatIds.filter((id) => !evicted.includes(id)) : s.cartSeatIds;
       return {
         backendConnected: true,
         seatStatusesByShow: {
@@ -723,6 +771,13 @@ export const useVenueStore = create<VenueState>((set, get) => ({
           [showId]: { ...statuses },
         },
         seatOverridesByShow: nextOverridesByShow,
+        ...(evicted.length > 0
+          ? {
+              cartSeatIds: nextCart,
+              holdExpiresAt: nextCart.length > 0 ? s.holdExpiresAt : null,
+              toastMessage: `Ghế ${evicted.join(', ')} vừa có khách đặt hoặc đã tạm khóa!`,
+            }
+          : {}),
       };
     });
   },
@@ -730,12 +785,29 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   applySeatStatusDelta: (showId, delta) => {
     set((s) => {
       const prev = s.seatStatusesByShow[showId] ?? {};
+      const nextShowStatuses = { ...prev, ...delta };
+      const isSelected = s.selectedShowId === showId;
+      const evicted = isSelected
+        ? s.cartSeatIds.filter((id) => {
+            const st = delta[id];
+            return st === 'sold' || st === 'unavailable';
+          })
+        : [];
+      const nextCart =
+        evicted.length > 0 ? s.cartSeatIds.filter((id) => !evicted.includes(id)) : s.cartSeatIds;
       return {
         backendConnected: true,
         seatStatusesByShow: {
           ...s.seatStatusesByShow,
-          [showId]: { ...prev, ...delta },
+          [showId]: nextShowStatuses,
         },
+        ...(evicted.length > 0
+          ? {
+              cartSeatIds: nextCart,
+              holdExpiresAt: nextCart.length > 0 ? s.holdExpiresAt : null,
+              toastMessage: `Ghế ${evicted.join(', ')} vừa có khách đặt hoặc đã tạm khóa!`,
+            }
+          : {}),
       };
     });
   },

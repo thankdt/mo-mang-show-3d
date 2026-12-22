@@ -207,7 +207,6 @@ export function App() {
   const setSellerPortalOpen = useVenueStore((s) => s.setSellerPortalOpen);
   const applySellerReferral = useVenueStore((s) => s.applySellerReferral);
   const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
-  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
   const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
 
   // Strict viewport gating so Mobile never mounts/downloads hidden Desktop UI images (and vice-versa)!
@@ -328,9 +327,9 @@ export function App() {
     setSellerPortalOpen,
   ]);
 
-  const shouldSyncSeatsNow = !isMobileViewport || hasPickedShow || mobileViewMode === '3d';
+  // Keep the active show room joined across desktop + mobile (2D & 3D) so switching 3D <-> 2D never drops realtime updates
   const activeShowIdForSocket =
-    shouldSyncSeatsNow && selectedShowId && (!isHuyBackendActive() || backendConnected)
+    selectedShowId && (!isHuyBackendActive() || backendConnected)
       ? selectedShowId
       : undefined;
   const activeShowIdRef = useRef<string | undefined>(activeShowIdForSocket);
@@ -356,7 +355,9 @@ export function App() {
   useEffect(() => {
     const syncNow = () => {
       pruneEndedShows();
-      void refreshShowsFromServer();
+      void refreshShowsFromServer({
+        forceResyncSelectedShow: Boolean(activeShowIdRef.current),
+      });
     };
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
@@ -370,7 +371,13 @@ export function App() {
     };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onFocus);
-    // Gentle fallback sync while tab is visible in case a corporate firewall blocks WebSockets
+    // 15s lightweight fallback seat sync (matches Admin POS & Seat Map) so even restricted networks stay synced
+    const seatFallbackTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && activeShowIdRef.current) {
+        void syncServerShowState(activeShowIdRef.current, { lightweightResync: true });
+      }
+    }, 15_000);
+    // Gentle catalog fallback sync while tab is visible in case a corporate firewall blocks WebSockets
     const fallbackTimer = window.setInterval(() => {
       pruneEndedShows();
       if (document.visibilityState === 'visible') {
@@ -380,9 +387,10 @@ export function App() {
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onFocus);
+      window.clearInterval(seatFallbackTimer);
       window.clearInterval(fallbackTimer);
     };
-  }, [pruneEndedShows, refreshShowsFromServer]);
+  }, [pruneEndedShows, refreshShowsFromServer, syncServerShowState]);
 
   // Exact auto-hide timer: the moment the soonest active show crosses its Vietnam end time, hide it immediately
   useEffect(() => {
