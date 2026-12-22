@@ -218,17 +218,17 @@ export function RightBookingSidebar({
 
     return (
       <div className="w-full h-full flex flex-col bg-[#060C1B] text-white overflow-hidden">
-        {/* 1. Ultra-Slim Single-Row Utility Bar (~40px) */}
-        <div className="shrink-0 px-2.5 py-1.5 bg-[#070E20] border-b border-white/10 flex items-center justify-between gap-1.5">
+        {/* 1. Razor-Thin Single-Row Utility Bar (~34px — zero competing neon blobs!) */}
+        <div className="shrink-0 px-2.5 py-1 bg-[#060C1C] border-b border-white/[0.08] flex items-center justify-between gap-1.5">
           {/* Compact Segmented Pill: Sơ đồ | Danh sách */}
-          <div className="inline-flex p-0.5 rounded-xl bg-white/[0.06] border border-white/10 shrink-0">
+          <div className="inline-flex p-0.5 rounded-lg bg-white/[0.05] border border-white/[0.08] shrink-0">
             <button
               type="button"
               onClick={() => setSidebarTab('map')}
-              className={`px-2.5 py-1 rounded-[10px] text-[11px] font-semibold flex items-center gap-1 transition ${
+              className={`h-[24px] px-2 rounded-[6px] text-[10.5px] font-semibold flex items-center gap-1 transition ${
                 sidebarTab === 'map'
-                  ? 'bg-[#E8B951] text-[#141008] shadow-sm'
-                  : 'text-white/70 active:text-white'
+                  ? 'bg-[#E8B951]/[0.20] text-[#F9DE91] border border-[#E8B951]/45'
+                  : 'text-white/65 active:text-white border border-transparent'
               }`}
             >
               <MapIcon className="w-3 h-3" />
@@ -237,10 +237,10 @@ export function RightBookingSidebar({
             <button
               type="button"
               onClick={() => setSidebarTab('list')}
-              className={`px-2.5 py-1 rounded-[10px] text-[11px] font-semibold flex items-center gap-1 transition ${
+              className={`h-[24px] px-2 rounded-[6px] text-[10.5px] font-semibold flex items-center gap-1 transition ${
                 sidebarTab === 'list'
-                  ? 'bg-[#E8B951] text-[#141008] shadow-sm'
-                  : 'text-white/70 active:text-white'
+                  ? 'bg-[#E8B951]/[0.20] text-[#F9DE91] border border-[#E8B951]/45'
+                  : 'text-white/65 active:text-white border border-transparent'
               }`}
             >
               <List className="w-3 h-3" />
@@ -248,13 +248,13 @@ export function RightBookingSidebar({
             </button>
           </div>
 
-          {/* Right Quick Actions: Search Icon + 2 Adjacent + Only Available */}
+          {/* Right Compact Quick Actions: 2 liền + Trống + Search Icon */}
           <div className="flex items-center gap-1 min-w-0">
             {showLifecycle.isBookable && (
               <button
                 type="button"
                 onClick={() => findAdjacentSeats(2)}
-                className="px-2 py-1.5 rounded-xl bg-[#E8B951]/15 active:bg-[#E8B951]/30 border border-[#E8B951]/35 text-[10.5px] font-semibold text-[#F9DE91] flex items-center gap-1 whitespace-nowrap shrink-0 transition"
+                className="h-[26px] px-2 rounded-lg bg-[#E8B951]/[0.12] active:bg-[#E8B951]/25 border border-[#E8B951]/30 text-[10.5px] font-semibold text-[#F9DE91] flex items-center gap-1 whitespace-nowrap shrink-0 transition"
                 title="Tự chọn 2 ghế liền nhau"
               >
                 <Users className="w-3 h-3 shrink-0" />
@@ -264,13 +264,18 @@ export function RightBookingSidebar({
             <button
               type="button"
               onClick={() => setOnlyAvailable(!onlyAvailable)}
-              className={`px-2 py-1.5 rounded-xl text-[10.5px] font-semibold border transition whitespace-nowrap shrink-0 ${
+              className={`h-[26px] px-2 rounded-lg text-[10.5px] font-semibold border transition whitespace-nowrap shrink-0 flex items-center gap-1 ${
                 onlyAvailable
-                  ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/45'
-                  : 'bg-white/[0.06] text-white/75 border-white/10'
+                  ? 'bg-emerald-500/[0.18] text-emerald-200 border-emerald-400/45'
+                  : 'bg-white/[0.05] text-white/75 border-white/[0.08]'
               }`}
             >
-              {onlyAvailable ? '✓ Trống' : 'Trống'}
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  onlyAvailable ? 'bg-emerald-400' : 'bg-white/35'
+                }`}
+              />
+              <span>Trống</span>
             </button>
             <button
               type="button"
@@ -283,13 +288,13 @@ export function RightBookingSidebar({
                 }
               }}
               aria-label="Tìm mã ghế"
-              className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition ${
+              className={`w-[26px] h-[26px] rounded-lg border flex items-center justify-center shrink-0 transition ${
                 showSearchInput
-                  ? 'bg-[#E8B951]/22 border-[#E8B951]/55 text-[#F9DE91]'
-                  : 'bg-white/[0.06] border-white/10 text-white/80'
+                  ? 'bg-[#E8B951]/[0.20] border-[#E8B951]/50 text-[#F9DE91]'
+                  : 'bg-white/[0.05] border-white/[0.08] text-white/75'
               }`}
             >
-              {showSearchInput ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+              {showSearchInput ? <X className="w-3.5 h-3.5" /> : <Search className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
@@ -339,7 +344,7 @@ export function RightBookingSidebar({
                     key={seat.id}
                     onClick={() => focusSeat(seat.id, true)}
                     className={`px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs transition ${
-                      activeSeatId === seat.id ? 'bg-[#E8B951]/14' : 'active:bg-white/[0.05]'
+                      activeSeatId === seat.id ? 'bg-[#E8B951]/[0.14]' : 'active:bg-white/[0.05]'
                     }`}
                   >
                     <div className="min-w-0">
@@ -438,7 +443,7 @@ export function RightBookingSidebar({
                   onClick={() => setFilterZone(active ? 'ALL' : z.label)}
                   className={`shrink-0 snap-start px-2.5 py-1 rounded-full text-[11px] border transition whitespace-nowrap ${
                     active
-                      ? 'bg-[#E8B951]/22 text-[#F9DE91] border-[#E8B951]/70 font-bold shadow-sm'
+                      ? 'bg-[#E8B951]/[0.22] text-[#F9DE91] border-[#E8B951]/70 font-bold shadow-sm'
                       : 'bg-white/[0.05] text-white/75 border-white/10 font-medium'
                   }`}
                 >
@@ -498,7 +503,7 @@ export function RightBookingSidebar({
                   onClick={() => void toggleSeatInCart(activeSeat.id)}
                   className={`px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold flex items-center gap-1 transition active:scale-95 ${
                     inCart
-                      ? 'bg-emerald-500/22 text-emerald-200 border border-emerald-400/50'
+                      ? 'bg-emerald-500/[0.22] text-emerald-200 border border-emerald-400/50'
                       : isUnavailable
                         ? 'bg-white/5 text-white/35 cursor-not-allowed'
                         : 'gold-cta'
@@ -567,7 +572,7 @@ export function RightBookingSidebar({
 
         {/* 5. Slim Single-Row Thumb-First Bottom Action Dock (Hidden for ended/non-bookable shows to avoid accidental taps!) */}
         {(showLifecycle.isBookable || cartSeatIds.length > 0) && (
-          <div className="shrink-0 px-3 py-2.5 pb-safe bg-[#050A17] border-t border-white/12 flex items-center justify-between gap-2.5">
+          <div className="shrink-0 px-3 py-2.5 pb-safe bg-[#050A17] border-t border-white/[0.12] flex items-center justify-between gap-2.5">
             <div className="min-w-0 leading-tight">
               <div className="text-[10px] text-white/60 truncate">
                 {cartSeatIds.length > 0
