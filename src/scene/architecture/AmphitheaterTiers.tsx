@@ -1429,25 +1429,8 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           />
         </mesh>
       </group>
-      {/* A2 Row 3 (z = 2.25, y = 0.74, 12 seats A2-01..A2-12 aligned directly behind A1 and in front of LƯỚI VÕNG!) */}
-      <group name="A2ThirdRowDeck">
-        <mesh position={[-0.95, 0.37, 2.25]} castShadow receiveShadow>
-          <boxGeometry args={[7.8, 0.74, 1.05]} />
-          <meshStandardMaterial {...woodProps} color="#8D623D" />
-        </mesh>
-        <mesh position={[-0.95, 0.722, 1.716]}>
-          <boxGeometry args={[7.8, 0.018, 0.018]} />
-          <meshStandardMaterial
-            color="#FFE8B6"
-            emissive="#FFB23E"
-            emissiveIntensity={cfg.ledStripIntensity * 0.85}
-            toneMapped={isDay}
-          />
-        </mesh>
-      </group>
-
-      {/* CENTER LƯỚI VÕNG DECK (Timber Joists Wrapped in Dark Evergreen Pine Garland + Taut Black Rope Net — Photo 10!) */}
-      <group position={[0.7, 1.04, 4.12]}>
+      {/* CENTER LƯỚI VÕNG DECK (Khu A2 — 12 plush beanbag pillows across 6 equal bays wrapped in Pine Garland — Photo 10!) */}
+      <group name="CenterHammockA2Deck" position={[0.7, 1.04, 4.12]}>
         <mesh position={[0, -0.08, -1.16]} castShadow>
           <boxGeometry args={[10.8, 0.16, 0.16]} />
           <meshStandardMaterial color="#15181F" roughness={0.5} metalness={0.62} />
@@ -1456,7 +1439,21 @@ export const AmphitheaterTiers = memo(function AmphitheaterTiers() {
           <boxGeometry args={[10.8, 0.16, 0.16]} />
           <meshStandardMaterial color="#15181F" roughness={0.5} metalness={0.62} />
         </mesh>
-        {[-4.2, -2.1, 0, 2.1, 4.2].map((jx, idx) => (
+        {/* Grounded Black Steel Support Piers anchoring the elevated Lưới Võng frame cleanly to terrain */}
+        {[-5.2, -1.77, 1.77, 5.2].map((px, idx) => (
+          <group key={`center-hammock-pier-${idx}`}>
+            <mesh position={[px, -0.58, -1.14]}>
+              <boxGeometry args={[0.12, 1.08, 0.12]} />
+              <meshStandardMaterial color="#15181F" roughness={0.48} metalness={0.72} />
+            </mesh>
+            <mesh position={[px, -0.58, 1.14]}>
+              <boxGeometry args={[0.12, 1.08, 0.12]} />
+              <meshStandardMaterial color="#15181F" roughness={0.48} metalness={0.72} />
+            </mesh>
+          </group>
+        ))}
+        {/* 5 Evenly Spaced Cross-Joists dividing the 10.6m net into 6 equal 1.77m bays (2 A2 beanbags per bay = 12 seats!) */}
+        {[-3.53, -1.77, 0, 1.77, 3.53].map((jx, idx) => (
           <mesh key={idx} position={[jx, -0.04, 0]}>
             <boxGeometry args={[0.16, 0.14, 2.35]} />
             <meshStandardMaterial color="#251B12" roughness={0.78} />

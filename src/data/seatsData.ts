@@ -185,8 +185,13 @@ function generateAllSeats(): SeatRecord[] {
     );
   }
 
-  // KHU A2 (A2-01..A2-12): 12 VVIP seats directly behind A1 Row 2 and in front of LƯỚI VÕNG!
+  // KHU A2 (A2-01..A2-12): 12 beanbag pillow seats resting directly ON TOP of Center LƯỚI VÕNG (6 equal bays x 2 pillows!)
+  const a2BayWidth = 10.6 / 6; // Center Lưới Võng net spans x = -4.60 .. +6.00 (10.6m) divided into 6 equal 1.77m bays
   for (let i = 0; i < 12; i++) {
+    const bayIdx = Math.floor(i / 2);
+    const inBay = i % 2;
+    const bayCenterX = -4.6 + (bayIdx + 0.5) * a2BayWidth;
+    const x = bayCenterX + (inBay === 0 ? -0.37 : 0.37);
     const prox = i === 0 || i === 11 ? 'aisle' : i <= 1 || i >= 10 ? 'near-aisle' : 'middle';
     seats.push(
       makeSeat({
@@ -195,15 +200,16 @@ function generateAllSeats(): SeatRecord[] {
         zoneLabel: 'A2',
         section: 'A',
         rowIndex: 0,
-        seatType: 'orange-shell',
+        seatType: 'hammock-beanbag',
         tier: 'VVIP',
-        x: -4.2 + i * 0.58,
-        y: 0.74,
-        z: 2.25,
+        x,
+        y: 1.04,
+        z: 4.12,
         shelter: 'open-air',
         aisleProximity: prox,
         mapX: 285 + i * 12.2,
         mapY: 260.5,
+        realisticAccentHex: BEANBAG_COLORS[beanIdx++ % BEANBAG_COLORS.length],
       })
     );
   }

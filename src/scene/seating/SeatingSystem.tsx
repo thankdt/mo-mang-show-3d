@@ -117,11 +117,11 @@ const ZONE_HITBOX_DEFS: Array<{
   },
   {
     id: 'hb-a2',
-    presetId: 'zone-a2',
-    title: 'Khu A2',
-    subtitle: '12 ghế VVIP chính diện ngay sau A1 & trước Lưới võng',
+    presetId: 'zone-a1',
+    title: 'Khu A2 (Lưới võng)',
+    subtitle: '12 ghế gối lười VVIP trên Lưới võng trung tâm',
     match: (s) => s.groupCode === 'A2',
-    badgeLiftY: 1.0,
+    badgeLiftY: 1.05,
   },
   {
     id: 'hb-a3',
@@ -222,8 +222,7 @@ const ZONE_HITBOX_DEFS: Array<{
 ];
 
 function getSeatZonePresetId(seat: SeatRecord): string {
-  if (seat.groupCode === 'A1') return 'zone-a1';
-  if (seat.groupCode === 'A2') return 'zone-a2';
+  if (seat.groupCode === 'A1' || seat.groupCode === 'A2') return 'zone-a1';
   if (seat.groupCode === 'A3') return 'zone-a3';
   if (seat.groupCode === 'A4' || seat.groupCode === 'A5' || seat.groupCode === 'A6') {
     return 'zone-a4-a5';

@@ -599,7 +599,7 @@ export const VenueDecorations = memo(function VenueDecorations() {
     addBeamGarland(-20.0, -2.55, -13.45, -2.55, 6.07, beamDens * 0.85);
     addBeamGarland(-13.45, -2.55, -13.45, 0.05, 6.07, beamDens * 0.85);
     addBeamGarland(-4.9, -0.45, 6.3, -0.45, 0.24, beamDens * 0.75);
-    for (const jx of [-3.5, -1.4, 0.7, 2.8, 4.9]) {
+    for (const jx of [-2.83, -1.07, 0.7, 2.47, 4.23]) {
       addBeamGarland(jx, 3.05, jx, 5.2, 1.04, beamDens * 0.7);
     }
 
