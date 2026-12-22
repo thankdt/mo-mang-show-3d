@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
+import { SmartPosterImage } from '@/components/ui/SmartPosterImage';
 import { ALL_SEATS, SEAT_GROUPS } from '@/data/seatsData';
 import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
 import { MoMangETicketCard, OrderBeverageVoucherCard } from '@/features/tickets/MoMangETicketCard';
@@ -573,13 +574,11 @@ export function SecondaryViews() {
                           }}
                           className="group text-left rounded-xl overflow-hidden bg-[#0D1521] border border-white/10 hover:border-[#E8B951]/60 transition"
                         >
-                          <div className="aspect-[16/9] overflow-hidden">
-                            <img
-                              src={assetUrl(sh.posterImage)}
-                              alt={sh.artist}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                            />
-                          </div>
+                          <SmartPosterImage
+                            src={assetUrl(sh.posterImage)}
+                            alt={sh.artist}
+                            className="w-full aspect-[4/5]"
+                          />
                           <div className="p-2">
                             <div className="text-[11px] font-bold text-white truncate">{sh.artist}</div>
                             <div className="text-[10px] text-[#F9DE91] truncate">{sh.dateLabel}</div>
@@ -668,11 +667,11 @@ export function SecondaryViews() {
                               : 'bg-[#0B1220]/68 border-white/12 hover:border-white/25'
                           }`}
                         >
-                          <div className="md:w-[240px] shrink-0 bg-[#080D14]">
-                            <img
+                          <div className="w-full md:w-[196px] shrink-0 bg-[#080D14]">
+                            <SmartPosterImage
                               src={assetUrl(sh.posterImage)}
                               alt={sh.title}
-                              className="w-full h-40 md:h-full object-cover"
+                              className="w-full aspect-[4/3] md:aspect-auto md:h-full"
                             />
                           </div>
                           <div className="p-4 flex-1 flex flex-col justify-between gap-3">
@@ -777,13 +776,13 @@ export function SecondaryViews() {
                       value={lookupOrderCode}
                       onChange={(e) => setLookupOrderCode(e.target.value)}
                       placeholder="Mã đơn hàng (VD: MM-20261219-ABC123)"
-                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white placeholder:text-white/40 focus:border-[#E8B951] outline-none font-mono"
+                      className="sm:col-span-5 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-black/45 border border-white/15 text-[14px] sm:text-xs text-white placeholder:text-white/40 focus:border-[#E8B951] outline-none font-mono"
                     />
                     <input
                       value={lookupContact}
                       onChange={(e) => setLookupContact(e.target.value)}
                       placeholder="SĐT hoặc Email đã đặt vé"
-                      className="sm:col-span-5 px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white placeholder:text-white/40 focus:border-[#E8B951] outline-none"
+                      className="sm:col-span-5 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-black/45 border border-white/15 text-[14px] sm:text-xs text-white placeholder:text-white/40 focus:border-[#E8B951] outline-none"
                     />
                     <button
                       type="submit"

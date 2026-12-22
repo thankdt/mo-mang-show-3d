@@ -245,7 +245,7 @@ export function SmartEmailInput({
             {/* Inline pixel-aligned `@gmail.com` mirror flowing seamlessly right after user text */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex items-center px-3 pr-9 text-xs font-sans font-normal leading-normal tracking-normal whitespace-pre overflow-hidden select-none"
+              className="pointer-events-none absolute inset-0 flex items-center px-3 pr-10 sm:pr-9 text-[14px] sm:text-xs font-sans font-normal leading-normal tracking-normal whitespace-pre overflow-hidden select-none"
             >
               <span
                 className="inline-flex items-center will-change-transform"
@@ -281,7 +281,7 @@ export function SmartEmailInput({
               onKeyUp={syncScroll}
               onSelect={syncScroll}
               aria-label="Tên tài khoản Gmail (đã gắn sẵn @gmail.com)"
-              className="relative z-10 w-full bg-transparent px-3 py-2 pr-9 text-xs font-sans font-normal leading-normal tracking-normal text-white caret-[#E8B951] outline-none"
+              className="relative z-10 w-full bg-transparent px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 pr-10 sm:pr-9 text-[14px] sm:text-xs font-sans font-normal leading-normal tracking-normal text-white caret-[#E8B951] outline-none"
             />
           </div>
 
@@ -290,9 +290,9 @@ export function SmartEmailInput({
             onClick={handleDisableGmailMode}
             title="Tắt đuôi @gmail.com để nhập đuôi email khác (iCloud, công ty...)"
             aria-label="Tắt đuôi @gmail.com để nhập đuôi email khác"
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full flex items-center justify-center text-white/50 hover:text-white hover:bg-white/15 transition cursor-pointer"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-white/55 hover:text-white hover:bg-white/15 active:bg-white/20 transition cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           </button>
         </div>
       ) : (
@@ -309,7 +309,7 @@ export function SmartEmailInput({
           value={freeInput}
           onChange={(e) => handleFreeInputChange(e.target.value)}
           placeholder="VD: khachhang@icloud.com hoặc email công ty"
-          className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
+          className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-black/40 border border-white/15 text-[14px] sm:text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
         />
       )}
 

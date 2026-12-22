@@ -248,13 +248,13 @@ export function RightBookingSidebar({
                 }
               }}
               aria-label="Tìm mã ghế"
-              className={`w-7 h-7 rounded-xl border flex items-center justify-center shrink-0 transition ${
+              className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition ${
                 showSearchInput
                   ? 'bg-[#E8B951]/22 border-[#E8B951]/55 text-[#F9DE91]'
                   : 'bg-white/[0.06] border-white/10 text-white/80'
               }`}
             >
-              {showSearchInput ? <X className="w-3.5 h-3.5" /> : <Search className="w-3.5 h-3.5" />}
+              {showSearchInput ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
             </button>
           </div>
         </div>
@@ -273,7 +273,7 @@ export function RightBookingSidebar({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Nhập mã ghế (VD: A1-10, A2-06, D5-10)..."
-                className="w-full pl-8 pr-7 py-1.5 rounded-xl bg-black/45 border border-[#E8B951]/40 text-xs text-white placeholder:text-white/40 outline-none"
+                className="w-full pl-8 pr-8 py-2 rounded-xl bg-black/45 border border-[#E8B951]/40 text-[14px] sm:text-xs text-white placeholder:text-white/40 outline-none"
               />
               {searchQuery && (
                 <button

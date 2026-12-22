@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
+import { SmartPosterImage } from '@/components/ui/SmartPosterImage';
 import { getSavedSellerSession } from '@/services/sellerPortalApi';
 
 // Lazy-load the 2D floorplan & sidebar chunk so Mobile Show Picker renders with minimal JS parse time,
@@ -223,69 +224,80 @@ export function MobileExperience() {
     <div className="lg:hidden">
       {/* ====================================================================
           0. FULL-SCREEN MOBILE ENTRY SHOW-SELECTION GATE (First Visit on Mobile!)
-             Lets the user pick their desired show immediately while the 3D stage
-             silently warms up behind the translucent glass backdrop.
+             Compact 1-row sticky bar + atmospheric Tam Đảo sunset backdrop +
+             Type-A horizontal 4:5 poster cards (0ms init, zero face-cropping!).
          ==================================================================== */}
       {!hasPickedInitialShow && !hasPickedShow && (
         <div
-          className={`fixed inset-0 z-[45] flex flex-col text-white overflow-hidden transition-colors duration-500 ${
-            sceneLoaded
-              ? 'bg-gradient-to-b from-[#161024]/30 via-[#1A1122]/18 to-[#090B14]/38'
-              : 'bg-gradient-to-b from-[#23152E] via-[#171122] to-[#090C16]'
-          }`}
+          className="fixed inset-0 z-[45] flex flex-col text-white overflow-hidden bg-[#0A0C16]"
           role="dialog"
           aria-modal="true"
           aria-label="Chọn đêm nhạc Mơ Màng Show Tam Đảo"
         >
-          {/* Sticky Editorial Brand Header */}
-          <div className="shrink-0 px-4 pt-safe pb-3 border-b border-white/12 bg-gradient-to-b from-[#140E20]/84 to-[#140E20]/48">
-            <div className="flex items-center justify-between gap-2 pt-2">
-              <MoMangLogo compact />
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setSellerPortalOpen(true)}
-                  className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold active:scale-95 transition flex items-center gap-1 ${
-                    savedSeller
-                      ? 'bg-emerald-500/25 border border-emerald-400/45 text-emerald-200'
-                      : 'bg-[#E8B951]/15 border border-[#E8B951]/40 text-[#F9DE91]'
-                  }`}
-                >
-                  <TrendingUp className="w-3 h-3" />
-                  <span>{savedSeller ? 'KPI' : 'Sale / CTV'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSwitchTo3D}
-                  className="px-3 py-1.5 rounded-full bg-white/[0.07] border border-white/15 text-[11px] font-medium text-white/80 active:scale-95 transition flex items-center gap-1"
-                >
-                  <span>Khám phá 3D</span>
-                  <ArrowRight className="w-3 h-3 text-[#F9DE91]" />
-                </button>
-              </div>
+          {/* Instant Tam Đảo Sunset Stage Atmospheric Backdrop (Phương án 1: 0ms load, zero WebGL drag) */}
+          {!sceneLoaded && (
+            <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+              <img
+                src={assetUrl('images/official/gallery-05-twilight-wide.webp')}
+                alt=""
+                decoding="async"
+                {...({ fetchpriority: 'high' } as Record<string, string>)}
+                className="w-full h-full object-cover object-[42%_20%] scale-[1.08] brightness-[0.86] saturate-[1.18]"
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 95% 42% at 50% 15%, rgba(246, 152, 78, 0.28) 0%, rgba(168, 85, 118, 0.14) 48%, transparent 78%), linear-gradient(180deg, rgba(18, 12, 24, 0.64) 0%, rgba(16, 12, 24, 0.34) 36%, rgba(10, 12, 22, 0.68) 72%, rgba(7, 10, 18, 0.90) 100%)',
+                }}
+              />
             </div>
-            <div className="mt-3">
-              <div className="text-[10px] uppercase tracking-[0.22em] text-[#E8B951] font-semibold">
-                Tam Đảo • Live in the Mist
-              </div>
-              <h1 className="font-editorial text-[26px] leading-[1.12] font-semibold text-white mt-0.5">
-                Chọn đêm nhạc của bạn
-              </h1>
-              <p className="text-[12px] text-white/65 mt-1">
-                {visibleShows.length > 0
-                  ? `Chọn 1 trong ${visibleShows.length} minishow để xem sơ đồ vé 2D trực quan — bấm sang 3D bất cứ lúc nào.`
-                  : 'Hiện chưa có đêm nhạc sắp diễn ra — bạn vẫn có thể khám phá không gian 3D Mơ Màng Show.'}
-              </p>
-            </div>
-          </div>
+          )}
 
-          {/* Scrollable Editorial Poster Show Cards */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3.5 space-y-3.5 pb-safe">
+          {/* Ultra-Slim Single-Row Sticky Header (~54px — frees ~150px for show list!) */}
+          <header className="relative z-10 shrink-0 px-3.5 pt-safe pb-2.5 border-b border-white/12 bg-[#120D1D]/68 backdrop-blur-xl flex items-center justify-between gap-2">
+            <MoMangLogo compact className="h-8 w-auto" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSellerPortalOpen(true)}
+                className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold active:scale-95 transition flex items-center gap-1 whitespace-nowrap ${
+                  savedSeller
+                    ? 'bg-emerald-500/25 border border-emerald-400/45 text-emerald-200'
+                    : 'bg-white/[0.08] border border-white/15 text-white/85'
+                }`}
+              >
+                <TrendingUp className="w-3 h-3 text-[#F9DE91]" />
+                <span>{savedSeller ? 'KPI' : 'Sale / CTV'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSwitchTo3D}
+                className="px-3 py-1.5 rounded-full bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F3CE74] text-[#141008] text-[11px] font-bold shadow-[0_4px_14px_rgba(232,185,81,0.35)] active:scale-95 transition flex items-center gap-1 whitespace-nowrap"
+              >
+                <Box className="w-3.5 h-3.5 shrink-0" />
+                <span>Khám phá 3D</span>
+              </button>
+            </div>
+          </header>
+
+          {/* Scrollable Compact Type-A Show List (3-4 shows visible per screen!) */}
+          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto px-3 pt-3 pb-safe space-y-2.5">
+            {/* Inline Scrolling Section Title (scrolls cleanly out of the way!) */}
+            <div className="px-1 pb-0.5 flex items-baseline justify-between gap-2">
+              <h1 className="text-[17px] font-bold tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]">
+                Chọn đêm nhạc
+              </h1>
+              <span className="text-[11.5px] font-semibold text-[#F9DE91] tabular-nums drop-shadow-[0_1px_8px_rgba(0,0,0,0.75)]">
+                {visibleShows.length > 0 ? `${visibleShows.length} minishow • Tam Đảo` : 'Tam Đảo'}
+              </span>
+            </div>
+
             {visibleShows.length === 0 ? (
-              <div className="rounded-[22px] p-6 bg-[#0E121C]/92 border border-white/12 text-center space-y-3">
-                <Calendar className="w-9 h-9 text-[#E8B951]/60 mx-auto" />
+              <div className="rounded-2xl p-6 bg-[#0F1320]/82 backdrop-blur-xl border border-white/15 text-center space-y-3">
+                <Calendar className="w-9 h-9 text-[#E8B951]/70 mx-auto" />
                 <div className="text-sm font-bold text-white">Chưa có đêm nhạc sắp diễn ra</div>
-                <p className="text-xs text-white/65">
+                <p className="text-xs text-white/70">
                   Các show đã kết thúc sẽ tự động ẩn. Lịch diễn mới sẽ cập nhật trực tiếp ngay khi mở bán.
                 </p>
                 <button
@@ -303,115 +315,98 @@ export function MobileExperience() {
                     ? sh.availableCount
                     : (availableByShow[sh.id] ?? ALL_SEATS.length);
                 const lc = getShowLifecycle(sh, availableCount);
-                const isFeatured = lc.isBookable && visibleShows.findIndex((x) => getShowLifecycle(x).isBookable) === idx;
+                const isFeatured =
+                  lc.isBookable && visibleShows.findIndex((x) => getShowLifecycle(x).isBookable) === idx;
+                const { min, max } = getShowPriceRange(sh);
+                const priceText =
+                  min === max
+                    ? `${min.toLocaleString('vi-VN')}đ`
+                    : `${min.toLocaleString('vi-VN')}đ – ${max.toLocaleString('vi-VN')}đ`;
+
                 return (
                   <button
                     key={sh.id}
                     type="button"
                     onClick={() => handleEnterShow(sh.id, sh.artist)}
-                    className={`w-full text-left rounded-[22px] overflow-hidden border transition active:scale-[0.985] shadow-[0_12px_32px_rgba(0,0,0,0.45)] ${
+                    className={`w-full text-left rounded-2xl p-2.5 border backdrop-blur-xl transition active:scale-[0.985] flex items-stretch gap-3 shadow-[0_10px_28px_rgba(0,0,0,0.42)] ${
                       isFeatured
-                        ? 'bg-gradient-to-b from-[#171310]/95 to-[#0D1018]/95 border-[#E8B951]/55'
-                        : 'bg-[#0E121C]/92 border-white/12'
+                        ? 'bg-[#19141C]/80 border-[#E8B951]/60 shadow-[0_10px_32px_rgba(0,0,0,0.52)]'
+                        : 'bg-[#0E121E]/76 border-white/15'
                     }`}
                   >
-                    {/* Wide Poster Hero with Instant Warm Twilight Gradient & High-Priority Async WebP Decode */}
-                    <div
-                      className="relative w-full aspect-[16/9] overflow-hidden"
-                      style={{
-                        background:
-                          'linear-gradient(135deg, #2B1A2E 0%, #1B1526 52%, #0D111C 100%)',
-                      }}
-                    >
-                      <img
-                        src={assetUrl(sh.posterImage)}
-                        alt={sh.title}
-                        width={960}
-                        height={369}
-                        className="w-full h-full object-cover object-center"
-                        loading={idx < 2 ? 'eager' : 'lazy'}
-                        decoding="async"
-                        {...({ fetchpriority: idx === 0 ? 'high' : idx === 1 ? 'auto' : 'low' } as Record<string, string>)}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0E16] via-[#0B0E16]/25 to-black/25" />
+                    {/* Left: Uncropped 4:5 Portrait Poster (zero text overlap, faces 100% preserved!) */}
+                    <SmartPosterImage
+                      src={assetUrl(sh.posterImage)}
+                      alt={sh.title}
+                      loading={idx < 4 ? 'eager' : 'lazy'}
+                      fetchPriority={idx === 0 ? 'high' : idx < 3 ? 'auto' : 'low'}
+                      className="w-[100px] sm:w-[116px] aspect-[4/5] rounded-xl border border-white/15 shrink-0"
+                    />
 
-                      {/* Top badges */}
-                      <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-2">
-                        <span
-                          className="px-2.5 py-1 rounded-full text-[10px] font-semibold backdrop-blur-md border"
-                          style={{
-                            backgroundColor: isFeatured ? 'rgba(232,185,81,0.92)' : 'rgba(10,14,24,0.72)',
-                            color: isFeatured ? '#141008' : '#F9DE91',
-                            borderColor: isFeatured ? 'rgba(249,222,145,0.8)' : 'rgba(232,185,81,0.35)',
-                          }}
-                        >
-                          {isFeatured ? '★ Sắp diễn ra' : sh.genre}
-                        </span>
-                        {!lc.isBookable && (
-                          <span
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-semibold backdrop-blur-md ${lc.darkBadgeClass}`}
-                          >
-                            {lc.label}
-                          </span>
+                    {/* Right: Crisp Unified Hierarchy (Title, 1x Date/Time, Price + Gold CTA) */}
+                    <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                      <div className="space-y-1">
+                        {(isFeatured || !lc.isBookable) && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {isFeatured && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8B951] text-[#141008]">
+                                ★ Sắp diễn ra
+                              </span>
+                            )}
+                            {!lc.isBookable && (
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${lc.darkBadgeClass}`}
+                              >
+                                {lc.label}
+                              </span>
+                            )}
+                          </div>
                         )}
-                      </div>
 
-                      {/* Artist & Subtitle anchored cleanly over bottom poster scrim */}
-                      <div className="absolute bottom-2.5 inset-x-3">
-                        <div className="font-editorial text-[22px] leading-tight font-semibold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
+                        <div className="text-[13.5px] leading-[1.3] font-bold text-white line-clamp-2 tracking-[-0.01em]">
                           {sh.artist}
                         </div>
-                        <div className="text-[11px] text-white/80 line-clamp-1 mt-0.5">
-                          {sh.subtitle}
+
+                        <div className="space-y-0.5 pt-0.5">
+                          <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#F9DE91]">
+                            <Calendar className="w-3 h-3 shrink-0" />
+                            <span className="truncate">{sh.dateLabel}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-[11px] text-white/70">
+                            <span className="inline-flex items-center gap-1 shrink-0 tabular-nums">
+                              <Clock className="w-3 h-3 shrink-0 text-[#E8B951]/80" />
+                              {sh.timeLabel}
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 truncate text-white/55">
+                              <MapPin className="w-2.5 h-2.5 shrink-0 text-[#E8B951]/70" />
+                              Tam Đảo
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Card Details + Gold Primary CTA */}
-                    <div className="px-3.5 py-3 space-y-2.5">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-white/80">
-                        <span className="inline-flex items-center gap-1.5 text-[#F9DE91] font-medium">
-                          <Calendar className="w-3.5 h-3.5 shrink-0" />
-                          <span>{sh.dateLabel}</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-white/70">
-                          <Clock className="w-3.5 h-3.5 shrink-0 text-[#E8B951]/80" />
-                          <span>{sh.timeLabel}</span>
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 text-[10.5px] text-white/55">
-                        <MapPin className="w-3 h-3 shrink-0 text-[#E8B951]/75" />
-                        <span className="truncate">{sh.venue}</span>
-                      </div>
-
-                      <div className="pt-1.5 border-t border-white/10 flex items-center justify-between gap-2">
-                        <div>
-                          <div className="text-[10px] text-white/50">Giá vé (gồm 01 đồ uống)</div>
-                          <div className="text-[13px] font-bold text-[#F9DE91]">
-                            {(() => {
-                              const { min, max } = getShowPriceRange(sh);
-                              return min === max
-                                ? `${min.toLocaleString('vi-VN')}đ`
-                                : `${min.toLocaleString('vi-VN')}đ – ${max.toLocaleString('vi-VN')}đ`;
-                            })()}
+                      <div className="mt-2 pt-2 border-t border-white/10 flex items-end justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-[9.5px] text-white/55 leading-none">Gồm 01 đồ uống</div>
+                          <div className="text-[12.5px] font-bold text-[#F9DE91] tabular-nums leading-tight mt-0.5 truncate">
+                            {priceText}
                           </div>
                         </div>
                         <span
-                          className={`shrink-0 px-3.5 py-2 rounded-xl text-[11.5px] font-bold flex items-center gap-1 ${
+                          className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 whitespace-nowrap ${
                             lc.isBookable
-                              ? 'bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F3CE74] text-[#141008] shadow-[0_6px_18px_rgba(232,185,81,0.3)]'
+                              ? 'bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F3CE74] text-[#141008] shadow-[0_4px_14px_rgba(232,185,81,0.3)]'
                               : 'bg-white/10 text-white/75 border border-white/15'
                           }`}
                         >
                           <span>
                             {lc.isBookable
-                              ? 'Chọn show này'
+                              ? 'Chọn vé'
                               : lc.effectiveStatus === 'sold_out'
-                                ? 'Hết vé • Xem 3D'
-                                : lc.label}
+                                ? 'Hết vé'
+                                : lc.shortBadge}
                           </span>
-                          <ArrowRight className="w-3.5 h-3.5" />
+                          <ArrowRight className="w-3 h-3" />
                         </span>
                       </div>
                     </div>
@@ -419,7 +414,7 @@ export function MobileExperience() {
                 );
               })
             )}
-            <div className="h-4" />
+            <div className="h-3" />
           </div>
         </div>
       )}
@@ -431,28 +426,28 @@ export function MobileExperience() {
         <div className="fixed inset-0 z-20 flex flex-col bg-[#060C1B] text-white overflow-hidden">
           {/* Ultra-Slim Sticky Top Bar: Logo + Show Switcher + Tactile "Xem 3D" + Menu */}
           <header className="shrink-0 px-2.5 pt-safe pb-2 border-b border-white/10 bg-[#070E20]/98 backdrop-blur-xl flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={() => setShowSheetOpen(true)}
                 className="shrink-0 active:scale-95 transition"
                 aria-label="Mơ Màng Show — Đổi đêm nhạc"
               >
-                <MoMangLogo compact />
+                <MoMangLogo compact className="h-8 w-auto" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowSheetOpen(true)}
-                className="glass-pill rounded-full pl-1 pr-2 py-0.5 flex items-center gap-1.5 min-w-0 max-w-[144px] sm:max-w-[240px] active:scale-[0.98] transition"
+                className="glass-pill rounded-full pl-1 pr-2 py-0.5 flex items-center gap-1.5 min-w-0 flex-1 max-w-[210px] sm:max-w-[280px] active:scale-[0.98] transition"
                 aria-label="Đổi đêm nhạc"
               >
                 <img
                   src={assetUrl(show.posterImage)}
                   alt={show.artist}
-                  className="w-6 h-6 rounded-full object-cover border border-[#E8B951]/55 shrink-0"
+                  className="w-6 h-6 rounded-full object-cover object-top border border-[#E8B951]/55 shrink-0"
                 />
-                <div className="text-left min-w-0 leading-tight">
+                <div className="text-left min-w-0 flex-1 leading-tight">
                   <div className="text-[11px] font-semibold text-white truncate">{show.artist}</div>
                   <div className="text-[9.5px] text-[#F9DE91]/90 truncate">{show.dateLabel}</div>
                 </div>
@@ -530,13 +525,13 @@ export function MobileExperience() {
               <button
                 type="button"
                 onClick={() => setShowSheetOpen(true)}
-                className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[132px] sm:max-w-[230px] active:scale-[0.98] transition"
+                className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[165px] sm:max-w-[240px] active:scale-[0.98] transition"
                 aria-label="Đổi đêm nhạc"
               >
                 <img
                   src={assetUrl(show.posterImage)}
                   alt={show.artist}
-                  className="w-6 h-6 rounded-full object-cover border border-[#E8B951]/55 shrink-0"
+                  className="w-6 h-6 rounded-full object-cover object-top border border-[#E8B951]/55 shrink-0"
                 />
                 <div className="text-left min-w-0 leading-tight">
                   <div className="text-[11px] font-semibold text-white truncate">{show.artist}</div>
@@ -573,7 +568,7 @@ export function MobileExperience() {
                 ) : (
                   <Sun className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span className="hidden xs:inline">{MOOD_LABEL[lightingMood]}</span>
+                <span className="hidden min-[380px]:inline">{MOOD_LABEL[lightingMood]}</span>
               </button>
 
               <button
@@ -619,116 +614,116 @@ export function MobileExperience() {
       )}
 
       {/* ====================================================================
-          3. FLOATING MOBILE SEAT INSPECTOR CARD (Sits neatly above Zone Strip!)
-         ==================================================================== */}
-      {showBottomControls && activeSeat && (() => {
-        const seatStatus = statuses[activeSeat.id] ?? 'available';
-        const inCart = cartSeatIds.includes(activeSeat.id);
-        const isDisabled = seatStatus !== 'available' && !inCart;
-        const activeEff = getEffectiveSeatPricing(show, activeSeat, showOverrides);
-        const showLc = getShowLifecycle(show);
-        const handleMobileDirectCheckout = async () => {
-          if (useVenueStore.getState().cartSeatIds.length === 0) {
-            await toggleSeatInCart(activeSeat.id);
-            if (!useVenueStore.getState().cartSeatIds.includes(activeSeat.id)) return;
-          }
-          if (useVenueStore.getState().cartSeatIds.length > 0) {
-            setBookingModalOpen(true);
-          }
-        };
-        return (
-          <div className="pointer-events-auto fixed bottom-[134px] inset-x-3 z-20">
-            <div className="spatial-glass rounded-2xl px-3.5 py-2.5 flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-white truncate">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: TIER_META[activeEff.tier].color }}
-                    />
-                    <span className="shrink-0">Ghế {activeSeat.id}</span>
-                    <span className="text-[#F9DE91] truncate">
-                      • {activeEff.price.toLocaleString('vi-VN')}đ
-                    </span>
-                  </div>
-                  <div className="text-[10.5px] text-white/65 truncate mt-0.5">
-                    Khu {activeSeat.zoneLabel} • ~{activeSeat.distanceToStage}m • {SHELTER_TEXT[activeSeat.shelter]}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => focusSeat(null)}
-                  className="p-1.5 rounded-full bg-white/[0.08] text-white/70 active:scale-95 shrink-0"
-                  aria-label="Đóng thẻ ghế"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => enterSeatView(activeSeat.id)}
-                  className="flex-1 min-h-[38px] px-2.5 rounded-xl bg-white/10 text-[#F9DE91] border border-[#E8B951]/45 text-[11px] font-semibold flex items-center justify-center gap-1 whitespace-nowrap active:scale-[0.98] transition"
-                >
-                  <Eye className="w-3.5 h-3.5 shrink-0" /> Ngồi thử 360°
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openCompareModal(activeSeat.id)}
-                  className="min-h-[38px] px-3 rounded-xl bg-white/10 text-white shrink-0 flex items-center justify-center active:scale-[0.98] transition"
-                  aria-label="So sánh ghế"
-                >
-                  <ArrowLeftRight className="w-4 h-4 text-[#F9DE91]" />
-                </button>
-                <button
-                  type="button"
-                  disabled={isDisabled}
-                  onClick={() => void toggleSeatInCart(activeSeat.id)}
-                  className={`flex-1 min-h-[38px] px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap active:scale-[0.98] transition ${
-                    inCart
-                      ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
-                      : isDisabled
-                        ? 'bg-white/10 text-white/40 cursor-not-allowed'
-                        : 'gold-cta'
-                  }`}
-                >
-                  {inCart ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" /> Đã chọn
-                    </>
-                  ) : seatStatus === 'sold' ? (
-                    'Đã bán'
-                  ) : (
-                    <>
-                      <Plus className="w-3.5 h-3.5" /> Chọn ghế
-                    </>
-                  )}
-                </button>
-              </div>
-              {(cartSeatIds.length > 0 || (seatStatus === 'available' && showLc.isBookable)) && (
-                <button
-                  type="button"
-                  onClick={() => void handleMobileDirectCheckout()}
-                  className="gold-cta w-full min-h-[38px] px-3 rounded-xl text-[11.5px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-[0.98] transition"
-                >
-                  <Ticket className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">
-                    {cartSeatIds.length > 0
-                      ? `Đặt & Thanh toán (${cartSeatIds.length} ghế • ${total.toLocaleString('vi-VN')}đ)`
-                      : `Đặt ghế ${activeSeat.id} & Thanh toán`}
-                  </span>
-                </button>
-              )}
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* ====================================================================
-          4. ACTIVE GLOWING ZONE PILL + SWIPEABLE 9-VIEWPOINT THUMBNAIL STRIP + BOTTOM DOCK
+          3 & 4. UNIFIED BOTTOM STACK: SEAT INSPECTOR / ACTIVE ZONE PILL +
+                 SWIPEABLE 9-VIEWPOINT THUMBNAIL STRIP + BOTTOM DOCK
+                 (Single flex stack so Seat Inspector NEVER overlaps thumbnails on iPhone safe-area!)
          ==================================================================== */}
       {showBottomControls && (
         <div className="pointer-events-none fixed bottom-0 inset-x-0 z-30 px-2.5 pb-safe flex flex-col gap-1.5">
+          {/* Floating Mobile Seat Inspector Card (stacks naturally right above Zone Strip!) */}
+          {activeSeat && (() => {
+            const seatStatus = statuses[activeSeat.id] ?? 'available';
+            const inCart = cartSeatIds.includes(activeSeat.id);
+            const isDisabled = seatStatus !== 'available' && !inCart;
+            const activeEff = getEffectiveSeatPricing(show, activeSeat, showOverrides);
+            const showLc = getShowLifecycle(show);
+            const handleMobileDirectCheckout = async () => {
+              if (useVenueStore.getState().cartSeatIds.length === 0) {
+                await toggleSeatInCart(activeSeat.id);
+                if (!useVenueStore.getState().cartSeatIds.includes(activeSeat.id)) return;
+              }
+              if (useVenueStore.getState().cartSeatIds.length > 0) {
+                setBookingModalOpen(true);
+              }
+            };
+            return (
+              <div className="pointer-events-auto">
+                <div className="spatial-glass rounded-2xl px-3.5 py-2.5 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-white truncate">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: TIER_META[activeEff.tier].color }}
+                        />
+                        <span className="shrink-0">Ghế {activeSeat.id}</span>
+                        <span className="text-[#F9DE91] truncate">
+                          • {activeEff.price.toLocaleString('vi-VN')}đ
+                        </span>
+                      </div>
+                      <div className="text-[10.5px] text-white/65 truncate mt-0.5">
+                        Khu {activeSeat.zoneLabel} • ~{activeSeat.distanceToStage}m • {SHELTER_TEXT[activeSeat.shelter]}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => focusSeat(null)}
+                      className="p-1.5 rounded-full bg-white/[0.08] text-white/70 active:scale-95 shrink-0"
+                      aria-label="Đóng thẻ ghế"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => enterSeatView(activeSeat.id)}
+                      className="flex-1 min-h-[38px] px-2.5 rounded-xl bg-white/10 text-[#F9DE91] border border-[#E8B951]/45 text-[11px] font-semibold flex items-center justify-center gap-1 whitespace-nowrap active:scale-[0.98] transition"
+                    >
+                      <Eye className="w-3.5 h-3.5 shrink-0" /> Ngồi thử 360°
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openCompareModal(activeSeat.id)}
+                      className="min-h-[38px] px-3 rounded-xl bg-white/10 text-white shrink-0 flex items-center justify-center active:scale-[0.98] transition"
+                      aria-label="So sánh ghế"
+                    >
+                      <ArrowLeftRight className="w-4 h-4 text-[#F9DE91]" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDisabled}
+                      onClick={() => void toggleSeatInCart(activeSeat.id)}
+                      className={`flex-1 min-h-[38px] px-2.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 whitespace-nowrap active:scale-[0.98] transition ${
+                        inCart
+                          ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'
+                          : isDisabled
+                            ? 'bg-white/10 text-white/40 cursor-not-allowed'
+                            : 'gold-cta'
+                      }`}
+                    >
+                      {inCart ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" /> Đã chọn
+                        </>
+                      ) : seatStatus === 'sold' ? (
+                        'Đã bán'
+                      ) : (
+                        <>
+                          <Plus className="w-3.5 h-3.5" /> Chọn ghế
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  {(cartSeatIds.length > 0 || (seatStatus === 'available' && showLc.isBookable)) && (
+                    <button
+                      type="button"
+                      onClick={() => void handleMobileDirectCheckout()}
+                      className="gold-cta w-full min-h-[38px] px-3 rounded-xl text-[11.5px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-[0.98] transition"
+                    >
+                      <Ticket className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">
+                        {cartSeatIds.length > 0
+                          ? `Đặt & Thanh toán (${cartSeatIds.length} ghế • ${total.toLocaleString('vi-VN')}đ)`
+                          : `Đặt ghế ${activeSeat.id} & Thanh toán`}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Active Glowing Zone Indicator (when user picked a zone & hasn't opened a seat card) */}
           {activeZoneLabel && !activeSeat && (
             <div className="pointer-events-auto flex justify-center">
@@ -812,7 +807,7 @@ export function MobileExperience() {
               aria-label="Bật/tắt màu hạng vé trên ghế 3D"
             >
               <Layers className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">Hạng vé</span>
+              <span className="hidden min-[380px]:inline">Hạng vé</span>
             </button>
 
             <div className="flex-1 text-right pr-1 min-w-0 leading-tight">
@@ -942,10 +937,10 @@ export function MobileExperience() {
                           : 'bg-white/[0.04] border border-white/10'
                       }`}
                     >
-                      <img
+                      <SmartPosterImage
                         src={assetUrl(sh.posterImage)}
                         alt={sh.artist}
-                        className="w-16 h-11 rounded-xl object-cover shrink-0 border border-white/15"
+                        className="w-11 aspect-[4/5] rounded-xl shrink-0 border border-white/15"
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">

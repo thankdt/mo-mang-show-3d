@@ -682,21 +682,21 @@ export function App() {
         </button>
       )}
 
-      {/* Resume Pending PayOS VietQR Pill (UX-2 FIX: never lose VietQR when closing modal!) */}
+      {/* Resume Pending PayOS VietQR Pill (UX-2 FIX: never lose VietQR when closing modal, never covers 2D zoom buttons!) */}
       {pendingCheckout && !isBookingModalOpen && activeNav !== 'admin' && (
         <button
           type="button"
           onClick={() => setBookingModalOpen(true)}
-          className="pointer-events-auto fixed bottom-20 lg:bottom-24 right-4 z-40 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-[#E8B951] to-[#F9DE91] text-[#141008] shadow-2xl border border-white/30 text-xs font-bold flex items-center gap-2 cursor-pointer animate-pulse hover:animate-none"
+          className="pointer-events-auto fixed bottom-[92px] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:bottom-24 lg:right-4 z-40 max-w-[92vw] px-3.5 py-2.5 rounded-full bg-gradient-to-r from-[#E8B951] to-[#F9DE91] text-[#141008] shadow-2xl border border-white/30 text-xs font-bold flex items-center gap-2 whitespace-nowrap cursor-pointer animate-pulse hover:animate-none"
         >
           <CreditCard className="w-4 h-4 shrink-0" />
-          <span>Mở lại QR PayOS • {pendingCheckout.order.orderCode}</span>
+          <span className="truncate">Mở lại QR PayOS • {pendingCheckout.order.orderCode}</span>
         </button>
       )}
 
-      {/* Subtle Transient Toast Notification (positioned cleanly below Mobile utility bar!) */}
+      {/* Subtle Transient Toast Notification (positioned cleanly below slim Mobile header, wraps cleanly up to 2 lines!) */}
       {toastMessage && (
-        <div className="pointer-events-none fixed top-[calc(max(0.75rem,env(safe-area-inset-top))+5.75rem)] lg:top-[74px] left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-3.5 py-1.5 rounded-full spatial-glass border border-[#E8B951]/55 text-[11px] lg:text-xs font-medium text-[#F9DE91] text-center truncate shadow-xl">
+        <div className="pointer-events-none fixed top-[calc(max(0.75rem,env(safe-area-inset-top))+3.75rem)] lg:top-[74px] left-1/2 -translate-x-1/2 z-50 w-max max-w-[90vw] px-4 py-2 rounded-2xl spatial-glass border border-[#E8B951]/55 text-[11.5px] lg:text-xs font-medium text-[#F9DE91] text-center leading-snug line-clamp-2 shadow-xl">
           {toastMessage}
         </div>
       )}

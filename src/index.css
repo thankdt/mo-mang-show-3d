@@ -28,11 +28,13 @@
    V4.0 SPATIAL CINEMA LUXURY — LIQUID GLASS & CHAMPAGNE DESIGN TOKENS
    ========================================================================== */
 .font-editorial {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .font-script {
-  font-family: 'Dancing Script', 'Cormorant Garamond', cursive;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', system-ui, sans-serif;
 }
 
 .spatial-glass {

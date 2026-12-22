@@ -1001,17 +1001,17 @@ export function InteractiveSeatMap2D({
               )}
             </div>
 
-            {/* Bottom-left subtle pinch / zoom hint pill */}
-            <div className="pointer-events-none absolute bottom-2.5 left-2.5">
+            {/* Top-right subtle zoom indicator (over empty upper sky, NEVER covering bottom-left E12-E7 seats!) */}
+            <div className="pointer-events-none absolute top-2 right-2.5">
               {zoom > 1.05 ? (
                 <div className="px-2.5 py-1 rounded-full bg-[#06102B]/80 backdrop-blur-md border border-[#E8B951]/35 text-[10px] font-semibold text-[#F9DE91] flex items-center gap-1 shadow-lg">
-                  <Maximize2 className="w-2.5 h-2.5" /> {zoom.toFixed(1)}x • Kéo để di chuyển
+                  <Maximize2 className="w-2.5 h-2.5" /> {zoom.toFixed(1)}x
                 </div>
-              ) : (
+              ) : !activeSeatId && cartSeatIds.length === 0 ? (
                 <div className="px-2.5 py-1 rounded-full bg-[#06102B]/72 backdrop-blur-md border border-white/12 text-[10px] text-white/75 shadow-lg">
-                  Chụm 2 ngón hoặc chọn khu để phóng to
+                  Chụm 2 ngón phóng to
                 </div>
-              )}
+              ) : null}
             </div>
           </>
         )}

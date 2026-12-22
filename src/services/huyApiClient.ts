@@ -1055,7 +1055,7 @@ export function mapHuyShowToShowEvent(raw: HuyShowSummary & { description?: stri
     venue: raw.venue ? `${raw.venue.name} — ${raw.venue.address}` : matchedDemo?.venue ?? 'Mơ Màng Coffee & Show Tam Đảo',
     hotline: raw.venue?.hotline || matchedDemo?.hotline || '092 900 9999 - 096 331 0889',
     isDemoData: Boolean(raw.isDemo),
-    posterImage: resolveHuyMediaUrl(raw.posterUrl) || matchedDemo?.posterImage || 'images/official/show-thanh-va.webp',
+    posterImage: resolveHuyMediaUrl(raw.posterUrl) || matchedDemo?.posterImage || 'images/official/gallery-05-twilight-wide.webp',
     tierPrices,
     ...(activeTiers ? { activeTiers } : {}),
     baseTierPrices: { ...tierPrices },

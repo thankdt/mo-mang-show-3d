@@ -966,13 +966,13 @@ export function BookingModal() {
                     value={voucherInput}
                     onChange={(e) => setVoucherInput(e.target.value)}
                     placeholder="Nhập mã giảm giá khác nếu có..."
-                    className="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none uppercase"
+                    className="flex-1 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-black/40 border border-white/15 text-[14px] sm:text-xs text-white focus:border-[#E8B951] outline-none uppercase"
                   />
                   <button
                     type="button"
                     disabled={validatingVoucher}
                     onClick={() => void handleApplyVoucher()}
-                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#F9DE91] cursor-pointer disabled:opacity-50"
+                    className="px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#F9DE91] cursor-pointer disabled:opacity-50"
                   >
                     {validatingVoucher ? 'Đang kiểm tra...' : manualVoucherCode && !voucherInput.trim() ? 'Gỡ mã' : 'Áp dụng'}
                   </button>
@@ -994,7 +994,7 @@ export function BookingModal() {
                     onChange={(e) => setName(e.target.value)}
                     placeholder="VD: Nguyễn Văn An"
                     autoComplete="name"
-                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-black/40 border border-white/15 text-[14px] sm:text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
                   />
                 </div>
                 <div>
@@ -1006,7 +1006,7 @@ export function BookingModal() {
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="VD: 0912 345 678"
                     autoComplete="tel"
-                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-black/40 border border-white/15 text-[14px] sm:text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -1071,14 +1071,16 @@ export function BookingModal() {
                 </div>
               )}
 
-              <button
-                type="submit"
-                disabled={submitting || cartSeatIds.length === 0}
-                className="gold-cta w-full py-3 rounded-xl font-bold text-sm disabled:opacity-45 cursor-pointer flex items-center justify-center gap-2"
-              >
-                <Sparkles className="w-4 h-4" />
-                {submitting ? 'Đang khởi tạo mã VietQR PayOS...' : 'Tạo mã VietQR thanh toán PayOS'}
-              </button>
+              <div className="sticky bottom-0 z-10 -mx-4 px-4 pt-2.5 pb-1 bg-gradient-to-t from-[#090F1A] via-[#090F1A]/95 to-transparent sm:static sm:mx-0 sm:px-0 sm:pt-0 sm:pb-0 sm:bg-none">
+                <button
+                  type="submit"
+                  disabled={submitting || cartSeatIds.length === 0}
+                  className="gold-cta w-full py-3 rounded-xl font-bold text-sm disabled:opacity-45 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {submitting ? 'Đang khởi tạo mã VietQR PayOS...' : 'Tạo mã VietQR thanh toán PayOS'}
+                </button>
+              </div>
             </form>
           )}
         </div>

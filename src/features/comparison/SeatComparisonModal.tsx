@@ -419,10 +419,10 @@ export function SeatComparisonModal() {
           {/* Center Split Divider */}
           <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-gradient-to-b from-[#E8B951]/10 via-[#E8B951]/80 to-[#E8B951]/10" />
           {/* Overlay Badges */}
-          <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/75 border border-[#E8B951]/40 text-xs font-bold text-[#F9DE91]">
+          <div className="pointer-events-none absolute top-3 left-3 max-w-[46%] truncate px-2.5 py-1 rounded-md bg-black/75 border border-[#E8B951]/40 text-[11px] sm:text-xs font-bold text-[#F9DE91]">
             Ghế 1: {seatA.id} • {seatA.zoneLabel}
           </div>
-          <div className="pointer-events-none absolute top-3 right-3 px-2.5 py-1 rounded-md bg-black/75 border border-[#E8B951]/40 text-xs font-bold text-[#F9DE91]">
+          <div className="pointer-events-none absolute top-3 right-3 max-w-[46%] truncate px-2.5 py-1 rounded-md bg-black/75 border border-[#E8B951]/40 text-[11px] sm:text-xs font-bold text-[#F9DE91]">
             Ghế 2: {seatB.id} • {seatB.zoneLabel}
           </div>
         </div>
