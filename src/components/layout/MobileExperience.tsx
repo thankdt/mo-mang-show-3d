@@ -445,8 +445,8 @@ export function MobileExperience() {
          ==================================================================== */}
       {isMobile2DPrimary && (
         <div className="fixed inset-0 z-20 flex flex-col bg-[#060C1B] text-white overflow-hidden">
-          {/* Ultra-Compact Native App Header: Logo (Home) + Clean Show Title + Slim 3D + Menu */}
-          <header className="shrink-0 px-2.5 pt-safe pb-1.5 border-b border-white/[0.08] bg-[#070E20]/[0.98] backdrop-blur-xl flex items-center justify-between gap-2">
+          {/* Ultra-Slim Single-Glance Native Header (~40px below safe-area) */}
+          <header className="shrink-0 px-2.5 pt-safe pb-1.5 border-b border-white/[0.08] bg-[#070E20]/[0.98] backdrop-blur-xl flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <button
                 type="button"
@@ -454,34 +454,34 @@ export function MobileExperience() {
                 className="shrink-0 active:scale-95 transition"
                 aria-label="Mơ Màng Show — Về trang chủ"
               >
-                <MoMangLogo compact className="h-7 w-auto" />
+                <MoMangLogo compact className="h-6 w-auto" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowSheetOpen(true)}
-                className="flex items-center gap-1 min-w-0 flex-1 py-0.5 pr-1 text-left active:opacity-80 transition"
+                className="flex items-center gap-1 min-w-0 flex-1 text-left active:opacity-80 transition"
                 aria-label="Đổi đêm nhạc"
               >
-                <div className="min-w-0 flex-1 leading-tight">
+                <div className="min-w-0 flex-1 leading-[1.15]">
                   <div className="flex items-center gap-1 min-w-0">
-                    <span className="text-[12px] font-bold text-white truncate tracking-[-0.01em]">
+                    <span className="text-[11.5px] font-bold text-white truncate tracking-[-0.01em]">
                       {formatShowDisplayName(show.artist)}
                     </span>
                     <ChevronDown className="w-3 h-3 text-[#F9DE91]/75 shrink-0" />
                   </div>
-                  <div className="text-[10px] font-medium text-[#F9DE91]/85 truncate">
+                  <div className="text-[9.5px] font-medium text-[#F9DE91]/80 truncate">
                     {show.dateLabel}
                   </div>
                 </div>
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={handleSwitchTo3D}
-                className="h-7 px-2.5 rounded-full bg-[#E8B951]/15 active:bg-[#E8B951]/30 border border-[#E8B951]/45 text-[#F9DE91] text-[11px] font-bold flex items-center gap-1 active:scale-95 transition whitespace-nowrap"
+                className="h-[26px] px-2 rounded-full bg-[#E8B951]/15 active:bg-[#E8B951]/30 border border-[#E8B951]/45 text-[#F9DE91] text-[10.5px] font-bold flex items-center gap-1 active:scale-95 transition whitespace-nowrap"
                 aria-label="Chuyển sang trải nghiệm không gian 3D"
               >
                 <Box className="w-3 h-3 shrink-0" />
@@ -491,7 +491,7 @@ export function MobileExperience() {
               <button
                 type="button"
                 onClick={() => setMenuSheetOpen(true)}
-                className="relative w-7 h-7 rounded-full bg-white/[0.06] border border-white/[0.10] flex items-center justify-center text-white active:scale-95 transition"
+                className="relative w-[26px] h-[26px] rounded-full bg-white/[0.06] border border-white/[0.10] flex items-center justify-center text-white active:scale-95 transition"
                 aria-label="Menu & Công cụ"
               >
                 <Menu className="w-3.5 h-3.5 text-[#F9DE91]" />

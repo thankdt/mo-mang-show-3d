@@ -218,56 +218,58 @@ export function RightBookingSidebar({
 
     return (
       <div className="w-full h-full flex flex-col bg-[#060C1B] text-white overflow-hidden">
-        {/* 1. Razor-Thin Single-Row Utility Bar (~34px — zero competing neon blobs!) */}
-        <div className="shrink-0 px-2.5 py-1 bg-[#060C1C] border-b border-white/[0.08] flex items-center justify-between gap-1.5">
-          {/* Compact Segmented Pill: Sơ đồ | Danh sách */}
-          <div className="inline-flex p-0.5 rounded-lg bg-white/[0.05] border border-white/[0.08] shrink-0">
+        {/* 1. Frameless Hairline Sub-Bar (~30px — clean underline tabs + minimal micro-actions) */}
+        <div className="shrink-0 px-2.5 h-[32px] bg-[#060C1C] border-b border-white/[0.08] flex items-center justify-between gap-2">
+          {/* Clean Frameless Underline Tabs: Sơ đồ | Danh sách */}
+          <div className="flex items-stretch h-full gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setSidebarTab('map')}
-              className={`h-[24px] px-2 rounded-[6px] text-[10.5px] font-semibold flex items-center gap-1 transition ${
-                sidebarTab === 'map'
-                  ? 'bg-[#E8B951]/[0.20] text-[#F9DE91] border border-[#E8B951]/45'
-                  : 'text-white/65 active:text-white border border-transparent'
+              className={`relative px-0.5 text-[11px] font-semibold flex items-center gap-1 transition ${
+                sidebarTab === 'map' ? 'text-[#F9DE91]' : 'text-white/55 active:text-white'
               }`}
             >
               <MapIcon className="w-3 h-3" />
               <span>Sơ đồ</span>
+              {sidebarTab === 'map' && (
+                <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#E8B951]" />
+              )}
             </button>
             <button
               type="button"
               onClick={() => setSidebarTab('list')}
-              className={`h-[24px] px-2 rounded-[6px] text-[10.5px] font-semibold flex items-center gap-1 transition ${
-                sidebarTab === 'list'
-                  ? 'bg-[#E8B951]/[0.20] text-[#F9DE91] border border-[#E8B951]/45'
-                  : 'text-white/65 active:text-white border border-transparent'
+              className={`relative px-0.5 text-[11px] font-semibold flex items-center gap-1 transition ${
+                sidebarTab === 'list' ? 'text-[#F9DE91]' : 'text-white/55 active:text-white'
               }`}
             >
               <List className="w-3 h-3" />
               <span>Danh sách</span>
+              {sidebarTab === 'list' && (
+                <span className="absolute bottom-0 inset-x-0 h-[2px] rounded-full bg-[#E8B951]" />
+              )}
             </button>
           </div>
 
-          {/* Right Compact Quick Actions: 2 liền + Trống + Search Icon */}
+          {/* Right Micro-Actions: 2 liền · Trống · Search */}
           <div className="flex items-center gap-1 min-w-0">
             {showLifecycle.isBookable && (
               <button
                 type="button"
                 onClick={() => findAdjacentSeats(2)}
-                className="h-[26px] px-2 rounded-lg bg-[#E8B951]/[0.12] active:bg-[#E8B951]/25 border border-[#E8B951]/30 text-[10.5px] font-semibold text-[#F9DE91] flex items-center gap-1 whitespace-nowrap shrink-0 transition"
+                className="h-[22px] px-2 rounded-md bg-[#E8B951]/[0.12] active:bg-[#E8B951]/25 text-[10px] font-semibold text-[#F9DE91] flex items-center gap-1 whitespace-nowrap shrink-0 transition"
                 title="Tự chọn 2 ghế liền nhau"
               >
-                <Users className="w-3 h-3 shrink-0" />
+                <Users className="w-2.5 h-2.5 shrink-0" />
                 <span>2 liền</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => setOnlyAvailable(!onlyAvailable)}
-              className={`h-[26px] px-2 rounded-lg text-[10.5px] font-semibold border transition whitespace-nowrap shrink-0 flex items-center gap-1 ${
+              className={`h-[22px] px-2 rounded-md text-[10px] font-semibold transition whitespace-nowrap shrink-0 flex items-center gap-1 ${
                 onlyAvailable
-                  ? 'bg-emerald-500/[0.18] text-emerald-200 border-emerald-400/45'
-                  : 'bg-white/[0.05] text-white/75 border-white/[0.08]'
+                  ? 'bg-emerald-500/[0.20] text-emerald-200'
+                  : 'bg-white/[0.06] text-white/75'
               }`}
             >
               <span
@@ -288,13 +290,13 @@ export function RightBookingSidebar({
                 }
               }}
               aria-label="Tìm mã ghế"
-              className={`w-[26px] h-[26px] rounded-lg border flex items-center justify-center shrink-0 transition ${
+              className={`w-[22px] h-[22px] rounded-md flex items-center justify-center shrink-0 transition ${
                 showSearchInput
-                  ? 'bg-[#E8B951]/[0.20] border-[#E8B951]/50 text-[#F9DE91]'
-                  : 'bg-white/[0.05] border-white/[0.08] text-white/75'
+                  ? 'bg-[#E8B951]/[0.22] text-[#F9DE91]'
+                  : 'bg-white/[0.06] text-white/75'
               }`}
             >
-              {showSearchInput ? <X className="w-3.5 h-3.5" /> : <Search className="w-3.5 h-3.5" />}
+              {showSearchInput ? <X className="w-3 h-3" /> : <Search className="w-3 h-3" />}
             </button>
           </div>
         </div>
