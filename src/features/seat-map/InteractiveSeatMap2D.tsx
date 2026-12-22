@@ -124,19 +124,19 @@ const ZONE_CAMERA_SPECS: Record<string, ZoneCameraSpec> = {
 
 /** Owner hand-calibrated exact Mobile 2D zone camera presets (zoom + SVG world center cx, cy) */
 const MOBILE_CALIBRATED_ZONE_CAMERAS: Record<string, { zoom: number; cx: number; cy: number }> = {
-  A1: { zoom: 3.35, cx: 386, cy: 218.4 },
-  A2: { zoom: 4.5, cx: 349, cy: 236.7 },
+  A1: { zoom: 2.36, cx: 387, cy: 218.4 },
+  A2: { zoom: 3.42, cx: 350, cy: 236.7 },
   'A3 (Lưới)': { zoom: 4.5, cx: 170.1, cy: 141 },
-  'A4 - A5': { zoom: 4.5, cx: 185.7, cy: 181 },
+  'A4 - A5': { zoom: 3.3, cx: 186, cy: 181 },
   A6: { zoom: 3.75, cx: 91.8, cy: 176.6 },
   'A7 - A9': { zoom: 3.75, cx: 434.1, cy: 156.7 },
-  'B1 - B4': { zoom: 2.9, cx: 403, cy: 303.1 },
+  'B1 - B4': { zoom: 1.63, cx: 367.5, cy: 303.1 },
   'B5 - B6': { zoom: 4.5, cx: 208.4, cy: 252.2 },
   'B7 - B12': { zoom: 2.98, cx: 78.8, cy: 211.7 },
   'C (Trong nhà)': { zoom: 4.5, cx: 485.5, cy: 125.6 },
   'D1 - D2': { zoom: 4.5, cx: 484, cy: 186.9 },
   'D3 - D10': { zoom: 2.41, cx: 504.9, cy: 127.5 },
-  'E0 - E5': { zoom: 2.18, cx: 360.9, cy: 366.4 },
+  'E0 - E5': { zoom: 1.53, cx: 361.5, cy: 366.4 },
   'E7 - E12': { zoom: 2.99, cx: 129.8, cy: 369 },
 };
 
