@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { CINEMATIC_TOUR_STOPS } from '@/config/cameraPresets';
+import { formatShowDisplayName } from '@/components/ui/SmartPosterImage';
 import { TIER_META } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import { useVenueStore } from '@/store/useVenueStore';
@@ -462,14 +463,14 @@ export function SeatViewHud() {
   ) {
     return (
       <>
-        <div className="pointer-events-none hidden lg:flex fixed top-[78px] left-7 z-10 flex-col items-start max-w-[340px]">
-          <div className="text-[10px] uppercase tracking-[0.28em] text-[#F9DE91]/90 font-semibold drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+        <div className="pointer-events-none hidden lg:flex fixed top-[82px] left-7 z-10 flex-col items-start max-w-[380px]">
+          <div className="text-[10px] uppercase tracking-[0.26em] text-[#F9DE91]/90 font-semibold drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
             Tam Đảo • Live in the Mist
           </div>
-          <h1 className="font-editorial text-[42px] leading-[1.04] font-semibold text-white tracking-tight mt-1 drop-shadow-[0_6px_28px_rgba(0,0,0,0.8)]">
-            {show.artist}
+          <h1 className="font-editorial text-[28px] xl:text-[34px] leading-[1.12] font-bold text-white tracking-[-0.02em] line-clamp-2 mt-1 drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
+            {formatShowDisplayName(show.artist)}
           </h1>
-          <p className="text-xs text-white/80 mt-1.5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+          <p className="text-xs font-medium text-white/85 mt-1.5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
             {show.dateLabel} • {show.timeLabel}
           </p>
 

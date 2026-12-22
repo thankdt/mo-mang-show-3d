@@ -12,8 +12,18 @@ interface SmartPosterImageProps {
   fallbackDate?: string;
   /** Compact mode for small switcher thumbnails (hides text inside fallback card) */
   compactFallback?: boolean;
+  /** Zooms slightly into the upper-portrait face region on small square/pill avatars so bottom poster typography never bleeds into tiny thumbs */
+  faceFocus?: boolean;
   /** Optional corner overlay */
   overlay?: ReactNode;
+}
+
+/** Strips redundant leading "SHOW DD.MM:" prefix when the date is already shown right underneath */
+export function formatShowDisplayName(artistOrTitle?: string): string {
+  const raw = (artistOrTitle ?? '').trim();
+  if (!raw) return 'Mơ Màng Show';
+  const stripped = raw.replace(/^SHOW\s+\d{1,2}\.\d{1,2}(?:\.\d{4})?\s*[:\-–—]\s*/i, '').trim();
+  return stripped || raw;
 }
 
 /**
@@ -65,6 +75,7 @@ export function SmartPosterImage({
   fallbackTitle,
   fallbackDate,
   compactFallback = false,
+  faceFocus = false,
   overlay,
 }: SmartPosterImageProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -165,7 +176,11 @@ export function SmartPosterImage({
         onError={() => {
           setFailed(true);
         }}
-        style={{ objectPosition: getPosterFocalPosition(src, isLandscape) }}
+        style={
+          faceFocus && !isLandscape
+            ? { objectPosition: '50% 20%', transform: 'scale(1.36)', transformOrigin: '50% 24%' }
+            : { objectPosition: getPosterFocalPosition(src, isLandscape) }
+        }
         className="relative z-[1] block w-full h-full object-cover"
       />
       {overlay}

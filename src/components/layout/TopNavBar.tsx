@@ -12,10 +12,11 @@ import {
   X,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
+import { formatShowDisplayName, SmartPosterImage } from '@/components/ui/SmartPosterImage';
 import { getSavedSellerSession } from '@/services/sellerPortalApi';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import { useVenueStore } from '@/store/useVenueStore';
-import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getEffectiveSeatPricing, getShowPriceRange } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW, filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
 import { assetUrl } from '@/utils/assetUrl';
 import type { LightingMood, NavSection } from '@/types/venue';
@@ -100,7 +101,7 @@ export function TopNavBar() {
           <MoMangLogo compact={false} />
         </button>
 
-        {/* Inline 5-Show Switcher Pill (Desktop/Tablet) */}
+        {/* Inline Show Switcher Pill (Desktop/Tablet) */}
         <div ref={dropdownRef} className="relative hidden sm:block">
           <button
             type="button"
@@ -111,28 +112,36 @@ export function TopNavBar() {
               }
               setShowDropdownOpen(!showDropdownOpen);
             }}
-            className="glass-pill hover:border-[#E8B951]/50 rounded-full pl-1.5 pr-3 py-1 flex items-center gap-2 transition cursor-pointer max-w-[235px]"
+            className="rounded-2xl pl-1.5 pr-3 py-1.5 flex items-center gap-2.5 transition cursor-pointer max-w-[290px] xl:max-w-[330px] bg-[#0B101E]/78 backdrop-blur-2xl border border-white/18 hover:border-[#E8B951]/60 shadow-[0_8px_28px_rgba(0,0,0,0.42),inset_0_1px_0_rgba(255,255,255,0.12)]"
           >
-            <img
+            <SmartPosterImage
               src={assetUrl(activeShow.posterImage)}
               alt={activeShow.artist}
-              decoding="async"
-              className="w-7 h-7 rounded-full object-cover border border-[#E8B951]/50 shrink-0"
+              fallbackTitle={activeShow.artist}
+              fallbackDate={activeShow.dateLabel}
+              compactFallback
+              faceFocus
+              loading="eager"
+              className="w-8 h-8 rounded-xl border border-[#E8B951]/50 shrink-0"
             />
             <div className="text-left min-w-0 leading-tight">
-              <div className="text-[11px] font-semibold text-white truncate">{activeShow.artist}</div>
-              <div className="text-[10px] text-[#F9DE91]/90 truncate">{activeShow.dateLabel}</div>
+              <div className="text-[12px] font-bold text-white tracking-[-0.01em] truncate">
+                {formatShowDisplayName(activeShow.artist)}
+              </div>
+              <div className="text-[10.5px] font-medium text-[#F9DE91] truncate mt-0.5">
+                {activeShow.dateLabel}
+              </div>
             </div>
             <ChevronDown
-              className={`w-3.5 h-3.5 text-[#A1A8B3] shrink-0 transition-transform ${
+              className={`w-3.5 h-3.5 text-[#F9DE91]/75 shrink-0 transition-transform ${
                 showDropdownOpen ? 'rotate-180 text-[#F9DE91]' : ''
               }`}
             />
           </button>
 
           {showDropdownOpen && (
-            <div className="absolute left-0 top-full mt-2 w-[360px] spatial-glass rounded-2xl p-2 space-y-1 z-50 max-h-[72vh] overflow-y-auto">
-              <div className="flex items-center justify-between px-2.5 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#E8B951] font-semibold">
+            <div className="absolute left-0 top-full mt-2.5 w-[388px] spatial-glass rounded-2xl p-2.5 space-y-1.5 z-50 max-h-[74vh] overflow-y-auto">
+              <div className="flex items-center justify-between px-2 py-1 text-[10.5px] uppercase tracking-[0.16em] text-[#E8B951] font-bold">
                 <span>Lịch diễn ({visibleShows.length} đêm nhạc)</span>
                 <button
                   type="button"
@@ -140,7 +149,7 @@ export function TopNavBar() {
                     setShowDropdownOpen(false);
                     setActiveNav('schedule');
                   }}
-                  className="text-white/70 hover:text-[#F9DE91] normal-case tracking-normal font-medium cursor-pointer"
+                  className="text-white/75 hover:text-[#F9DE91] normal-case tracking-normal font-semibold cursor-pointer"
                 >
                   Xem lịch →
                 </button>
@@ -153,6 +162,7 @@ export function TopNavBar() {
                 visibleShows.map((sh) => {
                   const selected = sh.id === selectedShowId;
                   const lc = getShowLifecycle(sh);
+                  const { min } = getShowPriceRange(sh);
                   return (
                     <button
                       key={sh.id}
@@ -161,22 +171,25 @@ export function TopNavBar() {
                         selectShow(sh.id);
                         setShowDropdownOpen(false);
                       }}
-                      className={`w-full text-left p-1.5 rounded-xl flex items-center gap-2.5 transition cursor-pointer ${
+                      className={`w-full text-left p-2 rounded-xl flex items-center gap-3 transition cursor-pointer ${
                         selected
-                          ? 'bg-[#E8B951]/18 border border-[#E8B951]/45'
+                          ? 'bg-[#E8B951]/20 border border-[#E8B951]/55 shadow-[0_4px_16px_rgba(232,185,81,0.16)]'
                           : 'hover:bg-white/[0.07] border border-transparent'
                       }`}
                     >
-                      <img
+                      <SmartPosterImage
                         src={assetUrl(sh.posterImage)}
                         alt={sh.artist}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-14 h-9 rounded-lg object-cover shrink-0 border border-white/15"
+                        fallbackTitle={sh.artist}
+                        fallbackDate={sh.dateLabel}
+                        compactFallback
+                        className="w-[44px] h-[55px] rounded-lg shrink-0 border border-white/15"
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-semibold text-white truncate">{sh.artist}</span>
+                          <span className="text-[12.5px] font-bold text-white truncate">
+                            {formatShowDisplayName(sh.artist)}
+                          </span>
                           {!lc.isBookable && (
                             <span
                               className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}
@@ -185,9 +198,12 @@ export function TopNavBar() {
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1 text-[10px] text-[#F9DE91] truncate mt-0.5">
-                          <Calendar className="w-2.5 h-2.5 shrink-0" />
-                          <span>{sh.dateLabel}</span>
+                        <div className="flex items-center gap-1 text-[10.5px] font-medium text-[#F9DE91] truncate mt-0.5">
+                          <Calendar className="w-3 h-3 shrink-0" />
+                          <span>{sh.dateLabel} • {sh.timeLabel}</span>
+                        </div>
+                        <div className="text-[10px] text-white/55 tabular-nums mt-0.5">
+                          Từ {min.toLocaleString('vi-VN')}đ • Gồm 01 đồ uống
                         </div>
                       </div>
                       {selected && <Check className="w-4 h-4 text-[#F9DE91] shrink-0 mr-1" />}

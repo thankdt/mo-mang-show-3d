@@ -27,7 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
-import { SmartPosterImage } from '@/components/ui/SmartPosterImage';
+import { formatShowDisplayName, SmartPosterImage } from '@/components/ui/SmartPosterImage';
 import { getSavedSellerSession } from '@/services/sellerPortalApi';
 
 // Lazy-load the 2D floorplan & sidebar chunk so Mobile Show Picker renders with minimal JS parse time,
@@ -441,16 +441,22 @@ export function MobileExperience() {
               <button
                 type="button"
                 onClick={() => setShowSheetOpen(true)}
-                className="glass-pill rounded-full pl-1 pr-2 py-0.5 flex items-center gap-1.5 min-w-0 flex-1 max-w-[210px] sm:max-w-[280px] active:scale-[0.98] transition"
+                className="glass-pill rounded-2xl pl-1 pr-2 py-0.5 flex items-center gap-1.5 min-w-0 flex-1 max-w-[215px] sm:max-w-[280px] active:scale-[0.98] transition"
                 aria-label="Đổi đêm nhạc"
               >
-                <img
+                <SmartPosterImage
                   src={assetUrl(show.posterImage)}
                   alt={show.artist}
-                  className="w-6 h-6 rounded-full object-cover object-top border border-[#E8B951]/55 shrink-0"
+                  fallbackTitle={show.artist}
+                  fallbackDate={show.dateLabel}
+                  compactFallback
+                  faceFocus
+                  className="w-6 h-6 rounded-lg border border-[#E8B951]/55 shrink-0"
                 />
                 <div className="text-left min-w-0 flex-1 leading-tight">
-                  <div className="text-[11px] font-semibold text-white truncate">{show.artist}</div>
+                  <div className="text-[11px] font-bold text-white truncate">
+                    {formatShowDisplayName(show.artist)}
+                  </div>
                   <div className="text-[9.5px] text-[#F9DE91]/90 truncate">{show.dateLabel}</div>
                 </div>
                 <ChevronDown className="w-3 h-3 text-[#F9DE91]/80 shrink-0" />
@@ -527,16 +533,22 @@ export function MobileExperience() {
               <button
                 type="button"
                 onClick={() => setShowSheetOpen(true)}
-                className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[165px] sm:max-w-[240px] active:scale-[0.98] transition"
+                className="glass-pill rounded-2xl pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[170px] sm:max-w-[240px] active:scale-[0.98] transition"
                 aria-label="Đổi đêm nhạc"
               >
-                <img
+                <SmartPosterImage
                   src={assetUrl(show.posterImage)}
                   alt={show.artist}
-                  className="w-6 h-6 rounded-full object-cover object-top border border-[#E8B951]/55 shrink-0"
+                  fallbackTitle={show.artist}
+                  fallbackDate={show.dateLabel}
+                  compactFallback
+                  faceFocus
+                  className="w-6 h-6 rounded-lg border border-[#E8B951]/55 shrink-0"
                 />
                 <div className="text-left min-w-0 leading-tight">
-                  <div className="text-[11px] font-semibold text-white truncate">{show.artist}</div>
+                  <div className="text-[11px] font-bold text-white truncate">
+                    {formatShowDisplayName(show.artist)}
+                  </div>
                   <div className="text-[9.5px] text-[#F9DE91]/90 truncate">{show.dateLabel}</div>
                 </div>
                 <ChevronDown className="w-3 h-3 text-[#F9DE91]/80 shrink-0" />
@@ -600,8 +612,8 @@ export function MobileExperience() {
                 <span className="text-[9px] uppercase tracking-[0.22em] text-[#F9DE91]/90 font-semibold drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
                   Tam Đảo • Live in the Mist
                 </span>
-                <h1 className="font-editorial text-[24px] leading-[1.08] font-semibold text-white line-clamp-2 drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
-                  {show.artist}
+                <h1 className="font-editorial text-[22px] leading-[1.12] font-bold text-white line-clamp-2 drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
+                  {formatShowDisplayName(show.artist)}
                 </h1>
                 <button
                   type="button"
