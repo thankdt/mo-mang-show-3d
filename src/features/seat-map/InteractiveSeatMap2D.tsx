@@ -434,7 +434,7 @@ export function InteractiveSeatMap2D({
         onTouchCancel={handleTouchEnd}
       >
         <svg
-          viewBox={mobileHero ? '2 -66 624 518' : '2 6 624 446'}
+          viewBox={mobileHero ? '2 -34 624 486' : '2 6 624 446'}
           className="w-full h-full"
           preserveAspectRatio={mobileHero ? 'xMidYMin meet' : 'xMidYMid meet'}
         >
