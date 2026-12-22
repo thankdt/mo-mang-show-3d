@@ -194,6 +194,23 @@ export function BookingModal() {
   const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? EMPTY_UPCOMING_SHOW;
   const showOverrides = seatOverridesByShow[show.id];
 
+  // Reset manual voucher override cleanly whenever show changes or order finishes
+  useEffect(() => {
+    setManualVoucherCode(null);
+    setVoucherInput('');
+    setVoucherMsg(null);
+    setUpcomingPromoHint(null);
+  }, [show.id]);
+
+  useEffect(() => {
+    if (completedOrder) {
+      setManualVoucherCode(null);
+      setVoucherInput('');
+      setVoucherMsg(null);
+      setUpcomingPromoHint(null);
+    }
+  }, [completedOrder]);
+
   // 1) Auto-apply best group/bulk promotion whenever customer selects seats (e.g. >= 10 tickets)
   //    and has NOT manually entered a different voucher code.
   useEffect(() => {
@@ -299,9 +316,11 @@ export function BookingModal() {
   const handleApplyVoucher = async () => {
     const trimmed = voucherInput.trim().toUpperCase();
     if (!trimmed) {
-      setManualVoucherCode(null);
-      setAppliedVoucherInfo(null);
-      setVoucherMsg({ ok: true, text: 'Đã gỡ mã ưu đãi thủ công.' });
+      if (manualVoucherCode) {
+        setManualVoucherCode(null);
+        setAppliedVoucherInfo(null);
+        setVoucherMsg({ ok: true, text: 'Đã gỡ mã ưu đãi thủ công.' });
+      }
       return;
     }
     if (cartSeatIds.length === 0) {
