@@ -1071,6 +1071,11 @@ export function InteractiveSeatMap2D({
                 (!onlyAvailable || status === 'available' || isInCart) &&
                 (!queryNorm || seat.id.toUpperCase().includes(queryNorm));
 
+              // On Mobile 2D, when a specific zone is selected, lock seat interaction strictly to that zone
+              // so dimmed neighboring seats can never be accidentally tapped!
+              const isOutsideSelectedZone =
+                mobileHero && filterZone !== 'ALL' && seat.zoneLabel !== filterZone;
+
               const tierColor = getShowTierColor(show, eff.tier);
               const fill = isInCart
                 ? '#F9DE91'
@@ -1099,11 +1104,23 @@ export function InteractiveSeatMap2D({
               return (
                 <g
                   key={seat.id}
-                  className={isSold || isBlocked || isHeldOther ? 'cursor-not-allowed' : 'cursor-pointer'}
+                  className={
+                    isOutsideSelectedZone
+                      ? 'pointer-events-none'
+                      : isSold || isBlocked || isHeldOther
+                        ? 'cursor-not-allowed'
+                        : 'cursor-pointer'
+                  }
+                  style={isOutsideSelectedZone ? { pointerEvents: 'none' } : undefined}
                   opacity={matchesFilter ? (isBlocked ? 0.5 : 1) : 0.14}
-                  onMouseEnter={() => setHoveredSeat(seat.id)}
-                  onMouseLeave={() => setHoveredSeat(null)}
+                  onMouseEnter={() => {
+                    if (!isOutsideSelectedZone) setHoveredSeat(seat.id);
+                  }}
+                  onMouseLeave={() => {
+                    if (!isOutsideSelectedZone) setHoveredSeat(null);
+                  }}
                   onClick={(e) => {
+                    if (isOutsideSelectedZone) return;
                     e.stopPropagation();
                     if (suppressClickRef.current) return;
                     focusSeat(seat.id, true);
@@ -1113,6 +1130,7 @@ export function InteractiveSeatMap2D({
                     onSeatPicked?.(seat.id);
                   }}
                   onDoubleClick={(e) => {
+                    if (isOutsideSelectedZone) return;
                     e.stopPropagation();
                     enterSeatView(seat.id);
                   }}
