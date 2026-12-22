@@ -419,26 +419,10 @@ export function RightBookingSidebar({
         {/* 3. Scientific Full 3x5 Zone Grid on Map Tab (All 15 zones visible at once — eliminates empty sky void!); Slim 1-Row Rail on List Tab */}
         {sidebarTab === 'map' ? (
           <div
-            className={`shrink-0 bg-gradient-to-b from-[#071024] to-[#060C1C] border-t border-white/[0.10] px-2.5 pt-2 pb-2 max-h-[40dvh] overflow-y-auto ${
+            className={`shrink-0 bg-gradient-to-b from-[#071024] to-[#060C1C] border-t border-white/[0.10] px-2.5 py-2 max-h-[40dvh] overflow-y-auto ${
               !showLifecycle.isBookable && cartSeatIds.length === 0 && !activeSeat ? 'pb-safe' : ''
             }`}
           >
-            <div className="flex items-center justify-between px-0.5 mb-1.5">
-              <span className="text-[9.5px] uppercase tracking-[0.15em] font-bold text-white/45">
-                Phóng to nhanh theo khu
-              </span>
-              {filterZone !== 'ALL' ? (
-                <button
-                  type="button"
-                  onClick={() => setFilterZone('ALL')}
-                  className="text-[10.5px] font-semibold text-[#F9DE91] active:opacity-80"
-                >
-                  Về toàn cảnh
-                </button>
-              ) : (
-                <span className="text-[10px] text-white/40">Chạm khu để phóng to</span>
-              )}
-            </div>
             <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
