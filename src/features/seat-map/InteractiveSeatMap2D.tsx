@@ -49,6 +49,79 @@ const STAR_PARTICLES: Array<{ x: number; y: number; r: number; o: number }> = [
   { x: 586, y: 422, r: 1.0, o: 0.5 },
 ];
 
+interface ZoneCameraSpec {
+  /** Exact architectural framing box (includes zone labels & borders so nothing is clipped on zoom) */
+  frame: { minX: number; maxX: number; minY: number; maxY: number };
+  /** One or more exact SVG rectangles highlighted in champagne gold when this zone is active */
+  highlights: Array<{ x: number; y: number; w: number; h: number; rx?: number }>;
+}
+
+const FLOORPLAN_BOUNDS = { minX: 0, maxX: 628, minY: 0, maxY: 454 };
+
+/** Calibrated 1:1 to the architectural zone boxes & labels in the official Mơ Màng floorplan SVG */
+const ZONE_CAMERA_SPECS: Record<string, ZoneCameraSpec> = {
+  A1: {
+    frame: { minX: 266, maxX: 506, minY: 222, maxY: 264 },
+    highlights: [{ x: 270, y: 234, w: 234, h: 22, rx: 4 }],
+  },
+  A2: {
+    frame: { minX: 266, maxX: 432, minY: 248, maxY: 280 },
+    highlights: [{ x: 270, y: 255, w: 160, h: 13, rx: 3.5 }],
+  },
+  'A3 (Lưới)': {
+    frame: { minX: 102, maxX: 240, minY: 140, maxY: 175 },
+    highlights: [{ x: 104, y: 143, w: 134, h: 30, rx: 4 }],
+  },
+  'A4 - A5': {
+    frame: { minX: 101, maxX: 271, minY: 176, maxY: 215 },
+    highlights: [{ x: 103, y: 179, w: 166, h: 34, rx: 4 }],
+  },
+  A6: {
+    frame: { minX: 73, maxX: 103, minY: 140, maxY: 232 },
+    highlights: [{ x: 76, y: 143, w: 24, h: 87, rx: 4 }],
+  },
+  'A7 - A9': {
+    frame: { minX: 422, maxX: 468, minY: 100, maxY: 212 },
+    highlights: [{ x: 424, y: 101, w: 43, h: 111, rx: 4 }],
+  },
+  'B1 - B4': {
+    frame: { minX: 195, maxX: 540, minY: 286, maxY: 365 },
+    highlights: [
+      { x: 197, y: 289, w: 60, h: 30, rx: 4 },
+      { x: 270, y: 288, w: 254, h: 31, rx: 4 },
+      { x: 270, y: 335, w: 268, h: 28, rx: 4 },
+    ],
+  },
+  'B5 - B6': {
+    frame: { minX: 162, maxX: 260, minY: 262, maxY: 290 },
+    highlights: [{ x: 164, y: 266, w: 94, h: 21.5, rx: 4 }],
+  },
+  'B7 - B12': {
+    frame: { minX: 5, maxX: 70, minY: 141, maxY: 285 },
+    highlights: [{ x: 6, y: 143, w: 62, h: 140, rx: 4 }],
+  },
+  'C (Trong nhà)': {
+    frame: { minX: 472, maxX: 524, minY: 78, maxY: 172 },
+    highlights: [{ x: 476, y: 96, w: 45, h: 74, rx: 4 }],
+  },
+  'D1 - D2': {
+    frame: { minX: 460, maxX: 525, minY: 186, maxY: 215 },
+    highlights: [{ x: 477, y: 189, w: 46, h: 24, rx: 3.5 }],
+  },
+  'D3 - D10': {
+    frame: { minX: 528, maxX: 618, minY: 43, maxY: 231 },
+    highlights: [{ x: 533, y: 45, w: 83, h: 173, rx: 4 }],
+  },
+  'E0 - E5': {
+    frame: { minX: 178, maxX: 545, minY: 369, maxY: 446 },
+    highlights: [{ x: 180, y: 371, w: 363, h: 73, rx: 5 }],
+  },
+  'E7 - E12': {
+    frame: { minX: 85, maxX: 157, minY: 294, maxY: 444 },
+    highlights: [{ x: 87, y: 297, w: 68, h: 145, rx: 4 }],
+  },
+};
+
 /** Visual 2D projection helper: seatsData.ts natively stores exact official NEW 2D floorplan coordinates */
 function getVisualSeatXY(seat: SeatRecord): { x: number; y: number } {
   return seat.map2D;
@@ -90,12 +163,23 @@ export function InteractiveSeatMap2D({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isInteracting, setIsInteracting] = useState(false);
+  const [viewportSize, setViewportSize] = useState({ w: 0, h: 0 });
+
+  const vbX = 2;
+  const vbY = mobileHero ? 0 : 6;
+  const vbW = 624;
+  const vbH = mobileHero ? 454 : 446;
+  const vbCx = vbX + vbW / 2; // 314
+  const vbCy = vbY + vbH / 2; // 227 (mobile) | 229 (desktop)
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   const panRef = useRef(pan);
   panRef.current = pan;
+  const viewportSizeRef = useRef(viewportSize);
+  viewportSizeRef.current = viewportSize;
+  const hasManualCameraRef = useRef(false);
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef<number | null>(null);
 
@@ -167,32 +251,147 @@ export function InteractiveSeatMap2D({
     return map;
   }, []);
 
+  // Measure actual rendered SVG container size so zone auto-zoom & 1:1 finger-pan adapt accurately
+  // to every phone aspect ratio (before/after Ticket Morph) and desktop popup window!
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    const syncSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 20 && rect.height > 20) {
+        setViewportSize((prev) =>
+          Math.abs(prev.w - rect.width) > 2 || Math.abs(prev.h - rect.height) > 2
+            ? { w: rect.width, h: rect.height }
+            : prev
+        );
+      }
+    };
+    syncSize();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(syncSize);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', syncSize);
+    return () => window.removeEventListener('resize', syncSize);
+  }, []);
+
+  /** Exact CSS-px-per-SVG-unit scale & visible SVG user-space window for current viewport */
+  const getViewportMetrics = useCallback(() => {
+    const domW = viewportSizeRef.current.w;
+    const domH = viewportSizeRef.current.h;
+    if (domW <= 20 || domH <= 20) {
+      return { svgScale: 1, visW: vbW, visH: vbH };
+    }
+    const svgScale = Math.min(domW / vbW, domH / vbH);
+    return {
+      svgScale,
+      visW: domW / svgScale,
+      visH: domH / svgScale,
+    };
+  }, [vbW, vbH]);
+
+  /** Keep manual drag/pinch fluid all the way to outermost seats while preventing map from drifting off-screen */
+  const clampManualPan = useCallback(
+    (px: number, py: number, z: number) => {
+      if (z <= 1.02) return { x: 0, y: 0 };
+      const { visW, visH } = getViewportMetrics();
+      const halfVisW = visW / (2 * z);
+      const halfVisH = visH / (2 * z);
+      const overDragX = 72;
+      const overDragY = 56;
+      const maxX = Math.max(0, (FLOORPLAN_BOUNDS.maxX - FLOORPLAN_BOUNDS.minX) / 2 + overDragX - halfVisW);
+      const maxY = Math.max(0, (FLOORPLAN_BOUNDS.maxY - FLOORPLAN_BOUNDS.minY) / 2 + overDragY - halfVisH);
+      return {
+        x: Math.max(-maxX, Math.min(maxX, px)),
+        y: Math.max(-maxY, Math.min(maxY, py)),
+      };
+    },
+    [getViewportMetrics]
+  );
+
   // Reset zoom/pan cleanly when switching shows or when caller requests explicit reset (e.g. "Chọn lại")
   useEffect(() => {
+    hasManualCameraRef.current = false;
     setZoom(1);
     setPan({ x: 0, y: 0 });
   }, [selectedShowId, resetViewSeq]);
 
-  // Auto-zoom cleanly onto the chosen zone when customer taps a zone pill (and reset cleanly on 'ALL')
+  // Clear manual-camera override whenever the user picks a new zone pill
+  useEffect(() => {
+    hasManualCameraRef.current = false;
+  }, [filterZone]);
+
+  // Precision architectural auto-zoom onto the chosen zone (and smooth overview reset on 'ALL')
   useEffect(() => {
     if (filterZone === 'ALL') {
       setZoom(1);
       setPan({ x: 0, y: 0 });
       return;
     }
-    const b = zoneBounds.get(filterZone);
-    if (!b) return;
-    const cx = (b.minX + b.maxX) / 2;
-    const cy = (b.minY + b.maxY) / 2;
-    const spanX = Math.max(76, b.maxX - b.minX + 54);
-    const spanY = Math.max(66, b.maxY - b.minY + 48);
-    const targetZoom = Math.max(1.55, Math.min(2.85, Math.min(640 / spanX, 460 / spanY)));
+    if (hasManualCameraRef.current) return;
+
+    const spec = ZONE_CAMERA_SPECS[filterZone];
+    const seatBox = zoneBounds.get(filterZone);
+    const box = spec
+      ? spec.frame
+      : seatBox
+        ? {
+            minX: seatBox.minX - 10,
+            maxX: seatBox.maxX + 10,
+            minY: seatBox.minY - 10,
+            maxY: seatBox.maxY + 10,
+          }
+        : null;
+    if (!box) return;
+
+    const { visW, visH } = getViewportMetrics();
+    const bw = Math.max(24, box.maxX - box.minX);
+    const bh = Math.max(22, box.maxY - box.minY);
+    const cx = (box.minX + box.maxX) / 2;
+    const cy = (box.minY + box.maxY) / 2;
+
+    // Proportional breathing room so wide zones (E0-E5, B1-B4) stay crisp & tappable while small zones keep context
+    const padX = Math.max(18, Math.min(34, bw * 0.08));
+    const padY = Math.max(16, Math.min(28, bh * 0.1));
+    const fitW = visW / (bw + padX * 2);
+    const fitH = visH / (bh + padY * 2);
+    const maxZ = mobileHero ? 2.95 : 2.75;
+    const minZ = 1.48;
+    const targetZoom = Math.max(minZ, Math.min(maxZ, Math.min(fitW, fitH)));
+
+    // Golden-Balance Centering: heroically center the chosen zone while softly pulling edge zones
+    // inward (35% weight) so neighboring landmarks stay visible and edge zones never slam the bezel!
+    const halfVisW = visW / (2 * targetZoom);
+    const halfVisH = visH / (2 * targetZoom);
+    const softEdgePad = 14;
+
+    const minCamX = FLOORPLAN_BOUNDS.minX - softEdgePad + halfVisW;
+    const maxCamX = FLOORPLAN_BOUNDS.maxX + softEdgePad - halfVisW;
+    const clampedCx = minCamX <= maxCamX ? Math.max(minCamX, Math.min(maxCamX, cx)) : vbCx;
+    let targetCx = cx * 0.65 + clampedCx * 0.35;
+
+    const minCamY = FLOORPLAN_BOUNDS.minY - softEdgePad + halfVisH;
+    const maxCamY = FLOORPLAN_BOUNDS.maxY + softEdgePad - halfVisH;
+    const clampedCy = minCamY <= maxCamY ? Math.max(minCamY, Math.min(maxCamY, cy)) : vbCy;
+    let targetCy = cy * 0.65 + clampedCy * 0.35;
+
+    // Hard guarantee: entire architectural zone box + 12 SVG-unit safety margin stays strictly visible!
+    const safeM = 12;
+    const reqMinCx = box.maxX + safeM - halfVisW;
+    const reqMaxCx = box.minX - safeM + halfVisW;
+    targetCx = reqMinCx <= reqMaxCx ? Math.max(reqMinCx, Math.min(reqMaxCx, targetCx)) : cx;
+
+    const reqMinCy = box.maxY + safeM - halfVisH;
+    const reqMaxCy = box.minY - safeM + halfVisH;
+    targetCy = reqMinCy <= reqMaxCy ? Math.max(reqMinCy, Math.min(reqMaxCy, targetCy)) : cy;
+
     setZoom(targetZoom);
     setPan({
-      x: Math.max(-255, Math.min(255, 320 - cx)),
-      y: Math.max(-195, Math.min(195, 230 - cy)),
+      x: vbCx - targetCx,
+      y: vbCy - targetCy,
     });
-  }, [filterZone, zoneBounds]);
+  }, [filterZone, zoneBounds, viewportSize, mobileHero, vbCx, vbCy, getViewportMetrics]);
 
   const stats = useMemo(() => {
     let total = 0;
@@ -220,9 +419,14 @@ export function InteractiveSeatMap2D({
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      hasManualCameraRef.current = true;
       setZoom((z) => {
         const next = Math.max(1, Math.min(3.8, z - Math.sign(e.deltaY) * 0.3));
-        if (next <= 1.02) setPan({ x: 0, y: 0 });
+        if (next <= 1.02) {
+          setPan({ x: 0, y: 0 });
+        } else {
+          setPan((p) => clampManualPan(p.x, p.y, next));
+        }
         return next;
       });
     };
@@ -230,6 +434,7 @@ export function InteractiveSeatMap2D({
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length === 2 && pinchRef.current.active) {
         e.preventDefault();
+        hasManualCameraRef.current = true;
         pinchRef.current.didPinch = true;
         const t1 = e.touches[0];
         const t2 = e.touches[1];
@@ -238,33 +443,30 @@ export function InteractiveSeatMap2D({
           1,
           Math.min(3.8, pinchRef.current.startZoom * (dist / pinchRef.current.startDist))
         );
+        const { svgScale } = getViewportMetrics();
         const midX = (t1.clientX + t2.clientX) / 2;
         const midY = (t1.clientY + t2.clientY) / 2;
-        const dx = (midX - pinchRef.current.startMidX) / nextZoom;
-        const dy = (midY - pinchRef.current.startMidY) / nextZoom;
+        const dx = (midX - pinchRef.current.startMidX) / (svgScale * nextZoom);
+        const dy = (midY - pinchRef.current.startMidY) / (svgScale * nextZoom);
         setZoom(nextZoom);
         if (nextZoom <= 1.02) {
           setPan({ x: 0, y: 0 });
         } else {
-          setPan({
-            x: Math.max(-265, Math.min(265, pinchRef.current.startPanX + dx)),
-            y: Math.max(-205, Math.min(205, pinchRef.current.startPanY + dy)),
-          });
+          setPan(clampManualPan(pinchRef.current.startPanX + dx, pinchRef.current.startPanY + dy, nextZoom));
         }
         return;
       }
       if (e.touches.length === 1 && dragRef.current.active && zoomRef.current > 1.02) {
         e.preventDefault();
+        hasManualCameraRef.current = true;
         const t = e.touches[0];
         if (Math.hypot(t.clientX - dragRef.current.sx, t.clientY - dragRef.current.sy) > 5) {
           dragRef.current.moved = true;
         }
-        const dx = (t.clientX - dragRef.current.sx) / zoomRef.current;
-        const dy = (t.clientY - dragRef.current.sy) / zoomRef.current;
-        setPan({
-          x: Math.max(-265, Math.min(265, dragRef.current.px + dx)),
-          y: Math.max(-205, Math.min(205, dragRef.current.py + dy)),
-        });
+        const { svgScale } = getViewportMetrics();
+        const dx = (t.clientX - dragRef.current.sx) / (svgScale * zoomRef.current);
+        const dy = (t.clientY - dragRef.current.sy) / (svgScale * zoomRef.current);
+        setPan(clampManualPan(dragRef.current.px + dx, dragRef.current.py + dy, zoomRef.current));
       }
     };
 
@@ -274,7 +476,7 @@ export function InteractiveSeatMap2D({
       el.removeEventListener('wheel', onWheel);
       el.removeEventListener('touchmove', onTouchMove);
     };
-  }, []);
+  }, [clampManualPan, getViewportMetrics]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch') return;
@@ -292,15 +494,14 @@ export function InteractiveSeatMap2D({
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch' || !dragRef.current.active) return;
+    hasManualCameraRef.current = true;
     if (Math.hypot(e.clientX - dragRef.current.sx, e.clientY - dragRef.current.sy) > 5) {
       dragRef.current.moved = true;
     }
-    const dx = (e.clientX - dragRef.current.sx) / zoomRef.current;
-    const dy = (e.clientY - dragRef.current.sy) / zoomRef.current;
-    setPan({
-      x: Math.max(-265, Math.min(265, dragRef.current.px + dx)),
-      y: Math.max(-205, Math.min(205, dragRef.current.py + dy)),
-    });
+    const { svgScale } = getViewportMetrics();
+    const dx = (e.clientX - dragRef.current.sx) / (svgScale * zoomRef.current);
+    const dy = (e.clientY - dragRef.current.sy) / (svgScale * zoomRef.current);
+    setPan(clampManualPan(dragRef.current.px + dx, dragRef.current.py + dy, zoomRef.current));
   };
 
   const handlePointerUp = () => {
@@ -359,8 +560,28 @@ export function InteractiveSeatMap2D({
   };
 
   const resetView = () => {
+    hasManualCameraRef.current = false;
     setZoom(1);
     setPan({ x: 0, y: 0 });
+  };
+
+  const zoomInStep = () => {
+    hasManualCameraRef.current = true;
+    setZoom((z) => {
+      const next = Math.min(3.8, z + 0.55);
+      setPan((p) => clampManualPan(p.x, p.y, next));
+      return next;
+    });
+  };
+
+  const zoomOutStep = () => {
+    hasManualCameraRef.current = true;
+    setZoom((z) => {
+      const next = Math.max(1, z - 0.55);
+      if (next <= 1.02) setPan({ x: 0, y: 0 });
+      else setPan((p) => clampManualPan(p.x, p.y, next));
+      return next;
+    });
   };
 
   const stagePhotoUrl = assetUrl('images/official/gallery-05-twilight-wide.webp');
@@ -390,7 +611,7 @@ export function InteractiveSeatMap2D({
             </span>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(3.8, z + 0.55))}
+              onClick={zoomInStep}
               title="Phóng to sơ đồ 2D"
               className="rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer p-1"
             >
@@ -398,13 +619,7 @@ export function InteractiveSeatMap2D({
             </button>
             <button
               type="button"
-              onClick={() =>
-                setZoom((z) => {
-                  const next = Math.max(1, z - 0.55);
-                  if (next <= 1.02) setPan({ x: 0, y: 0 });
-                  return next;
-                })
-              }
+              onClick={zoomOutStep}
               title="Thu nhỏ sơ đồ 2D"
               className="rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer p-1"
             >
@@ -437,7 +652,7 @@ export function InteractiveSeatMap2D({
         onTouchCancel={handleTouchEnd}
       >
         <svg
-          viewBox={mobileHero ? '2 0 624 454' : '2 6 624 446'}
+          viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
           className="w-full h-full"
           preserveAspectRatio="xMidYMid meet"
         >
@@ -464,8 +679,12 @@ export function InteractiveSeatMap2D({
           </defs>
 
           <g
-            className={isInteracting ? '' : 'transition-transform duration-300 ease-out'}
-            transform={`translate(${320 + pan.x * zoom}, ${230 + pan.y * zoom}) scale(${zoom}) translate(-320, -230)`}
+            style={{
+              transformBox: 'view-box',
+              transformOrigin: '0px 0px',
+              transform: `translate(${vbCx + pan.x * zoom}px, ${vbCy + pan.y * zoom}px) scale(${zoom}) translate(${-vbCx}px, ${-vbCy}px)`,
+              transition: isInteracting ? 'none' : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
           >
             {/* === SEAMLESS AMBIENT STAGE GLOW & STARFIELD (Transparent over single unified canvas gradient!) === */}
             <circle cx="348" cy="126" r="240" fill="url(#mm2dStageBeam)" className="pointer-events-none" />
@@ -801,6 +1020,39 @@ export function InteractiveSeatMap2D({
               CẦU THANG
             </text>
 
+            {/* Luminous Champagne-Gold Architectural Spotlight Frame on Active Zone */}
+            {filterZone !== 'ALL' && ZONE_CAMERA_SPECS[filterZone] && (
+              <g className="pointer-events-none">
+                {ZONE_CAMERA_SPECS[filterZone].highlights.map((hl, idx) => (
+                  <g key={idx}>
+                    <rect
+                      x={hl.x - 1.5}
+                      y={hl.y - 1.5}
+                      width={hl.w + 3}
+                      height={hl.h + 3}
+                      rx={(hl.rx ?? 4) + 1}
+                      fill="#E8B951"
+                      fillOpacity="0.06"
+                      stroke="#E8B951"
+                      strokeOpacity="0.32"
+                      strokeWidth="3.2"
+                    />
+                    <rect
+                      x={hl.x}
+                      y={hl.y}
+                      width={hl.w}
+                      height={hl.h}
+                      rx={hl.rx ?? 4}
+                      fill="none"
+                      stroke="#F9DE91"
+                      strokeOpacity="0.92"
+                      strokeWidth="1.35"
+                    />
+                  </g>
+                ))}
+              </g>
+            )}
+
             {/* === ALL 869 CRISP ROUNDED-SQUARE SEATS (SYNCED 1:1 WITH POS: PURE BLACK = SOLD!) === */}
             {ALL_SEATS.map((seat) => {
               const status = statuses[seat.id] ?? 'available';
@@ -960,7 +1212,7 @@ export function InteractiveSeatMap2D({
               </span>
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.min(3.8, z + 0.55))}
+                onClick={zoomInStep}
                 title="Phóng to sơ đồ 2D"
                 aria-label="Phóng to sơ đồ 2D"
                 className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
@@ -969,13 +1221,7 @@ export function InteractiveSeatMap2D({
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  setZoom((z) => {
-                    const next = Math.max(1, z - 0.55);
-                    if (next <= 1.02) setPan({ x: 0, y: 0 });
-                    return next;
-                  })
-                }
+                onClick={zoomOutStep}
                 title="Thu nhỏ sơ đồ 2D"
                 aria-label="Thu nhỏ sơ đồ 2D"
                 className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
