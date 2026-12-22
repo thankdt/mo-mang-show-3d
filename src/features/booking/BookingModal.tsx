@@ -18,6 +18,10 @@ import {
 } from 'lucide-react';
 import { PayosVietQrCard } from '@/features/booking/PayosVietQrCard';
 import {
+  detectEmailDomainTypo,
+  SmartEmailInput,
+} from '@/features/booking/SmartEmailInput';
+import {
   MoMangETicketCard,
   OrderBeverageVoucherCard,
 } from '@/features/tickets/MoMangETicketCard';
@@ -503,6 +507,13 @@ export function BookingModal() {
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
       setErrorMsg('Địa chỉ Email không hợp lệ — cần Email chính xác để nhận vé QR qua Gmail.');
+      return;
+    }
+    const emailTypo = detectEmailDomainTypo(cleanEmail);
+    if (emailTypo) {
+      setErrorMsg(
+        `Email có vẻ bị gõ nhầm đuôi "@${emailTypo.wrongDomain}" — bạn muốn nhập "${emailTypo.suggestedEmail}" đúng không? Vui lòng kiểm tra lại để nhận được vé.`,
+      );
       return;
     }
     setSubmitting(true);
@@ -999,15 +1010,10 @@ export function BookingModal() {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="text-[11px] text-[#A1A8B3] block mb-1">Email (nhận vé QR qua Gmail) *</label>
-                  <input
-                    required
-                    type="email"
+                  <SmartEmailInput
+                    id="booking-email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="VD: khachhang@gmail.com"
-                    autoComplete="email"
-                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
+                    onChange={setEmail}
                   />
                 </div>
               </div>
