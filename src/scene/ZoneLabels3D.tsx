@@ -7,7 +7,7 @@ const ZONE_PINS: Array<{
   pos: [number, number, number];
 }> = [
   { label: 'Khu A1', presetId: 'zone-a1', pos: [0.8, 1.35, 0.65] },
-  { label: 'Lưới A2', presetId: 'zone-a1', pos: [0.7, 2.05, 4.12] },
+  { label: 'Khu A2', presetId: 'zone-a2', pos: [0.7, 2.05, 4.12] },
   { label: 'Lưới A3', presetId: 'zone-a3', pos: [-10.3, 1.55, -9.4] },
   { label: 'A4–A5', presetId: 'zone-a4-a5', pos: [-10.2, 1.5, -5.8] },
   { label: 'Khu B', presetId: 'zone-b', pos: [0.8, 3.0, 7.4] },

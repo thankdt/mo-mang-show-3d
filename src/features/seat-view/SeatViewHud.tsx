@@ -429,7 +429,7 @@ export function SeatViewHud() {
 
   const floatingCartCheckoutPill =
     !seat && cartSeatIds.length > 0 && !isMapPanelOpen && !pendingCheckout ? (
-      <div className="pointer-events-auto hidden lg:block fixed bottom-[76px] right-5 z-20">
+      <div className="pointer-events-auto hidden lg:block fixed bottom-[88px] right-5 z-20">
         <button
           type="button"
           onClick={() => setBookingModalOpen(true)}

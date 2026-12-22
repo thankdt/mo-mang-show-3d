@@ -117,7 +117,7 @@ const ZONE_HITBOX_DEFS: Array<{
   },
   {
     id: 'hb-a2',
-    presetId: 'zone-a1',
+    presetId: 'zone-a2',
     title: 'Khu A2 (Lưới võng)',
     subtitle: '12 ghế gối lười VVIP trên Lưới võng trung tâm',
     match: (s) => s.groupCode === 'A2',
@@ -222,7 +222,8 @@ const ZONE_HITBOX_DEFS: Array<{
 ];
 
 function getSeatZonePresetId(seat: SeatRecord): string {
-  if (seat.groupCode === 'A1' || seat.groupCode === 'A2') return 'zone-a1';
+  if (seat.groupCode === 'A1') return 'zone-a1';
+  if (seat.groupCode === 'A2') return 'zone-a2';
   if (seat.groupCode === 'A3') return 'zone-a3';
   if (seat.groupCode === 'A4' || seat.groupCode === 'A5' || seat.groupCode === 'A6') {
     return 'zone-a4-a5';
@@ -255,8 +256,9 @@ function buildZoneHitboxes(): ZoneHitboxSpec[] {
       if (s.position.z < minZ) minZ = s.position.z;
       if (s.position.z > maxZ) maxZ = s.position.z;
     }
-    const padXZ = 0.28;
-    const topY = maxY + 0.68;
+    const isHammockZone = def.id === 'hb-a2' || def.id === 'hb-a3';
+    const padXZ = isHammockZone ? 0.48 : 0.28;
+    const topY = maxY + (isHammockZone ? 0.78 : 0.68);
     const cx = (minX + maxX) * 0.5;
     const cy = (minY + topY) * 0.5;
     const cz = (minZ + maxZ) * 0.5;
@@ -370,8 +372,9 @@ function computeSeatColor(
   if (zoneHighlightActive) {
     if (isInHighlightedZone) {
       if (status === 'available' || safeInCart) {
-        out.lerp(COLOR_ZONE_HI_AVAIL, 0.48);
-        out.multiplyScalar(1.24);
+        const isBean = seat.seatType === 'hammock-beanbag';
+        out.lerp(COLOR_ZONE_HI_AVAIL, isBean ? 0.58 : 0.48);
+        out.multiplyScalar(isBean ? 1.42 : 1.24);
       } else if (status !== 'sold') {
         out.lerp(COLOR_ZONE_HI_OTHER, 0.14);
       }
@@ -1089,7 +1092,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
 
       // 1. Crisp luminous floor halo ring around each seat base
       if (ringMesh) {
-        dummy.position.set(s.position.x, s.position.y + 0.048, s.position.z);
+        dummy.position.set(s.position.x, s.position.y + (isBean ? 0.072 : 0.048), s.position.z);
         dummy.rotation.set(-Math.PI / 2, 0, 0);
         dummy.scale.set(ringScale, ringScale, 1);
         dummy.updateMatrix();
@@ -1100,8 +1103,8 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
 
       // 2. Soft radiant golden glow pool illuminating the deck under every highlighted row
       if (floorMesh) {
-        const padSz = isBean ? 1.38 : 1.12;
-        dummy.position.set(s.position.x, s.position.y + 0.032, s.position.z);
+        const padSz = isBean ? 1.52 : 1.12;
+        dummy.position.set(s.position.x, s.position.y + (isBean ? 0.055 : 0.032), s.position.z);
         dummy.rotation.set(-Math.PI / 2, 0, 0);
         dummy.scale.set(padSz, padSz, 1);
         dummy.updateMatrix();
@@ -1112,9 +1115,9 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
 
       // 3. Soft warm upward glow veil bathing the chair backrest & cushion so the whole row visibly shines!
       if (auraMesh) {
-        dummy.position.set(s.position.x, s.position.y + (isBean ? 0.34 : 0.56), s.position.z);
+        dummy.position.set(s.position.x, s.position.y + (isBean ? 0.38 : 0.56), s.position.z);
         dummy.rotation.set(-Math.PI / 2, 0, 0);
-        dummy.scale.set(isBean ? 1.05 : 0.82, isBean ? 1.05 : 0.82, 1);
+        dummy.scale.set(isBean ? 1.18 : 0.82, isBean ? 1.18 : 0.82, 1);
         dummy.updateMatrix();
         auraMesh.setMatrixAt(i, dummy.matrix);
         glowCol.set(isAvail ? '#FFE8A6' : '#5E2424');

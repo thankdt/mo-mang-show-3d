@@ -42,6 +42,7 @@ export function BottomPresetStrip() {
   const openCompareModal = useVenueStore((s) => s.openCompareModal);
   const nudgeZoom = useVenueStore((s) => s.nudgeZoom);
   const resetCamera = useVenueStore((s) => s.resetCamera);
+  const setHoveredZoneId = useVenueStore((s) => s.setHoveredZoneId);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -80,6 +81,16 @@ export function BottomPresetStrip() {
                 key={preset.id}
                 type="button"
                 onClick={() => goToPreset(preset.id)}
+                onMouseEnter={() => {
+                  if (cameraMode === 'overview' && preset.id.startsWith('zone-')) {
+                    setHoveredZoneId(preset.id);
+                  }
+                }}
+                onMouseLeave={() => {
+                  if (preset.id.startsWith('zone-')) {
+                    setHoveredZoneId(null);
+                  }
+                }}
                 title={`${preset.label} — ${preset.description}`}
                 className={`group relative shrink-0 w-[68px] h-[42px] rounded-xl overflow-hidden transition-all duration-200 cursor-pointer ${
                   active
