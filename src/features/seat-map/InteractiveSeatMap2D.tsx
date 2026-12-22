@@ -990,7 +990,7 @@ export function InteractiveSeatMap2D({
                   <Maximize2 className="w-2.5 h-2.5" /> {zoom.toFixed(1)}x
                 </div>
               ) : !activeSeatId && cartSeatIds.length === 0 ? (
-                <div className="px-2.5 py-1 rounded-full bg-[#06102B]/72 backdrop-blur-md border border-white/12 text-[10px] text-white/75 shadow-lg">
+                <div className="px-2.5 py-1 rounded-full bg-[#06102B]/72 backdrop-blur-md border border-white/15 text-[10px] text-white/75 shadow-lg">
                   Chụm 2 ngón phóng to
                 </div>
               ) : null}
@@ -1067,7 +1067,7 @@ export function InteractiveSeatMap2D({
         )}
       </div>
 
-      {/* Bottom Legend Bar: Single Slim Row on Desktop Popup (`fillHeight`) for Max Map Height; Original 2-Row on Mobile/Drawer */}
+      {/* Bottom Legend Bar: Single Slim Row on Desktop Popup (`fillHeight`) & Mobile Hero (`mobileHero`); Original 2-Row on Drawer/Admin */}
       {fillHeight && !mobileHero ? (
         <div className="shrink-0 flex items-center justify-between gap-3 border-t border-white/10 bg-[#051032]/95 px-3 py-1.5 text-[10.5px]">
           <div className="flex items-center gap-3 text-white/80 whitespace-nowrap">
@@ -1113,6 +1113,57 @@ export function InteractiveSeatMap2D({
             })}
           </div>
         </div>
+      ) : mobileHero ? (
+        <div className="shrink-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-t border-white/10 bg-[#051032]/95 px-2.5 py-1.5 text-[10px]">
+          {/* Clickable 1-line Tier Filter Chips */}
+          {activeTiers.map((tier) => {
+            const price = show.tierPrices[tier];
+            const priceK = Math.round(price / 1000);
+            const priceLabel =
+              priceK >= 1000
+                ? `${(priceK / 1000).toFixed(priceK % 1000 === 0 ? 0 : 1)}tr`
+                : `${priceK}k`;
+            const isSelected = filterTier === tier;
+            const isDimmed = filterTier !== 'ALL' && !isSelected;
+            return (
+              <button
+                key={tier}
+                type="button"
+                onClick={() => setFilterTier(isSelected ? 'ALL' : tier)}
+                className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md border transition active:scale-95 ${
+                  isSelected
+                    ? 'bg-white/[0.14] border-[#F9DE91]/75 shadow-sm'
+                    : 'bg-white/[0.05] border-white/[0.08]'
+                } ${isDimmed ? 'opacity-45' : 'opacity-100'}`}
+              >
+                <span
+                  className="w-2 h-2 rounded-[2.5px] shrink-0"
+                  style={{ backgroundColor: getShowTierColor(show, tier) }}
+                />
+                <span className="font-bold text-white leading-none">{TIER_META[tier].shortLabel}</span>
+                <span className="font-bold text-[#F9DE91] tabular-nums leading-none">{priceLabel}</span>
+              </button>
+            );
+          })}
+
+          <span className="w-px h-3.5 bg-white/15 shrink-0 mx-0.5" aria-hidden="true" />
+
+          {/* Compact Live Seat Status Dots */}
+          <div className="shrink-0 flex items-center gap-2 text-[10px] text-white/80 whitespace-nowrap tabular-nums">
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block h-2 w-2 rounded-[2.5px] border border-zinc-500 bg-black" />
+              Đã đặt {stats.sold}
+            </span>
+            <span className="inline-flex items-center gap-1 text-amber-300">
+              <span className="inline-block h-2 w-2 rounded-[2.5px] border border-yellow-200 bg-amber-600" />
+              Giữ {stats.held}
+            </span>
+            <span className="inline-flex items-center gap-1 text-[#F9DE91]">
+              <span className="inline-block h-2 w-2 rounded-[2.5px] border border-[#F9DE91] bg-[#F9DE91]" />
+              Chọn {cartSeatIds.length}
+            </span>
+          </div>
+        </div>
       ) : (
         <>
           {/* Live Seat Status Strip (Matches Admin POS 2D Map 1:1) */}
@@ -1131,7 +1182,7 @@ export function InteractiveSeatMap2D({
             </span>
           </div>
 
-          {/* Interactive Ticket Tier Legend (1-Tap Filter on Mobile Hero & Drawer!) */}
+          {/* Interactive Ticket Tier Legend (Drawer / Admin!) */}
           {(() => {
             const gridColsClass =
               activeTiers.length === 1
@@ -1142,11 +1193,7 @@ export function InteractiveSeatMap2D({
                     ? 'grid-cols-3'
                     : 'grid-cols-4';
             return (
-              <div
-                className={`border-t border-white/10 grid ${gridColsClass} shrink-0 ${
-                  mobileHero ? 'gap-1 px-2 py-1.5 bg-[#060E24]/95' : 'gap-1 px-2.5 py-2 bg-[#060F28]/95'
-                }`}
-              >
+              <div className={`border-t border-white/10 grid ${gridColsClass} shrink-0 gap-1 px-2.5 py-2 bg-[#060F28]/95`}>
                 {activeTiers.map((tier) => {
                   const price = show.tierPrices[tier];
                   const priceK = Math.round(price / 1000);
