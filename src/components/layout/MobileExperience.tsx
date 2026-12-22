@@ -626,6 +626,16 @@ export function MobileExperience() {
         const inCart = cartSeatIds.includes(activeSeat.id);
         const isDisabled = seatStatus !== 'available' && !inCart;
         const activeEff = getEffectiveSeatPricing(show, activeSeat, showOverrides);
+        const showLc = getShowLifecycle(show);
+        const handleMobileDirectCheckout = async () => {
+          if (useVenueStore.getState().cartSeatIds.length === 0) {
+            await toggleSeatInCart(activeSeat.id);
+            if (!useVenueStore.getState().cartSeatIds.includes(activeSeat.id)) return;
+          }
+          if (useVenueStore.getState().cartSeatIds.length > 0) {
+            setBookingModalOpen(true);
+          }
+        };
         return (
           <div className="pointer-events-auto fixed bottom-[134px] inset-x-3 z-20">
             <div className="spatial-glass rounded-2xl px-3.5 py-2.5 flex flex-col gap-2">
@@ -695,6 +705,20 @@ export function MobileExperience() {
                   )}
                 </button>
               </div>
+              {(cartSeatIds.length > 0 || (seatStatus === 'available' && showLc.isBookable)) && (
+                <button
+                  type="button"
+                  onClick={() => void handleMobileDirectCheckout()}
+                  className="gold-cta w-full min-h-[38px] px-3 rounded-xl text-[11.5px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-[0.98] transition"
+                >
+                  <Ticket className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">
+                    {cartSeatIds.length > 0
+                      ? `Đặt & Thanh toán (${cartSeatIds.length} ghế • ${total.toLocaleString('vi-VN')}đ)`
+                      : `Đặt ghế ${activeSeat.id} & Thanh toán`}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
         );

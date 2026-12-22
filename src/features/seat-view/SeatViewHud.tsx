@@ -20,7 +20,7 @@ import { TIER_META } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
-import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
+import { EMPTY_UPCOMING_SHOW, getShowLifecycle } from '@/utils/showLifecycle';
 
 const SHELTER_TEXT = {
   covered: 'Có mái che',
@@ -45,6 +45,7 @@ export function SeatViewHud() {
   const statuses = useVenueStore((s) => s.seatStatusesByShow[s.selectedShowId] ?? {});
   const showOverrides = useVenueStore((s) => s.seatOverridesByShow[s.selectedShowId]);
   const cartSeatIds = useVenueStore((s) => s.cartSeatIds);
+  const pendingCheckout = useVenueStore((s) => s.pendingCheckout);
   const tourStopIndex = useVenueStore((s) => s.tourStopIndex);
   const isMapPanelOpen = useVenueStore((s) => s.isMapPanelOpen);
   const isShowDropdownOpen = useVenueStore((s) => s.isShowDropdownOpen);
@@ -66,6 +67,21 @@ export function SeatViewHud() {
 
   const seat = activeSeatId ? SEATS_BY_ID[activeSeatId] : null;
   const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? EMPTY_UPCOMING_SHOW;
+  const showLifecycle = getShowLifecycle(show);
+  const cartTotal = cartSeatIds.reduce((sum, id) => {
+    const s = SEATS_BY_ID[id];
+    return sum + (s ? getEffectiveSeatPricing(show, s, showOverrides).price : 0);
+  }, 0);
+
+  const handleDirectCheckout = async (targetSeatId?: string) => {
+    if (useVenueStore.getState().cartSeatIds.length === 0 && targetSeatId) {
+      await toggleSeatInCart(targetSeatId);
+      if (!useVenueStore.getState().cartSeatIds.includes(targetSeatId)) return;
+    }
+    if (useVenueStore.getState().cartSeatIds.length > 0) {
+      setBookingModalOpen(true);
+    }
+  };
 
   // 1. Cinematic Tour Caption Pill
   if (cameraMode === 'cinematic-tour') {
@@ -249,7 +265,7 @@ export function SeatViewHud() {
                 )}
               </button>
 
-              {cartSeatIds.length > 0 && (
+              {cartSeatIds.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => setBookingModalOpen(true)}
@@ -257,7 +273,15 @@ export function SeatViewHud() {
                 >
                   <Ticket className="w-3.5 h-3.5" /> Đặt ({cartSeatIds.length})
                 </button>
-              )}
+              ) : status === 'available' && showLifecycle.isBookable ? (
+                <button
+                  type="button"
+                  onClick={() => void handleDirectCheckout(seat.id)}
+                  className="gold-cta px-3.5 min-h-[38px] rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
+                >
+                  <Ticket className="w-3.5 h-3.5" /> Đặt &amp; Thanh toán
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
@@ -348,6 +372,21 @@ export function SeatViewHud() {
               {inCart ? 'Đã chọn' : '+ Chọn'}
             </button>
           </div>
+
+          {(cartSeatIds.length > 0 || (status === 'available' && showLifecycle.isBookable)) && (
+            <button
+              type="button"
+              onClick={() => void handleDirectCheckout(seat.id)}
+              className="gold-cta w-full py-2.5 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.99]"
+            >
+              <Ticket className="w-4 h-4 shrink-0" />
+              <span className="truncate">
+                {cartSeatIds.length > 0
+                  ? `Đặt & Thanh toán (${cartSeatIds.length} ghế • ${cartTotal.toLocaleString('vi-VN')}đ)`
+                  : `Đặt ghế ${seat.id} & Thanh toán`}
+              </span>
+            </button>
+          )}
         </div>
       </div>
     );
@@ -388,8 +427,29 @@ export function SeatViewHud() {
       </div>
     ) : null;
 
+  const floatingCartCheckoutPill =
+    !seat && cartSeatIds.length > 0 && !isMapPanelOpen && !pendingCheckout ? (
+      <div className="pointer-events-auto hidden lg:block fixed bottom-[76px] right-5 z-20">
+        <button
+          type="button"
+          onClick={() => setBookingModalOpen(true)}
+          className="gold-cta px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 shadow-2xl transition cursor-pointer active:scale-[0.98]"
+        >
+          <Ticket className="w-4 h-4 shrink-0" />
+          <span>
+            Đặt &amp; Thanh toán ({cartSeatIds.length} ghế • {cartTotal.toLocaleString('vi-VN')}đ)
+          </span>
+        </button>
+      </div>
+    ) : null;
+
   if (activeZonePill && !seat) {
-    return activeZonePill;
+    return (
+      <>
+        {activeZonePill}
+        {floatingCartCheckoutPill}
+      </>
+    );
   }
 
   // 5. EDITORIAL FIRST-IMPRESSION WATERMARK (Top-Left over Sky — pure luxury cinema!)
@@ -401,37 +461,40 @@ export function SeatViewHud() {
     !isShowDropdownOpen
   ) {
     return (
-      <div className="pointer-events-none hidden lg:flex fixed top-[78px] left-7 z-10 flex-col items-start max-w-[340px]">
-        <div className="text-[10px] uppercase tracking-[0.28em] text-[#F9DE91]/90 font-semibold drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-          Tam Đảo • Live in the Mist
-        </div>
-        <h1 className="font-editorial text-[42px] leading-[1.04] font-semibold text-white tracking-tight mt-1 drop-shadow-[0_6px_28px_rgba(0,0,0,0.8)]">
-          {show.artist}
-        </h1>
-        <p className="text-xs text-white/80 mt-1.5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
-          {show.dateLabel} • {show.timeLabel}
-        </p>
+      <>
+        <div className="pointer-events-none hidden lg:flex fixed top-[78px] left-7 z-10 flex-col items-start max-w-[340px]">
+          <div className="text-[10px] uppercase tracking-[0.28em] text-[#F9DE91]/90 font-semibold drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+            Tam Đảo • Live in the Mist
+          </div>
+          <h1 className="font-editorial text-[42px] leading-[1.04] font-semibold text-white tracking-tight mt-1 drop-shadow-[0_6px_28px_rgba(0,0,0,0.8)]">
+            {show.artist}
+          </h1>
+          <p className="text-xs text-white/80 mt-1.5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+            {show.dateLabel} • {show.timeLabel}
+          </p>
 
-        {/* Whisper-light Quick Entry Actions */}
-        <div className="pointer-events-auto flex items-center gap-2 mt-3.5">
-          <button
-            type="button"
-            onClick={() => enterSeatView('A1-10')}
-            className="glass-pill hover:border-[#E8B951]/70 px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-[#F9DE91] flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <Eye className="w-3.5 h-3.5" /> Ngồi thử 360°
-          </button>
-          <button
-            type="button"
-            onClick={() => setMapPanelOpen(true)}
-            className="glass-pill hover:border-white/40 px-3.5 py-1.5 rounded-full text-[11px] font-medium text-white/90 flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <MapIcon className="w-3.5 h-3.5 text-[#E8B951]" /> Chọn trên sơ đồ 2D
-          </button>
+          {/* Whisper-light Quick Entry Actions */}
+          <div className="pointer-events-auto flex items-center gap-2 mt-3.5">
+            <button
+              type="button"
+              onClick={() => enterSeatView('A1-10')}
+              className="glass-pill hover:border-[#E8B951]/70 px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-[#F9DE91] flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" /> Ngồi thử 360°
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapPanelOpen(true)}
+              className="glass-pill hover:border-white/40 px-3.5 py-1.5 rounded-full text-[11px] font-medium text-white/90 flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <MapIcon className="w-3.5 h-3.5 text-[#E8B951]" /> Chọn trên sơ đồ 2D
+            </button>
+          </div>
         </div>
-      </div>
+        {floatingCartCheckoutPill}
+      </>
     );
   }
 
-  return null;
+  return floatingCartCheckoutPill;
 }
