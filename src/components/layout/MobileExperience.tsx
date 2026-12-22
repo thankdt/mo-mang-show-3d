@@ -428,7 +428,7 @@ export function MobileExperience() {
       {isMobile2DPrimary && (
         <div className="fixed inset-0 z-20 flex flex-col bg-[#060C1B] text-white overflow-hidden">
           {/* Ultra-Slim Sticky Top Bar: Logo + Show Switcher + Tactile "Xem 3D" + Menu */}
-          <header className="shrink-0 px-2.5 pt-safe py-2 border-b border-white/10 bg-[#070E20]/98 backdrop-blur-xl flex items-center justify-between gap-2">
+          <header className="shrink-0 px-2.5 pt-safe pb-2 border-b border-white/10 bg-[#070E20]/98 backdrop-blur-xl flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               <button
                 type="button"
@@ -506,115 +506,115 @@ export function MobileExperience() {
       )}
 
       {/* ====================================================================
-          1B. SLEEK FLOATING MOBILE TOP HEADER (3D Mode & Secondary Pages)
+          1B. SLEEK FLOATING MOBILE TOP HEADER + HERO SUBTITLE (Single flow so they NEVER overlap on iOS/Android!)
          ==================================================================== */}
       {(hasPickedInitialShow || hasPickedShow) && !isMobile2DPrimary && (
-        <header className="pointer-events-none fixed top-0 inset-x-0 z-30 px-3 pt-safe pb-2 flex items-center justify-between gap-2">
-        {/* Left: Compact Brand Logo + Tappable Show Switcher Pill */}
-        <div className="pointer-events-auto flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveNav('seats');
-              resetCamera();
-            }}
-            className="shrink-0 active:scale-95 transition drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]"
-            aria-label="Mơ Màng Show — Về toàn cảnh 3D"
-          >
-            <MoMangLogo compact />
-          </button>
+        <div className="pointer-events-none fixed top-0 inset-x-0 z-30 flex flex-col">
+          <header className="px-3 pt-safe pb-2 flex items-center justify-between gap-2">
+            {/* Left: Compact Brand Logo + Tappable Show Switcher Pill */}
+            <div className="pointer-events-auto flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveNav('seats');
+                  resetCamera();
+                }}
+                className="shrink-0 active:scale-95 transition drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]"
+                aria-label="Mơ Màng Show — Về toàn cảnh 3D"
+              >
+                <MoMangLogo compact />
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setShowSheetOpen(true)}
-            className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[132px] sm:max-w-[230px] active:scale-[0.98] transition"
-            aria-label="Đổi đêm nhạc"
-          >
-            <img
-              src={assetUrl(show.posterImage)}
-              alt={show.artist}
-              className="w-6 h-6 rounded-full object-cover border border-[#E8B951]/55 shrink-0"
-            />
-            <div className="text-left min-w-0 leading-tight">
-              <div className="text-[11px] font-semibold text-white truncate">{show.artist}</div>
-              <div className="text-[9.5px] text-[#F9DE91]/90 truncate">{show.dateLabel}</div>
+              <button
+                type="button"
+                onClick={() => setShowSheetOpen(true)}
+                className="glass-pill rounded-full pl-1 pr-2 py-1 flex items-center gap-1.5 min-w-0 max-w-[132px] sm:max-w-[230px] active:scale-[0.98] transition"
+                aria-label="Đổi đêm nhạc"
+              >
+                <img
+                  src={assetUrl(show.posterImage)}
+                  alt={show.artist}
+                  className="w-6 h-6 rounded-full object-cover border border-[#E8B951]/55 shrink-0"
+                />
+                <div className="text-left min-w-0 leading-tight">
+                  <div className="text-[11px] font-semibold text-white truncate">{show.artist}</div>
+                  <div className="text-[9.5px] text-[#F9DE91]/90 truncate">{show.dateLabel}</div>
+                </div>
+                <ChevronDown className="w-3 h-3 text-[#F9DE91]/80 shrink-0" />
+              </button>
             </div>
-            <ChevronDown className="w-3 h-3 text-[#F9DE91]/80 shrink-0" />
-          </button>
-        </div>
 
-        {/* Right: 1-Tap Return to 2D Map (when in 3D) + Lighting Mood Pill + Menu Button */}
-        <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
-          {is3DExplore && (
-            <button
-              type="button"
-              onClick={handleSwitchTo2D}
-              className="glass-pill border border-[#E8B951]/45 rounded-full px-2.5 py-1.5 flex items-center gap-1 text-[10.5px] font-bold text-[#F9DE91] active:scale-95 transition whitespace-nowrap"
-              aria-label="Quay về sơ đồ vé 2D"
-            >
-              <MapIcon className="w-3.5 h-3.5 shrink-0" />
-              <span>2D</span>
-            </button>
-          )}
+            {/* Right: 1-Tap Return to 2D Map (when in 3D) + Lighting Mood Pill + Menu Button */}
+            <div className="pointer-events-auto flex items-center gap-1.5 shrink-0">
+              {is3DExplore && (
+                <button
+                  type="button"
+                  onClick={handleSwitchTo2D}
+                  className="glass-pill border border-[#E8B951]/45 rounded-full px-2.5 py-1.5 flex items-center gap-1 text-[10.5px] font-bold text-[#F9DE91] active:scale-95 transition whitespace-nowrap"
+                  aria-label="Quay về sơ đồ vé 2D"
+                >
+                  <MapIcon className="w-3.5 h-3.5 shrink-0" />
+                  <span>2D</span>
+                </button>
+              )}
 
-          <button
-            type="button"
-            onClick={cycleMood}
-            className="glass-pill rounded-full px-2.5 py-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-[#F9DE91] active:scale-95 transition whitespace-nowrap"
-            aria-label="Chuyển ánh sáng Đêm / Hoàng hôn / Ngày"
-          >
-            {lightingMood === 'night' ? (
-              <Moon className="w-3.5 h-3.5 shrink-0" />
-            ) : lightingMood === 'sunset' ? (
-              <Sunrise className="w-3.5 h-3.5 shrink-0" />
-            ) : (
-              <Sun className="w-3.5 h-3.5 shrink-0" />
+              <button
+                type="button"
+                onClick={cycleMood}
+                className="glass-pill rounded-full px-2.5 py-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-[#F9DE91] active:scale-95 transition whitespace-nowrap"
+                aria-label="Chuyển ánh sáng Đêm / Hoàng hôn / Ngày"
+              >
+                {lightingMood === 'night' ? (
+                  <Moon className="w-3.5 h-3.5 shrink-0" />
+                ) : lightingMood === 'sunset' ? (
+                  <Sunrise className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <Sun className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span className="hidden xs:inline">{MOOD_LABEL[lightingMood]}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMenuSheetOpen(true)}
+                className="relative glass-pill rounded-full w-9 h-9 flex items-center justify-center text-white active:scale-95 transition"
+                aria-label="Menu & Công cụ 3D"
+              >
+                <Menu className="w-4 h-4 text-[#F9DE91]" />
+                {ordersCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E8B951] text-[#141008] text-[9px] font-bold flex items-center justify-center">
+                    {ordersCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </header>
+
+          {/* 2. WHISPER-LIGHT MOBILE HERO SUBTITLE & QUICK 360° ENTRY (Initial Overview Only) */}
+          {!isMobileEntryOpen &&
+            is3DExplore &&
+            cameraMode === 'overview' &&
+            activePresetId === 'overview' &&
+            !activeSeat &&
+            !isMobileDrawerOpen && (
+              <div className="pointer-events-none px-3.5 pt-1 flex flex-col items-start max-w-[78vw]">
+                <span className="text-[9px] uppercase tracking-[0.22em] text-[#F9DE91]/90 font-semibold drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                  Tam Đảo • Live in the Mist
+                </span>
+                <h1 className="font-editorial text-[24px] leading-[1.08] font-semibold text-white line-clamp-2 drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
+                  {show.artist}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => enterSeatView('A1-10')}
+                  className="pointer-events-auto mt-1.5 glass-pill border border-[#E8B951]/45 px-2.5 py-1 rounded-full text-[10.5px] font-semibold text-[#F9DE91] flex items-center gap-1 active:scale-95 transition"
+                >
+                  <Eye className="w-3 h-3" /> Ngồi thử 360°
+                </button>
+              </div>
             )}
-            <span className="hidden xs:inline">{MOOD_LABEL[lightingMood]}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMenuSheetOpen(true)}
-            className="relative glass-pill rounded-full w-9 h-9 flex items-center justify-center text-white active:scale-95 transition"
-            aria-label="Menu & Công cụ 3D"
-          >
-            <Menu className="w-4 h-4 text-[#F9DE91]" />
-            {ordersCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#E8B951] text-[#141008] text-[9px] font-bold flex items-center justify-center">
-                {ordersCount}
-              </span>
-            )}
-          </button>
         </div>
-      </header>
       )}
-
-      {/* ====================================================================
-          2. WHISPER-LIGHT MOBILE HERO SUBTITLE & QUICK 360° ENTRY (Initial Overview Only)
-         ==================================================================== */}
-      {!isMobileEntryOpen &&
-        is3DExplore &&
-        cameraMode === 'overview' &&
-        activePresetId === 'overview' &&
-        !activeSeat &&
-        !isMobileDrawerOpen && (
-          <div className="pointer-events-none fixed top-[64px] left-3.5 z-10 flex flex-col items-start max-w-[72vw]">
-            <span className="text-[9px] uppercase tracking-[0.22em] text-[#F9DE91]/90 font-semibold drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-              Tam Đảo • Live in the Mist
-            </span>
-            <h1 className="font-editorial text-[26px] leading-[1.05] font-semibold text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
-              {show.artist}
-            </h1>
-            <button
-              type="button"
-              onClick={() => enterSeatView('A1-10')}
-              className="pointer-events-auto mt-1.5 glass-pill border border-[#E8B951]/45 px-2.5 py-1 rounded-full text-[10.5px] font-semibold text-[#F9DE91] flex items-center gap-1 active:scale-95 transition"
-            >
-              <Eye className="w-3 h-3" /> Ngồi thử 360°
-            </button>
-          </div>
-        )}
 
       {/* ====================================================================
           3. FLOATING MOBILE SEAT INSPECTOR CARD (Sits neatly above Zone Strip!)

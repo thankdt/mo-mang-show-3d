@@ -72,7 +72,7 @@ export function SeatViewHud() {
     const stop = CINEMATIC_TOUR_STOPS[tourStopIndex] ?? CINEMATIC_TOUR_STOPS[0];
     return (
       <div
-        className={`pointer-events-auto fixed top-20 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-lg ${
+        className={`pointer-events-auto fixed top-below-mobile-header lg:top-20 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-lg ${
           mobileViewMode === '2d' ? 'hidden lg:block' : ''
         }`}
       >
@@ -104,7 +104,7 @@ export function SeatViewHud() {
   if (cameraMode === 'free-explore' || cameraMode === 'first-person') {
     return (
       <div
-        className={`pointer-events-auto fixed top-20 left-1/2 -translate-x-1/2 z-20 ${
+        className={`pointer-events-auto fixed top-below-mobile-header lg:top-20 left-1/2 -translate-x-1/2 z-20 ${
           mobileViewMode === '2d' ? 'hidden lg:block' : ''
         }`}
       >
@@ -139,7 +139,7 @@ export function SeatViewHud() {
       <>
         {/* Subtle whisper-quiet 360° look hint at top */}
         <div
-          className={`pointer-events-none fixed top-[66px] left-1/2 -translate-x-1/2 z-20 max-w-[92vw] ${
+          className={`pointer-events-none fixed top-below-mobile-header lg:top-[66px] left-1/2 -translate-x-1/2 z-20 max-w-[92vw] ${
             mobileViewMode === '2d' ? 'hidden lg:flex' : 'flex'
           }`}
         >

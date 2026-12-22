@@ -382,7 +382,7 @@ export function SecondaryViews() {
       onClick={(e) => {
         if (e.target === e.currentTarget) setActiveNav('seats');
       }}
-      className="fixed inset-x-0 top-[58px] lg:top-14 bottom-0 z-30 bg-[#050912]/14 overflow-y-auto p-3 sm:p-4 md:p-8 pb-safe flex justify-center"
+      className="fixed inset-x-0 top-below-mobile-header lg:top-14 bottom-0 z-30 bg-[#050912]/14 overflow-y-auto p-3 sm:p-4 md:p-8 pb-safe flex justify-center"
     >
       <div className="w-full max-w-5xl my-auto">
         <div className="rounded-2xl bg-[#080E1B]/72 backdrop-blur-xl border border-[#E8B951]/42 overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.62)]">

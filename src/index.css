@@ -125,6 +125,12 @@
 }
 
 /* Mobile Safe-Area & Touch Utilities */
+@layer utilities {
+  .top-below-mobile-header {
+    top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.5rem);
+  }
+}
+
 .pt-safe {
   padding-top: max(0.75rem, env(safe-area-inset-top));
 }

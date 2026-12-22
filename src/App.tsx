@@ -543,7 +543,7 @@ export function App() {
         <button
           type="button"
           onClick={() => setZenFullscreen(false)}
-          className="pointer-events-auto fixed top-4 right-4 z-40 spatial-glass px-4 py-2 rounded-full text-xs font-semibold text-[#F9DE91] flex items-center gap-1.5 cursor-pointer"
+          className="pointer-events-auto fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-40 spatial-glass px-4 py-2 rounded-full text-xs font-semibold text-[#F9DE91] flex items-center gap-1.5 cursor-pointer"
         >
           <Minimize2 className="w-3.5 h-3.5" /> Hiện lại giao diện
         </button>
@@ -563,7 +563,7 @@ export function App() {
 
       {/* Subtle Transient Toast Notification (positioned cleanly below Mobile utility bar!) */}
       {toastMessage && (
-        <div className="pointer-events-none fixed top-[104px] lg:top-[74px] left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-3.5 py-1.5 rounded-full spatial-glass border border-[#E8B951]/55 text-[11px] lg:text-xs font-medium text-[#F9DE91] text-center truncate shadow-xl">
+        <div className="pointer-events-none fixed top-[calc(max(0.75rem,env(safe-area-inset-top))+5.75rem)] lg:top-[74px] left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-3.5 py-1.5 rounded-full spatial-glass border border-[#E8B951]/55 text-[11px] lg:text-xs font-medium text-[#F9DE91] text-center truncate shadow-xl">
           {toastMessage}
         </div>
       )}
