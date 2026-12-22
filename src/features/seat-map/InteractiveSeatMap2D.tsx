@@ -434,9 +434,9 @@ export function InteractiveSeatMap2D({
         onTouchCancel={handleTouchEnd}
       >
         <svg
-          viewBox={mobileHero ? '2 -34 624 486' : '2 6 624 446'}
+          viewBox={mobileHero ? '2 0 624 454' : '2 6 624 446'}
           className="w-full h-full"
-          preserveAspectRatio={mobileHero ? 'xMidYMin meet' : 'xMidYMid meet'}
+          preserveAspectRatio="xMidYMid meet"
         >
           <defs>
             {/* Seamless circular ambient stage glow (fades smoothly to 0 before edge — zero seams on Mobile or PC!) */}

@@ -331,8 +331,12 @@ export function RightBookingSidebar({
           </div>
         )}
 
-        {/* 2. HERO FLEX-1 MAIN AREA: Full-Bleed Official 2D Map OR Clean Full-Height Seat List */}
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+        {/* 2. HERO FLEX-1 MAIN AREA: Full-Bleed Official 2D Map (guaranteed crisp height) OR Full-Height Seat List */}
+        <div
+          className={`flex-1 flex flex-col overflow-hidden ${
+            sidebarTab === 'map' ? 'min-h-[235px]' : 'min-h-0'
+          }`}
+        >
           {sidebarTab === 'map' ? (
             <InteractiveSeatMap2D mobileHero statusBadge={statusBadge} />
           ) : (
@@ -412,49 +416,131 @@ export function RightBookingSidebar({
           )}
         </div>
 
-        {/* 3. Sleek 1-Row Horizontal Swipeable Zone Rail (Auto-Zooms Map on Tap — Zero 5-Row Wall!) */}
-        <div
-          className={`shrink-0 bg-[#060D20] border-t border-white/10 px-2.5 py-2 ${
-            !showLifecycle.isBookable && cartSeatIds.length === 0 && !activeSeat ? 'pb-safe' : ''
-          }`}
-        >
+        {/* 3. Scientific Full 3x5 Zone Grid on Map Tab (All 15 zones visible at once — eliminates empty sky void!); Slim 1-Row Rail on List Tab */}
+        {sidebarTab === 'map' ? (
           <div
-            ref={zoneRailRef}
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x snap-mandatory"
+            className={`shrink-0 bg-gradient-to-b from-[#071024] to-[#060C1C] border-t border-white/[0.10] px-2.5 pt-2 pb-2 max-h-[40dvh] overflow-y-auto ${
+              !showLifecycle.isBookable && cartSeatIds.length === 0 && !activeSeat ? 'pb-safe' : ''
+            }`}
           >
-            <button
-              type="button"
-              data-zone="ALL"
-              onClick={() => setFilterZone('ALL')}
-              className={`shrink-0 snap-start px-3 py-1 rounded-full text-[11px] border transition whitespace-nowrap ${
-                filterZone === 'ALL'
-                  ? 'bg-[#E8B951] text-[#141008] border-[#F9DE91] font-bold shadow-[0_2px_10px_rgba(232,185,81,0.3)]'
-                  : 'bg-white/[0.05] text-white/75 border-white/10 font-medium'
-              }`}
-            >
-              Tất cả
-            </button>
-            {MACRO_ZONES.map((z) => {
-              const active = filterZone === z.label;
-              const shortLabel = COMPACT_ZONE_LABELS[z.label] ?? z.label;
-              return (
+            <div className="flex items-center justify-between px-0.5 mb-1.5">
+              <span className="text-[9.5px] uppercase tracking-[0.15em] font-bold text-white/45">
+                Phóng to nhanh theo khu
+              </span>
+              {filterZone !== 'ALL' ? (
                 <button
-                  key={z.label}
-                  data-zone={z.label}
                   type="button"
-                  onClick={() => setFilterZone(active ? 'ALL' : z.label)}
-                  className={`shrink-0 snap-start px-2.5 py-1 rounded-full text-[11px] border transition whitespace-nowrap ${
-                    active
-                      ? 'bg-[#E8B951]/[0.22] text-[#F9DE91] border-[#E8B951]/70 font-bold shadow-sm'
-                      : 'bg-white/[0.05] text-white/75 border-white/10 font-medium'
+                  onClick={() => setFilterZone('ALL')}
+                  className="text-[10.5px] font-semibold text-[#F9DE91] active:opacity-80"
+                >
+                  Về toàn cảnh
+                </button>
+              ) : (
+                <span className="text-[10px] text-white/40">Chạm khu để phóng to</span>
+              )}
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                data-zone="ALL"
+                onClick={() => setFilterZone('ALL')}
+                className={`rounded-lg px-1.5 py-1.5 border text-center transition active:scale-[0.97] flex flex-col items-center justify-center ${
+                  filterZone === 'ALL'
+                    ? 'bg-gradient-to-b from-[#F3CE74] to-[#D49E35] text-[#141008] border-[#F9DE91] shadow-[0_3px_10px_rgba(232,185,81,0.28)]'
+                    : 'bg-white/[0.04] text-white/85 border-white/[0.08]'
+                }`}
+              >
+                <span className="text-[11px] font-bold leading-tight">Tất cả</span>
+                <span
+                  className={`text-[9.5px] tabular-nums leading-tight mt-0.5 ${
+                    filterZone === 'ALL' ? 'text-[#141008]/75 font-semibold' : 'text-white/45'
                   }`}
                 >
-                  {shortLabel} <span className="opacity-55 text-[10px]">({z.count})</span>
-                </button>
-              );
-            })}
+                  {seatAvailability.totalAvailable} trống
+                </span>
+              </button>
+              {MACRO_ZONES.map((z) => {
+                const active = filterZone === z.label;
+                const shortLabel = COMPACT_ZONE_LABELS[z.label] ?? z.label;
+                const zoneAvail = seatAvailability.byZone[z.label] ?? 0;
+                const soldOut = zoneAvail === 0;
+                return (
+                  <button
+                    key={z.label}
+                    data-zone={z.label}
+                    type="button"
+                    onClick={() => setFilterZone(active ? 'ALL' : z.label)}
+                    className={`rounded-lg px-1.5 py-1.5 border text-center transition active:scale-[0.97] flex flex-col items-center justify-center min-w-0 ${
+                      active
+                        ? 'bg-gradient-to-b from-[#E8B951]/25 to-[#C9922A]/[0.12] text-[#F9DE91] border-[#E8B951]/75 shadow-[0_3px_10px_rgba(232,185,81,0.18)]'
+                        : soldOut
+                          ? 'bg-white/[0.02] text-white/40 border-white/[0.05]'
+                          : 'bg-white/[0.04] text-white/85 border-white/[0.08]'
+                    }`}
+                  >
+                    <span className="text-[11px] font-bold leading-tight truncate max-w-full">
+                      {shortLabel}
+                    </span>
+                    <span
+                      className={`text-[9.5px] tabular-nums leading-tight mt-0.5 ${
+                        active
+                          ? 'text-[#F9DE91]/85 font-semibold'
+                          : soldOut
+                            ? 'text-rose-300/60'
+                            : 'text-white/45'
+                      }`}
+                    >
+                      {soldOut ? 'Hết chỗ' : `${zoneAvail} trống`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div
+            className={`shrink-0 bg-[#060D20] border-t border-white/10 px-2.5 py-2 ${
+              !showLifecycle.isBookable && cartSeatIds.length === 0 && !activeSeat ? 'pb-safe' : ''
+            }`}
+          >
+            <div
+              ref={zoneRailRef}
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x snap-mandatory"
+            >
+              <button
+                type="button"
+                data-zone="ALL"
+                onClick={() => setFilterZone('ALL')}
+                className={`shrink-0 snap-start px-3 py-1 rounded-full text-[11px] border transition whitespace-nowrap ${
+                  filterZone === 'ALL'
+                    ? 'bg-[#E8B951] text-[#141008] border-[#F9DE91] font-bold shadow-[0_2px_10px_rgba(232,185,81,0.3)]'
+                    : 'bg-white/[0.05] text-white/75 border-white/10 font-medium'
+                }`}
+              >
+                Tất cả
+              </button>
+              {MACRO_ZONES.map((z) => {
+                const active = filterZone === z.label;
+                const shortLabel = COMPACT_ZONE_LABELS[z.label] ?? z.label;
+                return (
+                  <button
+                    key={z.label}
+                    data-zone={z.label}
+                    type="button"
+                    onClick={() => setFilterZone(active ? 'ALL' : z.label)}
+                    className={`shrink-0 snap-start px-2.5 py-1 rounded-full text-[11px] border transition whitespace-nowrap ${
+                      active
+                        ? 'bg-[#E8B951]/[0.22] text-[#F9DE91] border-[#E8B951]/70 font-bold shadow-sm'
+                        : 'bg-white/[0.05] text-white/75 border-white/10 font-medium'
+                    }`}
+                  >
+                    {shortLabel} <span className="opacity-55 text-[10px]">({z.count})</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* 4. Contextual Compact Seat Inspector / Active Cart Strip (Only visible when needed!) */}
         {activeSeat && (() => {
