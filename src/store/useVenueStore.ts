@@ -172,6 +172,7 @@ interface VenueState {
   setMapPanelOpen: (open: boolean) => void;
   toggleMapPanel: () => void;
   setShowDropdownOpen: (open: boolean) => void;
+  setHasPickedShow: (val: boolean) => void;
   setMobileDrawerOpen: (open: boolean) => void;
   setSellerPortalOpen: (open: boolean) => void;
   applySellerReferral: (code: string, fullName: string, roleLabel: string) => void;
@@ -371,6 +372,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   setMapPanelOpen: (open) => set({ isMapPanelOpen: open }),
   toggleMapPanel: () => set((s) => ({ isMapPanelOpen: !s.isMapPanelOpen })),
   setShowDropdownOpen: (open) => set({ isShowDropdownOpen: open }),
+  setHasPickedShow: (val) => set({ hasPickedShow: val }),
   setMobileDrawerOpen: (open) => set({ isMobileDrawerOpen: open }),
   setSellerPortalOpen: (open) => set({ isSellerPortalOpen: open }),
   applySellerReferral: (code, fullName, roleLabel) => {

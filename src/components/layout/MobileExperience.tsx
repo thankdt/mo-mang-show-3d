@@ -121,13 +121,14 @@ export function MobileExperience() {
   const setSellerPortalOpen = useVenueStore((s) => s.setSellerPortalOpen);
   const savedSeller = getSavedSellerSession();
   const setBookingModalOpen = useVenueStore((s) => s.setBookingModalOpen);
-  const sceneLoaded = useVenueStore((s) => s.sceneLoaded);
   const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
+  const setHasPickedShow = useVenueStore((s) => s.setHasPickedShow);
 
   const [hasPickedInitialShow, setHasPickedInitialShow] = useState(false);
   const [showSheetOpen, setShowSheetOpen] = useState(false);
   const [menuSheetOpen, setMenuSheetOpen] = useState(false);
   const presetStripRef = useRef<HTMLDivElement>(null);
+  const entryListRef = useRef<HTMLDivElement>(null);
 
   // Idle-prefetch the 2D Seat Map chunk right after first paint so tapping any show opens instantly!
   useEffect(() => {
@@ -219,6 +220,17 @@ export function MobileExperience() {
     setHasPickedInitialShow(true);
   };
 
+  const handleGoHome = () => {
+    setShowSheetOpen(false);
+    setMenuSheetOpen(false);
+    setMobileDrawerOpen(false);
+    focusSeat(null);
+    setActiveNav('seats');
+    setMobileViewMode('2d');
+    setHasPickedShow(false);
+    setHasPickedInitialShow(false);
+  };
+
   return (
     <div className="lg:hidden">
       {/* ====================================================================
@@ -233,29 +245,34 @@ export function MobileExperience() {
           aria-modal="true"
           aria-label="Chọn đêm nhạc Mơ Màng Show Tam Đảo"
         >
-          {/* Instant Tam Đảo Sunset Stage Atmospheric Backdrop (Phương án 1: 0ms load, zero WebGL drag) */}
-          {!sceneLoaded && (
-            <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-              <img
-                src={assetUrl('images/official/gallery-05-twilight-wide.webp')}
-                alt=""
-                decoding="async"
-                {...({ fetchpriority: 'high' } as Record<string, string>)}
-                className="w-full h-full object-cover object-[42%_20%] scale-[1.08] brightness-[0.86] saturate-[1.18]"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'radial-gradient(ellipse 95% 42% at 50% 15%, rgba(246, 152, 78, 0.28) 0%, rgba(168, 85, 118, 0.14) 48%, transparent 78%), linear-gradient(180deg, rgba(18, 12, 24, 0.64) 0%, rgba(16, 12, 24, 0.34) 36%, rgba(10, 12, 22, 0.68) 72%, rgba(7, 10, 18, 0.90) 100%)',
-                }}
-              />
-            </div>
-          )}
+          {/* Instant Tam Đảo Sunset Stage Atmospheric Backdrop (always shown cleanly on Mobile Home!) */}
+          <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+            <img
+              src={assetUrl('images/official/gallery-05-twilight-wide.webp')}
+              alt=""
+              decoding="async"
+              {...({ fetchpriority: 'high' } as Record<string, string>)}
+              className="w-full h-full object-cover object-[42%_20%] scale-[1.08] brightness-[0.86] saturate-[1.18]"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(ellipse 95% 42% at 50% 15%, rgba(246, 152, 78, 0.28) 0%, rgba(168, 85, 118, 0.14) 48%, transparent 78%), linear-gradient(180deg, rgba(18, 12, 24, 0.64) 0%, rgba(16, 12, 24, 0.34) 36%, rgba(10, 12, 22, 0.68) 72%, rgba(7, 10, 18, 0.90) 100%)',
+              }}
+            />
+          </div>
 
           {/* Ultra-Slim Single-Row Sticky Header (~54px — frees ~150px for show list!) */}
-          <header className="relative z-10 shrink-0 px-3.5 pt-safe pb-2.5 border-b border-white/12 bg-[#120D1D]/68 backdrop-blur-xl flex items-center justify-between gap-2">
-            <MoMangLogo compact className="h-8 w-auto" />
+          <header className="relative z-10 shrink-0 px-3.5 pt-safe pb-2.5 border-b border-white/[0.12] bg-[#120D1D]/70 backdrop-blur-xl flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => entryListRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="shrink-0 active:scale-95 transition"
+              aria-label="Mơ Màng Show — Trang chủ"
+            >
+              <MoMangLogo compact className="h-8 w-auto" />
+            </button>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
@@ -281,7 +298,10 @@ export function MobileExperience() {
           </header>
 
           {/* Scrollable Compact Type-A Show List (3-4 shows visible per screen!) */}
-          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto px-3 pt-3 pb-safe space-y-2.5">
+          <div
+            ref={entryListRef}
+            className="relative z-10 flex-1 min-h-0 overflow-y-auto px-3 pt-3 pb-safe space-y-2.5"
+          >
             {/* Inline Scrolling Section Title (scrolls cleanly out of the way!) */}
             <div className="px-1 pb-0.5 flex items-baseline justify-between gap-2">
               <h1 className="text-[17px] font-bold tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]">
@@ -425,14 +445,14 @@ export function MobileExperience() {
          ==================================================================== */}
       {isMobile2DPrimary && (
         <div className="fixed inset-0 z-20 flex flex-col bg-[#060C1B] text-white overflow-hidden">
-          {/* Ultra-Slim Sticky Top Bar: Logo + Show Switcher + Tactile "Xem 3D" + Menu */}
-          <header className="shrink-0 px-2.5 pt-safe pb-2 border-b border-white/10 bg-[#070E20]/98 backdrop-blur-xl flex items-center justify-between gap-2">
+          {/* Ultra-Slim Sticky Top Bar: Logo (Home) + Show Switcher + Tactile "Xem 3D" + Menu */}
+          <header className="shrink-0 px-2.5 pt-safe pb-2 border-b border-white/10 bg-[#070E20]/[0.98] backdrop-blur-xl flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <button
                 type="button"
-                onClick={() => setShowSheetOpen(true)}
+                onClick={handleGoHome}
                 className="shrink-0 active:scale-95 transition"
-                aria-label="Mơ Màng Show — Đổi đêm nhạc"
+                aria-label="Mơ Màng Show — Về trang chủ"
               >
                 <MoMangLogo compact className="h-8 w-auto" />
               </button>
@@ -519,12 +539,9 @@ export function MobileExperience() {
             <div className="pointer-events-auto flex items-center gap-2 min-w-0">
               <button
                 type="button"
-                onClick={() => {
-                  setActiveNav('seats');
-                  resetCamera();
-                }}
+                onClick={handleGoHome}
                 className="shrink-0 active:scale-95 transition drop-shadow-[0_2px_10px_rgba(0,0,0,0.7)]"
-                aria-label="Mơ Màng Show — Về toàn cảnh 3D"
+                aria-label="Mơ Màng Show — Về trang chủ"
               >
                 <MoMangLogo compact />
               </button>
