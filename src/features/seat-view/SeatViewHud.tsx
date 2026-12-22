@@ -463,14 +463,14 @@ export function SeatViewHud() {
   ) {
     return (
       <>
-        <div className="pointer-events-none hidden lg:flex fixed top-[82px] left-7 z-10 flex-col items-start max-w-[380px]">
-          <div className="text-[10px] uppercase tracking-[0.26em] text-[#F9DE91]/90 font-semibold drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+        <div className="pointer-events-none hidden lg:flex fixed top-[82px] left-7 z-10 flex-col items-start max-w-[min(560px,46vw)]">
+          <div className="text-[9.5px] uppercase tracking-[0.24em] text-[#F9DE91]/90 font-semibold drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
             Tam Đảo • Live in the Mist
           </div>
-          <h1 className="font-editorial text-[28px] xl:text-[34px] leading-[1.12] font-bold text-white tracking-[-0.02em] line-clamp-2 mt-1 drop-shadow-[0_6px_28px_rgba(0,0,0,0.85)]">
+          <h1 className="font-editorial text-[21px] xl:text-[24px] leading-tight font-bold text-white tracking-[-0.015em] whitespace-nowrap truncate max-w-full mt-1 drop-shadow-[0_4px_20px_rgba(0,0,0,0.88)]">
             {formatShowDisplayName(show.artist)}
           </h1>
-          <p className="text-xs font-medium text-white/85 mt-1.5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+          <p className="text-xs font-medium text-white/85 mt-1 drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
             {show.dateLabel} • {show.timeLabel}
           </p>
 
