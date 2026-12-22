@@ -577,6 +577,8 @@ export function SecondaryViews() {
                           <SmartPosterImage
                             src={assetUrl(sh.posterImage)}
                             alt={sh.artist}
+                            fallbackTitle={sh.artist}
+                            fallbackDate={sh.dateLabel}
                             className="w-full aspect-[4/5]"
                           />
                           <div className="p-2">
@@ -671,7 +673,9 @@ export function SecondaryViews() {
                             <SmartPosterImage
                               src={assetUrl(sh.posterImage)}
                               alt={sh.title}
-                              className="w-full aspect-[4/3] md:aspect-auto md:h-full"
+                              fallbackTitle={sh.artist}
+                              fallbackDate={sh.dateLabel}
+                              className="w-full h-[180px] md:h-full"
                             />
                           </div>
                           <div className="p-4 flex-1 flex flex-col justify-between gap-3">

@@ -328,19 +328,21 @@ export function MobileExperience() {
                     key={sh.id}
                     type="button"
                     onClick={() => handleEnterShow(sh.id, sh.artist)}
-                    className={`w-full text-left rounded-2xl p-2.5 border backdrop-blur-xl transition active:scale-[0.985] flex items-stretch gap-3 shadow-[0_10px_28px_rgba(0,0,0,0.42)] ${
+                    className={`w-full text-left rounded-2xl p-2.5 border backdrop-blur-xl transition active:scale-[0.985] flex items-center gap-3 shadow-[0_10px_28px_rgba(0,0,0,0.42)] ${
                       isFeatured
                         ? 'bg-[#19141C]/80 border-[#E8B951]/60 shadow-[0_10px_32px_rgba(0,0,0,0.52)]'
                         : 'bg-[#0E121E]/76 border-white/15'
                     }`}
                   >
-                    {/* Left: Uncropped 4:5 Portrait Poster (zero text overlap, faces 100% preserved!) */}
+                    {/* Left: Exact Fixed 4:5 Portrait Poster (immune to iOS Safari flex stretch, zero blurry bars!) */}
                     <SmartPosterImage
                       src={assetUrl(sh.posterImage)}
                       alt={sh.title}
-                      loading={idx < 4 ? 'eager' : 'lazy'}
-                      fetchPriority={idx === 0 ? 'high' : idx < 3 ? 'auto' : 'low'}
-                      className="w-[100px] sm:w-[116px] aspect-[4/5] rounded-xl border border-white/15 shrink-0"
+                      fallbackTitle={sh.artist}
+                      fallbackDate={sh.dateLabel}
+                      loading={idx < 6 ? 'eager' : 'lazy'}
+                      fetchPriority={idx === 0 ? 'high' : idx < 4 ? 'auto' : 'low'}
+                      className="w-[96px] h-[120px] sm:w-[112px] sm:h-[140px] rounded-xl border border-white/15 shrink-0"
                     />
 
                     {/* Right: Crisp Unified Hierarchy (Title, 1x Date/Time, Price + Gold CTA) */}
@@ -940,7 +942,10 @@ export function MobileExperience() {
                       <SmartPosterImage
                         src={assetUrl(sh.posterImage)}
                         alt={sh.artist}
-                        className="w-11 aspect-[4/5] rounded-xl shrink-0 border border-white/15"
+                        fallbackTitle={sh.artist}
+                        fallbackDate={sh.dateLabel}
+                        compactFallback
+                        className="w-[44px] h-[55px] rounded-xl shrink-0 border border-white/15"
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
