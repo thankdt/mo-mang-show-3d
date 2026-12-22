@@ -770,26 +770,26 @@ export function RightBookingSidebar({
               )}
             </div>
 
-            {/* RIGHT CONTROL & BOOKING SIDEBAR (Executive Structured Pro Layout) */}
-            <div className="w-[348px] xl:w-[376px] shrink-0 border-l border-white/[0.08] bg-gradient-to-b from-[#091124] via-[#070E1E] to-[#050A16] flex flex-col overflow-hidden">
-              <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
+            {/* RIGHT CONTROL & BOOKING SIDEBAR (Executive Compact Pro Layout — Full Zone Grid Above The Fold) */}
+            <div className="w-[344px] xl:w-[368px] shrink-0 border-l border-white/[0.08] bg-gradient-to-b from-[#091124] via-[#070E1E] to-[#050A16] flex flex-col overflow-hidden">
+              <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
                 {showLifecycle.noticeText && (
                   <div
-                    className={`px-3 py-2 rounded-xl text-[11.5px] font-medium leading-snug ${showLifecycle.darkBadgeClass}`}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium leading-snug ${showLifecycle.darkBadgeClass}`}
                   >
                     <strong className="font-bold mr-1">[{showLifecycle.label}]</strong>
                     {showLifecycle.noticeText}
                   </div>
                 )}
 
-                {/* 0. Live Availability Telemetry Strip + 1-Click Reset */}
-                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.07]">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="relative flex h-2 w-2 shrink-0">
+                {/* 0. Slim Live Availability Header Line + 1-Click Reset */}
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.03] border border-white/[0.06]">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="relative flex h-1.5 w-1.5 shrink-0">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
                     </span>
-                    <span className="text-[11.5px] font-medium text-white/75 truncate tabular-nums">
+                    <span className="text-[11px] font-medium text-white/75 truncate tabular-nums">
                       Còn{' '}
                       <strong className="font-bold text-white">
                         {seatAvailability.totalAvailable}
@@ -806,21 +806,21 @@ export function RightBookingSidebar({
                         setOnlyAvailable(false);
                         setSearchQuery('');
                       }}
-                      className="shrink-0 text-[11px] font-semibold text-[#F9DE91] hover:text-white transition cursor-pointer"
+                      className="shrink-0 text-[10.5px] font-semibold text-[#F9DE91] hover:text-white transition cursor-pointer"
                     >
                       Đặt lại lọc
                     </button>
                   ) : (
-                    <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-emerald-300/80">
+                    <span className="shrink-0 text-[9.5px] font-semibold uppercase tracking-wider text-emerald-300/80">
                       Realtime
                     </span>
                   )}
                 </div>
 
-                {/* 1. Sleek Search + Available-Only Filter Row */}
-                <div className="flex items-center gap-2">
+                {/* 1. Compact Search + Available-Only Filter Row */}
+                <div className="flex items-center gap-1.5">
                   <div className="relative flex-1 min-w-0">
-                    <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="seat-search-desktop"
                       name="seatSearch"
@@ -829,25 +829,25 @@ export function RightBookingSidebar({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Tìm mã ghế (VD: A1-10)..."
-                      className="w-full pl-8 pr-7 py-2 rounded-xl bg-white/[0.04] border border-white/[0.10] hover:border-white/20 text-xs text-white placeholder:text-white/40 focus:border-[#E8B951]/65 focus:bg-[#0B152C] focus:ring-2 focus:ring-[#E8B951]/15 outline-none transition"
+                      className="w-full pl-8 pr-6 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.10] hover:border-white/20 text-[11.5px] text-white placeholder:text-white/40 focus:border-[#E8B951]/65 focus:bg-[#0B152C] focus:ring-2 focus:ring-[#E8B951]/15 outline-none transition"
                     />
                     {searchQuery && (
                       <button
                         type="button"
                         onClick={() => setSearchQuery('')}
                         aria-label="Xóa tìm kiếm"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/45 hover:text-white cursor-pointer"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-white/45 hover:text-white cursor-pointer"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-3 h-3" />
                       </button>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => setOnlyAvailable(!onlyAvailable)}
-                    className={`px-3 py-2 rounded-xl text-[11.5px] font-semibold border transition cursor-pointer shrink-0 flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition cursor-pointer shrink-0 flex items-center gap-1.5 whitespace-nowrap ${
                       onlyAvailable
-                        ? 'bg-emerald-500/[0.18] text-emerald-200 border-emerald-400/50 shadow-[0_0_12px_rgba(16,185,129,0.16)]'
+                        ? 'bg-emerald-500/[0.18] text-emerald-200 border-emerald-400/50 shadow-[0_0_10px_rgba(16,185,129,0.16)]'
                         : 'bg-white/[0.04] text-white/75 border-white/[0.10] hover:bg-white/[0.08] hover:text-white'
                     }`}
                   >
@@ -860,24 +860,24 @@ export function RightBookingSidebar({
                   </button>
                 </div>
 
-                {/* 2. Tier Price Filter Cards (Color Swatch + Live Show Price + Live Available!) */}
-                <div className="space-y-2">
+                {/* 2. Ultra-Compact 2-Line Tier Price Filter Cards */}
+                <div className="space-y-1.5">
                   <div className="flex items-center justify-between px-0.5">
-                    <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-white/45">
+                    <span className="text-[9.5px] uppercase tracking-[0.15em] font-bold text-white/45">
                       Hạng vé &amp; Giá niêm yết
                     </span>
                     {filterTier !== 'ALL' && (
                       <button
                         type="button"
                         onClick={() => setFilterTier('ALL')}
-                        className="text-[11px] font-semibold text-[#F9DE91] hover:underline cursor-pointer"
+                        className="text-[10.5px] font-semibold text-[#F9DE91] hover:underline cursor-pointer"
                       >
                         Tất cả hạng
                       </button>
                     )}
                   </div>
                   <div
-                    className={`grid gap-2 ${
+                    className={`grid gap-1.5 ${
                       showActiveTiers.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
                     }`}
                   >
@@ -892,55 +892,57 @@ export function RightBookingSidebar({
                           key={t}
                           type="button"
                           onClick={() => setFilterTier(active ? 'ALL' : t)}
-                          className={`group rounded-xl px-3 py-2.5 border text-left transition cursor-pointer flex items-start justify-between gap-2 ${
+                          className={`group rounded-lg px-2.5 py-1.5 border text-left transition cursor-pointer ${
                             active
-                              ? 'bg-[#E8B951]/[0.14] border-[#E8B951]/70 shadow-[0_4px_16px_rgba(232,185,81,0.16)]'
+                              ? 'bg-[#E8B951]/[0.14] border-[#E8B951]/70 shadow-[0_3px_12px_rgba(232,185,81,0.16)]'
                               : 'bg-white/[0.035] border-white/[0.08] hover:bg-white/[0.07] hover:border-white/20'
                           } ${dimmed ? 'opacity-50 hover:opacity-85' : 'opacity-100'}`}
                         >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
                               <span
-                                className="w-2.5 h-2.5 rounded-[3px] shrink-0 shadow-sm"
+                                className="w-2 h-2 rounded-[3px] shrink-0"
                                 style={{ backgroundColor: tierColor }}
                               />
-                              <span className="text-xs font-bold text-white truncate">
+                              <span className="text-[11.5px] font-bold text-white truncate">
                                 {TIER_META[t].shortLabel}
                               </span>
                             </div>
-                            <div className="text-[12px] font-bold text-[#F9DE91] tabular-nums mt-1 leading-tight">
+                            <span className="text-[11.5px] font-bold text-[#F9DE91] tabular-nums shrink-0">
                               {tierPrice.toLocaleString('vi-VN')}đ
-                            </div>
-                            <div className="text-[10px] text-white/50 tabular-nums mt-0.5">
-                              {tierAvail > 0 ? `Còn ${tierAvail} ghế` : 'Đã hết chỗ'}
-                            </div>
+                            </span>
                           </div>
-                          <span
-                            className={`w-4 h-4 mt-0.5 rounded-full border flex items-center justify-center shrink-0 transition ${
-                              active
-                                ? 'bg-[#E8B951] border-[#F9DE91] text-[#141008]'
-                                : 'border-white/20 text-transparent group-hover:border-white/35'
-                            }`}
-                          >
-                            <Check className="w-2.5 h-2.5 stroke-[3]" />
-                          </span>
+                          <div className="flex items-center justify-between gap-1 mt-0.5">
+                            <span className="text-[10px] text-white/50 tabular-nums truncate">
+                              {tierAvail > 0 ? `Còn ${tierAvail} ghế` : 'Đã hết chỗ'}
+                            </span>
+                            <span
+                              className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 transition ${
+                                active
+                                  ? 'bg-[#E8B951] border-[#F9DE91] text-[#141008]'
+                                  : 'border-white/20 text-transparent group-hover:border-white/35'
+                              }`}
+                            >
+                              <Check className="w-2 h-2 stroke-[3]" />
+                            </span>
+                          </div>
                         </button>
                       );
                     })}
                   </div>
                 </div>
 
-                {/* 3. Symmetrical 3x5 Live Availability Zone Quick-Zoom Grid */}
-                <div className="space-y-2">
+                {/* 3. Symmetrical 3x5 Live Availability Zone Quick-Zoom Grid (All 15 Tiles Fit Full!) */}
+                <div className="space-y-1.5">
                   <div className="flex items-center justify-between px-0.5">
-                    <span className="text-[10px] uppercase tracking-[0.16em] font-bold text-white/45">
+                    <span className="text-[9.5px] uppercase tracking-[0.15em] font-bold text-white/45">
                       Phóng to nhanh theo khu
                     </span>
                     {filterZone !== 'ALL' && (
                       <button
                         type="button"
                         onClick={() => setFilterZone('ALL')}
-                        className="text-[11px] font-semibold text-[#F9DE91] hover:underline cursor-pointer"
+                        className="text-[10.5px] font-semibold text-[#F9DE91] hover:underline cursor-pointer"
                       >
                         Về toàn cảnh
                       </button>
@@ -950,15 +952,15 @@ export function RightBookingSidebar({
                     <button
                       type="button"
                       onClick={() => setFilterZone('ALL')}
-                      className={`rounded-xl px-2 py-2 border text-center transition cursor-pointer flex flex-col items-center justify-center ${
+                      className={`rounded-lg px-1.5 py-1.5 border text-center transition cursor-pointer flex flex-col items-center justify-center ${
                         filterZone === 'ALL'
-                          ? 'bg-gradient-to-b from-[#F3CE74] to-[#D49E35] text-[#141008] border-[#F9DE91] shadow-[0_4px_14px_rgba(232,185,81,0.28)]'
+                          ? 'bg-gradient-to-b from-[#F3CE74] to-[#D49E35] text-[#141008] border-[#F9DE91] shadow-[0_3px_12px_rgba(232,185,81,0.26)]'
                           : 'bg-white/[0.035] text-white/85 border-white/[0.08] hover:bg-white/[0.08] hover:text-white'
                       }`}
                     >
-                      <span className="text-[11.5px] font-bold leading-tight">Tất cả</span>
+                      <span className="text-[11px] font-bold leading-tight">Tất cả</span>
                       <span
-                        className={`text-[9.5px] tabular-nums mt-0.5 ${
+                        className={`text-[9.5px] tabular-nums leading-tight mt-0.5 ${
                           filterZone === 'ALL' ? 'text-[#141008]/75 font-semibold' : 'text-white/45'
                         }`}
                       >
@@ -975,9 +977,9 @@ export function RightBookingSidebar({
                           key={z.label}
                           type="button"
                           onClick={() => setFilterZone(active ? 'ALL' : z.label)}
-                          className={`rounded-xl px-1.5 py-2 border text-center transition cursor-pointer flex flex-col items-center justify-center min-w-0 ${
+                          className={`rounded-lg px-1.5 py-1.5 border text-center transition cursor-pointer flex flex-col items-center justify-center min-w-0 ${
                             active
-                              ? 'bg-gradient-to-b from-[#E8B951]/25 to-[#C9922A]/[0.12] text-[#F9DE91] border-[#E8B951]/75 shadow-[0_4px_14px_rgba(232,185,81,0.18)]'
+                              ? 'bg-gradient-to-b from-[#E8B951]/25 to-[#C9922A]/[0.12] text-[#F9DE91] border-[#E8B951]/75 shadow-[0_3px_12px_rgba(232,185,81,0.18)]'
                               : soldOut
                                 ? 'bg-white/[0.02] text-white/40 border-white/[0.05] hover:bg-white/[0.05] hover:text-white/65'
                                 : 'bg-white/[0.035] text-white/85 border-white/[0.08] hover:bg-white/[0.08] hover:border-white/20 hover:text-white'
@@ -987,7 +989,7 @@ export function RightBookingSidebar({
                             {shortLabel}
                           </span>
                           <span
-                            className={`text-[9.5px] tabular-nums mt-0.5 ${
+                            className={`text-[9.5px] tabular-nums leading-tight mt-0.5 ${
                               active
                                 ? 'text-[#F9DE91]/85 font-semibold'
                                 : soldOut
@@ -1010,26 +1012,26 @@ export function RightBookingSidebar({
                   const activeInCart = cartSeatIds.includes(activeSeat.id);
                   const activeUnavailable = activeStatus !== 'available' && !activeInCart;
                   return (
-                    <div className="rounded-2xl p-3.5 bg-gradient-to-b from-white/[0.06] to-white/[0.025] border border-[#E8B951]/45 space-y-2.5 shadow-lg">
+                    <div className="rounded-xl p-3 bg-gradient-to-b from-white/[0.06] to-white/[0.025] border border-[#E8B951]/45 space-y-2 shadow-lg">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            className="w-2 h-2 rounded-full shrink-0"
                             style={{ backgroundColor: TIER_META[activeEff.tier].color }}
                           />
-                          <span className="text-sm font-bold text-white">Ghế {activeSeat.id}</span>
+                          <span className="text-[13px] font-bold text-white">Ghế {activeSeat.id}</span>
                           <span
-                            className="px-2 py-0.5 rounded-full text-[10px] font-bold text-white"
+                            className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold text-white"
                             style={{ backgroundColor: TIER_META[activeEff.tier].color }}
                           >
                             {activeEff.tier}
                           </span>
                         </div>
-                        <span className="text-sm font-bold text-[#F9DE91] tabular-nums">
+                        <span className="text-[13px] font-bold text-[#F9DE91] tabular-nums">
                           {activeEff.price.toLocaleString('vi-VN')}đ
                         </span>
                       </div>
-                      <div className="text-[11px] text-white/65 flex items-center justify-between">
+                      <div className="text-[10.5px] text-white/65 flex items-center justify-between">
                         <span>Khu {activeSeat.zoneLabel} • ~{activeSeat.distanceToStage}m</span>
                         <span
                           className={
@@ -1053,17 +1055,17 @@ export function RightBookingSidebar({
                         <button
                           type="button"
                           onClick={() => enterSeatView(activeSeat.id)}
-                          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white/10 hover:bg-white/[0.18] border border-[#E8B951]/40 text-[11px] font-semibold text-[#F9DE91] transition cursor-pointer"
+                          className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg bg-white/10 hover:bg-white/[0.18] border border-[#E8B951]/40 text-[11px] font-semibold text-[#F9DE91] transition cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" /> Ngồi thử 360°
                         </button>
                         <button
                           type="button"
                           onClick={() => openCompareModal(activeSeat.id)}
-                          className="px-2.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/15 border border-white/[0.12] text-[11px] font-medium text-white transition cursor-pointer flex items-center justify-center gap-1"
+                          className="px-2.5 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/15 border border-white/[0.12] text-[11px] font-medium text-white transition cursor-pointer flex items-center justify-center gap-1"
                           title="So sánh góc nhìn 2 ghế"
                         >
-                          <ArrowLeftRight className="w-3.5 h-3.5 text-[#E8B951]" />
+                          <ArrowLeftRight className="w-3 h-3 text-[#E8B951]" />
                           <span>So sánh</span>
                         </button>
                         {showLifecycle.isBookable && (
@@ -1071,7 +1073,7 @@ export function RightBookingSidebar({
                             type="button"
                             disabled={activeUnavailable}
                             onClick={() => void toggleSeatInCart(activeSeat.id)}
-                            className={`px-3 py-2 rounded-xl text-[11px] font-bold transition cursor-pointer flex items-center justify-center gap-1 shrink-0 ${
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer flex items-center justify-center gap-1 shrink-0 ${
                               activeInCart
                                 ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/45'
                                 : activeUnavailable
@@ -1095,30 +1097,30 @@ export function RightBookingSidebar({
                   );
                 })()}
 
-                {/* 5. Active Cart Card OR Clean Empty-State Selection Helper (Zero empty black void!) */}
+                {/* 5. Active Cart Card OR Compact Empty-State Quick-Pick Strip */}
                 {cartSeatIds.length > 0 ? (
-                  <div className="rounded-2xl p-3.5 bg-[#E8B951]/[0.09] border border-[#E8B951]/40 space-y-2.5">
-                    <div className="flex items-center justify-between text-xs">
+                  <div className="rounded-xl p-2.5 bg-[#E8B951]/[0.09] border border-[#E8B951]/40 space-y-2">
+                    <div className="flex items-center justify-between text-[11.5px]">
                       <span className="font-bold text-[#F9DE91] flex items-center gap-1.5">
                         <Armchair className="w-3.5 h-3.5" /> Giỏ vé đang giữ ({cartSeatIds.length})
                       </span>
                       {holdExpiresAt && (
-                        <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/35 font-mono text-[11px] font-bold text-amber-200 tabular-nums">
+                        <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/35 font-mono text-[10.5px] font-bold text-amber-200 tabular-nums">
                           ⏱ {formatCountdown(holdExpiresAt - now)}
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1">
                       {cartSeatIds.map((id) => {
                         const s = SEATS_BY_ID[id];
                         const effTier = s ? getEffectiveSeatPricing(show, s, overrides).tier : null;
                         return (
                           <span
                             key={id}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#091124]/85 text-[#F9DE91] border border-[#E8B951]/40"
+                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#091124]/85 text-[#F9DE91] border border-[#E8B951]/40"
                           >
                             <span
-                              className="w-2 h-2 rounded-[3px]"
+                              className="w-1.5 h-1.5 rounded-[2px]"
                               style={{ backgroundColor: effTier ? TIER_META[effTier].color : '#E8B951' }}
                             />
                             <span>{id}</span>
@@ -1136,28 +1138,23 @@ export function RightBookingSidebar({
                     </div>
                   </div>
                 ) : !activeSeat ? (
-                  <div className="rounded-2xl p-3.5 bg-white/[0.025] border border-white/[0.08] space-y-2.5">
-                    <div className="flex items-center gap-2 text-xs font-bold text-white/90">
-                      <Sparkles className="w-3.5 h-3.5 text-[#E8B951] shrink-0" />
-                      <span>Hướng dẫn chọn chỗ nhanh</span>
+                  <div className="rounded-xl p-2.5 bg-white/[0.025] border border-white/[0.07] space-y-2">
+                    <div className="text-[10.5px] text-white/60 leading-snug">
+                      Nhấn ghế trên sơ đồ để chọn • Nhấn đúp để ngồi thử <strong className="text-white/85">360°</strong>
                     </div>
-                    <ul className="space-y-1 text-[11px] text-white/60 leading-relaxed">
-                      <li>• Nhấn trực tiếp vào ô ghế trên sơ đồ để chọn hoặc bỏ ghế.</li>
-                      <li>• Nhấn đúp vào ghế bất kỳ để ngồi thử góc nhìn sân khấu 360°.</li>
-                    </ul>
                     {showLifecycle.isBookable && (
-                      <div className="grid grid-cols-2 gap-1.5 pt-1">
+                      <div className="grid grid-cols-2 gap-1.5">
                         <button
                           type="button"
                           onClick={() => findAdjacentSeats(1)}
-                          className="py-2 px-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.10] text-[11px] font-semibold text-white/90 transition cursor-pointer flex items-center justify-center gap-1.5"
+                          className="py-1.5 px-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.10] text-[11px] font-semibold text-white/90 transition cursor-pointer flex items-center justify-center gap-1.5"
                         >
                           <Sparkles className="w-3 h-3 text-[#F9DE91]" /> 1 ghế đẹp
                         </button>
                         <button
                           type="button"
                           onClick={() => findAdjacentSeats(2)}
-                          className="py-2 px-2.5 rounded-xl bg-[#E8B951]/[0.14] hover:bg-[#E8B951]/[0.24] border border-[#E8B951]/40 text-[11px] font-semibold text-[#F9DE91] transition cursor-pointer flex items-center justify-center gap-1.5"
+                          className="py-1.5 px-2 rounded-lg bg-[#E8B951]/[0.14] hover:bg-[#E8B951]/[0.24] border border-[#E8B951]/40 text-[11px] font-semibold text-[#F9DE91] transition cursor-pointer flex items-center justify-center gap-1.5"
                         >
                           <Users className="w-3 h-3" /> 2 ghế liền
                         </button>
@@ -1168,7 +1165,7 @@ export function RightBookingSidebar({
               </div>
 
               {/* Sticky Bottom Booking CTA */}
-              <div className="p-4 pt-3 border-t border-white/[0.08] bg-[#040915]/95 shrink-0 space-y-2.5">
+              <div className="px-3.5 py-2.5 border-t border-white/[0.08] bg-[#040915]/95 shrink-0 space-y-2">
                 <div className="flex items-baseline justify-between px-0.5">
                   <div>
                     <div className="text-[11px] font-medium text-white/70">
@@ -1178,7 +1175,7 @@ export function RightBookingSidebar({
                     </div>
                     <div className="text-[10px] text-white/45">Đã bao gồm 01 đồ uống</div>
                   </div>
-                  <span className="text-[18px] font-extrabold text-[#F9DE91] tabular-nums tracking-tight">
+                  <span className="text-[17px] font-extrabold text-[#F9DE91] tabular-nums tracking-tight">
                     {displayPrice.toLocaleString('vi-VN')}đ
                   </span>
                 </div>
@@ -1186,7 +1183,7 @@ export function RightBookingSidebar({
                   type="button"
                   disabled={!showLifecycle.isBookable && cartSeatIds.length === 0}
                   onClick={() => void handleBookNow()}
-                  className="gold-cta w-full py-3 rounded-xl font-bold text-[12.5px] flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="gold-cta w-full py-2.5 rounded-xl font-bold text-[12px] flex items-center justify-center gap-2 transition active:scale-[0.99] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   <Ticket className="w-4 h-4" />
                   <span>
