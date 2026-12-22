@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   Check,
@@ -16,7 +16,11 @@ import {
 import { TIER_META } from '@/config/venueConfig';
 import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
 import { assetUrl } from '@/utils/assetUrl';
-import { dataUrlToJpegBlob, saveImageBlobToPhotos } from '@/utils/saveImageToPhotos';
+import {
+  canvasToJpegBlob,
+  saveImageBlobToPhotos,
+  type PreparedJpegPhoto,
+} from '@/utils/saveImageToPhotos';
 import {
   buildCode128SvgString,
   drawCode128OnCanvas,
@@ -163,7 +167,7 @@ function wrapTextLines(
  * Renders the full Ticketbox-style official Mơ Màng Show E-Ticket + Entry Code 128 Barcode +
  * Vé Nước (Beverage Voucher) Code 128 Barcode + Terms onto a crisp high-DPI PNG data URL.
  */
-async function buildOfficialTicketPng(params: {
+async function buildOfficialTicketJpeg(params: {
   ticket: IssuedTicket;
   showTitle: string;
   showDate: string;
@@ -174,7 +178,7 @@ async function buildOfficialTicketPng(params: {
   drinkQrUrl: string;
   hidePerTicketDrinkStub?: boolean;
   orderBeverageSummary?: { voucherCode: string; totalQuantity: number; seatCount: number } | null;
-}): Promise<string> {
+}): Promise<PreparedJpegPhoto> {
   const {
     ticket,
     showTitle,
@@ -575,7 +579,11 @@ async function buildOfficialTicketPng(params: {
     ty += 12;
   }
 
-  return canvas.toDataURL('image/png', 1.0);
+  return canvasToJpegBlob(
+    canvas,
+    0.95,
+    `Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.jpg`
+  );
 }
 
 /** Opens a crisp Ticketbox-style printable A4 HTML window with vector Code 128 barcodes & QR codes */
@@ -783,8 +791,10 @@ export function MoMangETicketCard({
   const [entryQrUrl, setEntryQrUrl] = useState<string | null>(null);
   const [drinkQrUrl, setDrinkQrUrl] = useState<string | null>(null);
   const [downloadingPng, setDownloadingPng] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<'entry' | 'drink' | null>(null);
+  const preparedTicketRef = useRef<PreparedJpegPhoto | null>(null);
 
   const beverageCode = useMemo(
     () => getTicketBeverageCode(ticket.ticketCode, ticket.beverageCode),
@@ -821,31 +831,76 @@ export function MoMangETicketCard({
     };
   }, [ticket.qrPayload, ticket.ticketCode, beverageCode]);
 
-  const handleDownloadPng = async () => {
+  const buildTicketPhoto = useCallback(async (): Promise<PreparedJpegPhoto | null> => {
+    if (!entryQrUrl || !drinkQrUrl) return null;
+    return buildOfficialTicketJpeg({
+      ticket,
+      showTitle,
+      showDate,
+      showTime,
+      venue,
+      posterImage,
+      entryQrUrl,
+      drinkQrUrl,
+      hidePerTicketDrinkStub,
+      orderBeverageSummary,
+    });
+  }, [
+    ticket,
+    showTitle,
+    showDate,
+    showTime,
+    venue,
+    posterImage,
+    entryQrUrl,
+    drinkQrUrl,
+    hidePerTicketDrinkStub,
+    orderBeverageSummary,
+  ]);
+
+  // Pre-render ticket JPEG ahead of time so iOS Safari `navigator.share({ files })` runs
+  // synchronously inside the tap gesture without losing transient user activation!
+  useEffect(() => {
+    let active = true;
+    preparedTicketRef.current = null;
     if (!entryQrUrl || !drinkQrUrl) return;
+    void buildTicketPhoto()
+      .then((photo) => {
+        if (active && photo) {
+          preparedTicketRef.current = photo;
+        }
+      })
+      .catch(() => {
+        // Fallback renders on click if pre-render fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [entryQrUrl, drinkQrUrl, buildTicketPhoto]);
+
+  const handleDownloadPng = async () => {
+    if (!entryQrUrl || !drinkQrUrl || downloadingPng) return;
     setDownloadingPng(true);
     try {
-      const pngDataUrl = await buildOfficialTicketPng({
-        ticket,
-        showTitle,
-        showDate,
-        showTime,
-        venue,
-        posterImage,
-        entryQrUrl,
-        drinkQrUrl,
-        hidePerTicketDrinkStub,
-        orderBeverageSummary,
-      });
-      const { blob, dataUrl } = await dataUrlToJpegBlob(pngDataUrl, 0.95);
+      const prepared = preparedTicketRef.current ?? (await buildTicketPhoto());
+      if (!prepared) return;
+      preparedTicketRef.current = prepared;
       const saved = await saveImageBlobToPhotos({
-        blob,
-        dataUrl,
+        blob: prepared.blob,
+        dataUrl: prepared.dataUrl,
+        file: prepared.file,
         fileName: `Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.jpg`,
         title: `Vé Mơ Màng Show — Ghế ${ticket.seatId}`,
+        text: `Vé vào cổng Mơ Màng Show · Ghế ${ticket.seatId} (${ticket.ticketCode})`,
       });
       if (saved.method === 'preview') {
         setPreviewPhotoUrl(saved.dataUrl);
+      } else if (saved.method === 'share') {
+        setSaveFeedback('Chọn "Lưu hình ảnh" để lưu thẳng vé vào thư mục Ảnh');
+        window.setTimeout(() => setSaveFeedback(null), 4000);
+      } else if (saved.method === 'download') {
+        setSaveFeedback('Đã lưu ảnh vé (.jpg) về máy / Thư viện Ảnh');
+        window.setTimeout(() => setSaveFeedback(null), 4000);
       }
     } finally {
       setDownloadingPng(false);
@@ -1239,6 +1294,12 @@ export function MoMangETicketCard({
         )}
       </div>
 
+      {saveFeedback && (
+        <p className={`text-[11px] font-semibold ${isLightSurface ? 'text-emerald-700' : 'text-emerald-300'}`}>
+          {saveFeedback}
+        </p>
+      )}
+
       {previewPhotoUrl && (
         <div
           role="dialog"
@@ -1283,8 +1344,8 @@ export function MoMangETicketCard({
   );
 }
 
-/** Builds a high-DPI PNG image of the single order-level Beverage Voucher showing exact cup count. */
-async function buildOrderBeverageVoucherPng(params: {
+/** Builds a high-DPI JPEG image of the single order-level Beverage Voucher showing exact cup count. */
+async function buildOrderBeverageVoucherJpeg(params: {
   voucher: OrderBeverageVoucher;
   showTitle: string;
   showDate: string;
@@ -1292,7 +1353,7 @@ async function buildOrderBeverageVoucherPng(params: {
   customerName: string;
   venue: string;
   qrUrl: string;
-}): Promise<string> {
+}): Promise<PreparedJpegPhoto> {
   const { voucher, showTitle, showDate, showTime, customerName, venue, qrUrl } = params;
   const W = 1080;
   const H = 980;
@@ -1440,7 +1501,11 @@ async function buildOrderBeverageVoucherPng(params: {
   );
   ctx.textAlign = 'left';
 
-  return canvas.toDataURL('image/png', 1.0);
+  return canvasToJpegBlob(
+    canvas,
+    0.95,
+    `Ve-Nuoc-${voucher.orderNumber}-${voucher.totalQuantity}ly.jpg`
+  );
 }
 
 /**
@@ -1461,8 +1526,10 @@ export function OrderBeverageVoucherCard({
   const isLightSurface = theme === 'light';
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const preparedVoucherRef = useRef<PreparedJpegPhoto | null>(null);
 
   const qrPayload = voucher.scanToken || voucher.voucherCode;
   const paddedDrinks = String(voucher.totalQuantity).padStart(2, '0');
@@ -1484,28 +1551,61 @@ export function OrderBeverageVoucherCard({
     };
   }, [qrPayload]);
 
-  const handleDownloadPng = async () => {
+  const buildVoucherPhoto = useCallback(async (): Promise<PreparedJpegPhoto | null> => {
+    if (!qrUrl) return null;
+    return buildOrderBeverageVoucherJpeg({
+      voucher,
+      showTitle,
+      showDate,
+      showTime,
+      customerName,
+      venue,
+      qrUrl,
+    });
+  }, [voucher, showTitle, showDate, showTime, customerName, venue, qrUrl]);
+
+  // Pre-render beverage voucher JPEG ahead of time for instant iOS Save-to-Photos Share Sheet
+  useEffect(() => {
+    let active = true;
+    preparedVoucherRef.current = null;
     if (!qrUrl) return;
+    void buildVoucherPhoto()
+      .then((photo) => {
+        if (active && photo) {
+          preparedVoucherRef.current = photo;
+        }
+      })
+      .catch(() => {
+        // Fallback renders on click
+      });
+    return () => {
+      active = false;
+    };
+  }, [qrUrl, buildVoucherPhoto]);
+
+  const handleDownloadPng = async () => {
+    if (!qrUrl || downloading) return;
     setDownloading(true);
     try {
-      const pngDataUrl = await buildOrderBeverageVoucherPng({
-        voucher,
-        showTitle,
-        showDate,
-        showTime,
-        customerName,
-        venue,
-        qrUrl,
-      });
-      const { blob, dataUrl } = await dataUrlToJpegBlob(pngDataUrl, 0.95);
+      const prepared = preparedVoucherRef.current ?? (await buildVoucherPhoto());
+      if (!prepared) return;
+      preparedVoucherRef.current = prepared;
       const saved = await saveImageBlobToPhotos({
-        blob,
-        dataUrl,
+        blob: prepared.blob,
+        dataUrl: prepared.dataUrl,
+        file: prepared.file,
         fileName: `Ve-Nuoc-${voucher.orderNumber}-${voucher.totalQuantity}ly.jpg`,
         title: `Vé Nước Mơ Màng Show (${voucher.totalQuantity} ly)`,
+        text: `Mã Vé Nước đơn ${voucher.orderNumber} (${voucher.totalQuantity} ly — quét 01 lần tại Quầy Nước)`,
       });
       if (saved.method === 'preview') {
         setPreviewPhotoUrl(saved.dataUrl);
+      } else if (saved.method === 'share') {
+        setSaveFeedback('Chọn "Lưu hình ảnh" để lưu thẳng Vé Nước vào thư mục Ảnh');
+        window.setTimeout(() => setSaveFeedback(null), 4000);
+      } else if (saved.method === 'download') {
+        setSaveFeedback('Đã lưu ảnh Vé Nước (.jpg) về máy / Thư viện Ảnh');
+        window.setTimeout(() => setSaveFeedback(null), 4000);
       }
     } finally {
       setDownloading(false);
@@ -1662,6 +1762,12 @@ export function OrderBeverageVoucherCard({
           </a>
         )}
       </div>
+
+      {saveFeedback && (
+        <p className={`text-[11px] font-semibold ${isLightSurface ? 'text-emerald-700' : 'text-emerald-300'}`}>
+          {saveFeedback}
+        </p>
+      )}
 
       {previewPhotoUrl && (
         <div
