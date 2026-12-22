@@ -97,7 +97,6 @@ export function MobileExperience() {
   const seatStatusesByShow = useVenueStore((s) => s.seatStatusesByShow);
   const showOverrides = useVenueStore((s) => s.seatOverridesByShow[s.selectedShowId]);
   const statuses = seatStatusesByShow[selectedShowId] ?? {};
-  const setToast = useVenueStore((s) => s.setToast);
   const cameraMode = useVenueStore((s) => s.cameraMode);
   const activePresetId = useVenueStore((s) => s.activePresetId);
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
@@ -198,12 +197,11 @@ export function MobileExperience() {
     setLightingMood(lightingMood === 'night' ? 'sunset' : lightingMood === 'sunset' ? 'day' : 'night');
   };
 
-  const handleEnterShow = (showId: string, artistName: string) => {
+  const handleEnterShow = (showId: string) => {
     selectShow(showId);
     setActiveNav('seats');
     setMobileViewMode('2d');
     setHasPickedInitialShow(true);
-    setToast(`Đang mở sơ đồ vé 2D ${artistName} — Chạm ghế để chọn hoặc bấm Xem 3D`);
   };
 
   const handleSwitchTo3D = () => {
@@ -211,7 +209,6 @@ export function MobileExperience() {
     setMobileViewMode('3d');
     setHasPickedInitialShow(true);
     resetCamera();
-    setToast('Đang mở không gian 3D Mơ Màng Show — Xoay 360° hoặc bấm Sơ đồ 2D để quay lại');
   };
 
   const handleSwitchTo2D = () => {
@@ -346,7 +343,7 @@ export function MobileExperience() {
                   <button
                     key={sh.id}
                     type="button"
-                    onClick={() => handleEnterShow(sh.id, sh.artist)}
+                    onClick={() => handleEnterShow(sh.id)}
                     className={`w-full text-left rounded-2xl p-2.5 border backdrop-blur-xl transition active:scale-[0.985] flex items-center gap-3 shadow-[0_10px_28px_rgba(0,0,0,0.42)] ${
                       isFeatured
                         ? 'bg-[#19141C]/80 border-[#E8B951]/60 shadow-[0_10px_32px_rgba(0,0,0,0.52)]'
