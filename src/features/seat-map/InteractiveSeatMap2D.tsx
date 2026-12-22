@@ -122,6 +122,24 @@ const ZONE_CAMERA_SPECS: Record<string, ZoneCameraSpec> = {
   },
 };
 
+/** Owner hand-calibrated exact Mobile 2D zone camera presets (zoom + SVG world center cx, cy) */
+const MOBILE_CALIBRATED_ZONE_CAMERAS: Record<string, { zoom: number; cx: number; cy: number }> = {
+  A1: { zoom: 3.35, cx: 386, cy: 218.4 },
+  A2: { zoom: 4.5, cx: 349, cy: 236.7 },
+  'A3 (Lưới)': { zoom: 4.5, cx: 170.1, cy: 141 },
+  'A4 - A5': { zoom: 4.5, cx: 185.7, cy: 181 },
+  A6: { zoom: 3.75, cx: 91.8, cy: 176.6 },
+  'A7 - A9': { zoom: 3.75, cx: 434.1, cy: 156.7 },
+  'B1 - B4': { zoom: 2.9, cx: 403, cy: 303.1 },
+  'B5 - B6': { zoom: 4.5, cx: 208.4, cy: 252.2 },
+  'B7 - B12': { zoom: 2.98, cx: 78.8, cy: 211.7 },
+  'C (Trong nhà)': { zoom: 4.5, cx: 485.5, cy: 125.6 },
+  'D1 - D2': { zoom: 4.5, cx: 484, cy: 186.9 },
+  'D3 - D10': { zoom: 2.41, cx: 504.9, cy: 127.5 },
+  'E0 - E5': { zoom: 2.18, cx: 360.9, cy: 366.4 },
+  'E7 - E12': { zoom: 2.99, cx: 129.8, cy: 369 },
+};
+
 const CALIB_SESSION_KEY = 'mm_calibrate_2d_session_v1';
 const CALIB_STORAGE_KEY = 'mm_calibrate_2d_zones_v1';
 
@@ -138,15 +156,7 @@ function detectInitialCalibrateMode(): boolean {
   try {
     const params = new URLSearchParams(window.location.search);
     const flag = params.get('calibrate');
-    if (flag === '1' || flag === 'true') {
-      sessionStorage.setItem(CALIB_SESSION_KEY, '1');
-      return true;
-    }
-    if (flag === '0' || flag === 'false') {
-      sessionStorage.removeItem(CALIB_SESSION_KEY);
-      return false;
-    }
-    return sessionStorage.getItem(CALIB_SESSION_KEY) === '1';
+    return flag === '1' || flag === 'true';
   } catch {
     return false;
   }
@@ -354,8 +364,8 @@ export function InteractiveSeatMap2D({
       const { visW, visH } = getViewportMetrics();
       const halfVisW = visW / (2 * Math.max(0.6, z));
       const halfVisH = visH / (2 * Math.max(0.6, z));
-      const overDragX = isCalib ? 260 : 72;
-      const overDragY = isCalib ? 220 : 56;
+      const overDragX = isCalib ? 260 : 96;
+      const overDragY = isCalib ? 220 : 80;
       const maxX = Math.max(isCalib ? 280 : 0, (FLOORPLAN_BOUNDS.maxX - FLOORPLAN_BOUNDS.minX) / 2 + overDragX - halfVisW);
       const maxY = Math.max(isCalib ? 240 : 0, (FLOORPLAN_BOUNDS.maxY - FLOORPLAN_BOUNDS.minY) / 2 + overDragY - halfVisH);
       return {
@@ -396,6 +406,19 @@ export function InteractiveSeatMap2D({
       return;
     }
     if (hasManualCameraRef.current) return;
+
+    // On Mobile 2D, use the owner's exact hand-calibrated camera framing for each of the 14 zones!
+    if (mobileHero) {
+      const calibrated = MOBILE_CALIBRATED_ZONE_CAMERAS[filterZone];
+      if (calibrated) {
+        setZoom(calibrated.zoom);
+        setPan({
+          x: vbCx - calibrated.cx,
+          y: vbCy - calibrated.cy,
+        });
+        return;
+      }
+    }
 
     const spec = ZONE_CAMERA_SPECS[filterZone];
     const seatBox = zoneBounds.get(filterZone);
@@ -486,7 +509,7 @@ export function InteractiveSeatMap2D({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       hasManualCameraRef.current = true;
-      const maxZoom = calibrateModeRef.current ? 4.5 : 3.8;
+      const maxZoom = 4.8;
       const minZoom = calibrateModeRef.current ? 0.85 : 1;
       setZoom((z) => {
         const next = Math.max(minZoom, Math.min(maxZoom, z - Math.sign(e.deltaY) * 0.25));
@@ -507,7 +530,7 @@ export function InteractiveSeatMap2D({
         const t1 = e.touches[0];
         const t2 = e.touches[1];
         const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-        const maxZoom = calibrateModeRef.current ? 4.5 : 3.8;
+        const maxZoom = 4.8;
         const minZoom = calibrateModeRef.current ? 0.85 : 1;
         const nextZoom = Math.max(
           minZoom,
@@ -638,7 +661,7 @@ export function InteractiveSeatMap2D({
   const zoomInStep = () => {
     hasManualCameraRef.current = true;
     setZoom((z) => {
-      const next = Math.min(3.8, z + 0.55);
+      const next = Math.min(4.8, z + 0.55);
       setPan((p) => clampManualPan(p.x, p.y, next));
       return next;
     });
