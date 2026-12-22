@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, CreditCard, ExternalLink, Minimize2, QrCode, ShieldCheck } from 'lucide-react';
 import { MobileExperience } from '@/components/layout/MobileExperience';
+import { FloatingSupportWidget } from '@/components/ui/FloatingSupportWidget';
 import { LoadingOverlay } from '@/components/ui/LoadingOverlay';
 import { ALL_SEATS } from '@/data/seatsData';
 import {
@@ -703,6 +704,9 @@ export function App() {
 
       {/* 6. DEDICATED MOBILE SPATIAL EXPERIENCE (< 1024px, strictly unmounted on Desktop!) */}
       {isMobileViewport && <MobileExperience />}
+
+      {/* 6b. FLOATING OMNICHANNEL CSKH SUPPORT WIDGET (Mobile & Desktop PC, Admin-configurable!) */}
+      <FloatingSupportWidget isMobileViewport={isMobileViewport} />
 
       {/* 7. LAZY-LOADED MODALS, ADMIN PORTAL & EDITORIAL OVERLAYS (zero initial bundle parse cost!) */}
       {activeNav === 'admin' &&

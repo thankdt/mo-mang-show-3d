@@ -2173,3 +2173,72 @@ export async function huySubmitConsent(input: {
     // non-blocking analytics consent
   }
 }
+
+export interface SupportWidgetConfig {
+  enabled: boolean;
+  title: string;
+  subtitle: string;
+  hotlines: string[];
+  messengerUrl: string;
+  messengerLabel: string;
+  zalo1Url: string;
+  zalo1Label: string;
+  zalo2Url: string;
+  zalo2Label: string;
+  updatedAt?: string | null;
+}
+
+export const DEFAULT_SUPPORT_WIDGET_CONFIG: SupportWidgetConfig = {
+  enabled: true,
+  title: 'Cần hỗ trợ? Liên hệ với chúng tôi!',
+  subtitle: 'Mơ Màng Show luôn sẵn sàng hỗ trợ!',
+  hotlines: ['092 900 9999', '096 331 0889'],
+  messengerUrl: 'https://m.me/momangshowtamdao',
+  messengerLabel: 'Hỗ trợ nhanh qua Messenger',
+  zalo1Url: 'https://zalo.me/0929009999',
+  zalo1Label: 'Hỗ trợ nhanh qua Zalo 1',
+  zalo2Url: '',
+  zalo2Label: 'Hỗ trợ nhanh qua Zalo 2',
+  updatedAt: null,
+};
+
+/** Public GET /api/v1/settings/support-widget/public — live Admin-configurable CSKH floating widget */
+export async function huyFetchSupportWidgetConfig(): Promise<SupportWidgetConfig | null> {
+  if (!isHuyBackendActive()) return null;
+  try {
+    const data = await huyRequest<Partial<SupportWidgetConfig>>('/settings/support-widget/public', {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    if (!data || typeof data !== 'object') return null;
+    return {
+      enabled: typeof data.enabled === 'boolean' ? data.enabled : DEFAULT_SUPPORT_WIDGET_CONFIG.enabled,
+      title: typeof data.title === 'string' && data.title.trim() ? data.title.trim() : DEFAULT_SUPPORT_WIDGET_CONFIG.title,
+      subtitle:
+        typeof data.subtitle === 'string' && data.subtitle.trim()
+          ? data.subtitle.trim()
+          : DEFAULT_SUPPORT_WIDGET_CONFIG.subtitle,
+      hotlines: Array.isArray(data.hotlines)
+        ? data.hotlines.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+        : DEFAULT_SUPPORT_WIDGET_CONFIG.hotlines,
+      messengerUrl: typeof data.messengerUrl === 'string' ? data.messengerUrl.trim() : '',
+      messengerLabel:
+        typeof data.messengerLabel === 'string' && data.messengerLabel.trim()
+          ? data.messengerLabel.trim()
+          : DEFAULT_SUPPORT_WIDGET_CONFIG.messengerLabel,
+      zalo1Url: typeof data.zalo1Url === 'string' ? data.zalo1Url.trim() : '',
+      zalo1Label:
+        typeof data.zalo1Label === 'string' && data.zalo1Label.trim()
+          ? data.zalo1Label.trim()
+          : DEFAULT_SUPPORT_WIDGET_CONFIG.zalo1Label,
+      zalo2Url: typeof data.zalo2Url === 'string' ? data.zalo2Url.trim() : '',
+      zalo2Label:
+        typeof data.zalo2Label === 'string' && data.zalo2Label.trim()
+          ? data.zalo2Label.trim()
+          : DEFAULT_SUPPORT_WIDGET_CONFIG.zalo2Label,
+      updatedAt: data.updatedAt ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
