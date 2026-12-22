@@ -154,7 +154,7 @@ export function createPublicRouter() {
     const { showId, seatIds: rawSeatIds, voucherCode, customerPhone = '' } = req.body || {};
     const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(showId);
     if (!show) return res.status(404).json({ ok: false, error: 'Không tìm thấy suất diễn.' });
-    const seatCheck = normalizeAndValidateSeatIds(rawSeatIds || [], { maxSeats: 20 });
+    const seatCheck = normalizeAndValidateSeatIds(rawSeatIds || [], { maxSeats: 9999 });
     if (!seatCheck.ok) return res.status(400).json({ ok: false, error: seatCheck.error });
 
     const pricing = calculateOrderPricing(show, seatCheck.seatIds, voucherCode, { customerPhone });
@@ -187,7 +187,7 @@ export function createPublicRouter() {
     // Allow empty array to clear all holds for this client
     let seatIds = [];
     if (rawSeatIds.length > 0) {
-      const validated = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 10 });
+      const validated = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 9999 });
       if (!validated.ok) return res.status(400).json({ ok: false, error: validated.error });
       seatIds = validated.seatIds;
     }
@@ -315,7 +315,7 @@ export function createPublicRouter() {
             : 'Suất diễn này hiện đang tạm đóng bán vé.',
       });
     }
-    const seatCheck = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 10 });
+    const seatCheck = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 9999 });
     if (!seatCheck.ok) return res.status(400).json({ ok: false, error: seatCheck.error });
     const seatIds = seatCheck.seatIds;
 
@@ -667,7 +667,7 @@ export function createPublicRouter() {
     const show = db.prepare('SELECT * FROM shows WHERE id = ?').get(showId);
     if (!show) return res.status(404).json({ ok: false, error: 'Không tìm thấy chương trình biểu diễn.' });
     if (show.status !== 'open') return res.status(400).json({ ok: false, error: 'Suất diễn đang tạm đóng bán.' });
-    const seatCheck = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 10 });
+    const seatCheck = normalizeAndValidateSeatIds(rawSeatIds, { maxSeats: 9999 });
     if (!seatCheck.ok) return res.status(400).json({ ok: false, error: seatCheck.error });
     const seatIds = seatCheck.seatIds;
 

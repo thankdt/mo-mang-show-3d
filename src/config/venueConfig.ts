@@ -132,7 +132,8 @@ export const VENUE_CONFIG = {
   },
 
   seatHoldDurationSeconds: 300,
-  maxSeatsPerOrder: 50,
+  /** No limit per order (supports full-venue group orders) */
+  maxSeatsPerOrder: 9999,
 } as const;
 
 export const TIER_META: Record<

@@ -933,14 +933,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       return;
     }
 
-    const maxAllowed = currentShow?.maxSeatsPerOrder ?? VENUE_CONFIG.maxSeatsPerOrder;
-    if (state.cartSeatIds.length >= maxAllowed) {
-      set({
-        toastMessage: `Mỗi đơn hàng chọn tối đa ${maxAllowed} ghế.`,
-      });
-      return;
-    }
-
+    // Unlimited seats per order: customers can book as many available seats as desired
     const nextCart = [...state.cartSeatIds, seatId];
     const holdRes = await requestSeatHold(showId, nextCart);
     if (!holdRes.ok) {
