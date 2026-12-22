@@ -439,16 +439,11 @@ export function InteractiveSeatMap2D({
           preserveAspectRatio={mobileHero ? 'xMidYMin meet' : 'xMidYMid meet'}
         >
           <defs>
-            {/* Official starry royal-blue backdrop gradients */}
-            <linearGradient id="mm2dBg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#072276" />
-              <stop offset="48%" stopColor="#08247D" />
-              <stop offset="100%" stopColor="#041246" />
-            </linearGradient>
-            <radialGradient id="mm2dStageBeam" cx="50%" cy="18%" r="48%">
-              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.34" />
-              <stop offset="55%" stopColor="#1D4ED8" stopOpacity="0.14" />
-              <stop offset="100%" stopColor="#061754" stopOpacity="0" />
+            {/* Seamless circular ambient stage glow (fades smoothly to 0 before edge — zero seams on Mobile or PC!) */}
+            <radialGradient id="mm2dStageBeam" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.24" />
+              <stop offset="52%" stopColor="#1D4ED8" stopOpacity="0.09" />
+              <stop offset="100%" stopColor="#072074" stopOpacity="0" />
             </radialGradient>
             <linearGradient id="mm2dStageOverlay" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#0F172A" stopOpacity="0.12" />
@@ -469,13 +464,8 @@ export function InteractiveSeatMap2D({
             className={isInteracting ? '' : 'transition-transform duration-300 ease-out'}
             transform={`translate(${320 + pan.x * zoom}, ${230 + pan.y * zoom}) scale(${zoom}) translate(-320, -230)`}
           >
-            {/* === LUMINOUS STARRY MIDNIGHT BACKDROP (Matching Official Map!) === */}
-            <rect x="-240" y="-180" width="1120" height="1060" fill="url(#mm2dBg)" />
-            <rect x="0" y="0" width="640" height="460" fill="url(#mm2dStageBeam)" />
-            {/* Subtle concert light shafts */}
-            <polygon points="300,0 396,0 442,218 254,218" fill="#60A5FA" opacity="0.065" />
-            <polygon points="212,0 264,0 288,180 180,180" fill="#93C5FD" opacity="0.045" />
-            <polygon points="432,0 484,0 508,180 400,180" fill="#93C5FD" opacity="0.045" />
+            {/* === SEAMLESS AMBIENT STAGE GLOW & STARFIELD (Transparent over single unified canvas gradient!) === */}
+            <circle cx="348" cy="126" r="240" fill="url(#mm2dStageBeam)" className="pointer-events-none" />
             {STAR_PARTICLES.map((p, idx) => (
               <circle key={idx} cx={p.x} cy={p.y} r={p.r} fill="#DBEAFE" opacity={p.o} />
             ))}
