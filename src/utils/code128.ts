@@ -131,6 +131,18 @@ export function decodeCode128BPattern(pattern: string): { value: string; checksu
   return { value, checksum: checkSymbol };
 }
 
+/** Deterministic single order-level Beverage Voucher code derived from orderNumber: DRK-{orderNumber} */
+export function getOrderBeverageCode(
+  orderCode: string,
+  explicitVoucherCode?: string | null
+): string {
+  const custom = explicitVoucherCode?.trim();
+  if (custom) return custom.toUpperCase();
+  const base = String(orderCode || '').trim().toUpperCase();
+  if (!base) return `${BEVERAGE_BARCODE_PREFIX}MOMANG`;
+  return base.startsWith(BEVERAGE_BARCODE_PREFIX) ? base : `${BEVERAGE_BARCODE_PREFIX}${base}`;
+}
+
 /** Deterministic Beverage Voucher Barcode derived 1:1 from ticketCode: DRK-{ticketCode} */
 export function getTicketBeverageCode(ticketCode: string, explicitBeverageCode?: string | null): string {
   const custom = explicitBeverageCode?.trim();
@@ -143,16 +155,56 @@ export function getTicketBeverageCode(ticketCode: string, explicitBeverageCode?:
 /** Parses any scanned string from a USB barcode gun or camera into Gate Ticket vs Beverage Voucher */
 export function classifyScannedCode(raw: string): {
   kind: 'beverage' | 'ticket';
+  orderLevel?: boolean;
   raw: string;
   ticketCode: string;
   beverageCode: string | null;
 } {
   const trimmed = String(raw || '').trim();
   const upper = trimmed.toUpperCase();
+  if (/^MMSDO1\./i.test(trimmed)) {
+    return {
+      kind: 'beverage',
+      orderLevel: true,
+      raw: trimmed,
+      ticketCode: '',
+      beverageCode: trimmed,
+    };
+  }
+  if (/^MMSD1\./i.test(trimmed)) {
+    return {
+      kind: 'beverage',
+      orderLevel: false,
+      raw: trimmed,
+      ticketCode: '',
+      beverageCode: trimmed,
+    };
+  }
+  if (upper.startsWith('DRINK-MM-') || upper.startsWith('DRK-MM-')) {
+    const orderNumber = upper.replace(/^(?:DRINK|DRK)-/, '');
+    return {
+      kind: 'beverage',
+      orderLevel: true,
+      raw: trimmed,
+      ticketCode: orderNumber,
+      beverageCode: upper,
+    };
+  }
+  if (upper.startsWith('DRINK-')) {
+    const ticketCode = upper.slice('DRINK-'.length);
+    return {
+      kind: 'beverage',
+      orderLevel: false,
+      raw: trimmed,
+      ticketCode,
+      beverageCode: upper,
+    };
+  }
   if (upper.startsWith(BEVERAGE_BARCODE_PREFIX)) {
     const ticketCode = upper.slice(BEVERAGE_BARCODE_PREFIX.length);
     return {
       kind: 'beverage',
+      orderLevel: false,
       raw: trimmed,
       ticketCode,
       beverageCode: upper,

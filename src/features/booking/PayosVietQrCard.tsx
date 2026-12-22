@@ -377,6 +377,11 @@ export function PayosVietQrCard({
                 <div className="mt-0.5 text-[15px] font-extrabold text-slate-950 tabular-nums">
                   {formatCommas(payment.bankInfo.amount)} vnd
                 </div>
+                {order.discount > 0 && (
+                  <div className="mt-0.5 text-[11px] font-semibold text-emerald-700">
+                    Đã trừ ưu đãi {order.voucherCode ? `${order.voucherCode} ` : ''}(-{formatCommas(order.discount)} vnd)
+                  </div>
+                )}
               </div>
               <button
                 type="button"

@@ -1,9 +1,10 @@
 import { DEMO_SHOWS } from '@/data/showsData';
 import { SEATS_BY_ID } from '@/data/seatsData';
-import { getTicketBeverageCode } from '@/utils/code128';
+import { getOrderBeverageCode, getTicketBeverageCode } from '@/utils/code128';
 import type {
   BookingOrder,
   IssuedTicket,
+  OrderBeverageVoucher,
   PayOSPaymentInfo,
   SeatOverrideRecord,
   SeatStatus,
@@ -205,13 +206,50 @@ export interface HuyHoldResponse {
 export interface HuyPromotionValidateResponse {
   valid: boolean;
   code: string;
+  name?: string;
   promotionId?: string;
   discountType?: 'PERCENT' | 'FIXED';
   discountValue?: number;
+  minSeats?: number | null;
+  autoApply?: boolean;
   subtotalVnd: number;
   discountVnd: number;
+  taxableSubtotalVnd?: number;
+  vatVnd?: number;
+  vatRatePercent?: number;
   totalVnd: number;
   message: string;
+}
+
+export interface HuyPromotionAutoApplyResponse {
+  matched: boolean;
+  promotion: HuyPromotionValidateResponse | null;
+  upcomingHint?: {
+    code: string;
+    name: string;
+    minSeats: number;
+    remainingSeats: number;
+    discountType: 'PERCENT' | 'FIXED';
+    discountValue: number;
+  } | null;
+}
+
+export interface HuyOrderBeverageVoucher {
+  orderId: string;
+  orderNumber: string;
+  voucherCode: string;
+  scanToken?: string | null;
+  totalQuantity: number;
+  redeemedQuantity: number;
+  remainingQuantity: number;
+  status: 'ACTIVE' | 'REDEEMED' | 'CANCELLED' | 'REFUNDED' | 'VOID' | 'NONE';
+  redeemedAt: string | null;
+  redeemedCounter: string | null;
+  redeemedByName?: string | null;
+  seatCount?: number;
+  seatCodes: string[];
+  pdfUrl?: string | null;
+  k80Url?: string | null;
 }
 
 export interface HuyOrderSummary {
@@ -228,6 +266,7 @@ export interface HuyOrderSummary {
   guestEmailMasked?: string;
   subtotalVnd: number;
   discountVnd: number;
+  vatVnd?: number;
   totalVnd: number;
   paidVnd: number;
   refundedVnd: number;
@@ -308,6 +347,7 @@ export interface HuyOrderLookupResponse {
   order: HuyOrderSummary;
   items: HuyOrderItemSnapshot[];
   tickets: HuyTicketDownloadLink[];
+  beverageVoucher?: HuyOrderBeverageVoucher | null;
   orderA4DownloadUrl: string | null;
 }
 
@@ -1051,6 +1091,7 @@ export function mapHuyOrderToBookingOrder(
   extras?: {
     lookupToken?: string;
     orderA4DownloadUrl?: string | null;
+    beverageVoucher?: HuyOrderBeverageVoucher | null;
     customerPhone?: string;
     customerEmail?: string;
   },
@@ -1106,6 +1147,62 @@ export function mapHuyOrderToBookingOrder(
 
   const lookupToken = extras?.lookupToken || savedMeta?.lookupToken;
 
+  let beverageVoucher: OrderBeverageVoucher | null = extras?.beverageVoucher
+    ? {
+        orderId: extras.beverageVoucher.orderId,
+        orderNumber: extras.beverageVoucher.orderNumber,
+        voucherCode: extras.beverageVoucher.voucherCode,
+        scanToken: extras.beverageVoucher.scanToken ?? null,
+        totalQuantity: extras.beverageVoucher.totalQuantity,
+        redeemedQuantity: extras.beverageVoucher.redeemedQuantity,
+        remainingQuantity: extras.beverageVoucher.remainingQuantity,
+        status: extras.beverageVoucher.status,
+        redeemedAt: extras.beverageVoucher.redeemedAt,
+        redeemedCounter: extras.beverageVoucher.redeemedCounter,
+        seatCount:
+          extras.beverageVoucher.seatCount ??
+          extras.beverageVoucher.seatCodes?.length ??
+          mappedTickets?.filter((t) => t.status !== 'cancelled').length ??
+          seatIds.length,
+        seatCodes: extras.beverageVoucher.seatCodes ?? seatIds,
+        pdfUrl: extras.beverageVoucher.pdfUrl ?? null,
+        k80Url: extras.beverageVoucher.k80Url ?? null,
+      }
+    : null;
+
+  // Backward-compatibility synthesis when paid tickets exist on a pre-upgrade API response
+  if (!beverageVoucher && mappedTickets && mappedTickets.length > 0) {
+    const activeTickets = mappedTickets.filter((t) => t.status !== 'cancelled');
+    const totalDrinks = activeTickets.reduce((sum, t) => sum + (t.beverageTotal ?? 1), 0);
+    const remainingDrinks = activeTickets.reduce((sum, t) => sum + (t.beverageRemaining ?? 1), 0);
+    const redeemedDrinks = Math.max(0, totalDrinks - remainingDrinks);
+    if (totalDrinks > 0) {
+      beverageVoucher = {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        voucherCode: getOrderBeverageCode(order.orderNumber),
+        scanToken: null,
+        totalQuantity: totalDrinks,
+        redeemedQuantity: redeemedDrinks,
+        remainingQuantity: remainingDrinks,
+        status:
+          order.status === 'CANCELLED'
+            ? 'CANCELLED'
+            : order.status === 'REFUNDED'
+              ? 'REFUNDED'
+              : remainingDrinks <= 0
+                ? 'REDEEMED'
+                : 'ACTIVE',
+        redeemedAt: null,
+        redeemedCounter: null,
+        seatCount: activeTickets.length,
+        seatCodes: activeTickets.map((t) => t.seatId),
+        pdfUrl: null,
+        k80Url: null,
+      };
+    }
+  }
+
   return {
     orderCode: order.orderNumber,
     viewToken: lookupToken,
@@ -1123,6 +1220,7 @@ export function mapHuyOrderToBookingOrder(
     voucherCode: order.promotionCodeSnapshot ?? null,
     subtotal: order.subtotalVnd,
     discount: order.discountVnd,
+    vatVnd: order.vatVnd ?? 0,
     total: order.totalVnd,
     paymentStatus: mapHuyOrderStatusToPaymentStatus(order.status),
     paymentMethod: 'payos',
@@ -1131,6 +1229,7 @@ export function mapHuyOrderToBookingOrder(
     isDemoOrder: false,
     qrPayload: mappedTickets?.[0]?.ticketCode || order.orderNumber,
     tickets: mappedTickets,
+    beverageVoucher,
   };
 }
 
@@ -1455,6 +1554,8 @@ export async function huyValidatePromotion(params: {
   voucherLabel?: string;
   subtotal?: number;
   discount?: number;
+  vatVnd?: number;
+  vatRatePercent?: number;
   total?: number;
   error?: string;
 }> {
@@ -1499,6 +1600,8 @@ export async function huyValidatePromotion(params: {
             : res.message,
       subtotal: res.subtotalVnd,
       discount: res.discountVnd,
+      vatVnd: res.vatVnd ?? 0,
+      vatRatePercent: res.vatRatePercent ?? 0,
       total: res.totalVnd,
     };
   } catch (err) {
@@ -1506,6 +1609,101 @@ export async function huyValidatePromotion(params: {
       ok: false,
       error: err instanceof Error ? err.message : 'Không kiểm tra được mã khuyến mãi.',
     };
+  }
+}
+
+/** Step 6b: POST /api/v1/promotions/auto-apply — automatically selects best eligible bulk/group promo */
+export async function huyAutoApplyPromotion(params: {
+  showId: string;
+  seatCodes: string[];
+}): Promise<{
+  ok: boolean;
+  matched: boolean;
+  voucherCode?: string;
+  voucherLabel?: string;
+  minSeats?: number | null;
+  subtotal?: number;
+  discount?: number;
+  vatVnd?: number;
+  vatRatePercent?: number;
+  total?: number;
+  message?: string;
+  upcomingHint?: {
+    code: string;
+    name: string;
+    minSeats: number;
+    remainingSeats: number;
+    discountType: 'PERCENT' | 'FIXED';
+    discountValue: number;
+    message: string;
+  } | null;
+}> {
+  const reg = await ensureSeatRegistryLoaded(params.showId);
+  const seats = params.seatCodes
+    .map((code) => {
+      const meta = reg.metaBySeatCode.get(code);
+      if (!meta) return null;
+      return {
+        seatId: meta.seatId,
+        tierCode: meta.tierCode,
+        priceVnd: meta.priceVnd,
+      };
+    })
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
+
+  if (seats.length === 0) {
+    return { ok: true, matched: false };
+  }
+
+  try {
+    const res = await huyRequest<HuyPromotionAutoApplyResponse>('/promotions/auto-apply', {
+      method: 'POST',
+      body: JSON.stringify({
+        showId: params.showId,
+        seats,
+      }),
+    });
+    if (!res.matched || !res.promotion) {
+      const hint = res.upcomingHint;
+      const hintDiscountText = hint
+        ? hint.discountType === 'PERCENT'
+          ? `giảm ${hint.discountValue}%`
+          : `giảm ${hint.discountValue.toLocaleString('vi-VN')}đ`
+        : '';
+      return {
+        ok: true,
+        matched: false,
+        upcomingHint: hint
+          ? {
+              ...hint,
+              message: `Chọn thêm ${hint.remainingSeats} vé nữa (đủ ${hint.minSeats} vé) để tự động ${hintDiscountText} (${hint.code})!`,
+            }
+          : null,
+      };
+    }
+    const promo = res.promotion;
+    const defaultLabel =
+      promo.discountType === 'PERCENT' && promo.discountValue
+        ? `Giảm ${promo.discountValue}%${promo.minSeats ? ` (từ ${promo.minSeats} vé)` : ''}`
+        : promo.discountValue
+          ? `Giảm ${promo.discountValue.toLocaleString('vi-VN')}đ${promo.minSeats ? ` (từ ${promo.minSeats} vé)` : ''}`
+          : promo.message;
+    return {
+      ok: true,
+      matched: true,
+      voucherCode: promo.code,
+      voucherLabel: promo.name?.trim() || defaultLabel,
+      minSeats: promo.minSeats ?? null,
+      subtotal: promo.subtotalVnd,
+      discount: promo.discountVnd,
+      vatVnd: promo.vatVnd ?? 0,
+      vatRatePercent: promo.vatRatePercent ?? 0,
+      total: promo.totalVnd,
+      message: promo.message,
+      upcomingHint: null,
+    };
+  } catch {
+    return { ok: false, matched: false };
   }
 }
 
@@ -1824,6 +2022,7 @@ export async function huyLookupOrder(params: {
     const mapped = mapHuyOrderToBookingOrder(data.order, data.items, data.tickets, {
       lookupToken: token,
       orderA4DownloadUrl: data.orderA4DownloadUrl,
+      beverageVoucher: data.beverageVoucher ?? null,
       customerPhone: params.phoneOrEmail && !params.phoneOrEmail.includes('@') ? params.phoneOrEmail : undefined,
       customerEmail: params.phoneOrEmail && params.phoneOrEmail.includes('@') ? params.phoneOrEmail : undefined,
     });

@@ -23,20 +23,22 @@ import {
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, SEAT_GROUPS } from '@/data/seatsData';
 import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
-import { MoMangETicketCard } from '@/features/tickets/MoMangETicketCard';
+import { MoMangETicketCard, OrderBeverageVoucherCard } from '@/features/tickets/MoMangETicketCard';
 import { isHuyBackendActive, lookupOrderApi, resendOrderTicketsApi } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
-import { getTicketBeverageCode } from '@/utils/code128';
+import { getOrderBeverageCode, getTicketBeverageCode } from '@/utils/code128';
 import { getShowActiveTiers } from '@/utils/seatPricing';
 import { filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
-import type { BookingOrder, IssuedTicket, ShowEvent } from '@/types/venue';
+import type { BookingOrder, IssuedTicket, OrderBeverageVoucher, ShowEvent } from '@/types/venue';
 
 function MiniTicketQr({
   ticket,
+  hasOrderBeverageVoucher,
   onOpenFullTicket,
 }: {
   ticket: IssuedTicket;
+  hasOrderBeverageVoucher: boolean;
   onOpenFullTicket: (t: IssuedTicket) => void;
 }) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
@@ -89,24 +91,30 @@ function MiniTicketQr({
         </div>
         <div className="text-[10.5px] text-white/60 flex items-center flex-wrap gap-2">
           <span>Khu {ticket.zoneLabel}</span>
-          <span
-            className={`inline-flex items-center gap-0.5 font-semibold ${
-              beverageRemaining > 0 ? 'text-[#F9DE91]' : 'text-rose-300'
-            }`}
-          >
-            <Coffee className="w-3 h-3" />{' '}
-            {beverageRemaining > 0 ? `${beverageRemaining}/${beverageTotal} đồ uống` : 'Đã đổi nước'}
-          </span>
+          {hasOrderBeverageVoucher ? (
+            <span className="text-sky-300/90 font-semibold">Vé vào cổng (quét 01 lần)</span>
+          ) : (
+            <span
+              className={`inline-flex items-center gap-0.5 font-semibold ${
+                beverageRemaining > 0 ? 'text-[#F9DE91]' : 'text-rose-300'
+              }`}
+            >
+              <Coffee className="w-3 h-3" />{' '}
+              {beverageRemaining > 0 ? `${beverageRemaining}/${beverageTotal} đồ uống` : 'Đã đổi nước'}
+            </span>
+          )}
         </div>
         <div className="font-mono text-[10px] text-[#F9DE91] truncate">{ticket.ticketCode}</div>
-        <div className="font-mono text-[9.5px] text-amber-300/80 truncate">Vé nước: {beverageCode}</div>
+        {!hasOrderBeverageVoucher && (
+          <div className="font-mono text-[9.5px] text-amber-300/80 truncate">Vé nước: {beverageCode}</div>
+        )}
         <div className="flex flex-wrap items-center gap-2 pt-1 text-[10.5px]">
           <button
             type="button"
             onClick={() => onOpenFullTicket(ticket)}
             className="px-2 py-0.5 rounded-md bg-[#E8B951]/20 hover:bg-[#E8B951]/35 border border-[#E8B951]/45 text-[#F9DE91] font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
-            <Eye className="w-3 h-3" /> Xem vé &amp; Barcode
+            <Eye className="w-3 h-3" /> {hasOrderBeverageVoucher ? 'Xem vé cổng' : 'Xem vé & Barcode'}
           </button>
           {hasHuyDownloads ? (
             <>
@@ -153,6 +161,7 @@ function TicketOrderCard({
   order,
   show,
   onOpenFullTicket,
+  onOpenBeverageVoucher,
 }: {
   order: BookingOrder;
   show?: ShowEvent;
@@ -163,12 +172,44 @@ function TicketOrderCard({
     showTime: string;
     venue?: string;
     posterImage?: string;
+    orderBeverageSummary?: { voucherCode: string; totalQuantity: number; seatCount: number } | null;
+  }) => void;
+  onOpenBeverageVoucher: (payload: {
+    voucher: OrderBeverageVoucher;
+    showTitle: string;
+    showDate: string;
+    showTime: string;
+    customerName: string;
+    venue?: string;
   }) => void;
 }) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
   const [resendMsg, setResendMsg] = useState<string | null>(null);
   const tickets = order.tickets && order.tickets.length > 0 ? order.tickets : null;
+  const beverageVoucher: OrderBeverageVoucher | null = useMemo(() => {
+    if (order.beverageVoucher) return order.beverageVoucher;
+    if (!tickets || tickets.length === 0) return null;
+    const active = tickets.filter((t) => t.status !== 'cancelled');
+    const totalDrinks = active.reduce((s, t) => s + (t.beverageTotal ?? 1), 0);
+    if (totalDrinks <= 0) return null;
+    const remainingDrinks = active.reduce((s, t) => s + (t.beverageRemaining ?? 1), 0);
+    return {
+      orderNumber: order.orderCode,
+      voucherCode: getOrderBeverageCode(order.orderCode),
+      scanToken: null,
+      totalQuantity: totalDrinks,
+      redeemedQuantity: Math.max(0, totalDrinks - remainingDrinks),
+      remainingQuantity: remainingDrinks,
+      status: remainingDrinks <= 0 ? 'REDEEMED' : 'ACTIVE',
+      redeemedAt: null,
+      redeemedCounter: null,
+      seatCount: active.length,
+      seatCodes: active.map((t) => t.seatId),
+      pdfUrl: null,
+      k80Url: null,
+    };
+  }, [order.beverageVoucher, order.orderCode, tickets]);
 
   useEffect(() => {
     if (tickets) return;
@@ -206,12 +247,72 @@ function TicketOrderCard({
         </div>
       </div>
 
+      {/* Single Order-Level Beverage Voucher Strip */}
+      {beverageVoucher && beverageVoucher.totalQuantity > 0 && (
+        <div className="rounded-xl p-3 bg-amber-500/12 border border-amber-400/45 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="w-8 h-8 rounded-lg bg-amber-500 text-[#1C1206] flex items-center justify-center shrink-0">
+              <Coffee className="w-4 h-4" />
+            </span>
+            <div className="min-w-0 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-extrabold text-[#F9DE91]">
+                  VÉ NƯỚC TỔNG: {String(beverageVoucher.totalQuantity).padStart(2, '0')} LY NƯỚC
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    beverageVoucher.remainingQuantity > 0
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'bg-rose-500/20 text-rose-300'
+                  }`}
+                >
+                  {beverageVoucher.remainingQuantity > 0 ? 'Chưa đổi (01 lần)' : 'Đã đổi đủ nước'}
+                </span>
+              </div>
+              <div className="text-[11px] text-amber-200/85 mt-0.5">
+                Mã <strong className="font-mono text-white">{beverageVoucher.voucherCode}</strong> • Quét riêng tại Quầy Nước (<code>cafe.momangshow.vn</code>)
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                onOpenBeverageVoucher({
+                  voucher: beverageVoucher,
+                  showTitle: order.showTitle,
+                  showDate: order.showDateLabel,
+                  showTime: order.showTimeLabel,
+                  customerName: order.customerName,
+                  venue: show?.venue,
+                })
+              }
+              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#1C1206] text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" /> Mở mã Vé Nước ({beverageVoucher.totalQuantity} ly)
+            </button>
+            {beverageVoucher.pdfUrl && (
+              <a
+                href={beverageVoucher.pdfUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#F9DE91] text-[11px] font-semibold inline-flex items-center gap-1"
+              >
+                <FileText className="w-3 h-3" /> PDF
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
       {tickets ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {tickets.map((t) => (
             <MiniTicketQr
               key={t.ticketCode}
               ticket={t}
+              hasOrderBeverageVoucher={Boolean(beverageVoucher)}
               onOpenFullTicket={(selectedTicket) =>
                 onOpenFullTicket({
                   ticket: selectedTicket,
@@ -220,6 +321,13 @@ function TicketOrderCard({
                   showTime: order.showTimeLabel,
                   venue: show?.venue,
                   posterImage: show?.posterImage,
+                  orderBeverageSummary: beverageVoucher
+                    ? {
+                        voucherCode: beverageVoucher.voucherCode,
+                        totalQuantity: beverageVoucher.totalQuantity,
+                        seatCount: beverageVoucher.seatCount,
+                      }
+                    : null,
                 })
               }
             />
@@ -296,6 +404,15 @@ export function SecondaryViews() {
     venue?: string;
     posterImage?: string;
     isSample?: boolean;
+    orderBeverageSummary?: { voucherCode: string; totalQuantity: number; seatCount: number } | null;
+  } | null>(null);
+  const [previewBeverageModal, setPreviewBeverageModal] = useState<{
+    voucher: OrderBeverageVoucher;
+    showTitle: string;
+    showDate: string;
+    showTime: string;
+    customerName: string;
+    venue?: string;
   } | null>(null);
   const visibleShows = useMemo(() => filterVisiblePublicShows(shows), [shows]);
 
@@ -715,6 +832,7 @@ export function SecondaryViews() {
                         order={order}
                         show={shows.find((s) => s.id === order.showId)}
                         onOpenFullTicket={(payload) => setPreviewTicketModal(payload)}
+                        onOpenBeverageVoucher={(payload) => setPreviewBeverageModal(payload)}
                       />
                     ))}
                   </div>
@@ -828,6 +946,52 @@ export function SecondaryViews() {
                 venue={previewTicketModal.venue}
                 posterImage={previewTicketModal.posterImage}
                 showTerms
+                hidePerTicketDrinkStub={Boolean(previewTicketModal.orderBeverageSummary)}
+                orderBeverageSummary={previewTicketModal.orderBeverageSummary}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Order-Level Beverage Voucher Modal (1 code for the entire order showing exact cup count) */}
+      {previewBeverageModal && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewBeverageModal(null);
+          }}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+        >
+          <div className="w-full max-w-2xl rounded-2xl bg-[#0A1018] border border-amber-400/50 shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col my-auto">
+            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 bg-[#0F1724]">
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-[#F9DE91] flex items-center gap-2 truncate">
+                  <Coffee className="w-4 h-4 shrink-0 text-amber-400" />
+                  <span>
+                    Vé Nước Tổng — {String(previewBeverageModal.voucher.totalQuantity).padStart(2, '0')} Ly Nước (Đơn {previewBeverageModal.voucher.orderNumber})
+                  </span>
+                </div>
+                <div className="text-[11px] text-white/60 truncate">
+                  Quét 01 lần duy nhất tại Quầy Nước (cafe.momangshow.vn) — Không quét tại cổng Check-in
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewBeverageModal(null)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
+                aria-label="Đóng thẻ vé nước"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 sm:p-5 overflow-y-auto flex-1">
+              <OrderBeverageVoucherCard
+                voucher={previewBeverageModal.voucher}
+                showTitle={previewBeverageModal.showTitle}
+                showDate={previewBeverageModal.showDate}
+                showTime={previewBeverageModal.showTime}
+                customerName={previewBeverageModal.customerName}
+                venue={previewBeverageModal.venue}
               />
             </div>
           </div>

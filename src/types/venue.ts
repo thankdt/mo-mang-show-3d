@@ -351,6 +351,23 @@ export interface CameraPreset {
   accentZone?: string;
 }
 
+export interface OrderBeverageVoucher {
+  orderId?: string;
+  orderNumber: string;
+  voucherCode: string;
+  scanToken?: string | null;
+  totalQuantity: number;
+  redeemedQuantity: number;
+  remainingQuantity: number;
+  status: 'ACTIVE' | 'REDEEMED' | 'CANCELLED' | 'REFUNDED' | 'VOID' | 'NONE';
+  redeemedAt: string | null;
+  redeemedCounter: string | null;
+  seatCount: number;
+  seatCodes: string[];
+  pdfUrl?: string | null;
+  k80Url?: string | null;
+}
+
 export interface BookingOrder {
   orderCode: string;
   payosOrderCode?: number;
@@ -369,6 +386,7 @@ export interface BookingOrder {
   voucherCode: string | null;
   subtotal: number;
   discount: number;
+  vatVnd?: number;
   total: number;
   paymentStatus?: 'pending' | 'paid' | 'cancelled' | 'expired';
   paymentMethod?: string;
@@ -387,6 +405,7 @@ export interface BookingOrder {
   isDemoOrder: boolean;
   qrPayload: string;
   tickets?: IssuedTicket[];
+  beverageVoucher?: OrderBeverageVoucher | null;
   notifications?: NotificationLogRecord[];
 }
 

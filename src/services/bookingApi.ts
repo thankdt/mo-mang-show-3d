@@ -1,6 +1,7 @@
 import {
   activateAutoDetectedHuyApi,
   getHuyAdminUrl,
+  huyAutoApplyPromotion,
   huyCancelOrder,
   huyCreateOrderAndPayosPayment,
   huyGetCurrentHold,
@@ -21,6 +22,7 @@ import {
   mapHuyShowToShowEvent,
   onHuyBackendActivated,
   setRuntimeHuyAdminUrl,
+  type HuyPromotionAutoApplyResponse,
   type HuyShowSummary,
 } from '@/services/huyApiClient';
 import {
@@ -83,10 +85,35 @@ export interface VoucherValidationResult {
   voucherLabel?: string;
   subtotal?: number;
   discount?: number;
+  vatVnd?: number;
+  vatRatePercent?: number;
   total?: number;
   activePhaseName?: string | null;
   error?: string;
   offlineFallback?: boolean;
+}
+
+export interface AutoApplyVoucherResult {
+  ok: boolean;
+  matched: boolean;
+  voucherCode?: string;
+  voucherLabel?: string;
+  minSeats?: number | null;
+  subtotal?: number;
+  discount?: number;
+  vatVnd?: number;
+  vatRatePercent?: number;
+  total?: number;
+  message?: string;
+  upcomingHint?: {
+    code: string;
+    name: string;
+    minSeats: number;
+    remainingSeats: number;
+    discountType: 'PERCENT' | 'FIXED';
+    discountValue: number;
+    message: string;
+  } | null;
 }
 
 /** Generate a persistent browser tab/session client ID for seat-lock ownership */
@@ -216,6 +243,22 @@ export async function suggestAdjacentSeatsApi(
   } catch {
     return null;
   }
+}
+
+export async function autoApplyVoucherApi(payload: {
+  showId: string;
+  seatIds: string[];
+}): Promise<AutoApplyVoucherResult> {
+  if (payload.seatIds.length === 0) {
+    return { ok: true, matched: false };
+  }
+  if (isHuyBackendActive()) {
+    return huyAutoApplyPromotion({
+      showId: payload.showId,
+      seatCodes: payload.seatIds,
+    });
+  }
+  return { ok: false, matched: false };
 }
 
 export async function validateVoucherApi(payload: {

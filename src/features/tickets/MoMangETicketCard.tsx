@@ -10,6 +10,7 @@ import {
   MapPin,
   Printer,
   Scissors,
+  ShieldAlert,
 } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
@@ -20,7 +21,7 @@ import {
   encodeCode128B,
   getTicketBeverageCode,
 } from '@/utils/code128';
-import type { IssuedTicket } from '@/types/venue';
+import type { IssuedTicket, OrderBeverageVoucher } from '@/types/venue';
 
 export interface MoMangETicketCardProps {
   ticket: IssuedTicket;
@@ -32,6 +33,25 @@ export interface MoMangETicketCardProps {
   showTerms?: boolean;
   compact?: boolean;
   theme?: 'dark' | 'light';
+  /** When true, hides the per-ticket drink coupon (using 1 single order-level OrderBeverageVoucherCard instead). */
+  hidePerTicketDrinkStub?: boolean;
+  /** Optional summary of the shared order-level beverage voucher shown as a subtle footer note. */
+  orderBeverageSummary?: {
+    voucherCode: string;
+    totalQuantity: number;
+    seatCount: number;
+  } | null;
+}
+
+export interface OrderBeverageVoucherCardProps {
+  voucher: OrderBeverageVoucher;
+  showTitle: string;
+  showDate: string;
+  showTime?: string;
+  customerName: string;
+  venue?: string;
+  theme?: 'dark' | 'light';
+  compact?: boolean;
 }
 
 /** Splits seatId such as "A1-10" or "E0-15" into { row: "A1", seat: "10" } */
@@ -80,9 +100,9 @@ export function Code128BarcodeSvg({
 }
 
 const TICKET_TERMS: readonly string[] = [
-  'Vé chỉ có giá trị sử dụng một (01) lần cho một (01) người tham dự đúng suất diễn, thời gian và vị trí ghế ghi trên vé.',
-  'Quý khách vui lòng xuất trình mã QR hoặc mã vạch (Barcode) hợp lệ tại cổng soát vé Mơ Màng Coffee & Show để check-in (18:00 – 20:00).',
-  'Cuống Vé Đồ Uống có giá trị quy đổi 01 đồ uống tại Quầy Bar Mơ Màng; nhân viên sẽ quét mã vạch vé nước để xác nhận (mỗi cuống chỉ đổi 01 lần).',
+  'Mỗi vé vào cổng chỉ có giá trị sử dụng một (01) lần cho một (01) người tham dự đúng suất diễn, thời gian và vị trí ghế ghi trên vé.',
+  'Quý khách xuất trình mã QR hoặc mã vạch (Barcode) trên vé vào cổng tại khu vực Check-in (soatve.momangshow.vn) — không quét vé nước tại cổng check-in.',
+  'Cả đơn hàng dùng chung MỘT (01) mã Vé Nước riêng ghi rõ tổng số ly nước — chỉ quét 01 lần duy nhất tại Quầy Nước (cafe.momangshow.vn).',
   'Vé đã mua không hỗ trợ hoàn/hủy vì bất kỳ lý do nào, trừ trường hợp chương trình bị hủy hoặc thay đổi từ Ban Tổ Chức.',
   `Quý khách có trách nhiệm bảo mật mã QR và mã vạch trên vé. Mọi hỗ trợ vui lòng liên hệ Hotline/Zalo: ${OFFICIAL_BRAND_INFO.hotline}.`,
 ];
@@ -150,8 +170,21 @@ async function buildOfficialTicketPng(params: {
   posterImage?: string;
   entryQrUrl: string;
   drinkQrUrl: string;
+  hidePerTicketDrinkStub?: boolean;
+  orderBeverageSummary?: { voucherCode: string; totalQuantity: number; seatCount: number } | null;
 }): Promise<string> {
-  const { ticket, showTitle, showDate, showTime, venue, posterImage, entryQrUrl, drinkQrUrl } = params;
+  const {
+    ticket,
+    showTitle,
+    showDate,
+    showTime,
+    venue,
+    posterImage,
+    entryQrUrl,
+    drinkQrUrl,
+    hidePerTicketDrinkStub = false,
+    orderBeverageSummary = null,
+  } = params;
   const beverageCode = getTicketBeverageCode(ticket.ticketCode, ticket.beverageCode);
   const beverageTotal = ticket.beverageTotal ?? 1;
   const beverageRemaining = ticket.beverageRemaining ?? Math.max(0, beverageTotal - (ticket.beverageRedeemed ?? 0));
@@ -159,7 +192,7 @@ async function buildOfficialTicketPng(params: {
   const tierColor = TIER_META[ticket.tier]?.color || '#EA580C';
 
   const W = 1080;
-  const H = 1540;
+  const H = hidePerTicketDrinkStub ? 1160 : 1540;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -386,111 +419,136 @@ async function buildOfficialTicketPng(params: {
   ctx.textAlign = 'left';
 
   // =========================================================================
-  // 2. TEAR-OFF SCISSORS DIVIDER
+  // 2 & 3. EITHER ORDER-LEVEL BEVERAGE CALLOUT OR LEGACY PER-TICKET DRINK STUB
   // =========================================================================
-  const tearY = card1Y + card1H + 30;
-  ctx.save();
-  ctx.setLineDash([10, 8]);
-  ctx.strokeStyle = '#94A3B8';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(pad, tearY);
-  ctx.lineTo(pad + cardW, tearY);
-  ctx.stroke();
-  ctx.restore();
+  let card3Y: number;
 
-  const tearLabel = '  CUỐNG VÉ ĐỒ UỐNG (NHÂN VIÊN QUẦY BAR QUÉT BARCODE)  ';
-  ctx.font = '700 14px Inter, Arial, sans-serif';
-  const tlW = ctx.measureText(tearLabel).width;
-  ctx.fillStyle = '#F8FAFC';
-  ctx.fillRect(W / 2 - tlW / 2 - 8, tearY - 12, tlW + 16, 24);
-  ctx.fillStyle = '#B45309';
-  ctx.textAlign = 'center';
-  ctx.fillText(tearLabel, W / 2, tearY + 5);
-  ctx.textAlign = 'left';
+  if (hidePerTicketDrinkStub) {
+    const noteY = card1Y + card1H + 22;
+    const noteH = 88;
+    drawRoundedRect(ctx, pad, noteY, cardW, noteH, 16);
+    ctx.fillStyle = '#FFFBEB';
+    ctx.fill();
+    ctx.strokeStyle = '#F59E0B';
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-  // =========================================================================
-  // 3. DEDICATED VÉ ĐỒ UỐNG (BEVERAGE VOUCHER) CARD WITH CODE 128 BARCODE
-  // =========================================================================
-  const card2Y = tearY + 28;
-  const card2H = 330;
-
-  ctx.save();
-  drawRoundedRect(ctx, pad, card2Y, cardW, card2H, 22);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-  ctx.clip();
-  ctx.fillStyle = '#FFFBEB';
-  ctx.fillRect(pad, card2Y, cardW, 74);
-  ctx.restore();
-
-  drawRoundedRect(ctx, pad, card2Y, cardW, card2H, 22);
-  ctx.strokeStyle = '#D97706';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  ctx.fillStyle = '#92400E';
-  ctx.font = '800 22px Inter, Arial, sans-serif';
-  ctx.fillText('VÉ ĐỒ UỐNG MIỄN PHÍ — MƠ MÀNG BAR', pad + 28, card2Y + 46);
-
-  // Drink status pill
-  const drinkStatusText =
-    beverageRemaining > 0
-      ? `CÒN ${beverageRemaining}/${beverageTotal} ĐỒ UỐNG • HỢP LỆ`
-      : 'ĐÃ ĐỔI ĐỒ UỐNG';
-  ctx.font = '800 14px Inter, Arial, sans-serif';
-  const pillW = ctx.measureText(drinkStatusText).width + 32;
-  const pillX = pad + cardW - pillW - 24;
-  drawRoundedRect(ctx, pillX, card2Y + 20, pillW, 34, 17);
-  ctx.fillStyle = beverageRemaining > 0 ? '#DCFCE7' : '#FEE2E2';
-  ctx.fill();
-  ctx.fillStyle = beverageRemaining > 0 ? '#166534' : '#991B1B';
-  ctx.textAlign = 'center';
-  ctx.fillText(drinkStatusText, pillX + pillW / 2, card2Y + 42);
-  ctx.textAlign = 'left';
-
-  ctx.fillStyle = '#334155';
-  ctx.font = '600 17px Inter, Arial, sans-serif';
-  ctx.fillText(
-    `Ghế ${ticket.seatId} (Hạng ${ticket.tier})  •  Đơn ${ticket.orderCode}  •  Khách: ${ticket.customerName}`,
-    pad + 28,
-    card2Y + 112,
-    cardW - 56
-  );
-
-  // Drink Code 128 Barcode (left/main) + Drink Mini QR (right)
-  const drinkBarX = pad + 28;
-  const drinkBarY = card2Y + 132;
-  const drinkBarW = cardW - 230;
-  drawCode128OnCanvas(ctx, beverageCode, drinkBarX, drinkBarY, drinkBarW, 118, {
-    fgColor: '#78350F',
-    bgColor: '#FFFFFF',
-  });
-  ctx.fillStyle = '#78350F';
-  ctx.font = '800 18px Consolas, ui-monospace, monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(beverageCode, drinkBarX + drinkBarW / 2, drinkBarY + 144);
-  ctx.fillStyle = '#64748B';
-  ctx.font = '500 14px Inter, Arial, sans-serif';
-  ctx.fillText('Quét mã vạch vé nước tại Quầy Bar để nhận 01 đồ uống miễn phí', drinkBarX + drinkBarW / 2, drinkBarY + 168);
-  ctx.textAlign = 'left';
-
-  if (drinkQrImg) {
-    const dqrSize = 148;
-    const dqrX = pad + cardW - dqrSize - 28;
-    const dqrY = card2Y + 128;
-    ctx.drawImage(drinkQrImg, dqrX, dqrY, dqrSize, dqrSize);
     ctx.fillStyle = '#92400E';
-    ctx.font = '700 12px Inter, Arial, sans-serif';
+    ctx.font = '800 17px Inter, Arial, sans-serif';
+    const noteHeading = orderBeverageSummary
+      ? `VÉ NƯỚC DÙNG CHUNG CẢ ĐƠN: ${orderBeverageSummary.voucherCode} (${String(orderBeverageSummary.totalQuantity).padStart(2, '0')} LY NƯỚC)`
+      : 'VÉ NƯỚC ĐƯỢC CẤP RIÊNG 01 MÃ DUY NHẤT CHO TOÀN ĐƠN HÀNG';
+    ctx.fillText(noteHeading, pad + 24, noteY + 34, cardW - 48);
+    ctx.fillStyle = '#B45309';
+    ctx.font = '600 15px Inter, Arial, sans-serif';
+    ctx.fillText(
+      'Vé này chỉ quét 01 lần tại cổng Check-in. Quét mã Vé Nước riêng tại Quầy Nước (cafe.momangshow.vn).',
+      pad + 24,
+      noteY + 64,
+      cardW - 48
+    );
+    card3Y = noteY + noteH + 22;
+  } else {
+    const tearY = card1Y + card1H + 30;
+    ctx.save();
+    ctx.setLineDash([10, 8]);
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pad, tearY);
+    ctx.lineTo(pad + cardW, tearY);
+    ctx.stroke();
+    ctx.restore();
+
+    const tearLabel = '  CUỐNG VÉ ĐỒ UỐNG (NHÂN VIÊN QUẦY BAR QUÉT BARCODE)  ';
+    ctx.font = '700 14px Inter, Arial, sans-serif';
+    const tlW = ctx.measureText(tearLabel).width;
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(W / 2 - tlW / 2 - 8, tearY - 12, tlW + 16, 24);
+    ctx.fillStyle = '#B45309';
     ctx.textAlign = 'center';
-    ctx.fillText('QR ĐỔI NƯỚC', dqrX + dqrSize / 2, dqrY + dqrSize + 18);
+    ctx.fillText(tearLabel, W / 2, tearY + 5);
     ctx.textAlign = 'left';
+
+    const card2Y = tearY + 28;
+    const card2H = 330;
+
+    ctx.save();
+    drawRoundedRect(ctx, pad, card2Y, cardW, card2H, 22);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.clip();
+    ctx.fillStyle = '#FFFBEB';
+    ctx.fillRect(pad, card2Y, cardW, 74);
+    ctx.restore();
+
+    drawRoundedRect(ctx, pad, card2Y, cardW, card2H, 22);
+    ctx.strokeStyle = '#D97706';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = '#92400E';
+    ctx.font = '800 22px Inter, Arial, sans-serif';
+    ctx.fillText('VÉ ĐỒ UỐNG MIỄN PHÍ — MƠ MÀNG BAR', pad + 28, card2Y + 46);
+
+    const drinkStatusText =
+      beverageRemaining > 0
+        ? `CÒN ${beverageRemaining}/${beverageTotal} ĐỒ UỐNG • HỢP LỆ`
+        : 'ĐÃ ĐỔI ĐỒ UỐNG';
+    ctx.font = '800 14px Inter, Arial, sans-serif';
+    const pillW = ctx.measureText(drinkStatusText).width + 32;
+    const pillX = pad + cardW - pillW - 24;
+    drawRoundedRect(ctx, pillX, card2Y + 20, pillW, 34, 17);
+    ctx.fillStyle = beverageRemaining > 0 ? '#DCFCE7' : '#FEE2E2';
+    ctx.fill();
+    ctx.fillStyle = beverageRemaining > 0 ? '#166534' : '#991B1B';
+    ctx.textAlign = 'center';
+    ctx.fillText(drinkStatusText, pillX + pillW / 2, card2Y + 42);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 17px Inter, Arial, sans-serif';
+    ctx.fillText(
+      `Ghế ${ticket.seatId} (Hạng ${ticket.tier})  •  Đơn ${ticket.orderCode}  •  Khách: ${ticket.customerName}`,
+      pad + 28,
+      card2Y + 112,
+      cardW - 56
+    );
+
+    const drinkBarX = pad + 28;
+    const drinkBarY = card2Y + 132;
+    const drinkBarW = cardW - 230;
+    drawCode128OnCanvas(ctx, beverageCode, drinkBarX, drinkBarY, drinkBarW, 118, {
+      fgColor: '#78350F',
+      bgColor: '#FFFFFF',
+    });
+    ctx.fillStyle = '#78350F';
+    ctx.font = '800 18px Consolas, ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(beverageCode, drinkBarX + drinkBarW / 2, drinkBarY + 144);
+    ctx.fillStyle = '#64748B';
+    ctx.font = '500 14px Inter, Arial, sans-serif';
+    ctx.fillText('Quét mã vạch vé nước tại Quầy Bar để nhận 01 đồ uống miễn phí', drinkBarX + drinkBarW / 2, drinkBarY + 168);
+    ctx.textAlign = 'left';
+
+    if (drinkQrImg) {
+      const dqrSize = 148;
+      const dqrX = pad + cardW - dqrSize - 28;
+      const dqrY = card2Y + 128;
+      ctx.drawImage(drinkQrImg, dqrX, dqrY, dqrSize, dqrSize);
+      ctx.fillStyle = '#92400E';
+      ctx.font = '700 12px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('QR ĐỔI NƯỚC', dqrX + dqrSize / 2, dqrY + dqrSize + 18);
+      ctx.textAlign = 'left';
+    }
+
+    card3Y = card2Y + card2H + 28;
   }
 
   // =========================================================================
   // 4. ĐIỀU KHOẢN VÀ ĐIỀU KIỆN (Matching Ticketbox B20.pdf gray box)
   // =========================================================================
-  const card3Y = card2Y + card2H + 28;
   const card3H = H - card3Y - 36;
   drawRoundedRect(ctx, pad, card3Y, cardW, card3H, 18);
   ctx.fillStyle = '#F1F5F9';
@@ -528,8 +586,21 @@ function openPrintableTicketPdf(params: {
   posterImage?: string;
   entryQrUrl: string;
   drinkQrUrl: string;
+  hidePerTicketDrinkStub?: boolean;
+  orderBeverageSummary?: { voucherCode: string; totalQuantity: number; seatCount: number } | null;
 }) {
-  const { ticket, showTitle, showDate, showTime, venue, posterImage, entryQrUrl, drinkQrUrl } = params;
+  const {
+    ticket,
+    showTitle,
+    showDate,
+    showTime,
+    venue,
+    posterImage,
+    entryQrUrl,
+    drinkQrUrl,
+    hidePerTicketDrinkStub = false,
+    orderBeverageSummary = null,
+  } = params;
   const beverageCode = getTicketBeverageCode(ticket.ticketCode, ticket.beverageCode);
   const beverageTotal = ticket.beverageTotal ?? 1;
   const beverageRemaining = ticket.beverageRemaining ?? Math.max(0, beverageTotal - (ticket.beverageRedeemed ?? 0));
@@ -637,7 +708,17 @@ function openPrintableTicketPdf(params: {
       </div>
     </div>
 
-    <div class="tear"><span>✂ Cuống vé đồ uống — Quét mã vạch tại Quầy Bar</span></div>
+    ${
+      hidePerTicketDrinkStub
+        ? `<div style="margin-top:14px;background:#FFFBEB;border:1.5px solid #F59E0B;border-radius:14px;padding:12px 16px;">
+      <div style="font-size:12.5px;font-weight:800;color:#92400E;">☕ ${
+        orderBeverageSummary
+          ? `VÉ NƯỚC DÙNG CHUNG CẢ ĐƠN: ${esc(orderBeverageSummary.voucherCode)} (${String(orderBeverageSummary.totalQuantity).padStart(2, '0')} LY NƯỚC)`
+          : 'VÉ NƯỚC ĐƯỢC CẤP RIÊNG 01 MÃ CHO TOÀN ĐƠN HÀNG'
+      }</div>
+      <div style="font-size:11.5px;color:#B45309;margin-top:4px;">Vé này chỉ quét 01 lần tại cổng Check-in. Quét mã Vé Nước riêng tại Quầy Nước (cafe.momangshow.vn).</div>
+    </div>`
+        : `<div class="tear"><span>✂ Cuống vé đồ uống — Quét mã vạch tại Quầy Bar</span></div>
 
     <div class="drink">
       <div class="drink-hdr">
@@ -656,7 +737,8 @@ function openPrintableTicketPdf(params: {
           <div style="font-size:9.5px;font-weight:700;color:#92400E;margin-top:3px;">QR ĐỔI NƯỚC</div>
         </div>
       </div>
-    </div>
+    </div>`
+    }
 
     <div class="terms">
       <h3>ĐIỀU KHOẢN VÀ ĐIỀU KIỆN</h3>
@@ -692,6 +774,8 @@ export function MoMangETicketCard({
   showTerms = true,
   compact = false,
   theme = 'dark',
+  hidePerTicketDrinkStub = false,
+  orderBeverageSummary = null,
 }: MoMangETicketCardProps) {
   const isLightSurface = theme === 'light';
   const [entryQrUrl, setEntryQrUrl] = useState<string | null>(null);
@@ -747,6 +831,8 @@ export function MoMangETicketCard({
         posterImage,
         entryQrUrl,
         drinkQrUrl,
+        hidePerTicketDrinkStub,
+        orderBeverageSummary,
       });
       const a = document.createElement('a');
       a.href = dataUrl;
@@ -768,6 +854,8 @@ export function MoMangETicketCard({
       posterImage,
       entryQrUrl,
       drinkQrUrl,
+      hidePerTicketDrinkStub,
+      orderBeverageSummary,
     });
   };
 
@@ -941,82 +1029,101 @@ export function MoMangETicketCard({
         </div>
       </div>
 
-      {/* =====================================================================
-          TEAR-OFF SCISSORS DIVIDER
-         ===================================================================== */}
-      <div className="relative flex items-center justify-center py-0.5">
-        <div className="absolute inset-x-2 border-t-2 border-dashed border-amber-400/70" />
-        <span
-          className={`relative inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-            isLightSurface
-              ? 'bg-amber-50 border border-amber-300 text-amber-800'
-              : 'bg-amber-500/20 border border-amber-400/50 text-[#F9DE91]'
-          }`}
-        >
-          <Scissors className="w-3 h-3" /> Cuống Vé Nước • Nhân viên Quầy Bar quét Barcode
-        </span>
-      </div>
-
-      {/* =====================================================================
-          CARD 2: VÉ ĐỒ UỐNG (BEVERAGE VOUCHER WITH SCANNABLE CODE 128 BARCODE)
-         ===================================================================== */}
-      <div className="rounded-2xl bg-white border-2 border-[#D97706] shadow-[0_10px_28px_rgba(0,0,0,0.18)] overflow-hidden">
-        <div className="bg-[#FFFBEB] px-3.5 sm:px-4 py-2.5 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[#92400E] font-extrabold text-xs sm:text-[13px]">
-            <span className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
-              <Coffee className="w-4 h-4" />
-            </span>
-            <div>
-              <div>VÉ ĐỒ UỐNG MIỄN PHÍ • MƠ MÀNG BAR</div>
-              <div className="text-[10.5px] font-medium text-amber-800/80">
-                Áp dụng 01 đồ uống tự chọn • Ghế {ticket.seatId} ({ticket.tier})
-              </div>
+      {hidePerTicketDrinkStub ? (
+        <div className="rounded-xl bg-amber-50 border border-amber-300/90 px-3.5 py-2.5 flex items-start gap-2.5 text-[11.5px] text-amber-950">
+          <Coffee className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+          <div>
+            <div className="font-extrabold">
+              {orderBeverageSummary
+                ? `Vé nước dùng chung cho cả đơn (${String(orderBeverageSummary.totalQuantity).padStart(2, '0')} ly nước · Mã ${orderBeverageSummary.voucherCode})`
+                : 'Vé nước được cấp riêng 01 mã duy nhất cho cả đơn hàng'}
+            </div>
+            <div className="text-[10.5px] text-amber-800 mt-0.5">
+              Vé này chỉ quét <strong>01 lần tại cổng Check-in</strong>. Quét mã Vé Nước riêng tại{' '}
+              <strong>Quầy Nước (cafe.momangshow.vn)</strong>.
             </div>
           </div>
-
-          {beverageRemaining > 0 ? (
-            <span className="px-2.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[10.5px] font-extrabold">
-              Còn {beverageRemaining}/{beverageTotal} đồ uống • Hợp lệ
-            </span>
-          ) : (
-            <span className="px-2.5 py-1 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[10.5px] font-extrabold">
-              Đã đổi đồ uống
-              {ticket.beverageRedeemedAt
-                ? ` (${new Date(ticket.beverageRedeemedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
-                : ''}
-            </span>
-          )}
         </div>
-
-        <div className="p-3.5 sm:p-4 flex flex-col sm:flex-row items-center gap-3.5">
-          {/* Drink Code 128 1D Barcode */}
-          <div className="flex-1 w-full rounded-xl bg-[#FFFDF8] border border-amber-200/90 px-3 py-2.5 flex flex-col items-center">
-            <div className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-amber-800/80 mb-1.5">
-              <span>Barcode Vé Nước (Code 128)</span>
-              <span>Quét để trừ nước</span>
-            </div>
-            <Code128BarcodeSvg value={beverageCode} height={compact ? 42 : 52} fgColor="#78350F" />
-            <div className="mt-1.5 font-mono text-[11.5px] font-extrabold tracking-[0.12em] text-[#78350F]">
-              {beverageCode}
-            </div>
-            {ticket.beverageRedeemedByName && beverageRemaining === 0 && (
-              <div className="mt-1 text-[10.5px] text-rose-700 font-medium">
-                Xác nhận bởi {ticket.beverageRedeemedByName} ({ticket.beverageStation || 'Quầy Bar'})
-              </div>
-            )}
+      ) : (
+        <>
+          {/* =====================================================================
+              TEAR-OFF SCISSORS DIVIDER
+             ===================================================================== */}
+          <div className="relative flex items-center justify-center py-0.5">
+            <div className="absolute inset-x-2 border-t-2 border-dashed border-amber-400/70" />
+            <span
+              className={`relative inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                isLightSurface
+                  ? 'bg-amber-50 border border-amber-300 text-amber-800'
+                  : 'bg-amber-500/20 border border-amber-400/50 text-[#F9DE91]'
+              }`}
+            >
+              <Scissors className="w-3 h-3" /> Cuống Vé Nước • Nhân viên Quầy Bar quét Barcode
+            </span>
           </div>
 
-          {/* Mini Drink QR for Mobile Camera Backup */}
-          {drinkQrUrl && (
-            <div className="shrink-0 flex flex-col items-center p-2 rounded-xl bg-white border border-amber-200">
-              <img src={drinkQrUrl} alt={`QR Vé nước ${beverageCode}`} className="w-20 h-20" />
-              <span className="mt-1 text-[9.5px] font-extrabold uppercase tracking-wider text-[#92400E]">
-                QR Đổi Nước
-              </span>
+          {/* =====================================================================
+              CARD 2: VÉ ĐỒ UỐNG (BEVERAGE VOUCHER WITH SCANNABLE CODE 128 BARCODE)
+             ===================================================================== */}
+          <div className="rounded-2xl bg-white border-2 border-[#D97706] shadow-[0_10px_28px_rgba(0,0,0,0.18)] overflow-hidden">
+            <div className="bg-[#FFFBEB] px-3.5 sm:px-4 py-2.5 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[#92400E] font-extrabold text-xs sm:text-[13px]">
+                <span className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
+                  <Coffee className="w-4 h-4" />
+                </span>
+                <div>
+                  <div>VÉ ĐỒ UỐNG MIỄN PHÍ • MƠ MÀNG BAR</div>
+                  <div className="text-[10.5px] font-medium text-amber-800/80">
+                    Áp dụng 01 đồ uống tự chọn • Ghế {ticket.seatId} ({ticket.tier})
+                  </div>
+                </div>
+              </div>
+
+              {beverageRemaining > 0 ? (
+                <span className="px-2.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[10.5px] font-extrabold">
+                  Còn {beverageRemaining}/{beverageTotal} đồ uống • Hợp lệ
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[10.5px] font-extrabold">
+                  Đã đổi đồ uống
+                  {ticket.beverageRedeemedAt
+                    ? ` (${new Date(ticket.beverageRedeemedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
+                    : ''}
+                </span>
+              )}
             </div>
-          )}
-        </div>
-      </div>
+
+            <div className="p-3.5 sm:p-4 flex flex-col sm:flex-row items-center gap-3.5">
+              {/* Drink Code 128 1D Barcode */}
+              <div className="flex-1 w-full rounded-xl bg-[#FFFDF8] border border-amber-200/90 px-3 py-2.5 flex flex-col items-center">
+                <div className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-amber-800/80 mb-1.5">
+                  <span>Barcode Vé Nước (Code 128)</span>
+                  <span>Quét để trừ nước</span>
+                </div>
+                <Code128BarcodeSvg value={beverageCode} height={compact ? 42 : 52} fgColor="#78350F" />
+                <div className="mt-1.5 font-mono text-[11.5px] font-extrabold tracking-[0.12em] text-[#78350F]">
+                  {beverageCode}
+                </div>
+                {ticket.beverageRedeemedByName && beverageRemaining === 0 && (
+                  <div className="mt-1 text-[10.5px] text-rose-700 font-medium">
+                    Xác nhận bởi {ticket.beverageRedeemedByName} ({ticket.beverageStation || 'Quầy Bar'})
+                  </div>
+                )}
+              </div>
+
+              {/* Mini Drink QR for Mobile Camera Backup */}
+              {drinkQrUrl && (
+                <div className="shrink-0 flex flex-col items-center p-2 rounded-xl bg-white border border-amber-200">
+                  <img src={drinkQrUrl} alt={`QR Vé nước ${beverageCode}`} className="w-20 h-20" />
+                  <span className="mt-1 text-[9.5px] font-extrabold uppercase tracking-wider text-[#92400E]">
+                    QR Đổi Nước
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* =====================================================================
           CARD 3: ĐIỀU KHOẢN VÀ ĐIỀU KIỆN (MATCHING TICKETBOX B20.PDF)
@@ -1079,23 +1186,25 @@ export function MoMangETicketCard({
           <span>{copiedKey === 'entry' ? 'Đã copy' : 'Mã vé'}</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => copyCode(beverageCode, 'drink')}
-          className={`py-2 px-2.5 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
-            isLightSurface
-              ? 'bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900'
-              : 'bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-[#F9DE91]'
-          }`}
-          title="Sao chép mã Barcode vé nước để quét tại Quầy Bar"
-        >
-          {copiedKey === 'drink' ? (
-            <Check className="w-3.5 h-3.5 text-emerald-500" />
-          ) : (
-            <Coffee className="w-3.5 h-3.5" />
-          )}
-          <span>{copiedKey === 'drink' ? 'Đã copy' : 'Mã vé nước'}</span>
-        </button>
+        {!hidePerTicketDrinkStub && (
+          <button
+            type="button"
+            onClick={() => copyCode(beverageCode, 'drink')}
+            className={`py-2 px-2.5 rounded-xl text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+              isLightSurface
+                ? 'bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900'
+                : 'bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-[#F9DE91]'
+            }`}
+            title="Sao chép mã Barcode vé nước để quét tại Quầy Bar"
+          >
+            {copiedKey === 'drink' ? (
+              <Check className="w-3.5 h-3.5 text-emerald-500" />
+            ) : (
+              <Coffee className="w-3.5 h-3.5" />
+            )}
+            <span>{copiedKey === 'drink' ? 'Đã copy' : 'Mã vé nước'}</span>
+          </button>
+        )}
 
         {ticket.pdfUrl && (
           <a
@@ -1117,6 +1226,382 @@ export function MoMangETicketCard({
             title="Bản in nhiệt K80"
           >
             <Printer className="w-3.5 h-3.5" /> K80
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Builds a high-DPI PNG image of the single order-level Beverage Voucher showing exact cup count. */
+async function buildOrderBeverageVoucherPng(params: {
+  voucher: OrderBeverageVoucher;
+  showTitle: string;
+  showDate: string;
+  showTime: string;
+  customerName: string;
+  venue: string;
+  qrUrl: string;
+}): Promise<string> {
+  const { voucher, showTitle, showDate, showTime, customerName, venue, qrUrl } = params;
+  const W = 1080;
+  const H = 980;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+
+  ctx.fillStyle = '#FFFBEB';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 44;
+  const cardW = W - pad * 2;
+  const cardH = H - pad * 2;
+
+  ctx.save();
+  drawRoundedRect(ctx, pad, pad, cardW, cardH, 28);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.clip();
+
+  // Warm amber header banner
+  ctx.fillStyle = '#FEF3C7';
+  ctx.fillRect(pad, pad, cardW, 138);
+  ctx.restore();
+
+  drawRoundedRect(ctx, pad, pad, cardW, cardH, 28);
+  ctx.strokeStyle = '#D97706';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  const [logoImg, qrImg] = await Promise.all([
+    loadImageSafe(assetUrl('images/brand/logo-momang.png')),
+    loadImageSafe(qrUrl),
+  ]);
+
+  if (logoImg) {
+    drawRoundedRect(ctx, pad + 26, pad + 20, 96, 96, 16);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    const ratio = Math.min(84 / logoImg.width, 84 / logoImg.height);
+    const dw = logoImg.width * ratio;
+    const dh = logoImg.height * ratio;
+    ctx.drawImage(logoImg, pad + 26 + (96 - dw) / 2, pad + 20 + (96 - dh) / 2, dw, dh);
+  }
+
+  ctx.fillStyle = '#92400E';
+  ctx.font = '900 28px Inter, Arial, sans-serif';
+  ctx.fillText('VÉ NƯỚC TỔNG — QUẦY NƯỚC MƠ MÀNG', pad + 144, pad + 60, cardW - 180);
+  ctx.fillStyle = '#B45309';
+  ctx.font = '700 18px Inter, Arial, sans-serif';
+  ctx.fillText(`Đơn hàng: ${voucher.orderNumber}  •  Khách: ${customerName}`, pad + 144, pad + 94, cardW - 180);
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 16px Inter, Arial, sans-serif';
+  ctx.fillText(`${showTitle}  •  ${showTime ? `${showTime}, ` : ''}${showDate}`, pad + 144, pad + 122, cardW - 180);
+
+  // Giant Cup Count Box
+  const heroY = pad + 164;
+  const heroH = 190;
+  drawRoundedRect(ctx, pad + 28, heroY, cardW - 56, heroH, 22);
+  ctx.fillStyle = '#FFFBEB';
+  ctx.fill();
+  ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  const paddedCount = String(voucher.totalQuantity).padStart(2, '0');
+  ctx.fillStyle = '#B45309';
+  ctx.font = '800 18px Inter, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('TỔNG SỐ LY NƯỚC ĐƯỢC ĐỔI (QUÉT 01 LẦN DUY NHẤT)', W / 2, heroY + 38);
+
+  ctx.fillStyle = '#92400E';
+  ctx.font = '900 84px Inter, Arial, sans-serif';
+  ctx.fillText(`${paddedCount} LY NƯỚC`, W / 2, heroY + 126);
+
+  const seatsPreview =
+    voucher.seatCodes.length > 0
+      ? `Áp dụng cho ${voucher.seatCount} ghế: ${voucher.seatCodes.slice(0, 14).join(', ')}${voucher.seatCodes.length > 14 ? ` (+${voucher.seatCodes.length - 14} ghế)` : ''}`
+      : `Áp dụng cho toàn bộ đơn hàng ${voucher.orderNumber}`;
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 17px Inter, Arial, sans-serif';
+  ctx.fillText(seatsPreview, W / 2, heroY + 166, cardW - 96);
+  ctx.textAlign = 'left';
+
+  // Middle: Barcode + QR
+  const codeY = heroY + heroH + 34;
+  const qrSize = 230;
+  const qrX = pad + cardW - qrSize - 36;
+  const barX = pad + 32;
+  const barW = qrX - barX - 30;
+
+  ctx.fillStyle = '#78350F';
+  ctx.font = '800 16px Inter, Arial, sans-serif';
+  ctx.fillText('MÃ VẠCH VÉ NƯỚC (CODE 128 — QUÉT 01 LẦN)', barX, codeY + 20);
+  drawCode128OnCanvas(ctx, voucher.voucherCode, barX, codeY + 36, barW, 138, {
+    fgColor: '#78350F',
+    bgColor: '#FFFFFF',
+  });
+  ctx.fillStyle = '#78350F';
+  ctx.font = '800 22px Consolas, ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(voucher.voucherCode, barX + barW / 2, codeY + 206);
+  ctx.fillStyle = '#64748B';
+  ctx.font = '600 15px Inter, Arial, sans-serif';
+  ctx.fillText(venue, barX + barW / 2, codeY + 236, barW);
+  ctx.textAlign = 'left';
+
+  if (qrImg) {
+    drawRoundedRect(ctx, qrX - 8, codeY - 4, qrSize + 16, qrSize + 44, 18);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#FCD34D';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.drawImage(qrImg, qrX, codeY + 4, qrSize, qrSize);
+    ctx.fillStyle = '#92400E';
+    ctx.font = '800 14px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('QR QUẦY NƯỚC', qrX + qrSize / 2, codeY + qrSize + 28);
+    ctx.textAlign = 'left';
+  }
+
+  // Strict Warning Banner at bottom
+  const warnY = codeY + 276;
+  drawRoundedRect(ctx, pad + 28, warnY, cardW - 56, 98, 16);
+  ctx.fillStyle = '#FEF2F2';
+  ctx.fill();
+  ctx.strokeStyle = '#EF4444';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#991B1B';
+  ctx.font = '900 19px Inter, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('KHÔNG QUÉT TẠI CỔNG CHECK-IN VÀO CỬA!', W / 2, warnY + 38);
+  ctx.fillStyle = '#B91C1C';
+  ctx.font = '600 16px Inter, Arial, sans-serif';
+  ctx.fillText(
+    'Mã này chỉ dành cho nhân viên Quầy Nước (cafe.momangshow.vn) quét 01 lần duy nhất để giao đủ đồ uống.',
+    W / 2,
+    warnY + 72,
+    cardW - 92
+  );
+  ctx.textAlign = 'left';
+
+  return canvas.toDataURL('image/png', 1.0);
+}
+
+/**
+ * Single Order-Level Beverage Voucher Card ("01 mã nước duy nhất cho cả đơn hàng").
+ * Clearly prints exact cup count (e.g. "02 LY NƯỚC", "20 LY NƯỚC"), 1-time scan badge,
+ * Code 128 barcode + QR code, and strict notice that it CANNOT be scanned at gate check-in.
+ */
+export function OrderBeverageVoucherCard({
+  voucher,
+  showTitle,
+  showDate,
+  showTime = '20:00 – 22:30',
+  customerName,
+  venue = OFFICIAL_BRAND_INFO.address,
+  theme = 'dark',
+  compact = false,
+}: OrderBeverageVoucherCardProps) {
+  const isLightSurface = theme === 'light';
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const qrPayload = voucher.scanToken || voucher.voucherCode;
+  const paddedDrinks = String(voucher.totalQuantity).padStart(2, '0');
+  const isRedeemed = voucher.status === 'REDEEMED' || voucher.remainingQuantity <= 0;
+  const isCancelled = voucher.status === 'CANCELLED' || voucher.status === 'REFUNDED' || voucher.status === 'VOID';
+
+  useEffect(() => {
+    let active = true;
+    void QRCode.toDataURL(qrPayload, {
+      width: 300,
+      margin: 1,
+      errorCorrectionLevel: 'H',
+      color: { dark: '#78350F', light: '#FFFFFF' },
+    }).then((url) => {
+      if (active) setQrUrl(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [qrPayload]);
+
+  const handleDownloadPng = async () => {
+    if (!qrUrl) return;
+    setDownloading(true);
+    try {
+      const dataUrl = await buildOrderBeverageVoucherPng({
+        voucher,
+        showTitle,
+        showDate,
+        showTime,
+        customerName,
+        venue,
+        qrUrl,
+      });
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `Ve-Nuoc-${voucher.orderNumber}-${voucher.totalQuantity}ly.png`;
+      a.click();
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handleCopy = () => {
+    void navigator.clipboard?.writeText(voucher.voucherCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="space-y-2.5 text-left text-slate-900 select-text">
+      <div className="rounded-2xl bg-white border-2 border-[#D97706] shadow-[0_14px_38px_rgba(217,119,6,0.25)] overflow-hidden">
+        {/* Amber Header */}
+        <div className="bg-gradient-to-r from-[#FFFBEB] via-[#FEF3C7] to-[#FFFBEB] px-4 py-3 border-b border-amber-200 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Coffee className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-black uppercase tracking-wide text-[#92400E] truncate">
+                VÉ NƯỚC TỔNG — DÙNG CHUNG CẢ ĐƠN
+              </div>
+              <div className="text-[11px] font-semibold text-amber-800/85 truncate">
+                Đơn <span className="font-mono font-bold">{voucher.orderNumber}</span> • 01 mã duy nhất • Quét 01 lần
+              </div>
+            </div>
+          </div>
+
+          {isCancelled ? (
+            <span className="px-2.5 py-1 rounded-full bg-red-100 border border-red-300 text-red-800 text-[11px] font-extrabold">
+              Đã hủy / vô hiệu
+            </span>
+          ) : isRedeemed ? (
+            <span className="px-2.5 py-1 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[11px] font-extrabold">
+              Đã đổi đủ {voucher.redeemedQuantity} ly nước
+              {voucher.redeemedAt
+                ? ` (${new Date(voucher.redeemedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`
+                : ''}
+            </span>
+          ) : (
+            <span className="px-2.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 text-[11px] font-extrabold">
+              Chưa đổi • Hợp lệ 01 lần
+            </span>
+          )}
+        </div>
+
+        {/* GIANT CUP COUNT HERO */}
+        <div className="px-4 pt-4 pb-3">
+          <div className="rounded-2xl bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7]/70 border-2 border-amber-400/80 px-4 py-3.5 text-center">
+            <div className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-amber-800">
+              Số lượng đồ uống in trên vé
+            </div>
+            <div className="mt-0.5 text-3xl sm:text-4xl font-black tracking-tight text-[#92400E]">
+              {paddedDrinks} LY NƯỚC
+            </div>
+            <div className="mt-1 text-xs font-semibold text-slate-700">
+              Áp dụng cho <strong>{voucher.seatCount} ghế</strong>:{' '}
+              <span className="font-mono font-bold text-[#92400E]">
+                {voucher.seatCodes.slice(0, 12).join(', ')}
+                {voucher.seatCodes.length > 12 ? ` (+${voucher.seatCodes.length - 12} ghế)` : ''}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Barcode + QR */}
+        <div className="px-4 pb-3.5 flex flex-col sm:flex-row items-center gap-3.5">
+          <div className="flex-1 w-full rounded-xl bg-[#FFFDF8] border border-amber-200 px-3 py-2.5 flex flex-col items-center">
+            <div className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-amber-800/80 mb-1.5">
+              <span>Barcode Vé Nước (Code 128)</span>
+              <span>Quầy nước cafe.momangshow.vn</span>
+            </div>
+            <Code128BarcodeSvg
+              value={voucher.voucherCode}
+              height={compact ? 46 : 56}
+              fgColor="#78350F"
+            />
+            <div className="mt-1.5 font-mono text-xs sm:text-[13px] font-black tracking-[0.12em] text-[#78350F]">
+              {voucher.voucherCode}
+            </div>
+          </div>
+
+          {qrUrl && (
+            <div className="shrink-0 flex flex-col items-center p-2 rounded-xl bg-white border border-amber-200 shadow-xs">
+              <img
+                src={qrUrl}
+                alt={`QR Vé nước ${voucher.voucherCode}`}
+                className={compact ? 'w-24 h-24' : 'w-28 h-28'}
+              />
+              <span className="mt-1 text-[9.5px] font-extrabold uppercase tracking-wider text-[#92400E]">
+                QR Quầy Nước
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Strict Separation Warning */}
+        <div className="mx-4 mb-3.5 rounded-xl bg-red-50 border border-red-300/90 px-3 py-2 flex items-start gap-2 text-[11px] text-red-900">
+          <ShieldAlert className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+          <span>
+            <strong>KHÔNG quét tại cổng Check-in!</strong> Mã vé nước này chỉ do nhân viên Quầy Nước quét{' '}
+            <strong>01 lần duy nhất</strong> tại <strong>cafe.momangshow.vn</strong> để nhận đủ{' '}
+            <strong>{voucher.totalQuantity} ly nước</strong>.
+          </span>
+        </div>
+      </div>
+
+      {/* Action Bar */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          disabled={downloading || !qrUrl}
+          onClick={() => void handleDownloadPng()}
+          className="flex-1 min-w-[150px] py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#1C1206] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow cursor-pointer disabled:opacity-50"
+        >
+          <Download className="w-3.5 h-3.5" />
+          {downloading ? 'Đang xuất ảnh...' : `Tải Vé Nước PNG (${voucher.totalQuantity} ly)`}
+        </button>
+
+        <button
+          type="button"
+          onClick={handleCopy}
+          className={`py-2 px-3 rounded-xl text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
+            isLightSurface
+              ? 'bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900'
+              : 'bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-[#F9DE91]'
+          }`}
+        >
+          {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+          <span>{copied ? 'Đã copy mã' : 'Copy mã nước'}</span>
+        </button>
+
+        {voucher.pdfUrl && (
+          <a
+            href={voucher.pdfUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-semibold text-[#F9DE91] inline-flex items-center gap-1"
+          >
+            <FileText className="w-3.5 h-3.5" /> PDF Vé Nước
+          </a>
+        )}
+        {voucher.k80Url && (
+          <a
+            href={voucher.k80Url}
+            target="_blank"
+            rel="noreferrer"
+            className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[11px] font-semibold text-white/85 inline-flex items-center gap-1"
+          >
+            <Printer className="w-3.5 h-3.5" /> In K80 Nước
           </a>
         )}
       </div>

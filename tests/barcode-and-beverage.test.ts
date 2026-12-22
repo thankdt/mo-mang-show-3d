@@ -5,6 +5,7 @@ import {
   classifyScannedCode,
   decodeCode128BPattern,
   encodeCode128B,
+  getOrderBeverageCode,
   getTicketBeverageCode,
 } from '@/utils/code128';
 import { parseSeatRowAndNumber } from '@/features/tickets/MoMangETicketCard';
@@ -92,5 +93,27 @@ describe('ISO/IEC 15417 Code 128B Barcode & Vé Nước System', () => {
     expect(parseSeatRowAndNumber('A1-10')).toEqual({ row: 'A1', seat: '10' });
     expect(parseSeatRowAndNumber('E0-28')).toEqual({ row: 'E0', seat: '28' });
     expect(parseSeatRowAndNumber('A2-12')).toEqual({ row: 'A2', seat: '12' });
+  });
+
+  it('derives single order-level beverage code and separates order/legacy drink codes from gate tickets', () => {
+    expect(getOrderBeverageCode('MM-20261222-ABCDEF')).toBe('DRK-MM-20261222-ABCDEF');
+    expect(getOrderBeverageCode('DRK-MM-20261222-ABCDEF')).toBe('DRK-MM-20261222-ABCDEF');
+
+    const orderDrinkToken = classifyScannedCode('MMSDO1.abc123token');
+    expect(orderDrinkToken.kind).toBe('beverage');
+    expect(orderDrinkToken.orderLevel).toBe(true);
+
+    const orderDrinkCode = classifyScannedCode('drk-mm-20261222-abcdef');
+    expect(orderDrinkCode.kind).toBe('beverage');
+    expect(orderDrinkCode.orderLevel).toBe(true);
+    expect(orderDrinkCode.beverageCode).toBe('DRK-MM-20261222-ABCDEF');
+
+    const legacyDrinkToken = classifyScannedCode('MMSD1.legacy123');
+    expect(legacyDrinkToken.kind).toBe('beverage');
+    expect(legacyDrinkToken.orderLevel).toBe(false);
+
+    const gateTicket = classifyScannedCode('MMS-ABCDEF-A1-01');
+    expect(gateTicket.kind).toBe('ticket');
+    expect(gateTicket.beverageCode).toBeNull();
   });
 });

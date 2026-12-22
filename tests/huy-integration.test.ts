@@ -12,6 +12,7 @@ import {
   getHuyAdminUrl,
   getHuyApiBaseUrl,
   getTrackedHold,
+  huyAutoApplyPromotion,
   huyCancelOrder,
   huyCreateOrderAndPayosPayment,
   huyGetCurrentHold,
@@ -1022,5 +1023,162 @@ describe('Huy NestJS /api/v1 Integration Adapter (All 11 Steps)', () => {
     const eff = getEffectiveSeatPricing(twoTierShow, { id: 'A1-01', tier: 'VVIP' }, a1Override);
     expect(eff.tier).toBe('VIP');
     expect(eff.price).toBe(199000);
+  });
+
+  it('auto-applies eligible group promotion (>=10 seats), exposes upcomingHint below threshold, and maps single order beverageVoucher', async () => {
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = (init?.method || 'GET').toUpperCase();
+      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+
+      if (url.endsWith(`/shows/${MOCK_SHOW_ID}/seat-map`) && method === 'GET') {
+        const seats = Array.from({ length: 10 }, (_, idx) => ({
+          id: `01950000-0000-7000-8000-0000000002${String(idx + 1).padStart(2, '0')}`,
+          seatCode: `A1-${String(idx + 1).padStart(2, '0')}`,
+          groupCode: 'A1',
+          zoneLabel: 'A1',
+          section: 'A',
+          rowIndex: 0,
+          seatNumber: idx + 1,
+          defaultTier: 'VVIP',
+          capacity: 1,
+          showSeatId: `ss-bulk-${idx + 1}`,
+          tierCode: 'VVIP',
+          priceVnd: 550000,
+          status: 'AVAILABLE',
+        }));
+        return jsonResponse({
+          success: true,
+          data: {
+            show: { id: MOCK_SHOW_ID },
+            zones: [{ id: 'z-a1', code: 'A1', label: 'A1', section: 'A', sortOrder: 1 }],
+            tiers: [{ id: 't1', code: 'VVIP', name: 'VVIP', colorHex: '#EC008C', priceVnd: 550000, beverageQuantity: 1 }],
+            seats,
+            serverTime: new Date().toISOString(),
+          },
+        });
+      }
+
+      if (url.endsWith('/promotions/auto-apply') && method === 'POST') {
+        const seatCount = Array.isArray(body?.seats) ? body.seats.length : 0;
+        if (seatCount >= 10) {
+          return jsonResponse({
+            success: true,
+            data: {
+              matched: true,
+              promotion: {
+                valid: true,
+                promotionId: 'promo-bulk-10',
+                code: 'DOAN10',
+                name: 'Ưu đãi đoàn từ 10 vé giảm 10%',
+                discountType: 'PERCENT',
+                discountValue: 10,
+                minSeats: 10,
+                autoApply: true,
+                subtotalVnd: 5500000,
+                discountVnd: 550000,
+                taxableSubtotalVnd: 4950000,
+                vatVnd: 0,
+                vatRatePercent: 0,
+                totalVnd: 4950000,
+                message: 'Tự động áp dụng ưu đãi "Ưu đãi đoàn từ 10 vé giảm 10%" (DOAN10)',
+              },
+              upcomingHint: null,
+            },
+          });
+        }
+        return jsonResponse({
+          success: true,
+          data: {
+            matched: false,
+            promotion: null,
+            upcomingHint: {
+              code: 'DOAN10',
+              name: 'Ưu đãi đoàn từ 10 vé giảm 10%',
+              minSeats: 10,
+              remainingSeats: 10 - seatCount,
+              discountType: 'PERCENT',
+              discountValue: 10,
+            },
+          },
+        });
+      }
+
+      if (url.endsWith('/orders/lookup') && method === 'POST') {
+        return jsonResponse({
+          success: true,
+          data: {
+            order: {
+              id: 'ord-bulk-2',
+              orderNumber: 'MM-20261222-GRP002',
+              showId: MOCK_SHOW_ID,
+              showTitle: 'Show Test',
+              showStartsAt: '2026-12-22T13:00:00.000Z',
+              channel: 'ONLINE',
+              status: 'PAID',
+              guestName: 'Trần Văn Khách',
+              subtotalVnd: 1100000,
+              discountVnd: 0,
+              vatVnd: 0,
+              totalVnd: 1100000,
+              paidVnd: 1100000,
+              refundedVnd: 0,
+              createdAt: new Date().toISOString(),
+              itemCount: 2,
+            },
+            items: [
+              { id: 'oi-1', showSeatId: 'ss-1', seatId: SEAT_UUID_A1_01, seatCodeSnapshot: 'A1-01', zoneLabelSnapshot: 'A1', tierNameSnapshot: 'VVIP', seatCapacitySnapshot: 1, beverageAllowanceSnapshot: 1, unitPriceVnd: 550000, discountAllocatedVnd: 0, netPriceVnd: 550000, status: 'ACTIVE' },
+              { id: 'oi-2', showSeatId: 'ss-2', seatId: SEAT_UUID_A1_02, seatCodeSnapshot: 'A1-02', zoneLabelSnapshot: 'A1', tierNameSnapshot: 'VVIP', seatCapacitySnapshot: 1, beverageAllowanceSnapshot: 1, unitPriceVnd: 550000, discountAllocatedVnd: 0, netPriceVnd: 550000, status: 'ACTIVE' },
+            ],
+            tickets: [
+              { ticketId: 't1', ticketCode: 'MMS-GRP002-A1-01', seatCode: 'A1-01', zoneLabel: 'A1', tierName: 'VVIP', admitCount: 1, beverageTotal: 1, beverageRemaining: 1, status: 'ACTIVE', pdfUrl: '/p1', pngUrl: '/i1' },
+              { ticketId: 't2', ticketCode: 'MMS-GRP002-A1-02', seatCode: 'A1-02', zoneLabel: 'A1', tierName: 'VVIP', admitCount: 1, beverageTotal: 1, beverageRemaining: 1, status: 'ACTIVE', pdfUrl: '/p2', pngUrl: '/i2' },
+            ],
+            beverageVoucher: {
+              orderId: 'ord-bulk-2',
+              orderNumber: 'MM-20261222-GRP002',
+              voucherCode: 'DRK-MM-20261222-GRP002',
+              scanToken: 'MMSDO1.mock_order_drink_token',
+              totalQuantity: 2,
+              redeemedQuantity: 0,
+              remainingQuantity: 2,
+              status: 'ACTIVE',
+              redeemedAt: null,
+              redeemedCounter: null,
+              seatCodes: ['A1-01', 'A1-02'],
+              pdfUrl: '/api/v1/orders/MM-20261222-GRP002/tickets/download?format=beverage-pdf&sig=x',
+              k80Url: '/api/v1/orders/MM-20261222-GRP002/tickets/download?format=beverage-k80&sig=x',
+            },
+            orderA4DownloadUrl: '/a4',
+          },
+        });
+      }
+
+      return jsonResponse({ success: false, error: { code: 'NOT_FOUND', message: url } }, 404);
+    });
+
+    const eightSeats = Array.from({ length: 8 }, (_, i) => `A1-${String(i + 1).padStart(2, '0')}`);
+    const belowRes = await huyAutoApplyPromotion({ showId: MOCK_SHOW_ID, seatCodes: eightSeats });
+    expect(belowRes.ok).toBe(true);
+    expect(belowRes.matched).toBe(false);
+    expect(belowRes.upcomingHint?.remainingSeats).toBe(2);
+    expect(belowRes.upcomingHint?.message).toContain('Chọn thêm 2 vé');
+
+    const tenSeats = Array.from({ length: 10 }, (_, i) => `A1-${String(i + 1).padStart(2, '0')}`);
+    const bulkRes = await huyAutoApplyPromotion({ showId: MOCK_SHOW_ID, seatCodes: tenSeats });
+    expect(bulkRes.ok).toBe(true);
+    expect(bulkRes.matched).toBe(true);
+    expect(bulkRes.voucherCode).toBe('DOAN10');
+    expect(bulkRes.discount).toBe(550000);
+    expect(bulkRes.total).toBe(4950000);
+
+    const lookedUp = await huyLookupOrder({ orderNumber: 'MM-20261222-GRP002', phoneOrEmail: '0912345678' });
+    expect(lookedUp.ok).toBe(true);
+    expect(lookedUp.order?.tickets?.length).toBe(2);
+    expect(lookedUp.order?.beverageVoucher?.voucherCode).toBe('DRK-MM-20261222-GRP002');
+    expect(lookedUp.order?.beverageVoucher?.totalQuantity).toBe(2);
+    expect(lookedUp.order?.beverageVoucher?.seatCount).toBe(2);
+    expect(lookedUp.order?.beverageVoucher?.scanToken).toBe('MMSDO1.mock_order_drink_token');
+    expect(lookedUp.order?.beverageVoucher?.pdfUrl).toContain('format=beverage-pdf');
   });
 });

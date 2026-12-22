@@ -132,7 +132,7 @@ export const VENUE_CONFIG = {
   },
 
   seatHoldDurationSeconds: 300,
-  maxSeatsPerOrder: 8,
+  maxSeatsPerOrder: 50,
 } as const;
 
 export const TIER_META: Record<

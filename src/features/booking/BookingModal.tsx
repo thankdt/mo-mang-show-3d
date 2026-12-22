@@ -3,7 +3,9 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Coffee,
   FileText,
+  Gift,
   Mail,
   MessageSquare,
   RefreshCw,
@@ -15,22 +17,34 @@ import {
   X,
 } from 'lucide-react';
 import { PayosVietQrCard } from '@/features/booking/PayosVietQrCard';
-import { MoMangETicketCard } from '@/features/tickets/MoMangETicketCard';
+import {
+  MoMangETicketCard,
+  OrderBeverageVoucherCard,
+} from '@/features/tickets/MoMangETicketCard';
 import { TIER_META, VOUCHERS } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
 import {
+  autoApplyVoucherApi,
   cancelPendingOrderApi,
   connectOrderPaymentSocket,
   createPayOSOrderApi,
   fetchOrderStatusApi,
+  isHuyBackendActive,
   resendOrderTicketsApi,
   simulatePayOSPaidApi,
   validateVoucherApi,
+  type AutoApplyVoucherResult,
 } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
+import { getOrderBeverageCode } from '@/utils/code128';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
-import type { BookingOrder, IssuedTicket, NotificationLogRecord } from '@/types/venue';
+import type {
+  BookingOrder,
+  IssuedTicket,
+  NotificationLogRecord,
+  OrderBeverageVoucher,
+} from '@/types/venue';
 
 function formatTimer(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -96,6 +110,10 @@ export function BookingModal() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [voucherInput, setVoucherInput] = useState('');
+  const [manualVoucherCode, setManualVoucherCode] = useState<string | null>(null);
+  const [upcomingPromoHint, setUpcomingPromoHint] = useState<
+    AutoApplyVoucherResult['upcomingHint'] | null
+  >(null);
   const [voucherMsg, setVoucherMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [validatingVoucher, setValidatingVoucher] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -115,6 +133,7 @@ export function BookingModal() {
     if (!isOpen) {
       setCompletedOrder(null);
       setErrorMsg(null);
+      setUpcomingPromoHint(null);
       return;
     }
     setNow(Date.now());
@@ -175,14 +194,58 @@ export function BookingModal() {
   const show = shows.find((x) => x.id === selectedShowId) ?? shows[0] ?? EMPTY_UPCOMING_SHOW;
   const showOverrides = seatOverridesByShow[show.id];
 
-  // Re-validate active voucher live when cart seats change so capped/per-tier/min-seat discounts stay exact
+  // 1) Auto-apply best group/bulk promotion whenever customer selects seats (e.g. >= 10 tickets)
+  //    and has NOT manually entered a different voucher code.
   useEffect(() => {
-    if (!isOpen || !show.id || !appliedVoucher || cartSeatIds.length === 0) return;
+    if (!isOpen || !show.id || cartSeatIds.length === 0 || pendingOrder || completedOrder) return;
+    if (manualVoucherCode) return;
+
+    let cancelled = false;
+    void autoApplyVoucherApi({
+      showId: show.id,
+      seatIds: cartSeatIds,
+    }).then((res) => {
+      if (cancelled || !res.ok) return;
+      if (res.matched && res.voucherCode) {
+        setUpcomingPromoHint(null);
+        setAppliedVoucherInfo({
+          code: res.voucherCode,
+          label: res.voucherLabel || res.voucherCode,
+          discount: res.discount || 0,
+          vatVnd: res.vatVnd ?? 0,
+          vatRatePercent: res.vatRatePercent ?? 0,
+          total: res.total ?? 0,
+          autoApplied: true,
+        });
+        setVoucherMsg({
+          ok: true,
+          text: `Tự động áp dụng ưu đãi ${res.voucherCode} (${res.voucherLabel || 'Ưu đãi đoàn'}) — Giảm ${(res.discount || 0).toLocaleString('vi-VN')}đ trước khi tạo QR thanh toán!`,
+        });
+      } else {
+        setUpcomingPromoHint(res.upcomingHint ?? null);
+        // If seats dropped below threshold, clear any previously auto-applied promo
+        const currentInfo = useVenueStore.getState().appliedVoucherInfo;
+        if (currentInfo?.autoApplied) {
+          setAppliedVoucherInfo(null);
+          setVoucherMsg(null);
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, show.id, cartSeatIds, manualVoucherCode, pendingOrder, completedOrder, setAppliedVoucherInfo]);
+
+  // 2) Re-validate a manually applied voucher live when cart seats change
+  useEffect(() => {
+    if (!isOpen || !show.id || !manualVoucherCode || cartSeatIds.length === 0 || pendingOrder || completedOrder) {
+      return;
+    }
     let cancelled = false;
     void validateVoucherApi({
       showId: show.id,
       seatIds: cartSeatIds,
-      voucherCode: appliedVoucher,
+      voucherCode: manualVoucherCode,
       customerPhone: phone.trim(),
     }).then((res) => {
       if (cancelled || res.offlineFallback) return;
@@ -191,9 +254,13 @@ export function BookingModal() {
           code: res.voucherCode,
           label: res.voucherLabel || res.voucherCode,
           discount: res.discount || 0,
+          vatVnd: res.vatVnd ?? 0,
+          vatRatePercent: res.vatRatePercent ?? 0,
           total: res.total ?? 0,
+          autoApplied: false,
         });
       } else {
+        setManualVoucherCode(null);
         setAppliedVoucherInfo(null);
         setVoucherMsg({ ok: false, text: res.error || 'Mã ưu đãi không còn hợp lệ với danh sách ghế hiện tại.' });
       }
@@ -201,21 +268,30 @@ export function BookingModal() {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, show.id, cartSeatIds, appliedVoucher, phone, setAppliedVoucherInfo]);
+  }, [isOpen, show.id, cartSeatIds, manualVoucherCode, phone, pendingOrder, completedOrder, setAppliedVoucherInfo]);
 
-  const { subtotal, discount, total } = useMemo(() => {
+  const { subtotal, discount, vatVnd, vatRatePercent, total } = useMemo(() => {
     const sub = cartSeatIds.reduce((sum, id) => {
       const seat = SEATS_BY_ID[id];
       return sum + (seat ? getEffectiveSeatPricing(show, seat, showOverrides).price : 0);
     }, 0);
     let disc = 0;
+    let vat = 0;
+    let vatRate = 0;
     if (appliedVoucherInfo && appliedVoucherInfo.code === appliedVoucher) {
       disc = appliedVoucherInfo.discount;
+      vat = appliedVoucherInfo.vatVnd ?? 0;
+      vatRate = appliedVoucherInfo.vatRatePercent ?? 0;
+      const computedTotal =
+        appliedVoucherInfo.total > 0 || disc >= sub
+          ? appliedVoucherInfo.total
+          : Math.max(0, sub - disc) + vat;
+      return { subtotal: sub, discount: disc, vatVnd: vat, vatRatePercent: vatRate, total: computedTotal };
     } else if (appliedVoucher && VOUCHERS[appliedVoucher]) {
       const v = VOUCHERS[appliedVoucher];
       disc = v.type === 'percent' ? Math.round((sub * v.value) / 100) : v.value;
     }
-    return { subtotal: sub, discount: disc, total: Math.max(0, sub - disc) };
+    return { subtotal: sub, discount: disc, vatVnd: vat, vatRatePercent: vatRate, total: Math.max(0, sub - disc) };
   }, [cartSeatIds, show, showOverrides, appliedVoucher, appliedVoucherInfo]);
 
   if (!isOpen) return null;
@@ -223,8 +299,9 @@ export function BookingModal() {
   const handleApplyVoucher = async () => {
     const trimmed = voucherInput.trim().toUpperCase();
     if (!trimmed) {
+      setManualVoucherCode(null);
       setAppliedVoucherInfo(null);
-      setVoucherMsg({ ok: true, text: 'Đã gỡ mã ưu đãi.' });
+      setVoucherMsg({ ok: true, text: 'Đã gỡ mã ưu đãi thủ công.' });
       return;
     }
     if (cartSeatIds.length === 0) {
@@ -242,19 +319,26 @@ export function BookingModal() {
 
     if (res.offlineFallback) {
       const fallback = applyVoucherCode(trimmed);
+      if (fallback.ok) setManualVoucherCode(trimmed);
       setVoucherMsg({ ok: fallback.ok, text: fallback.message });
       return;
     }
     if (!res.ok || !res.valid || !res.voucherCode) {
+      setManualVoucherCode(null);
       setAppliedVoucherInfo(null);
       setVoucherMsg({ ok: false, text: res.error || 'Mã ưu đãi không hợp lệ cho suất diễn này.' });
       return;
     }
+    setManualVoucherCode(res.voucherCode);
+    setUpcomingPromoHint(null);
     setAppliedVoucherInfo({
       code: res.voucherCode,
       label: res.voucherLabel || res.voucherCode,
       discount: res.discount || 0,
+      vatVnd: res.vatVnd ?? 0,
+      vatRatePercent: res.vatRatePercent ?? 0,
       total: res.total ?? Math.max(0, subtotal - (res.discount || 0)),
+      autoApplied: false,
     });
     setVoucherMsg({
       ok: true,
@@ -362,6 +446,26 @@ export function BookingModal() {
   };
 
   const issuedTickets: IssuedTicket[] = completedOrder?.tickets ?? [];
+  const completedBeverageVoucher: OrderBeverageVoucher | null = completedOrder
+    ? (completedOrder.beverageVoucher ??
+      (issuedTickets.length > 0
+        ? {
+            orderNumber: completedOrder.orderCode,
+            voucherCode: getOrderBeverageCode(completedOrder.orderCode),
+            scanToken: null,
+            totalQuantity: issuedTickets.reduce((s, t) => s + (t.beverageTotal ?? 1), 0),
+            redeemedQuantity: issuedTickets.reduce((s, t) => s + (t.beverageRedeemed ?? 0), 0),
+            remainingQuantity: issuedTickets.reduce((s, t) => s + (t.beverageRemaining ?? 1), 0),
+            status: 'ACTIVE',
+            redeemedAt: null,
+            redeemedCounter: null,
+            seatCount: issuedTickets.length,
+            seatCodes: issuedTickets.map((t) => t.seatId),
+            pdfUrl: null,
+            k80Url: null,
+          }
+        : null))
+    : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-md p-0 sm:p-6">
@@ -446,12 +550,40 @@ export function BookingModal() {
                 })()}
               </div>
 
-              <div className="text-xs text-white/75 text-center">
-                Mỗi ghế gồm <strong className="text-[#F9DE91]">01 Vé vào cửa (QR + Barcode chuẩn Code 128)</strong> và{' '}
-                <strong className="text-amber-300">01 Cuống Vé Nước có Barcode riêng</strong> để nhân viên Quầy Bar quét quản lý.
+              <div className="rounded-xl bg-amber-500/10 border border-amber-400/35 px-3.5 py-2.5 text-xs text-white/85 text-center space-y-1">
+                <div>
+                  Đơn hàng gồm{' '}
+                  <strong className="text-[#F9DE91]">
+                    {issuedTickets.length || completedOrder.seatIds.length} Vé vào cổng riêng biệt
+                  </strong>{' '}
+                  (mỗi vé quét 01 lần tại cổng Check-in) và{' '}
+                  <strong className="text-amber-300">
+                    01 Mã Vé Nước dùng chung ({completedBeverageVoucher?.totalQuantity ?? completedOrder.seatIds.length} ly nước)
+                  </strong>{' '}
+                  quét 01 lần tại Quầy Nước (<code>cafe.momangshow.vn</code>).
+                </div>
               </div>
 
               <div className="space-y-5 max-w-2xl mx-auto">
+                {/* 1 SINGLE ORDER-LEVEL BEVERAGE VOUCHER CARD */}
+                {completedBeverageVoucher && completedBeverageVoucher.totalQuantity > 0 && (
+                  <OrderBeverageVoucherCard
+                    voucher={completedBeverageVoucher}
+                    showTitle={completedOrder.showTitle}
+                    showDate={completedOrder.showDateLabel}
+                    showTime={completedOrder.showTimeLabel}
+                    customerName={completedOrder.customerName}
+                    venue={(shows.find((s) => s.id === completedOrder.showId) ?? show)?.venue}
+                  />
+                )}
+
+                {/* N INDIVIDUAL GATE ENTRY TICKETS */}
+                <div className="flex items-center gap-2 pt-1 text-xs font-bold uppercase tracking-wider text-[#F9DE91]">
+                  <Ticket className="w-4 h-4" />
+                  <span>
+                    Danh sách {issuedTickets.length} Vé Vào Cổng (mỗi khách 01 vé · quét 01 lần)
+                  </span>
+                </div>
                 {issuedTickets.map((t) => {
                   const matchedShow = shows.find((s) => s.id === completedOrder.showId) ?? show;
                   return (
@@ -464,6 +596,16 @@ export function BookingModal() {
                       venue={matchedShow?.venue}
                       posterImage={matchedShow?.posterImage}
                       showTerms={issuedTickets.length === 1}
+                      hidePerTicketDrinkStub={Boolean(completedBeverageVoucher)}
+                      orderBeverageSummary={
+                        completedBeverageVoucher
+                          ? {
+                              voucherCode: completedBeverageVoucher.voucherCode,
+                              totalQuantity: completedBeverageVoucher.totalQuantity,
+                              seatCount: completedBeverageVoucher.seatCount,
+                            }
+                          : null
+                      }
                     />
                   );
                 })}
@@ -562,8 +704,15 @@ export function BookingModal() {
 
               {/* Selected Seats */}
               <div className="rounded-xl p-3 bg-white/[0.03] border border-white/10 space-y-2">
-                <div className="text-xs font-semibold text-[#F9DE91]">
-                  Ghế đã chọn ({cartSeatIds.length}) — mỗi ghế sẽ có 01 mã QR riêng
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-[#F9DE91]">
+                    Ghế đã chọn ({cartSeatIds.length}) — {cartSeatIds.length} vé vào cổng + 01 mã nước ({cartSeatIds.length} ly)
+                  </span>
+                  {cartSeatIds.length > 0 && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-[10.5px] font-semibold text-amber-200">
+                      <Coffee className="w-3 h-3" /> {cartSeatIds.length} ly nước (01 mã)
+                    </span>
+                  )}
                 </div>
                 {cartSeatIds.length === 0 ? (
                   <div className="text-xs text-[#A1A8B3]">Chưa có ghế nào trong giỏ vé.</div>
@@ -609,17 +758,43 @@ export function BookingModal() {
                 )}
               </div>
 
+              {/* Auto-Applied Bulk Promotion Banner or Upcoming Threshold Hint */}
+              {appliedVoucherInfo?.autoApplied && discount > 0 && (
+                <div className="rounded-xl p-3 bg-emerald-500/15 border border-emerald-400/45 flex items-start gap-2.5 text-xs text-emerald-100">
+                  <Gift className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold text-emerald-200">
+                      Tự động áp dụng ưu đãi đoàn: <span className="font-mono text-white">{appliedVoucherInfo.code}</span>
+                    </div>
+                    <div className="text-[11px] text-emerald-100/90 mt-0.5">
+                      {appliedVoucherInfo.label} — đã tự động giảm{' '}
+                      <strong className="text-white">-{discount.toLocaleString('vi-VN')}đ</strong> trước khi sinh mã VietQR PayOS.
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {!appliedVoucher && upcomingPromoHint && (
+                <div className="rounded-xl px-3 py-2 bg-amber-500/12 border border-amber-400/35 flex items-center gap-2 text-[11.5px] text-amber-200">
+                  <Gift className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>{upcomingPromoHint.message}</span>
+                </div>
+              )}
+
               {/* Voucher */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[#A1A8B3] flex items-center gap-1.5">
-                  <Tag className="w-3.5 h-3.5 text-[#E8B951]" /> Mã ưu đãi (thử: MOMANG10, TAMDAO50K, VVIP2026)
+                  <Tag className="w-3.5 h-3.5 text-[#E8B951]" />
+                  {isHuyBackendActive()
+                    ? 'Mã giảm giá / Ưu đãi (ưu đãi đoàn tự động áp dụng khi đủ điều kiện)'
+                    : 'Mã ưu đãi (thử: MOMANG10, TAMDAO50K, VVIP2026)'}
                 </label>
                 <div className="flex gap-2">
                   <input
                     value={voucherInput}
                     onChange={(e) => setVoucherInput(e.target.value)}
-                    placeholder="Nhập mã voucher..."
-                    className="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none"
+                    placeholder="Nhập mã giảm giá khác nếu có..."
+                    className="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:border-[#E8B951] outline-none uppercase"
                   />
                   <button
                     type="button"
@@ -627,10 +802,10 @@ export function BookingModal() {
                     onClick={() => void handleApplyVoucher()}
                     className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#F9DE91] cursor-pointer disabled:opacity-50"
                   >
-                    {validatingVoucher ? 'Đang kiểm tra...' : 'Áp dụng'}
+                    {validatingVoucher ? 'Đang kiểm tra...' : manualVoucherCode && !voucherInput.trim() ? 'Gỡ mã' : 'Áp dụng'}
                   </button>
                 </div>
-                {voucherMsg && (
+                {voucherMsg && !appliedVoucherInfo?.autoApplied && (
                   <div className={`text-[11px] ${voucherMsg.ok ? 'text-emerald-300' : 'text-red-300'}`}>
                     {voucherMsg.text}
                   </div>
@@ -690,8 +865,17 @@ export function BookingModal() {
                 </div>
                 {discount > 0 && (
                   <div className="flex justify-between text-emerald-300">
-                    <span>Giảm giá ({appliedVoucher}):</span>
+                    <span>
+                      Giảm giá ({appliedVoucher}
+                      {appliedVoucherInfo?.autoApplied ? ' · Tự động' : ''}):
+                    </span>
                     <span>-{discount.toLocaleString('vi-VN')}đ</span>
+                  </div>
+                )}
+                {vatVnd > 0 && (
+                  <div className="flex justify-between text-[#A1A8B3]">
+                    <span>Thuế VAT ({vatRatePercent}%):</span>
+                    <span>+{vatVnd.toLocaleString('vi-VN')}đ</span>
                   </div>
                 )}
                 <div className="flex justify-between text-sm font-bold text-[#F9DE91] pt-1 border-t border-white/10">

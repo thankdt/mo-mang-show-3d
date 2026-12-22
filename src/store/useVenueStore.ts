@@ -17,7 +17,7 @@ import {
   suggestAdjacentSeatsApi,
 } from '@/services/bookingApi';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
-import { getTicketBeverageCode } from '@/utils/code128';
+import { getOrderBeverageCode, getTicketBeverageCode } from '@/utils/code128';
 import { EMPTY_UPCOMING_SHOW, filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
 import type {
   BookingOrder,
@@ -155,7 +155,15 @@ interface VenueState {
   isSellerPortalOpen: boolean;
   pendingCheckout: PendingCheckoutState | null;
   appliedVoucher: string | null;
-  appliedVoucherInfo: { code: string; label: string; discount: number; total: number } | null;
+  appliedVoucherInfo: {
+    code: string;
+    label: string;
+    discount: number;
+    total: number;
+    vatVnd?: number;
+    vatRatePercent?: number;
+    autoApplied?: boolean;
+  } | null;
   orders: BookingOrder[];
 
   // Actions
@@ -226,7 +234,17 @@ interface VenueState {
   setBookingModalOpen: (open: boolean) => void;
   setPendingCheckout: (pending: PendingCheckoutState | null) => void;
   clearPendingCheckout: () => void;
-  setAppliedVoucherInfo: (info: { code: string; label: string; discount: number; total: number } | null) => void;
+  setAppliedVoucherInfo: (
+    info: {
+      code: string;
+      label: string;
+      discount: number;
+      total: number;
+      vatVnd?: number;
+      vatRatePercent?: number;
+      autoApplied?: boolean;
+    } | null
+  ) => void;
   applyVoucherCode: (code: string | null) => { ok: boolean; message: string };
   completeDemoCheckout: (customer: {
     name: string;
@@ -1213,6 +1231,21 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       isDemoOrder: true,
       qrPayload: fallbackTickets[0]?.qrPayload || JSON.stringify({ code: orderCode, show: show.id, seats: state.cartSeatIds }),
       tickets: fallbackTickets,
+      beverageVoucher: {
+        orderNumber: orderCode,
+        voucherCode: getOrderBeverageCode(orderCode),
+        scanToken: null,
+        totalQuantity: fallbackTickets.length,
+        redeemedQuantity: 0,
+        remainingQuantity: fallbackTickets.length,
+        status: 'ACTIVE',
+        redeemedAt: null,
+        redeemedCounter: null,
+        seatCount: fallbackTickets.length,
+        seatCodes: [...state.cartSeatIds],
+        pdfUrl: null,
+        k80Url: null,
+      },
     };
 
     get().recordPaidOrder(order);
