@@ -10,7 +10,7 @@ import { assetUrl } from '@/utils/assetUrl';
 import { mergeStaticGeos, placeGeo } from '@/utils/mergeStaticGeos';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW } from '@/utils/showLifecycle';
-import type { SeatModelType, SeatOverrideRecord, SeatRecord, SeatStatus } from '@/types/venue';
+import type { SeatModelType, SeatOverrideRecord, SeatRecord, SeatStatus, ShowEvent } from '@/types/venue';
 
 interface ExtractedMeshPart {
   geometry: THREE.BufferGeometry;
@@ -397,6 +397,7 @@ interface SeatGroupInstancedProps {
   seatType: SeatModelType;
   seats: SeatRecord[];
   parts: ExtractedMeshPart[];
+  show: ShowEvent;
   statuses: Record<string, SeatStatus>;
   overrides?: Record<string, SeatOverrideRecord>;
   cartSet: Set<string>;
@@ -412,6 +413,7 @@ function SeatGroupInstanced({
   seatType,
   seats,
   parts,
+  show,
   statuses,
   overrides,
   cartSet,
@@ -449,11 +451,7 @@ function SeatGroupInstanced({
       seats.forEach((seat, idx) => {
         dummy.position.set(seat.position.x, seat.position.y, seat.position.z);
         dummy.rotation.set(0, seat.yaw, 0);
-        if (seat.groupCode === 'A2') {
-          dummy.scale.set(0.86, 0.94, 0.96);
-        } else {
-          dummy.scale.setScalar(1);
-        }
+        dummy.scale.setScalar(1);
         dummy.updateMatrix();
         mesh.setMatrixAt(idx, dummy.matrix);
       });
@@ -475,6 +473,7 @@ function SeatGroupInstanced({
       seats.forEach((seat, idx) => {
         const status = statuses[seat.id] ?? 'available';
         const isInCart = cartSet.has(seat.id);
+        const effTier = getEffectiveSeatPricing(show, seat, overrides).tier;
         const col = computeSeatColor(
           seat,
           status,
@@ -484,7 +483,7 @@ function SeatGroupInstanced({
           viewMode,
           zoneHighlightActive,
           highlightedZoneSeatIds.has(seat.id),
-          overrides?.[seat.id]?.tier_override || seat.tier
+          effTier
         );
         mesh.setColorAt(idx, col);
       });
@@ -494,6 +493,7 @@ function SeatGroupInstanced({
     seats,
     seatIndexById,
     parts,
+    show,
     statuses,
     overrides,
     cartSet,
@@ -503,7 +503,7 @@ function SeatGroupInstanced({
     highlightedZoneSeatIds,
   ]);
 
-  // O(1) incremental 2-seat color update on 60Hz pointer hover (updates at most 2 floats instead of 876 chairs!)
+  // O(1) incremental 2-seat color update on 60Hz pointer hover (updates at most 2 floats instead of 869 chairs!)
   useEffect(() => {
     const nextIdx = hoveredSeatId ? (seatIndexById.get(hoveredSeatId) ?? -1) : -1;
     const prevIdx = prevHoveredIdxRef.current;
@@ -515,6 +515,7 @@ function SeatGroupInstanced({
       const seat = seats[idx];
       const status = statuses[seat.id] ?? 'available';
       const isInCart = cartSet.has(seat.id);
+      const effTier = getEffectiveSeatPricing(show, seat, overrides).tier;
       const col = computeSeatColor(
         seat,
         status,
@@ -524,7 +525,7 @@ function SeatGroupInstanced({
         viewMode,
         zoneHighlightActive,
         highlightedZoneSeatIds.has(seat.id),
-        overrides?.[seat.id]?.tier_override || seat.tier
+        effTier
       );
       meshRefs.current.forEach((mesh, pIdx) => {
         const part = parts[pIdx];
@@ -541,6 +542,7 @@ function SeatGroupInstanced({
     seatIndexById,
     seats,
     parts,
+    show,
     statuses,
     overrides,
     cartSet,
@@ -572,7 +574,7 @@ function SeatGroupInstanced({
 }
 
 /**
- * Full 868-Seat Interactive 3D InstancedMesh System with 5 GLB Chair Assets,
+ * Full 869-Seat Interactive 3D InstancedMesh System with 5 GLB Chair Assets,
  * Raycasting, Status Halos (Gold Cart / Active / Sold / Reserved Markers) & Floating Hover Tooltip.
  */
 export function SeatingSystem({ interactive = true }: { interactive?: boolean }) {
@@ -876,7 +878,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
     mesh.computeBoundingSphere();
   }, []);
 
-  // Single-draw-call Ambient Occlusion Contact Shadows grounding ALL 868 seats onto wooden decks!
+  // Single-draw-call Ambient Occlusion Contact Shadows grounding ALL 869 seats onto wooden decks!
   const seatShadowRef = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
     const mesh = seatShadowRef.current;
@@ -885,9 +887,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
     ALL_SEATS.forEach((s, i) => {
       const sz =
         s.seatType === 'hammock-beanbag'
-          ? s.groupCode === 'A2'
-            ? 0.88
-            : 1.06
+          ? 1.06
           : s.seatType === 'bench-cushion'
             ? 0.96
             : 0.84;
@@ -901,7 +901,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
     mesh.computeBoundingSphere();
   }, []);
 
-  // Partition all 876 seats cleanly into 5 arrays by seat model type
+  // Partition all 869 seats cleanly into 5 arrays by seat model type
   const seatsByType = useMemo(() => {
     const groups: Record<SeatModelType, SeatRecord[]> = {
       'orange-shell': [],
@@ -1087,13 +1087,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
       const st = statuses[s.id] ?? 'available';
       const isAvail = st === 'available' || cartSet.has(s.id);
       const isBean = s.seatType === 'hammock-beanbag';
-      const ringScale = isBean
-        ? s.groupCode === 'A2'
-          ? 0.92
-          : 1.24
-        : s.seatType === 'bench-cushion'
-          ? 1.1
-          : 1.0;
+      const ringScale = isBean ? 1.24 : s.seatType === 'bench-cushion' ? 1.1 : 1.0;
 
       // 1. Crisp luminous floor halo ring around each seat base
       if (ringMesh) {
@@ -1182,7 +1176,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
   }, [cartSeatIds, activeSeatId]);
 
   return (
-    <group name="SeatingSystem868">
+    <group name="SeatingSystem869">
       {/* Slim Single Black-Steel Tandem Cross-Beam + T-Pedestal Stanchions ("cùng 1 băng", ZERO wood plank, ZERO 4 legs!) */}
       <mesh geometry={tandemBeamGeo} castShadow raycast={NOOP_RAYCAST}>
         <meshStandardMaterial color="#181C24" roughness={0.42} metalness={0.78} />
@@ -1194,6 +1188,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
           seatType={seatType}
           seats={seatsByType[seatType]}
           parts={modelParts[seatType]}
+          show={activeShow}
           statuses={statuses}
           overrides={overrides}
           cartSet={cartSet}
@@ -1206,7 +1201,7 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
         />
       ))}
 
-      {/* Single 12-Triangle Invisible Raycast Proxy for ALL 876 Seats (~200x faster pointermove than high-poly GLBs!) */}
+      {/* Single 12-Triangle Invisible Raycast Proxy for ALL 869 Seats (~200x faster pointermove than high-poly GLBs!) */}
       <instancedMesh
         ref={seatHitProxyRef}
         args={[undefined, undefined, ALL_SEATS.length]}
@@ -1411,17 +1406,21 @@ export function SeatingSystem({ interactive = true }: { interactive?: boolean })
                 />
               </mesh>
               {/* Soft vertical glow pin when not sitting in that exact seat */}
-              {!(cameraMode === 'seat-view' && activeSeatId === id) && (
-                <mesh position={[0, 1.15, 0]}>
-                  <octahedronGeometry args={[0.09, 0]} />
-                  <meshStandardMaterial
-                    color={isInCart ? '#F9DE91' : TIER_META[overrides?.[seat.id]?.tier_override || seat.tier].color}
-                    emissive={isInCart ? '#E8B951' : TIER_META[overrides?.[seat.id]?.tier_override || seat.tier].color}
-                    emissiveIntensity={2.2}
-                    toneMapped={false}
-                  />
-                </mesh>
-              )}
+              {!(cameraMode === 'seat-view' && activeSeatId === id) && (() => {
+                const effPinTier = getEffectiveSeatPricing(activeShow, seat, overrides).tier;
+                const pinColor = isInCart ? '#F9DE91' : TIER_META[effPinTier].color;
+                return (
+                  <mesh position={[0, 1.15, 0]}>
+                    <octahedronGeometry args={[0.09, 0]} />
+                    <meshStandardMaterial
+                      color={pinColor}
+                      emissive={isInCart ? '#E8B951' : pinColor}
+                      emissiveIntensity={2.2}
+                      toneMapped={false}
+                    />
+                  </mesh>
+                );
+              })()}
             </group>
           );
         })}

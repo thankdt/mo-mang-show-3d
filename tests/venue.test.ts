@@ -8,7 +8,7 @@ import { getOfficialPresetDisplayName, resolveOfficialTamDaoTier } from '@/utils
 import type { TicketTier } from '@/types/venue';
 
 describe('Mơ Màng Show Digital Twin — 869-Seat & 44-Group Data Integrity', () => {
-  it('contains exactly 869 unique simulated seats with zero duplicate IDs (A1-36 & E0-29..32 removed, 12 A2 hammock + 18 A5)', () => {
+  it('contains exactly 869 unique simulated seats with zero duplicate IDs (A1-36 & E0-29..32 removed, 12 A2 front chairs + 18 A5)', () => {
     expect(ALL_SEATS.length).toBe(869);
     const idSet = new Set(ALL_SEATS.map((s) => s.id));
     expect(idSet.size).toBe(869);

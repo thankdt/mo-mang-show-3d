@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { CheckSquare, Maximize2, Minus, Plus, RotateCcw, Search, X } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, MACRO_ZONES, SEATS_BY_ID } from '@/data/seatsData';
-import { getEffectiveSeatPricing } from '@/utils/seatPricing';
+import { getEffectiveSeatPricing, getShowActiveTiers } from '@/utils/seatPricing';
 import type { SeatOverrideRecord, SeatStatus, ShowEvent, TicketTier } from '@/types/venue';
 
 interface AdminSeatMap2DProps {
@@ -43,6 +43,7 @@ export function AdminSeatMap2D({
   });
 
   const selectedSet = useMemo(() => new Set(selectedSeatIds), [selectedSeatIds]);
+  const activeTiers = useMemo(() => getShowActiveTiers(show), [show]);
   const queryNorm = searchQuery.trim().toUpperCase();
 
   const stats = useMemo(() => {
@@ -147,10 +148,11 @@ export function AdminSeatMap2D({
               className="w-full sm:w-auto px-2.5 py-1.5 text-[13px]"
             >
               <option value="ALL">Mọi hạng</option>
-              <option value="VVIP">VVIP</option>
-              <option value="VIP">VIP</option>
-              <option value="Standard">Standard</option>
-              <option value="Economy">Economy</option>
+              {activeTiers.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -426,7 +428,7 @@ export function AdminSeatMap2D({
       {/* Crisp Legend Bar */}
       <div className="px-4 py-2.5 bg-[#F8FAFC] border-t border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#334155]">
         <div className="flex flex-wrap items-center gap-3.5">
-          {(['VVIP', 'VIP', 'Standard', 'Economy'] as TicketTier[]).map((t) => (
+          {activeTiers.map((t) => (
             <span key={t} className="inline-flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: TIER_META[t].color }} />
               <span className="font-bold text-[#0F172A]">{t}</span>
