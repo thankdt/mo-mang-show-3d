@@ -923,69 +923,15 @@ export function InteractiveSeatMap2D({
           </g>
         </svg>
 
-        {/* === FLOATING GLASS OVERLAYS (Mobile Hero Mode — Bottom Sky Only so 2D Map sits clean & high at top!) === */}
-        {mobileHero && (
-          <>
-            {/* Bottom-left compact live availability + zoom/pinch hint in open lower sky */}
-            <div className="pointer-events-none absolute bottom-2 left-2.5 z-10 flex flex-wrap items-center gap-1.5 max-w-[66%]">
-              <span className="px-2 py-0.5 rounded-full bg-[#06102B]/80 backdrop-blur-md border border-white/15 text-[10px] font-semibold text-[#BFDBFE] flex items-center gap-1 shadow-lg tabular-nums">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                {stats.available}/{stats.total} trống
-              </span>
-              {statusBadge && (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold backdrop-blur-md shadow-lg ${statusBadge.className}`}
-                >
-                  {statusBadge.label}
-                </span>
-              )}
-              {zoom > 1.05 ? (
-                <span className="px-2 py-0.5 rounded-full bg-[#06102B]/80 backdrop-blur-md border border-[#E8B951]/35 text-[10px] font-semibold text-[#F9DE91] flex items-center gap-1 shadow-lg tabular-nums">
-                  <Maximize2 className="w-2.5 h-2.5" /> {zoom.toFixed(1)}x
-                </span>
-              ) : !activeSeatId && cartSeatIds.length === 0 ? (
-                <span className="px-2 py-0.5 rounded-full bg-[#06102B]/72 backdrop-blur-md border border-white/15 text-[9.5px] text-white/75 shadow-lg">
-                  Chụm 2 ngón phóng to
-                </span>
-              ) : null}
-            </div>
-
-            {/* Bottom-right thumb-reachable compact horizontal zoom capsule */}
-            <div className="absolute bottom-2 right-2.5 z-10 flex items-center gap-1 p-1 rounded-xl bg-[#06102B]/82 backdrop-blur-md border border-white/15 shadow-xl">
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.min(3.8, z + 0.55))}
-                aria-label="Phóng to sơ đồ"
-                className="w-7 h-7 rounded-lg bg-white/10 active:bg-white/25 text-white flex items-center justify-center transition"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setZoom((z) => {
-                    const next = Math.max(1, z - 0.55);
-                    if (next <= 1.02) setPan({ x: 0, y: 0 });
-                    return next;
-                  })
-                }
-                aria-label="Thu nhỏ sơ đồ"
-                className="w-7 h-7 rounded-lg bg-white/10 active:bg-white/25 text-white flex items-center justify-center transition"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              {zoom > 1.05 && (
-                <button
-                  type="button"
-                  onClick={resetView}
-                  aria-label="Về toàn cảnh sơ đồ"
-                  className="w-7 h-7 rounded-lg bg-[#E8B951]/25 active:bg-[#E8B951]/40 text-[#F9DE91] flex items-center justify-center transition"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </>
+        {/* === MOBILE HERO OVERLAY: Clean uncluttered map (only show lifecycle badge if show is non-bookable) === */}
+        {mobileHero && statusBadge && (
+          <div className="pointer-events-none absolute bottom-2 left-2.5 z-10">
+            <span
+              className={`px-2 py-0.5 rounded-full text-[10px] font-bold backdrop-blur-md shadow-lg ${statusBadge.className}`}
+            >
+              {statusBadge.label}
+            </span>
+          </div>
         )}
 
         {/* === FLOATING GLASS OVERLAYS (Desktop Popup Mode — Zero Top Bar, Max 2D Map Space!) === */}
