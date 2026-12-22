@@ -11,10 +11,12 @@ import {
   Printer,
   Scissors,
   ShieldAlert,
+  X,
 } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
 import { assetUrl } from '@/utils/assetUrl';
+import { dataUrlToJpegBlob, saveImageBlobToPhotos } from '@/utils/saveImageToPhotos';
 import {
   buildCode128SvgString,
   drawCode128OnCanvas,
@@ -781,6 +783,7 @@ export function MoMangETicketCard({
   const [entryQrUrl, setEntryQrUrl] = useState<string | null>(null);
   const [drinkQrUrl, setDrinkQrUrl] = useState<string | null>(null);
   const [downloadingPng, setDownloadingPng] = useState(false);
+  const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<'entry' | 'drink' | null>(null);
 
   const beverageCode = useMemo(
@@ -822,7 +825,7 @@ export function MoMangETicketCard({
     if (!entryQrUrl || !drinkQrUrl) return;
     setDownloadingPng(true);
     try {
-      const dataUrl = await buildOfficialTicketPng({
+      const pngDataUrl = await buildOfficialTicketPng({
         ticket,
         showTitle,
         showDate,
@@ -834,10 +837,16 @@ export function MoMangETicketCard({
         hidePerTicketDrinkStub,
         orderBeverageSummary,
       });
-      const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = `Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.png`;
-      a.click();
+      const { blob, dataUrl } = await dataUrlToJpegBlob(pngDataUrl, 0.95);
+      const saved = await saveImageBlobToPhotos({
+        blob,
+        dataUrl,
+        fileName: `Ve-MoMang-${ticket.seatId}-${ticket.ticketCode}.jpg`,
+        title: `Vé Mơ Màng Show — Ghế ${ticket.seatId}`,
+      });
+      if (saved.method === 'preview') {
+        setPreviewPhotoUrl(saved.dataUrl);
+      }
     } finally {
       setDownloadingPng(false);
     }
@@ -1152,7 +1161,7 @@ export function MoMangETicketCard({
           className="flex-1 min-w-[130px] py-2 px-3 rounded-xl bg-[#E8B951] hover:bg-[#F2C864] text-[#141008] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow cursor-pointer disabled:opacity-50"
         >
           <Download className="w-3.5 h-3.5" />
-          {downloadingPng ? 'Đang xuất ảnh...' : 'Tải ảnh vé PNG'}
+          {downloadingPng ? 'Đang xuất ảnh...' : 'Lưu ảnh vé vào Ảnh'}
         </button>
 
         <button
@@ -1229,6 +1238,47 @@ export function MoMangETicketCard({
           </a>
         )}
       </div>
+
+      {previewPhotoUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          onClick={() => setPreviewPhotoUrl(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-white p-4 text-center text-slate-900 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-900">Lưu ảnh vé vào Thư viện Ảnh</span>
+              <button
+                type="button"
+                onClick={() => setPreviewPhotoUrl(null)}
+                aria-label="Đóng"
+                className="p-1.5 rounded-full bg-slate-100 text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11.5px] font-semibold text-amber-900">
+              Nhấn giữ trực tiếp vào ảnh vé bên dưới → chọn <strong>&quot;Lưu vào Ảnh&quot;</strong>.
+            </div>
+            <img
+              src={previewPhotoUrl}
+              alt={`Ảnh vé ghế ${ticket.seatId}`}
+              className="mx-auto max-h-[62dvh] w-auto rounded-xl border border-slate-200 shadow-sm"
+            />
+            <button
+              type="button"
+              onClick={() => setPreviewPhotoUrl(null)}
+              className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1411,6 +1461,7 @@ export function OrderBeverageVoucherCard({
   const isLightSurface = theme === 'light';
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const qrPayload = voucher.scanToken || voucher.voucherCode;
@@ -1437,7 +1488,7 @@ export function OrderBeverageVoucherCard({
     if (!qrUrl) return;
     setDownloading(true);
     try {
-      const dataUrl = await buildOrderBeverageVoucherPng({
+      const pngDataUrl = await buildOrderBeverageVoucherPng({
         voucher,
         showTitle,
         showDate,
@@ -1446,10 +1497,16 @@ export function OrderBeverageVoucherCard({
         venue,
         qrUrl,
       });
-      const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = `Ve-Nuoc-${voucher.orderNumber}-${voucher.totalQuantity}ly.png`;
-      a.click();
+      const { blob, dataUrl } = await dataUrlToJpegBlob(pngDataUrl, 0.95);
+      const saved = await saveImageBlobToPhotos({
+        blob,
+        dataUrl,
+        fileName: `Ve-Nuoc-${voucher.orderNumber}-${voucher.totalQuantity}ly.jpg`,
+        title: `Vé Nước Mơ Màng Show (${voucher.totalQuantity} ly)`,
+      });
+      if (saved.method === 'preview') {
+        setPreviewPhotoUrl(saved.dataUrl);
+      }
     } finally {
       setDownloading(false);
     }
@@ -1568,7 +1625,7 @@ export function OrderBeverageVoucherCard({
           className="flex-1 min-w-[150px] py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#1C1206] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shadow cursor-pointer disabled:opacity-50"
         >
           <Download className="w-3.5 h-3.5" />
-          {downloading ? 'Đang xuất ảnh...' : `Tải Vé Nước PNG (${voucher.totalQuantity} ly)`}
+          {downloading ? 'Đang xuất ảnh...' : `Lưu ảnh Vé Nước (${voucher.totalQuantity} ly)`}
         </button>
 
         <button
@@ -1605,6 +1662,47 @@ export function OrderBeverageVoucherCard({
           </a>
         )}
       </div>
+
+      {previewPhotoUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          onClick={() => setPreviewPhotoUrl(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-white p-4 text-center text-slate-900 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-900">Lưu ảnh Vé Nước vào Thư viện Ảnh</span>
+              <button
+                type="button"
+                onClick={() => setPreviewPhotoUrl(null)}
+                aria-label="Đóng"
+                className="p-1.5 rounded-full bg-slate-100 text-slate-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11.5px] font-semibold text-amber-900">
+              Nhấn giữ trực tiếp vào ảnh Vé Nước bên dưới → chọn <strong>&quot;Lưu vào Ảnh&quot;</strong>.
+            </div>
+            <img
+              src={previewPhotoUrl}
+              alt={`Ảnh Vé Nước ${voucher.voucherCode}`}
+              className="mx-auto max-h-[62dvh] w-auto rounded-xl border border-slate-200 shadow-sm"
+            />
+            <button
+              type="button"
+              onClick={() => setPreviewPhotoUrl(null)}
+              className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -163,6 +163,40 @@ async function tryRefreshSellerToken(): Promise<string | null> {
   return null;
 }
 
+function getJwtExpiryMs(token: string): number | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3 || !parts[1]) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded)) as { exp?: number };
+    return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Returns a fresh, non-expired JWT access token for the currently logged-in CTV / Đại Lý The Q / Sales nhà.
+ * Automatically calls `/auth/refresh` when the cached JWT is expired or within 60 seconds of expiring,
+ * ensuring optional-auth endpoints (`POST /promotions/auto-apply`, `POST /orders`) never silently lose
+ * the partner's authenticated identity & auto-discount.
+ */
+export async function getFreshSellerAccessToken(): Promise<string | null> {
+  const session = getSavedSellerSession();
+  if (!session?.accessToken) return null;
+  const expMs = getJwtExpiryMs(session.accessToken);
+  if (expMs !== null && expMs - Date.now() < 60_000) {
+    const refreshed = await tryRefreshSellerToken();
+    if (refreshed) return refreshed;
+    // If already strictly expired and refresh failed, avoid sending stale token
+    if (expMs <= Date.now()) {
+      return null;
+    }
+  }
+  return session.accessToken;
+}
+
 export async function sellerLogin(
   emailOrUsername: string,
   password: string,

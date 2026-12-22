@@ -53,7 +53,7 @@ const AdminPortal = lazy(() =>
 const SellerPortalModal = lazy(() =>
   import('@/features/seller/SellerPortalModal').then((m) => ({ default: m.SellerPortalModal }))
 );
-import { getSavedSellerSession } from '@/services/sellerPortalApi';
+import { getSavedSellerSession, sellerFetchMyKpi } from '@/services/sellerPortalApi';
 
 class WebGLErrorBoundary extends Component<
   { children: ReactNode; onFail: () => void },
@@ -357,18 +357,33 @@ export function App() {
       return;
     }
 
-    // Restore logged-in Sales nhà / CTV ngoài / Đại Lý The Q referral attribution automatically on page load
+    // Restore logged-in Sales nhà / CTV ngoài / Đại Lý The Q referral attribution & refresh JWT silently on page load
     const savedSeller = getSavedSellerSession();
-    if (savedSeller?.sellerCode) {
-      applySellerReferral(
-        savedSeller.sellerCode,
-        savedSeller.fullName,
-        savedSeller.agencyType === 'CTV'
-          ? 'CTV ngoài (CTV)'
-          : savedSeller.agencyType === 'AGENCY'
-            ? 'Đại Lý The Q'
-            : 'Sales nhà',
-      );
+    if (savedSeller) {
+      if (savedSeller.sellerCode) {
+        applySellerReferral(
+          savedSeller.sellerCode,
+          savedSeller.fullName,
+          savedSeller.agencyType === 'CTV'
+            ? 'CTV ngoài (CTV)'
+            : savedSeller.agencyType === 'AGENCY'
+              ? 'Đại Lý The Q'
+              : 'Sales nhà',
+        );
+      }
+      void sellerFetchMyKpi().then((res) => {
+        if (res.ok && res.kpi?.seller && res.kpi.seller.isActive) {
+          applySellerReferral(
+            res.kpi.seller.code,
+            res.kpi.seller.name,
+            res.kpi.seller.agencyType === 'CTV'
+              ? 'CTV ngoài (CTV)'
+              : res.kpi.seller.agencyType === 'AGENCY'
+                ? 'Đại Lý The Q'
+                : 'Sales nhà',
+          );
+        }
+      });
     }
 
     // Deep-link to Sales nhà / CTV ngoài / Đại Lý The Q login & KPI portal (`?seller=1`, `#sale`, `#ctv`, `#theq`, `/sale`, `/ctv`, `/theq`)

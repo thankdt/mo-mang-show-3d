@@ -1,5 +1,6 @@
 import { DEMO_SHOWS } from '@/data/showsData';
 import { SEATS_BY_ID } from '@/data/seatsData';
+import { getFreshSellerAccessToken } from '@/services/sellerPortalApi';
 import { getOrderBeverageCode, getTicketBeverageCode } from '@/utils/code128';
 import { ALL_TICKET_TIERS, resolveOfficialTamDaoTier } from '@/utils/seatPricing';
 import type {
@@ -204,6 +205,17 @@ export interface HuyHoldResponse {
   serverTime: string;
 }
 
+export interface HuyPartnerDiscountSummary {
+  agencyId: string;
+  agencyCode: string;
+  agencyName: string;
+  agencyType: 'CTV' | 'AGENCY';
+  rateBps: number;
+  discountVnd: number;
+  label: string;
+  snapshotTag: string;
+}
+
 export interface HuyPromotionValidateResponse {
   valid: boolean;
   code: string;
@@ -214,6 +226,9 @@ export interface HuyPromotionValidateResponse {
   minSeats?: number | null;
   autoApply?: boolean;
   subtotalVnd: number;
+  promoDiscountVnd?: number;
+  partnerDiscountVnd?: number;
+  partnerDiscount?: HuyPartnerDiscountSummary | null;
   discountVnd: number;
   taxableSubtotalVnd?: number;
   vatVnd?: number;
@@ -225,6 +240,15 @@ export interface HuyPromotionValidateResponse {
 export interface HuyPromotionAutoApplyResponse {
   matched: boolean;
   promotion: HuyPromotionValidateResponse | null;
+  partnerDiscount?: HuyPartnerDiscountSummary | null;
+  subtotalVnd?: number;
+  promoDiscountVnd?: number;
+  partnerDiscountVnd?: number;
+  discountVnd?: number;
+  taxableSubtotalVnd?: number;
+  vatRatePercent?: number;
+  vatVnd?: number;
+  totalVnd?: number;
   upcomingHint?: {
     code: string;
     name: string;
@@ -781,7 +805,7 @@ function updateTrackedHoldFromResponse(showId: string, hold: HuyHoldResponse | n
 
 async function huyRequest<T>(
   path: string,
-  init: RequestInit = {},
+  init: RequestInit & { attachSellerAuth?: boolean } = {},
 ): Promise<T> {
   const baseUrl = getHuyApiBaseUrl();
   if (!baseUrl) {
@@ -792,17 +816,24 @@ async function huyRequest<T>(
     });
   }
 
-  const headers = new Headers(init.headers);
-  if (!headers.has('Content-Type') && typeof init.body === 'string') {
+  const { attachSellerAuth, ...fetchInit } = init;
+  const headers = new Headers(fetchInit.headers);
+  if (!headers.has('Content-Type') && typeof fetchInit.body === 'string') {
     headers.set('Content-Type', 'application/json');
   }
+  if (attachSellerAuth && !headers.has('Authorization')) {
+    const sellerToken = await getFreshSellerAccessToken();
+    if (sellerToken) {
+      headers.set('Authorization', `Bearer ${sellerToken}`);
+    }
+  }
 
-  const method = (init.method || 'GET').toUpperCase();
+  const method = (fetchInit.method || 'GET').toUpperCase();
   const res = await fetch(`${baseUrl}${path}`, {
-    ...init,
+    ...fetchInit,
     headers,
     credentials: 'include',
-    ...(method === 'GET' && !init.cache ? { cache: 'no-store' as RequestCache } : {}),
+    ...(method === 'GET' && !fetchInit.cache ? { cache: 'no-store' as RequestCache } : {}),
   });
 
   const text = await res.text();
@@ -1569,6 +1600,8 @@ export async function huyValidatePromotion(params: {
   voucherCode?: string;
   voucherLabel?: string;
   subtotal?: number;
+  promoDiscount?: number;
+  partnerDiscount?: HuyPartnerDiscountSummary | null;
   discount?: number;
   vatVnd?: number;
   vatRatePercent?: number;
@@ -1595,6 +1628,7 @@ export async function huyValidatePromotion(params: {
   try {
     const res = await huyRequest<HuyPromotionValidateResponse>('/promotions/validate', {
       method: 'POST',
+      attachSellerAuth: true,
       body: JSON.stringify({
         showId: params.showId,
         code: params.code.trim().toUpperCase(),
@@ -1602,8 +1636,22 @@ export async function huyValidatePromotion(params: {
       }),
     });
     if (!res.valid) {
-      return { ok: true, valid: false, error: res.message };
+      return {
+        ok: true,
+        valid: false,
+        subtotal: res.subtotalVnd,
+        promoDiscount: 0,
+        partnerDiscount: res.partnerDiscount ?? null,
+        discount: res.discountVnd,
+        vatVnd: res.vatVnd ?? 0,
+        vatRatePercent: res.vatRatePercent ?? 0,
+        total: res.totalVnd,
+        error: res.message,
+      };
     }
+    const partnerDiscountAmt = res.partnerDiscount?.discountVnd ?? res.partnerDiscountVnd ?? 0;
+    const promoDiscountAmt =
+      res.promoDiscountVnd ?? Math.max(0, res.discountVnd - partnerDiscountAmt);
     return {
       ok: true,
       valid: true,
@@ -1615,6 +1663,8 @@ export async function huyValidatePromotion(params: {
             ? `Giảm ${res.discountValue.toLocaleString('vi-VN')}đ`
             : res.message,
       subtotal: res.subtotalVnd,
+      promoDiscount: promoDiscountAmt,
+      partnerDiscount: res.partnerDiscount ?? null,
       discount: res.discountVnd,
       vatVnd: res.vatVnd ?? 0,
       vatRatePercent: res.vatRatePercent ?? 0,
@@ -1628,7 +1678,7 @@ export async function huyValidatePromotion(params: {
   }
 }
 
-/** Step 6b: POST /api/v1/promotions/auto-apply — automatically selects best eligible bulk/group promo */
+/** Step 6b: POST /api/v1/promotions/auto-apply — automatically selects best eligible bulk/group promo & logged-in CTV/The Q chiết khấu */
 export async function huyAutoApplyPromotion(params: {
   showId: string;
   seatCodes: string[];
@@ -1639,6 +1689,8 @@ export async function huyAutoApplyPromotion(params: {
   voucherLabel?: string;
   minSeats?: number | null;
   subtotal?: number;
+  promoDiscount?: number;
+  partnerDiscount?: HuyPartnerDiscountSummary | null;
   discount?: number;
   vatVnd?: number;
   vatRatePercent?: number;
@@ -1674,6 +1726,7 @@ export async function huyAutoApplyPromotion(params: {
   try {
     const res = await huyRequest<HuyPromotionAutoApplyResponse>('/promotions/auto-apply', {
       method: 'POST',
+      attachSellerAuth: true,
       body: JSON.stringify({
         showId: params.showId,
         seats,
@@ -1689,6 +1742,13 @@ export async function huyAutoApplyPromotion(params: {
       return {
         ok: true,
         matched: false,
+        partnerDiscount: res.partnerDiscount ?? null,
+        subtotal: res.subtotalVnd,
+        promoDiscount: res.promoDiscountVnd ?? 0,
+        discount: res.discountVnd ?? res.partnerDiscount?.discountVnd ?? 0,
+        vatVnd: res.vatVnd ?? 0,
+        vatRatePercent: res.vatRatePercent ?? 0,
+        total: res.totalVnd,
         upcomingHint: hint
           ? {
               ...hint,
@@ -1704,6 +1764,10 @@ export async function huyAutoApplyPromotion(params: {
         : promo.discountValue
           ? `Giảm ${promo.discountValue.toLocaleString('vi-VN')}đ${promo.minSeats ? ` (từ ${promo.minSeats} vé)` : ''}`
           : promo.message;
+    const partnerDiscount = res.partnerDiscount ?? promo.partnerDiscount ?? null;
+    const partnerDiscountAmt = partnerDiscount?.discountVnd ?? promo.partnerDiscountVnd ?? 0;
+    const promoDiscountAmt =
+      promo.promoDiscountVnd ?? Math.max(0, promo.discountVnd - partnerDiscountAmt);
     return {
       ok: true,
       matched: true,
@@ -1711,6 +1775,8 @@ export async function huyAutoApplyPromotion(params: {
       voucherLabel: promo.name?.trim() || defaultLabel,
       minSeats: promo.minSeats ?? null,
       subtotal: promo.subtotalVnd,
+      promoDiscount: promoDiscountAmt,
+      partnerDiscount,
       discount: promo.discountVnd,
       vatVnd: promo.vatVnd ?? 0,
       vatRatePercent: promo.vatRatePercent ?? 0,
@@ -1762,9 +1828,10 @@ export async function huyCreateOrderAndPayosPayment(payload: {
     const sessionId = getHuySessionId();
     const idempotencyKey = generateIdempotencyKey();
 
-    // Step 7: Create Guest Checkout Order
+    // Step 7: Create Guest Checkout Order (attach logged-in CTV / Đại Lý The Q JWT automatically so chiết khấu is auto-deducted!)
     const created = await huyRequest<HuyCreateOrderResponse>('/orders', {
       method: 'POST',
+      attachSellerAuth: true,
       headers: { 'Idempotency-Key': idempotencyKey },
       body: JSON.stringify({
         showId: payload.showId,

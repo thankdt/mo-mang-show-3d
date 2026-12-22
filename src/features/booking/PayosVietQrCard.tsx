@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Clock, Download, ExternalLink, Lightbulb, Zap } from 'lucide-react';
+import { Check, Clock, Download, ExternalLink, Image as ImageIcon, Lightbulb, X, Zap } from 'lucide-react';
+import { canvasToJpegBlob, saveImageBlobToPhotos } from '@/utils/saveImageToPhotos';
 import type { BookingOrder, PayOSPaymentInfo } from '@/types/venue';
 
 interface PayosVietQrCardProps {
@@ -95,6 +96,8 @@ export function PayosVietQrCard({
   const [highResQrUrl, setHighResQrUrl] = useState<string>(payment.qrImageUrl || '');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+  const [mobilePhotoPreviewUrl, setMobilePhotoPreviewUrl] = useState<string | null>(null);
 
   // Upgrade raw EMVCo QR string to retina-sharp 520px Level-H QR (30% error recovery -> 100% instant scan with centered V badge)
   useEffect(() => {
@@ -233,10 +236,24 @@ export function PayosVietQrCard({
       ctx.font = '600 20px monospace';
       ctx.fillText(`ND: ${payment.bankInfo.transferContent}`, W / 2, py + 176);
 
-      const link = document.createElement('a');
-      link.download = `VietQR-MoMang-${order.orderCode}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
+      const { blob, dataUrl } = await canvasToJpegBlob(canvas, 0.96);
+      const saved = await saveImageBlobToPhotos({
+        blob,
+        dataUrl,
+        fileName: `VietQR-MoMang-${order.orderCode}.jpg`,
+        title: `Mã VietQR Mơ Màng Show — ${order.orderCode}`,
+        text: `Quét mã VietQR để thanh toán đơn ${order.orderCode} (${formatCommas(payment.bankInfo.amount)}đ)`,
+      });
+
+      if (saved.method === 'preview') {
+        setMobilePhotoPreviewUrl(saved.dataUrl);
+      } else if (saved.method === 'share') {
+        setSaveFeedback('Đã mở bảng lưu vào Ảnh (chọn "Lưu hình ảnh")');
+        window.setTimeout(() => setSaveFeedback(null), 4000);
+      } else if (saved.method === 'download') {
+        setSaveFeedback('Đã lưu ảnh VietQR (.jpg) vào thư viện Ảnh / Tải về');
+        window.setTimeout(() => setSaveFeedback(null), 4000);
+      }
     } finally {
       setDownloading(false);
     }
@@ -273,7 +290,7 @@ export function PayosVietQrCard({
                 <img
                   src={highResQrUrl}
                   alt={`Mã VietQR PayOS ${order.orderCode}`}
-                  className="w-[206px] h-[206px] block select-none"
+                  className="w-[206px] h-[206px] block"
                   style={{ imageRendering: 'pixelated' }}
                 />
               ) : (
@@ -306,16 +323,21 @@ export function PayosVietQrCard({
               </div>
             </div>
 
-            {/* 1-Tap Save Branded VietQR PNG for Mobile */}
+            {/* 1-Tap Save Branded VietQR JPEG directly to Customer Photos Library */}
             <button
               type="button"
               disabled={!highResQrUrl || downloading}
               onClick={() => void handleDownloadQrPng()}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-[11.5px] font-semibold text-slate-700 transition cursor-pointer disabled:opacity-50"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#1D3C78]/25 bg-[#EFF6FF] hover:bg-[#DBEAFE] px-3.5 py-2 text-[12px] font-bold text-[#1D3C78] transition cursor-pointer disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5 text-[#1D3C78]" />
-              <span>{downloading ? 'Đang xuất ảnh...' : 'Tải ảnh mã VietQR'}</span>
+              <span>{downloading ? 'Đang tạo ảnh QR...' : 'Lưu mã VietQR vào Ảnh'}</span>
             </button>
+            {saveFeedback && (
+              <p className="mt-1.5 max-w-[230px] text-center text-[11px] font-medium text-emerald-700 leading-snug">
+                {saveFeedback}
+              </p>
+            )}
           </div>
 
           {/* RIGHT: Clean Official PayOS Bank Transfer Details */}
@@ -479,6 +501,51 @@ export function PayosVietQrCard({
           <Zap className="w-4 h-4" />
           {simulating ? 'Đang xử lý Webhook PayOS...' : 'Mô phỏng PayOS báo đã thanh toán (Test tự động)'}
         </button>
+      )}
+
+      {/* Fallback Long-Press Save-to-Photos Lightbox for iOS / Zalo / Facebook WebViews */}
+      {mobilePhotoPreviewUrl && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[130] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          onClick={() => setMobilePhotoPreviewUrl(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-white p-4 text-center shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1D3C78]">
+                <ImageIcon className="w-4 h-4" /> Lưu ảnh mã VietQR vào Thư viện Ảnh
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobilePhotoPreviewUrl(null)}
+                aria-label="Đóng"
+                className="p-1.5 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11.5px] font-semibold text-amber-900 leading-snug">
+              Nhấn giữ trực tiếp vào ảnh mã VietQR bên dưới → chọn{' '}
+              <strong>&quot;Lưu vào Ảnh&quot; (Save to Photos)</strong> để mở App Ngân hàng quét ngay.
+            </div>
+            <img
+              src={mobilePhotoPreviewUrl}
+              alt={`Ảnh VietQR ${order.orderCode}`}
+              className="mx-auto max-h-[62dvh] w-auto rounded-xl border border-slate-200 shadow-sm"
+            />
+            <button
+              type="button"
+              onClick={() => setMobilePhotoPreviewUrl(null)}
+              className="w-full rounded-xl bg-[#1D3C78] py-2.5 text-xs font-bold text-white cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

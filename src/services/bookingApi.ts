@@ -22,6 +22,7 @@ import {
   mapHuyShowToShowEvent,
   onHuyBackendActivated,
   setRuntimeHuyAdminUrl,
+  type HuyPartnerDiscountSummary,
   type HuyPromotionAutoApplyResponse,
   type HuyShowSummary,
 } from '@/services/huyApiClient';
@@ -78,12 +79,16 @@ export interface ServerShowState {
   clientId?: string;
 }
 
+export type PartnerDiscountInfo = HuyPartnerDiscountSummary;
+
 export interface VoucherValidationResult {
   ok: boolean;
   valid?: boolean;
   voucherCode?: string;
   voucherLabel?: string;
   subtotal?: number;
+  promoDiscount?: number;
+  partnerDiscount?: PartnerDiscountInfo | null;
   discount?: number;
   vatVnd?: number;
   vatRatePercent?: number;
@@ -100,6 +105,8 @@ export interface AutoApplyVoucherResult {
   voucherLabel?: string;
   minSeats?: number | null;
   subtotal?: number;
+  promoDiscount?: number;
+  partnerDiscount?: PartnerDiscountInfo | null;
   discount?: number;
   vatVnd?: number;
   vatRatePercent?: number;
