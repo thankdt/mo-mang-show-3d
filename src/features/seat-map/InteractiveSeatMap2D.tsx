@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Maximize2, Minus, Plus, RotateCcw } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Maximize2, Minus, Plus, RotateCcw, Save, X } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
-import { ALL_SEATS } from '@/data/seatsData';
+import { ALL_SEATS, MACRO_ZONES } from '@/data/seatsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import {
@@ -122,6 +122,50 @@ const ZONE_CAMERA_SPECS: Record<string, ZoneCameraSpec> = {
   },
 };
 
+const CALIB_SESSION_KEY = 'mm_calibrate_2d_session_v1';
+const CALIB_STORAGE_KEY = 'mm_calibrate_2d_zones_v1';
+
+interface SavedZoneCalibration {
+  zoom: number;
+  cx: number;
+  cy: number;
+  panX: number;
+  panY: number;
+}
+
+function detectInitialCalibrateMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const flag = params.get('calibrate');
+    if (flag === '1' || flag === 'true') {
+      sessionStorage.setItem(CALIB_SESSION_KEY, '1');
+      return true;
+    }
+    if (flag === '0' || flag === 'false') {
+      sessionStorage.removeItem(CALIB_SESSION_KEY);
+      return false;
+    }
+    return sessionStorage.getItem(CALIB_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function loadSavedCalibrations(): Record<string, SavedZoneCalibration> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(CALIB_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, SavedZoneCalibration>) : {};
+  } catch {
+    return {};
+  }
+}
+
+const CALIB_ZONE_SEQUENCE = ['ALL', ...MACRO_ZONES.map((z) => z.label)];
+
 /** Visual 2D projection helper: seatsData.ts natively stores exact official NEW 2D floorplan coordinates */
 function getVisualSeatXY(seat: SeatRecord): { x: number; y: number } {
   return seat.map2D;
@@ -158,12 +202,23 @@ export function InteractiveSeatMap2D({
   const enterSeatView = useVenueStore((s) => s.enterSeatView);
   const setHoveredSeat = useVenueStore((s) => s.setHoveredSeat);
   const setFilterTier = useVenueStore((s) => s.setFilterTier);
+  const setFilterZone = useVenueStore((s) => s.setFilterZone);
   const toggleSeatInCart = useVenueStore((s) => s.toggleSeatInCart);
 
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isInteracting, setIsInteracting] = useState(false);
   const [viewportSize, setViewportSize] = useState({ w: 0, h: 0 });
+  const [calibrateMode, setCalibrateMode] = useState<boolean>(() => detectInitialCalibrateMode());
+  const [savedCalibs, setSavedCalibs] = useState<Record<string, SavedZoneCalibration>>(() =>
+    loadSavedCalibrations()
+  );
+  const [calibToast, setCalibToast] = useState<string | null>(null);
+  const [calibExportJson, setCalibExportJson] = useState<string | null>(null);
+  const savedCalibsRef = useRef(savedCalibs);
+  savedCalibsRef.current = savedCalibs;
+  const calibrateModeRef = useRef(calibrateMode);
+  calibrateModeRef.current = calibrateMode;
 
   const vbX = 2;
   const vbY = mobileHero ? 0 : 6;
@@ -294,14 +349,15 @@ export function InteractiveSeatMap2D({
   /** Keep manual drag/pinch fluid all the way to outermost seats while preventing map from drifting off-screen */
   const clampManualPan = useCallback(
     (px: number, py: number, z: number) => {
-      if (z <= 1.02) return { x: 0, y: 0 };
+      const isCalib = calibrateModeRef.current;
+      if (!isCalib && z <= 1.02) return { x: 0, y: 0 };
       const { visW, visH } = getViewportMetrics();
-      const halfVisW = visW / (2 * z);
-      const halfVisH = visH / (2 * z);
-      const overDragX = 72;
-      const overDragY = 56;
-      const maxX = Math.max(0, (FLOORPLAN_BOUNDS.maxX - FLOORPLAN_BOUNDS.minX) / 2 + overDragX - halfVisW);
-      const maxY = Math.max(0, (FLOORPLAN_BOUNDS.maxY - FLOORPLAN_BOUNDS.minY) / 2 + overDragY - halfVisH);
+      const halfVisW = visW / (2 * Math.max(0.6, z));
+      const halfVisH = visH / (2 * Math.max(0.6, z));
+      const overDragX = isCalib ? 260 : 72;
+      const overDragY = isCalib ? 220 : 56;
+      const maxX = Math.max(isCalib ? 280 : 0, (FLOORPLAN_BOUNDS.maxX - FLOORPLAN_BOUNDS.minX) / 2 + overDragX - halfVisW);
+      const maxY = Math.max(isCalib ? 240 : 0, (FLOORPLAN_BOUNDS.maxY - FLOORPLAN_BOUNDS.minY) / 2 + overDragY - halfVisH);
       return {
         x: Math.max(-maxX, Math.min(maxX, px)),
         y: Math.max(-maxY, Math.min(maxY, py)),
@@ -324,6 +380,16 @@ export function InteractiveSeatMap2D({
 
   // Precision architectural auto-zoom onto the chosen zone (and smooth overview reset on 'ALL')
   useEffect(() => {
+    // In ?calibrate=1 mode, immediately restore any zone framing the owner already saved so they can review live!
+    if (calibrateMode) {
+      const saved = savedCalibsRef.current[filterZone];
+      if (saved && !hasManualCameraRef.current) {
+        setZoom(saved.zoom);
+        setPan({ x: vbCx - saved.cx, y: vbCy - saved.cy });
+        return;
+      }
+    }
+
     if (filterZone === 'ALL') {
       setZoom(1);
       setPan({ x: 0, y: 0 });
@@ -391,7 +457,7 @@ export function InteractiveSeatMap2D({
       x: vbCx - targetCx,
       y: vbCy - targetCy,
     });
-  }, [filterZone, zoneBounds, viewportSize, mobileHero, vbCx, vbCy, getViewportMetrics]);
+  }, [filterZone, zoneBounds, viewportSize, mobileHero, vbCx, vbCy, getViewportMetrics, calibrateMode]);
 
   const stats = useMemo(() => {
     let total = 0;
@@ -420,9 +486,11 @@ export function InteractiveSeatMap2D({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       hasManualCameraRef.current = true;
+      const maxZoom = calibrateModeRef.current ? 4.5 : 3.8;
+      const minZoom = calibrateModeRef.current ? 0.85 : 1;
       setZoom((z) => {
-        const next = Math.max(1, Math.min(3.8, z - Math.sign(e.deltaY) * 0.3));
-        if (next <= 1.02) {
+        const next = Math.max(minZoom, Math.min(maxZoom, z - Math.sign(e.deltaY) * 0.25));
+        if (!calibrateModeRef.current && next <= 1.02) {
           setPan({ x: 0, y: 0 });
         } else {
           setPan((p) => clampManualPan(p.x, p.y, next));
@@ -439,9 +507,11 @@ export function InteractiveSeatMap2D({
         const t1 = e.touches[0];
         const t2 = e.touches[1];
         const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        const maxZoom = calibrateModeRef.current ? 4.5 : 3.8;
+        const minZoom = calibrateModeRef.current ? 0.85 : 1;
         const nextZoom = Math.max(
-          1,
-          Math.min(3.8, pinchRef.current.startZoom * (dist / pinchRef.current.startDist))
+          minZoom,
+          Math.min(maxZoom, pinchRef.current.startZoom * (dist / pinchRef.current.startDist))
         );
         const { svgScale } = getViewportMetrics();
         const midX = (t1.clientX + t2.clientX) / 2;
@@ -449,14 +519,14 @@ export function InteractiveSeatMap2D({
         const dx = (midX - pinchRef.current.startMidX) / (svgScale * nextZoom);
         const dy = (midY - pinchRef.current.startMidY) / (svgScale * nextZoom);
         setZoom(nextZoom);
-        if (nextZoom <= 1.02) {
+        if (!calibrateModeRef.current && nextZoom <= 1.02) {
           setPan({ x: 0, y: 0 });
         } else {
           setPan(clampManualPan(pinchRef.current.startPanX + dx, pinchRef.current.startPanY + dy, nextZoom));
         }
         return;
       }
-      if (e.touches.length === 1 && dragRef.current.active && zoomRef.current > 1.02) {
+      if (e.touches.length === 1 && dragRef.current.active && (calibrateModeRef.current || zoomRef.current > 1.02)) {
         e.preventDefault();
         hasManualCameraRef.current = true;
         const t = e.touches[0];
@@ -480,7 +550,7 @@ export function InteractiveSeatMap2D({
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch') return;
-    if (zoomRef.current <= 1.02) return;
+    if (!calibrateModeRef.current && zoomRef.current <= 1.02) return;
     setIsInteracting(true);
     dragRef.current = {
       active: true,
@@ -530,7 +600,7 @@ export function InteractiveSeatMap2D({
       };
       dragRef.current.active = false;
       dragRef.current.moved = false;
-    } else if (e.touches.length === 1 && zoomRef.current > 1.02) {
+    } else if (e.touches.length === 1 && (calibrateModeRef.current || zoomRef.current > 1.02)) {
       setIsInteracting(true);
       const t = e.touches[0];
       dragRef.current = {
@@ -577,11 +647,88 @@ export function InteractiveSeatMap2D({
   const zoomOutStep = () => {
     hasManualCameraRef.current = true;
     setZoom((z) => {
-      const next = Math.max(1, z - 0.55);
-      if (next <= 1.02) setPan({ x: 0, y: 0 });
+      const minZ = calibrateModeRef.current ? 0.85 : 1;
+      const next = Math.max(minZ, z - 0.55);
+      if (!calibrateModeRef.current && next <= 1.02) setPan({ x: 0, y: 0 });
       else setPan((p) => clampManualPan(p.x, p.y, next));
       return next;
     });
+  };
+
+  // === HIDDEN ?calibrate=1 HELPER ACTIONS ===
+  const flashCalibToast = (msg: string) => {
+    setCalibToast(msg);
+    window.setTimeout(() => {
+      setCalibToast((cur) => (cur === msg ? null : cur));
+    }, 2000);
+  };
+
+  const handleCalibSaveCurrentZone = () => {
+    const entry: SavedZoneCalibration = {
+      zoom: Number(zoom.toFixed(2)),
+      cx: Number((vbCx - pan.x).toFixed(1)),
+      cy: Number((vbCy - pan.y).toFixed(1)),
+      panX: Number(pan.x.toFixed(1)),
+      panY: Number(pan.y.toFixed(1)),
+    };
+    const next = { ...savedCalibs, [filterZone]: entry };
+    setSavedCalibs(next);
+    try {
+      localStorage.setItem(CALIB_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota
+    }
+    flashCalibToast(`Đã lưu ${filterZone === 'ALL' ? 'Tất cả' : filterZone}`);
+  };
+
+  const handleCalibResetZone = () => {
+    const next = { ...savedCalibs };
+    delete next[filterZone];
+    setSavedCalibs(next);
+    try {
+      localStorage.setItem(CALIB_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    hasManualCameraRef.current = false;
+    // Trigger clean recompute
+    setViewportSize((v) => ({ w: v.w + 0.01, h: v.h }));
+    flashCalibToast(`Đã đặt lại ${filterZone === 'ALL' ? 'Tất cả' : filterZone}`);
+  };
+
+  const handleCalibStepZone = (delta: number) => {
+    const curIdx = Math.max(0, CALIB_ZONE_SEQUENCE.indexOf(filterZone));
+    const nextIdx = (curIdx + delta + CALIB_ZONE_SEQUENCE.length) % CALIB_ZONE_SEQUENCE.length;
+    setFilterZone(CALIB_ZONE_SEQUENCE[nextIdx]);
+  };
+
+  const handleCalibCopyJson = async () => {
+    const payload = {
+      mode: mobileHero ? 'mobile' : 'desktop',
+      viewport: { w: Math.round(viewportSize.w), h: Math.round(viewportSize.h) },
+      zones: savedCalibs,
+    };
+    const text = JSON.stringify(payload, null, 2);
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        flashCalibToast(`Đã copy ${Object.keys(savedCalibs).length} khu!`);
+        return;
+      }
+    } catch {
+      // Fall through to manual select modal (e.g. iOS Safari clipboard restriction)
+    }
+    setCalibExportJson(text);
+  };
+
+  const handleExitCalibrateMode = () => {
+    setCalibrateMode(false);
+    setCalibExportJson(null);
+    try {
+      sessionStorage.removeItem(CALIB_SESSION_KEY);
+    } catch {
+      // ignore
+    }
   };
 
   const stagePhotoUrl = assetUrl('images/official/gallery-05-twilight-wide.webp');
@@ -642,7 +789,11 @@ export function InteractiveSeatMap2D({
         ref={viewportRef}
         className={`relative w-full select-none overflow-hidden ${
           mobileHero || fillHeight ? 'flex-1 min-h-0' : compact ? 'h-[248px]' : 'h-[310px] sm:h-[365px]'
-        } ${zoom > 1.02 ? 'cursor-grab active:cursor-grabbing touch-none' : 'cursor-default touch-pan-y'}`}
+        } ${
+          calibrateMode || zoom > 1.02
+            ? 'cursor-grab active:cursor-grabbing touch-none'
+            : 'cursor-default touch-pan-y'
+        }`}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -1120,7 +1271,7 @@ export function InteractiveSeatMap2D({
                     if (!isOutsideSelectedZone) setHoveredSeat(null);
                   }}
                   onClick={(e) => {
-                    if (isOutsideSelectedZone) return;
+                    if (calibrateMode || isOutsideSelectedZone) return;
                     e.stopPropagation();
                     if (suppressClickRef.current) return;
                     focusSeat(seat.id, true);
@@ -1130,7 +1281,7 @@ export function InteractiveSeatMap2D({
                     onSeatPicked?.(seat.id);
                   }}
                   onDoubleClick={(e) => {
-                    if (isOutsideSelectedZone) return;
+                    if (calibrateMode || isOutsideSelectedZone) return;
                     e.stopPropagation();
                     enterSeatView(seat.id);
                   }}
@@ -1195,6 +1346,166 @@ export function InteractiveSeatMap2D({
             })}
           </g>
         </svg>
+
+        {/* === HIDDEN ?calibrate=1 ZONE CAMERA CALIBRATION HUD (Invisible to normal customers!) === */}
+        {calibrateMode && (
+          <>
+            {/* Faint center crosshair so owner can eyeball alignment effortlessly */}
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center opacity-40">
+              <div className="relative w-5 h-5">
+                <span className="absolute left-1/2 top-0 bottom-0 w-px -translate-x-1/2 bg-[#F9DE91]" />
+                <span className="absolute top-1/2 left-0 right-0 h-px -translate-y-1/2 bg-[#F9DE91]" />
+              </div>
+            </div>
+
+            {/* Compact 2-Row Calibration Dock at top of 2D canvas */}
+            <div
+              className="absolute top-2 inset-x-2 z-30 rounded-xl bg-[#050C1F]/90 backdrop-blur-md border border-[#E8B951]/55 shadow-[0_10px_30px_rgba(0,0,0,0.65)] px-2 py-1.5 flex flex-col gap-1.5"
+              onClick={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {/* Row 1: Active Zone | Live Zoom & Center | Fine +/- | Close */}
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="px-1.5 py-0.5 rounded bg-[#E8B951] text-[#141008] text-[10px] font-extrabold truncate max-w-[104px]">
+                    {filterZone === 'ALL' ? 'Tất cả' : filterZone}
+                  </span>
+                  {savedCalibs[filterZone] && (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-300 shrink-0">
+                      <Check className="w-3 h-3" /> Đã lưu
+                    </span>
+                  )}
+                  <span className="text-[10px] font-mono text-white/75 tabular-nums truncate">
+                    {zoom.toFixed(2)}x • {Math.round(vbCx - pan.x)},{Math.round(vbCy - pan.y)}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      hasManualCameraRef.current = true;
+                      setZoom((z) => Math.max(0.85, Number((z - 0.1).toFixed(2))));
+                    }}
+                    className="w-6 h-6 rounded-md bg-white/10 text-white flex items-center justify-center active:scale-95"
+                    aria-label="Thu nhỏ 0.1x"
+                  >
+                    <Minus className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      hasManualCameraRef.current = true;
+                      setZoom((z) => Math.min(4.5, Number((z + 0.1).toFixed(2))));
+                    }}
+                    className="w-6 h-6 rounded-md bg-white/10 text-white flex items-center justify-center active:scale-95"
+                    aria-label="Phóng to 0.1x"
+                  >
+                    <Plus className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExitCalibrateMode}
+                    className="w-6 h-6 rounded-md bg-white/[0.08] text-white/70 flex items-center justify-center active:scale-95"
+                    title="Tắt chế độ căn chỉnh"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 2: Prev/Next Zone | Save Zone | Reset Zone | Copy JSON */}
+              <div className="flex items-center justify-between gap-1">
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleCalibStepZone(-1)}
+                    className="px-1.5 py-1 rounded-lg bg-white/[0.08] text-white/90 text-[10px] font-bold flex items-center active:scale-95"
+                    title="Khu trước"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCalibStepZone(1)}
+                    className="px-1.5 py-1 rounded-lg bg-white/[0.08] text-white/90 text-[10px] font-bold flex items-center active:scale-95"
+                    title="Khu sau"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                  {savedCalibs[filterZone] && (
+                    <button
+                      type="button"
+                      onClick={handleCalibResetZone}
+                      className="px-1.5 py-1 rounded-lg bg-white/[0.06] border border-white/15 text-white/75 text-[10px] font-semibold flex items-center gap-0.5 active:scale-95"
+                      title="Đặt lại mặc định khu này"
+                    >
+                      <RotateCcw className="w-2.5 h-2.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleCalibSaveCurrentZone}
+                    className="px-2.5 py-1 rounded-lg bg-[#E8B951] text-[#141008] text-[10.5px] font-extrabold flex items-center gap-1 active:scale-95 shadow-sm"
+                  >
+                    <Save className="w-3 h-3" />
+                    <span>Lưu khu này</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Object.keys(savedCalibs).length === 0}
+                    onClick={() => void handleCalibCopyJson()}
+                    className={`px-2 py-1 rounded-lg text-[10.5px] font-bold flex items-center gap-1 active:scale-95 border ${
+                      Object.keys(savedCalibs).length > 0
+                        ? 'bg-emerald-500/20 border-emerald-400/55 text-emerald-200'
+                        : 'bg-white/[0.04] border-white/10 text-white/35 cursor-not-allowed'
+                    }`}
+                  >
+                    <Copy className="w-3 h-3" />
+                    <span>Copy ({Object.keys(savedCalibs).length})</span>
+                  </button>
+                </div>
+              </div>
+
+              {calibToast && (
+                <div className="text-[10px] font-bold text-[#F9DE91] text-center bg-[#E8B951]/[0.14] rounded py-0.5">
+                  ✓ {calibToast}
+                </div>
+              )}
+            </div>
+
+            {/* Fallback selectable JSON sheet (if iOS Safari blocks programmatic clipboard) */}
+            {calibExportJson && (
+              <div
+                className="absolute inset-2 z-40 rounded-xl bg-[#040B1C]/[0.97] border border-[#E8B951]/60 p-2.5 flex flex-col gap-2 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between text-[11px] font-bold text-[#F9DE91]">
+                  <span>Chọn tất cả &amp; Sao chép gửi lại cho mình:</span>
+                  <button
+                    type="button"
+                    onClick={() => setCalibExportJson(null)}
+                    className="p-1 rounded bg-white/10 text-white"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <textarea
+                  readOnly
+                  value={calibExportJson}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="flex-1 w-full rounded-lg bg-black/60 border border-white/15 p-2 text-[10.5px] font-mono text-emerald-200 resize-none focus:outline-none"
+                />
+              </div>
+            )}
+          </>
+        )}
 
         {/* === MOBILE HERO OVERLAY: Clean uncluttered map (only show lifecycle badge if show is non-bookable) === */}
         {mobileHero && statusBadge && (
