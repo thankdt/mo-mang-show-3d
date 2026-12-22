@@ -497,24 +497,26 @@ export function BookingModal() {
     const cleanName = name.trim();
     const cleanPhone = phone.replace(/[\s.-]/g, '').trim();
     const cleanEmail = email.trim();
-    if (cleanName.length < 2) {
-      setErrorMsg('Vui lòng nhập họ và tên đầy đủ của người nhận vé.');
-      return;
-    }
     if (!/^(0|\+84)\d{9,10}$/.test(cleanPhone)) {
-      setErrorMsg('Số điện thoại không hợp lệ (VD: 0912345678 hoặc +84912345678) để nhận vé Zalo OA.');
+      setErrorMsg('Vui lòng nhập số điện thoại hợp lệ (VD: 0912345678 hoặc +84912345678).');
       return;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
-      setErrorMsg('Địa chỉ Email không hợp lệ — cần Email chính xác để nhận vé QR qua Gmail.');
+    if (cleanName.length > 0 && cleanName.length < 2) {
+      setErrorMsg('Họ và tên cần tối thiểu 2 ký tự (hoặc để trống).');
       return;
     }
-    const emailTypo = detectEmailDomainTypo(cleanEmail);
-    if (emailTypo) {
-      setErrorMsg(
-        `Email có vẻ bị gõ nhầm đuôi "@${emailTypo.wrongDomain}" — bạn muốn nhập "${emailTypo.suggestedEmail}" đúng không? Vui lòng kiểm tra lại để nhận được vé.`,
-      );
-      return;
+    if (cleanEmail.length > 0) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+        setErrorMsg('Địa chỉ Email không hợp lệ — vui lòng kiểm tra lại hoặc để trống nếu không dùng Email.');
+        return;
+      }
+      const emailTypo = detectEmailDomainTypo(cleanEmail);
+      if (emailTypo) {
+        setErrorMsg(
+          `Email có vẻ bị gõ nhầm đuôi "@${emailTypo.wrongDomain}" — bạn muốn nhập "${emailTypo.suggestedEmail}" đúng không? Vui lòng kiểm tra lại để nhận được vé.`,
+        );
+        return;
+      }
     }
     setSubmitting(true);
     const res = await createPayOSOrderApi({
@@ -673,13 +675,13 @@ export function BookingModal() {
                 </div>
                 {(() => {
                   if (completedOrder.backendSource === 'huy') {
-                    return (
+                    return completedOrder.customerEmail ? (
                       <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
                         <span className="px-2 py-0.5 rounded-full inline-flex items-center gap-1 bg-emerald-500/20 text-emerald-200">
                           <Mail className="w-3 h-3" /> Email vé: Đã xếp hàng gửi
                         </span>
                       </div>
-                    );
+                    ) : null;
                   }
                   const gmailInfo = getNotifDisplay('gmail', completedOrder.notifications, completedOrder.isDemoOrder);
                   const zaloInfo = getNotifDisplay('zalo_oa', completedOrder.notifications, completedOrder.isDemoOrder);
@@ -774,7 +776,7 @@ export function BookingModal() {
                     <FileText className="w-3.5 h-3.5" /> Tải trọn bộ vé A4 (PDF)
                   </a>
                 )}
-                {completedOrder.backendSource === 'huy' && (
+                {completedOrder.backendSource === 'huy' && completedOrder.customerEmail && (
                   <button
                     type="button"
                     disabled={resendingEmail}
@@ -984,21 +986,12 @@ export function BookingModal() {
                 )}
               </div>
 
-              {/* Customer Details for Zalo OA & Gmail Auto Delivery */}
+              {/* Customer Details — ONLY Phone is required; Name & Email are optional */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] text-[#A1A8B3] block mb-1">Họ và tên *</label>
-                  <input
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="VD: Nguyễn Văn An"
-                    autoComplete="name"
-                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-black/40 border border-white/15 text-[14px] sm:text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-[#A1A8B3] block mb-1">Số điện thoại (nhận vé Zalo OA) *</label>
+                  <label className="text-[11px] text-[#A1A8B3] block mb-1">
+                    Số điện thoại (nhận vé Zalo OA) <span className="text-[#F9DE91]">*</span>
+                  </label>
                   <input
                     required
                     type="tel"
@@ -1006,12 +999,23 @@ export function BookingModal() {
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="VD: 0912 345 678"
                     autoComplete="tel"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-black/40 border border-[#E8B951]/45 text-[14px] sm:text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] text-[#A1A8B3] block mb-1">Họ và tên (tùy chọn)</label>
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="VD: Nguyễn Văn An (không bắt buộc)"
+                    autoComplete="name"
                     className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-black/40 border border-white/15 text-[14px] sm:text-xs text-white placeholder:text-white/35 focus:border-[#E8B951] outline-none"
                   />
                 </div>
                 <div className="sm:col-span-2">
                   <SmartEmailInput
                     id="booking-email"
+                    required={false}
                     value={email}
                     onChange={setEmail}
                   />

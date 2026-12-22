@@ -226,7 +226,14 @@ export function SmartEmailInput({
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="text-[11px] text-[#A1A8B3] block">
-          {label ?? (gmailMode ? 'Email (nhận vé QR qua Gmail) *' : 'Email (nhận vé QR) *')}
+          {label ??
+            (required
+              ? gmailMode
+                ? 'Email (nhận vé QR qua Gmail) *'
+                : 'Email (nhận vé QR) *'
+              : gmailMode
+                ? 'Email nhận vé QR qua Gmail (tùy chọn)'
+                : 'Email nhận vé QR (tùy chọn)')}
         </label>
         {!gmailMode && (
           <button
