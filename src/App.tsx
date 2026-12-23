@@ -181,9 +181,28 @@ function HuyAdminHandoffOverlay({ onBack }: { onBack: () => void }) {
  * The 3D Digital Twin Stage occupies 100vw × 100vh edge-to-edge as the undisputed hero!
  * Every UI control floats as whisper-thin liquid glass overlays with zero permanent sidebar wall.
  */
+const RESERVED_STOREFRONT_PATHS = new Set(['', '/', '/admin', '/sale', '/ctv', '/theq']);
+
+function extractShowSlugFromPath(pathname: string): string | null {
+  const clean = pathname.replace(/\/+$/, '');
+  if (!clean || RESERVED_STOREFRONT_PATHS.has(clean.toLowerCase())) return null;
+  const seg = clean.replace(/^\/+/, '');
+  if (!seg || seg.includes('/')) return null;
+  try {
+    return decodeURIComponent(seg).trim().toLowerCase();
+  } catch {
+    return seg.trim().toLowerCase();
+  }
+}
+
 export function App() {
   const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
+  const selectShow = useVenueStore((s) => s.selectShow);
+  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
+  const setHasPickedShow = useVenueStore((s) => s.setHasPickedShow);
+  const setMobileViewMode = useVenueStore((s) => s.setMobileViewMode);
+  const focusSeat = useVenueStore((s) => s.focusSeat);
   const backendConnected = useVenueStore((s) => s.backendConnected);
   const webglFailed = useVenueStore((s) => s.webglFailed);
   const setWebglFailed = useVenueStore((s) => s.setWebglFailed);
@@ -214,8 +233,19 @@ export function App() {
 
   // Mobile swipe-back / browser Back exit confirmation guard
   const [mobileExitConfirmOpen, setMobileExitConfirmOpen] = useState(false);
-  const allowMobileExitRef = useRef(false);
   const backGuardArmedRef = useRef(false);
+  const initialUrlShowSlugRef = useRef<string | null>(
+    typeof window !== 'undefined' ? extractShowSlugFromPath(window.location.pathname) : null,
+  );
+  const hasPickedShowRef = useRef(hasPickedShow);
+  hasPickedShowRef.current = hasPickedShow;
+  const cartLenRef = useRef(cartSeatIds.length);
+  cartLenRef.current = cartSeatIds.length;
+  const hasPendingCheckoutRef = useRef(Boolean(pendingCheckout));
+  hasPendingCheckoutRef.current = Boolean(pendingCheckout);
+  const activeNavRef = useRef(activeNav);
+  activeNavRef.current = activeNav;
+  const skipNextUrlPushRef = useRef(false);
 
   // Strict viewport gating so Mobile never mounts/downloads hidden Desktop UI images (and vice-versa)!
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
@@ -236,11 +266,73 @@ export function App() {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  // Arm mobile swipe-back / hardware Back confirmation dialog so users never accidentally lose their booking.
-  // Push the guard entry upon user gesture (sticky activation) so Android Chrome's History Manipulation
-  // Intervention never skips our guard state, and stay cleanly on the base URL while the confirmation dialog is shown.
+  // Deep-link `/<show-slug>` on initial load: match as soon as live shows finish loading
+  useEffect(() => {
+    const slug = initialUrlShowSlugRef.current;
+    if (!slug || shows.length === 0) return;
+    const matched = shows.find(
+      (sh) =>
+        (sh.slug && sh.slug.trim().toLowerCase() === slug) ||
+        sh.id.trim().toLowerCase() === slug,
+    );
+    if (matched) {
+      initialUrlShowSlugRef.current = null;
+      skipNextUrlPushRef.current = true;
+      selectShow(matched.id);
+      setActiveNav('seats');
+      setMobileViewMode('2d');
+      document.title = `${matched.title} | Mơ Màng Show Tam Đảo`;
+    } else if (backendConnected) {
+      // Live catalog loaded and slug doesn't match any active show -> keep cleanly on Home `/`
+      initialUrlShowSlugRef.current = null;
+      window.history.replaceState(
+        { ...(window.history.state ?? {}), momangHome: true },
+        '',
+        `/${window.location.search}`,
+      );
+    }
+  }, [shows, backendConnected, selectShow, setActiveNav, setMobileViewMode]);
+
+  // Sync clean per-show URL `momangshow.vn/<slug>` when inside a show, and `/` when on Home
+  useEffect(() => {
+    if (typeof window === 'undefined' || isAdminActive) return;
+    if (initialUrlShowSlugRef.current) return; // wait for initial deep-link resolution first
+    const curPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (RESERVED_STOREFRONT_PATHS.has(curPath.toLowerCase()) && curPath !== '/') return;
+
+    if (hasPickedShow) {
+      const currentShow = shows.find((sh) => sh.id === selectedShowId);
+      const slug = currentShow?.slug?.trim();
+      if (currentShow && slug) {
+        const targetPath = `/${encodeURIComponent(slug)}`;
+        if (curPath !== targetPath) {
+          const nextUrl = `${targetPath}${window.location.search}`;
+          if (skipNextUrlPushRef.current) {
+            window.history.replaceState({ momangShowSlug: slug }, '', nextUrl);
+          } else {
+            window.history.pushState({ momangShowSlug: slug }, '', nextUrl);
+          }
+        }
+        document.title = `${currentShow.title} | Mơ Màng Show Tam Đảo`;
+      }
+    } else {
+      if (curPath !== '/') {
+        const nextUrl = `/${window.location.search}`;
+        if (skipNextUrlPushRef.current) {
+          window.history.replaceState({ momangHome: true }, '', nextUrl);
+        } else {
+          window.history.pushState({ momangHome: true }, '', nextUrl);
+        }
+      }
+      document.title = 'Mơ Màng Show Tam Đảo — Đặt vé trực tuyến';
+    }
+    skipNextUrlPushRef.current = false;
+  }, [hasPickedShow, selectedShowId, shows, isAdminActive]);
+
+  // Arm mobile swipe-back / hardware Back guard while inside a show so users return cleanly to momangshow.vn Home
+  // instead of being kicked out of the website!
   const armMobileExitGuard = () => {
-    if (typeof window === 'undefined' || allowMobileExitRef.current || backGuardArmedRef.current) {
+    if (typeof window === 'undefined' || backGuardArmedRef.current) {
       return;
     }
     backGuardArmedRef.current = true;
@@ -252,47 +344,67 @@ export function App() {
   };
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !isMobileViewport || isAdminActive) return;
-
-    // Mark current entry as base state without adding an unactivated history entry
-    if (!window.history.state?.momangMobileGuardBase && !window.history.state?.momangMobileExitGuard) {
-      window.history.replaceState(
-        { ...(window.history.state ?? {}), momangMobileGuardBase: true },
-        '',
-        window.location.href,
-      );
-    }
-
-    const handleFirstGesture = () => {
-      armMobileExitGuard();
-    };
+    if (typeof window === 'undefined' || isAdminActive) return;
 
     const onPopState = () => {
-      if (allowMobileExitRef.current) return;
-      // Browser stepped back from our guard entry -> base entry (still on momangshow.vn)
-      backGuardArmedRef.current = false;
-      setMobileExitConfirmOpen(true);
+      // Check if browser navigated back to a show URL or to Home `/`
+      const slugFromUrl = extractShowSlugFromPath(window.location.pathname);
+      if (isMobileViewport) {
+        backGuardArmedRef.current = false;
+        const inShowOrOverlay =
+          hasPickedShowRef.current || activeNavRef.current !== 'seats';
+        const hasPendingWork = cartLenRef.current > 0 || hasPendingCheckoutRef.current;
+
+        if (inShowOrOverlay) {
+          if (hasPendingWork) {
+            // Confirm before returning to momangshow.vn Home so user doesn't lose held seats / PayOS QR
+            setMobileExitConfirmOpen(true);
+            return;
+          }
+          // Cleanly return to Trang chủ momangshow.vn instead of leaving the website!
+          skipNextUrlPushRef.current = true;
+          focusSeat(null);
+          setActiveNav('seats');
+          setMobileViewMode('2d');
+          setHasPickedShow(false);
+          if (window.location.pathname !== '/') {
+            window.history.replaceState({ momangHome: true }, '', `/${window.location.search}`);
+          }
+          return;
+        }
+        // Already on Home: if user had an exit guard triggered, stay smoothly on Home momangshow.vn
+        return;
+      }
+
+      // Desktop browser Back/Forward navigation between show URLs and Home
+      skipNextUrlPushRef.current = true;
+      if (slugFromUrl) {
+        const matched = useVenueStore
+          .getState()
+          .shows.find((sh) => sh.slug?.trim().toLowerCase() === slugFromUrl);
+        if (matched) {
+          selectShow(matched.id);
+          setActiveNav('seats');
+        }
+      } else {
+        setHasPickedShow(false);
+        setActiveNav('seats');
+      }
     };
 
-    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
-    window.addEventListener('touchstart', handleFirstGesture, { passive: true });
-    window.addEventListener('keydown', handleFirstGesture, { passive: true });
     window.addEventListener('popstate', onPopState);
     return () => {
-      window.removeEventListener('pointerdown', handleFirstGesture);
-      window.removeEventListener('touchstart', handleFirstGesture);
-      window.removeEventListener('keydown', handleFirstGesture);
       window.removeEventListener('popstate', onPopState);
     };
-  }, [isMobileViewport, isAdminActive]);
+  }, [isMobileViewport, isAdminActive, focusSeat, selectShow, setActiveNav, setHasPickedShow, setMobileViewMode]);
 
-  // Also ensure guard is armed whenever the user actively enters a booking flow (cart / checkout)
+  // Arm guard when user enters a show or holds seats on Mobile so Back returns to momangshow.vn Home
   useEffect(() => {
     if (!isMobileViewport || isAdminActive) return;
-    if (cartSeatIds.length > 0 || isBookingModalOpen || Boolean(pendingCheckout)) {
+    if (hasPickedShow || cartSeatIds.length > 0 || isBookingModalOpen || Boolean(pendingCheckout)) {
       armMobileExitGuard();
     }
-  }, [isMobileViewport, isAdminActive, cartSeatIds.length, isBookingModalOpen, pendingCheckout]);
+  }, [isMobileViewport, isAdminActive, hasPickedShow, cartSeatIds.length, isBookingModalOpen, pendingCheckout]);
 
   // Warn before closing/reloading tab if user has seats held or payment QR open
   useEffect(() => {
@@ -302,7 +414,6 @@ export function App() {
     if (!hasActiveBookingFlow) return;
 
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (allowMobileExitRef.current) return;
       e.preventDefault();
       e.returnValue = '';
     };
@@ -312,25 +423,25 @@ export function App() {
 
   const handleStayOnBooking = () => {
     setMobileExitConfirmOpen(false);
-    // Re-arm inside a real user click so Chrome/Safari grants sticky user activation for the next swipe-back
     armMobileExitGuard();
   };
 
+  // Requirement #1: Pressing "Thoát" ALWAYS returns cleanly to Trang chủ momangshow.vn (NEVER kicks out of the site!)
   const handleConfirmMobileExit = () => {
     setMobileExitConfirmOpen(false);
-    allowMobileExitRef.current = true;
     backGuardArmedRef.current = false;
+    setBookingModalOpen(false);
     if (cartSeatIds.length > 0 && !pendingCheckout) {
       void clearCart();
     }
-    // We are already on the base entry after popstate; step back once to leave the page cleanly
-    window.history.back();
-    // If opened in a brand-new standalone tab with no previous history, try closing or inform user
-    window.setTimeout(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        window.close();
-      }
-    }, 350);
+    skipNextUrlPushRef.current = true;
+    focusSeat(null);
+    setActiveNav('seats');
+    setMobileViewMode('2d');
+    setHasPickedShow(false);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState({ momangHome: true }, '', `/${window.location.search}`);
+    }
   };
 
   useEffect(() => {
@@ -756,14 +867,14 @@ export function App() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-[#F9DE91]">
-                  Bạn có muốn thoát không?
+                  Quay về trang chủ Mơ Màng Show?
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-white/80">
                   {pendingCheckout
-                    ? `Đơn ${pendingCheckout.order.orderCode} đang chờ xác nhận thanh toán QR PayOS. Nếu thoát ra bây giờ, bạn có thể gián đoạn quá trình nhận vé.`
+                    ? `Đơn ${pendingCheckout.order.orderCode} đang chờ xác nhận thanh toán QR PayOS. Bạn có chắc muốn quay về danh sách đêm nhạc không?`
                     : cartSeatIds.length > 0
-                      ? `Bạn đang giữ chỗ ${cartSeatIds.length} ghế (${cartSeatIds.slice(0, 5).join(', ')}${cartSeatIds.length > 5 ? '...' : ''}). Nếu thoát ra, các ghế đang chọn sẽ bị nhả trống.`
-                      : 'Bạn đang ở trang đặt vé Mơ Màng Show. Bạn có chắc chắn muốn thoát khỏi trang này không?'}
+                      ? `Bạn đang giữ chỗ ${cartSeatIds.length} ghế (${cartSeatIds.slice(0, 5).join(', ')}${cartSeatIds.length > 5 ? '...' : ''}). Nếu thoát về trang chủ, các ghế đang chọn sẽ được nhả trống.`
+                      : 'Bấm thoát sẽ đưa bạn quay lại trang chủ danh sách đêm nhạc Mơ Màng Show.'}
                 </p>
               </div>
             </div>
@@ -779,9 +890,9 @@ export function App() {
               <button
                 type="button"
                 onClick={handleConfirmMobileExit}
-                className="py-3 rounded-2xl border border-red-500/45 bg-red-500/15 hover:bg-red-500/25 text-xs font-bold text-red-200 text-center cursor-pointer active:scale-[0.98]"
+                className="py-3 rounded-2xl border border-white/25 bg-white/10 hover:bg-white/15 text-xs font-bold text-white text-center cursor-pointer active:scale-[0.98]"
               >
-                Thoát
+                Về trang chủ
               </button>
             </div>
           </div>

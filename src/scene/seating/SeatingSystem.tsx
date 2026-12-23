@@ -80,7 +80,7 @@ const BEANBAG_PALETTE = ['#C88A1E', '#9B2D3A', '#BD5626', '#CFA034', '#8B2635', 
 // Pre-allocated shared Color constants & no-op raycaster -> ZERO heap/GC allocations on mouse hover!
 const NOOP_RAYCAST: THREE.Object3D['raycast'] = () => {};
 const COLOR_SOLD = new THREE.Color('#090B10');
-const COLOR_UNAVAILABLE = new THREE.Color('#22262E');
+const COLOR_UNAVAILABLE = new THREE.Color('#8E98A8');
 const COLOR_RESERVED = new THREE.Color('#D97706');
 const COLOR_ZONE_HI_AVAIL = new THREE.Color('#FFF2BD');
 const COLOR_ZONE_HI_OTHER = new THREE.Color('#FFE09A');

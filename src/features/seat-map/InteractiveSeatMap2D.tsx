@@ -487,6 +487,7 @@ export function InteractiveSeatMap2D({
     let available = 0;
     let sold = 0;
     let held = 0;
+    let blocked = 0;
     for (const s of ALL_SEATS) {
       const effTier = getEffectiveSeatPricing(show, s, overrides).tier;
       if (filterTier !== 'ALL' && effTier !== filterTier) continue;
@@ -497,8 +498,9 @@ export function InteractiveSeatMap2D({
       if (st === 'available') available++;
       else if (st === 'sold') sold++;
       else if (st === 'reserved') held++;
+      else if (st === 'unavailable') blocked++;
     }
-    return { total, available, sold, held };
+    return { total, available, sold, held, blocked };
   }, [show, statuses, overrides, filterTier, filterZone, queryNorm]);
 
   // Attach native non-passive wheel & touchmove listeners so preventDefault() blocks page scroll cleanly
@@ -1258,7 +1260,7 @@ export function InteractiveSeatMap2D({
                   : isHeldOther
                     ? '#D97706'
                     : isBlocked
-                      ? '#334155'
+                      ? '#94A3B8'
                       : tierColor;
 
               const stroke = isInCart
@@ -1267,7 +1269,9 @@ export function InteractiveSeatMap2D({
                   ? '#71717A'
                   : isHeldOther
                     ? '#FEF08A'
-                    : 'rgba(255,255,255,0.24)';
+                    : isBlocked
+                      ? '#E2E8F0'
+                      : 'rgba(255,255,255,0.24)';
 
               const boxW = isInCart || isActive || isHovered ? 7.8 : 6.6;
               const boxH = isInCart || isActive || isHovered ? 7.2 : 5.8;
@@ -1286,7 +1290,7 @@ export function InteractiveSeatMap2D({
                         : 'cursor-pointer'
                   }
                   style={isOutsideSelectedZone ? { pointerEvents: 'none' } : undefined}
-                  opacity={matchesFilter ? (isBlocked ? 0.5 : 1) : 0.14}
+                  opacity={matchesFilter ? (isBlocked ? 0.92 : 1) : 0.14}
                   onMouseEnter={() => {
                     if (!isOutsideSelectedZone) setHoveredSeat(seat.id);
                   }}
@@ -1343,7 +1347,7 @@ export function InteractiveSeatMap2D({
                       y={sy + 0.15}
                       textAnchor="middle"
                       dominantBaseline="central"
-                      fill={isInCart ? '#141008' : '#FFFFFF'}
+                      fill={isInCart || isBlocked ? '#0F172A' : '#FFFFFF'}
                       fontSize={isTwoDigit ? '3.15' : '3.55'}
                       fontWeight="700"
                       letterSpacing={isTwoDigit ? '-0.18' : '0'}
@@ -1361,7 +1365,7 @@ export function InteractiveSeatMap2D({
                         : isSold
                           ? 'Đã có khách đặt'
                           : isBlocked
-                            ? 'Tạm khóa'
+                            ? 'Ghế dự phòng / Tạm khóa'
                             : 'Đang có khách giữ chỗ'
                   }`}</title>
                 </g>
@@ -1616,6 +1620,12 @@ export function InteractiveSeatMap2D({
               <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-yellow-200 bg-amber-600" />
               Đang giữ ({stats.held})
             </span>
+            {stats.blocked > 0 && (
+              <span className="inline-flex items-center gap-1.5 text-slate-300">
+                <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-slate-200 bg-[#94A3B8]" />
+                Dự phòng ({stats.blocked})
+              </span>
+            )}
             <span className="inline-flex items-center gap-1.5 text-[#F9DE91]">
               <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[#F9DE91] bg-[#F9DE91]" />
               Đang chọn ({cartSeatIds.length})
@@ -1695,6 +1705,12 @@ export function InteractiveSeatMap2D({
               <span className="inline-block h-2 w-2 rounded-[2.5px] border border-yellow-200 bg-amber-600" />
               Giữ {stats.held}
             </span>
+            {stats.blocked > 0 && (
+              <span className="inline-flex items-center gap-1 text-slate-300">
+                <span className="inline-block h-2 w-2 rounded-[2.5px] border border-slate-200 bg-[#94A3B8]" />
+                Dự phòng {stats.blocked}
+              </span>
+            )}
             <span className="inline-flex items-center gap-1 text-[#F9DE91]">
               <span className="inline-block h-2 w-2 rounded-[2.5px] border border-[#F9DE91] bg-[#F9DE91]" />
               Chọn {cartSeatIds.length}
@@ -1713,6 +1729,12 @@ export function InteractiveSeatMap2D({
               <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-yellow-200 bg-amber-600" />
               Đang giữ ({stats.held})
             </span>
+            {stats.blocked > 0 && (
+              <span className="inline-flex items-center gap-1 text-slate-300">
+                <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-slate-200 bg-[#94A3B8]" />
+                Dự phòng ({stats.blocked})
+              </span>
+            )}
             <span className="inline-flex items-center gap-1 text-[#F9DE91]">
               <span className="inline-block h-2.5 w-2.5 rounded-[3px] border border-[#F9DE91] bg-[#F9DE91]" />
               Đang chọn ({cartSeatIds.length})

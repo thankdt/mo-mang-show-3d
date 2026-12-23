@@ -127,7 +127,6 @@ export function MobileExperience() {
   const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
   const setHasPickedShow = useVenueStore((s) => s.setHasPickedShow);
 
-  const [hasPickedInitialShow, setHasPickedInitialShow] = useState(false);
   const [showSheetOpen, setShowSheetOpen] = useState(false);
   const [menuSheetOpen, setMenuSheetOpen] = useState(false);
   const presetStripRef = useRef<HTMLDivElement>(null);
@@ -194,7 +193,7 @@ export function MobileExperience() {
 
   const activeZoneLabel = ZONE_PRESET_LABELS[activePresetId] ?? null;
   const isSeatsScreen = activeNav === 'seats';
-  const isMobileEntryOpen = !hasPickedInitialShow && !hasPickedShow;
+  const isMobileEntryOpen = !hasPickedShow;
   const isMobile2DPrimary = !isMobileEntryOpen && isSeatsScreen && mobileViewMode === '2d';
   const is3DExplore = isSeatsScreen && mobileViewMode === '3d';
   const showBottomControls = !isMobileEntryOpen && is3DExplore && cameraMode !== 'seat-view' && !isMobileDrawerOpen;
@@ -207,20 +206,20 @@ export function MobileExperience() {
     selectShow(showId);
     setActiveNav('seats');
     setMobileViewMode('2d');
-    setHasPickedInitialShow(true);
+    setHasPickedShow(true);
   };
 
   const handleSwitchTo3D = () => {
     setActiveNav('seats');
     setMobileViewMode('3d');
-    setHasPickedInitialShow(true);
+    setHasPickedShow(true);
     resetCamera();
   };
 
   const handleSwitchTo2D = () => {
     setActiveNav('seats');
     setMobileViewMode('2d');
-    setHasPickedInitialShow(true);
+    setHasPickedShow(true);
   };
 
   const handleGoHome = () => {
@@ -231,7 +230,6 @@ export function MobileExperience() {
     setActiveNav('seats');
     setMobileViewMode('2d');
     setHasPickedShow(false);
-    setHasPickedInitialShow(false);
   };
 
   return (
@@ -241,7 +239,7 @@ export function MobileExperience() {
              Compact 1-row sticky bar + atmospheric Tam Đảo sunset backdrop +
              Type-A horizontal 4:5 poster cards (0ms init, zero face-cropping!).
          ==================================================================== */}
-      {!hasPickedInitialShow && !hasPickedShow && (
+      {!hasPickedShow && (
         <div
           className="fixed inset-0 z-[45] flex flex-col text-white overflow-hidden bg-[#0A0C16]"
           role="dialog"
@@ -532,7 +530,7 @@ export function MobileExperience() {
       {/* ====================================================================
           1B. SLEEK FLOATING MOBILE TOP HEADER + HERO SUBTITLE (Single flow so they NEVER overlap on iOS/Android!)
          ==================================================================== */}
-      {(hasPickedInitialShow || hasPickedShow) && !isMobile2DPrimary && (
+      {hasPickedShow && !isMobile2DPrimary && (
         <div className="pointer-events-none fixed top-0 inset-x-0 z-30 flex flex-col">
           <header className="px-3 pt-safe pb-2 flex items-center justify-between gap-2">
             {/* Left: Compact Brand Logo + Tappable Show Switcher Pill */}
