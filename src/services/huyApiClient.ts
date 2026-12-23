@@ -1943,7 +1943,7 @@ export async function huyCreateOrderAndPayosPayment(payload: {
       checkoutUrl: payos.checkoutUrl || '',
       qrCode: payos.qrCode || '',
       qrImageUrl,
-      expiresAt: Date.parse(payos.expiredAt) || Date.now() + 300_000,
+      expiresAt: Date.parse(payos.expiredAt) || Date.now() + 600_000,
       bankInfo: {
         bin: payos.bin || '970422',
         bankName: resolveBankNameFromBin(payos.bin),
@@ -1971,6 +1971,33 @@ export async function huyCreateOrderAndPayosPayment(payload: {
 }
 
 /** Step 9: GET /api/v1/orders/:orderNumber/status (+ auto-lookup full tickets when PAID!) */
+export async function huyExpirePayosQr(
+  orderNumber: string,
+  lookupToken?: string,
+): Promise<{
+  ok: boolean;
+  status?: 'PAID' | 'QR_EXPIRED' | 'STILL_ACTIVE' | 'CLOSED';
+  seatReleaseAt?: string | null;
+}> {
+  try {
+    const token = lookupToken || getSavedHuyOrderToken(orderNumber);
+    const sessionId = getHuySessionId();
+    const res = await huyRequest<{
+      status: 'PAID' | 'QR_EXPIRED' | 'STILL_ACTIVE' | 'CLOSED';
+      seatReleaseAt: string | null;
+    }>(`/orders/${encodeURIComponent(orderNumber)}/payments/payos/expire-qr`, {
+      method: 'POST',
+      body: JSON.stringify({
+        ...(token ? { lookupToken: token } : {}),
+        ...(sessionId ? { sessionId } : {}),
+      }),
+    });
+    return { ok: true, status: res.status, seatReleaseAt: res.seatReleaseAt };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export async function huyGetOrderStatus(
   orderNumber: string,
   lookupToken?: string,

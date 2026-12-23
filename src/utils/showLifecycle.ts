@@ -180,7 +180,7 @@ export function getShowLifecycle(
       availableCount: 0,
       darkBadgeClass: 'bg-amber-500/25 text-amber-200 border border-amber-400/50',
       lightBadgeClass: 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]',
-      noticeText: 'Tất cả ghế cuối cùng đang có khách giữ chỗ thanh toán PayOS (5 phút) — ghế sẽ tự mở lại nếu giao dịch không hoàn tất.',
+      noticeText: 'Tất cả ghế cuối cùng đang có khách giữ chỗ thanh toán PayOS (10 phút) — ghế sẽ tự mở lại nếu giao dịch không hoàn tất.',
     };
   }
 

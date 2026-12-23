@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { Check, Clock, Download, ExternalLink, Image as ImageIcon, Lightbulb, X, Zap } from 'lucide-react';
+import { AlertTriangle, Check, Clock, Download, ExternalLink, Image as ImageIcon, Lightbulb, Lock, X, Zap } from 'lucide-react';
 import {
   canvasToJpegBlob,
   saveImageBlobToPhotos,
@@ -12,6 +12,7 @@ interface PayosVietQrCardProps {
   order: BookingOrder;
   payment: PayOSPaymentInfo;
   remainingTimer: string;
+  remainingMs: number;
   cancelling: boolean;
   simulating: boolean;
   onCancel: () => void;
@@ -92,11 +93,20 @@ export function PayosVietQrCard({
   order,
   payment,
   remainingTimer,
+  remainingMs,
   cancelling,
   simulating,
   onCancel,
   onSimulatePaid,
 }: PayosVietQrCardProps) {
+  const isQrExpired = remainingMs <= 0;
+  const isLowTime = remainingMs > 0 && remainingMs <= 60_000;
+  const expiresAtClockText = (() => {
+    const d = new Date(payment.expiresAt);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+  })();
   const [highResQrUrl, setHighResQrUrl] = useState<string>(payment.qrImageUrl || '');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -153,7 +163,7 @@ export function PayosVietQrCard({
       img.src = highResQrUrl;
     });
     const W = 680;
-    const H = 860;
+    const H = 915;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -238,6 +248,17 @@ export function PayosVietQrCard({
     ctx.font = '600 20px monospace';
     ctx.fillText(`ND: ${payment.bankInfo.transferContent}`, W / 2, py + 176);
 
+    if (expiresAtClockText) {
+      ctx.fillStyle = '#FEF2F2';
+      ctx.fillRect(40, py + 194, W - 80, 44);
+      ctx.strokeStyle = '#FECACA';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(40, py + 194, W - 80, 44);
+      ctx.fillStyle = '#B91C1C';
+      ctx.font = '800 18px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.fillText(`CHỈ CHUYỂN TRƯỚC ${expiresAtClockText} — QUÁ GIỜ MÃ TỰ HỦY`, W / 2, py + 222);
+    }
+
     return canvasToJpegBlob(canvas, 0.96, `VietQR-MoMang-${order.orderCode}.jpg`);
   }, [
     highResQrUrl,
@@ -247,6 +268,7 @@ export function PayosVietQrCard({
     payment.bankInfo.amount,
     payment.bankInfo.transferContent,
     order.orderCode,
+    expiresAtClockText,
   ]);
 
   // Pre-render branded VietQR JPEG ahead of time so iOS Safari `navigator.share({ files })` runs
@@ -308,19 +330,77 @@ export function PayosVietQrCard({
         {/* Top Lightbulb Instruction Strip + Live Countdown */}
         <div className="px-4 sm:px-6 py-3 bg-[#F8FAFC] border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-[12px] sm:text-[13px] text-slate-700 leading-snug">
-            <Lightbulb className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-slate-800 shrink-0" />
+            {isQrExpired ? (
+              <Lock className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-red-600 shrink-0" />
+            ) : (
+              <Lightbulb className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-slate-800 shrink-0" />
+            )}
             <span>
-              Mở App Ngân hàng bất kỳ để <strong className="font-bold text-slate-950">quét mã VietQR</strong> hoặc{' '}
-              <strong className="font-bold text-slate-950">chuyển khoản</strong> chính xác số tiền bên dưới
+              {isQrExpired ? (
+                <strong className="font-bold text-red-700">
+                  Mã VietQR đã hết hạn — Tài khoản ảo đã tự động khóa, vui lòng KHÔNG chuyển khoản!
+                </strong>
+              ) : (
+                <>
+                  Mở App Ngân hàng bất kỳ để <strong className="font-bold text-slate-950">quét mã VietQR</strong> hoặc{' '}
+                  <strong className="font-bold text-slate-950">chuyển khoản</strong> chính xác số tiền bên dưới
+                </>
+              )}
             </span>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-300/80 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-800 shrink-0">
-            <Clock className="w-3.5 h-3.5 text-amber-600" />
-            {remainingTimer}
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold shrink-0 ${
+              isQrExpired
+                ? 'bg-red-100 border-red-300 text-red-700'
+                : isLowTime
+                  ? 'bg-red-50 border-red-400 text-red-700 animate-pulse'
+                  : 'bg-amber-50 border-amber-300/80 text-amber-800'
+            }`}
+          >
+            <Clock className={`w-3.5 h-3.5 ${isQrExpired || isLowTime ? 'text-red-600' : 'text-amber-600'}`} />
+            {isQrExpired ? 'Hết giờ (00:00)' : remainingTimer}
           </span>
         </div>
 
-        {/* Main 2-Column PayOS Body */}
+        {isLowTime && !isQrExpired && (
+          <div className="px-4 sm:px-6 py-2 bg-red-50 border-b border-red-200 flex items-center gap-2 text-[12px] font-semibold text-red-700">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-red-600" />
+            <span>
+              Còn dưới 1 phút! Sau khi về 00:00 mã QR &amp; tài khoản ảo ngân hàng sẽ tự động khóa ngay lập tức.
+            </span>
+          </div>
+        )}
+
+        {/* Main 2-Column PayOS Body (OR Hard-Locked Expired Notice when 00:00) */}
+        {isQrExpired ? (
+          <div className="p-6 sm:p-8 text-center space-y-4 bg-gradient-to-b from-red-50/50 to-white">
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center">
+              <Lock className="w-7 h-7" />
+            </div>
+            <div className="space-y-1.5 max-w-md mx-auto">
+              <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+                Mã QR thanh toán đã hết hiệu lực
+              </h3>
+              <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+                Hết thời gian 10 phút thanh toán cho đơn{' '}
+                <strong className="font-mono text-slate-900">{order.orderCode}</strong>. Tài khoản ảo{' '}
+                <strong className="font-mono text-slate-900">{payment.bankInfo.accountNumber}</strong> đã tự động đóng
+                trên ngân hàng để tránh chuyển nhầm. Nếu bạn <strong>vừa bấm chuyển tiền trước khi về 00:00</strong>,
+                hãy chờ vài giây để hệ thống nhận xác nhận từ ngân hàng.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={onCancel}
+                className="rounded-xl bg-[#C2410C] hover:bg-[#9A3412] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition cursor-pointer disabled:opacity-50"
+              >
+                {cancelling ? 'Đang đóng đơn...' : 'Quay lại chọn ghế & tạo mã mới'}
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-[240px_1fr] gap-6 items-center">
           {/* LEFT: Iconic Branded VietQR Frame */}
           <div className="flex flex-col items-center">
@@ -498,9 +578,15 @@ export function PayosVietQrCard({
               Lưu ý : Nhập chính xác số tiền{' '}
               <strong className="font-bold text-slate-950">{formatCommas(payment.bankInfo.amount)}</strong> và nội dung
               khi chuyển khoản
+              {expiresAtClockText && (
+                <div className="mt-1 text-[11.5px] font-semibold text-amber-700">
+                  Mã QR có hiệu lực 10 phút (đến {expiresAtClockText}). Quá giờ hệ thống tự khóa tài khoản ảo.
+                </div>
+              )}
             </div>
           </div>
         </div>
+        )}
 
         {/* Clean Bottom Action Bar inside the Card */}
         <div className="px-4 sm:px-6 py-3 bg-[#F8FAFC] border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5">
@@ -510,15 +596,19 @@ export function PayosVietQrCard({
             onClick={onCancel}
             className="rounded-lg border border-slate-300 bg-white hover:bg-slate-100 px-4 py-1.5 text-[12.5px] font-semibold text-slate-700 transition cursor-pointer disabled:opacity-50"
           >
-            {cancelling ? 'Đang hủy...' : 'Hủy'}
+            {cancelling ? 'Đang hủy...' : isQrExpired ? 'Đóng & chọn lại ghế' : 'Hủy'}
           </button>
 
           <div className="flex items-center gap-1.5 text-[11.5px] text-slate-500">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Tự động xuất vé sau 3–10 giây khi nhận tiền</span>
+            <span className={`w-2 h-2 rounded-full animate-pulse ${isQrExpired ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+            <span>
+              {isQrExpired
+                ? 'Đang kiểm tra giao dịch chuyển trước giờ hết hạn...'
+                : 'Tự động xuất vé sau 3–10 giây khi nhận tiền'}
+            </span>
           </div>
 
-          {payment.checkoutUrl && (
+          {!isQrExpired && payment.checkoutUrl && (
             <a
               href={payment.checkoutUrl}
               target="_blank"

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -32,6 +32,7 @@ import {
   cancelPendingOrderApi,
   connectOrderPaymentSocket,
   createPayOSOrderApi,
+  expirePayosQrApi,
   fetchOrderStatusApi,
   isHuyBackendActive,
   resendOrderTicketsApi,
@@ -140,9 +141,34 @@ export function BookingModal() {
 
   const [completedOrder, setCompletedOrder] = useState<BookingOrder | null>(null);
   const [now, setNow] = useState(Date.now());
+  const expiredQrTriggeredRef = useRef<string | null>(null);
 
   const pendingOrder = pendingCheckout?.order ?? null;
   const paymentInfo = pendingCheckout?.payment ?? null;
+
+  // Dual-Timer Stage 1 trigger on Web: the exact second QR hits 00:00, call backend to immediately close PayOS VA (VQRQ...)!
+  useEffect(() => {
+    if (!isOpen || !pendingOrder || !paymentInfo || completedOrder) return;
+    if (now < paymentInfo.expiresAt) return;
+    if (expiredQrTriggeredRef.current === pendingOrder.orderCode) return;
+    expiredQrTriggeredRef.current = pendingOrder.orderCode;
+
+    void expirePayosQrApi(
+      pendingOrder.orderCode,
+      pendingOrder.lookupToken || pendingOrder.viewToken
+    ).then(async (res) => {
+      if (res.ok && res.status === 'PAID') {
+        const st = await fetchOrderStatusApi(
+          pendingOrder.orderCode,
+          pendingOrder.lookupToken || pendingOrder.viewToken
+        );
+        if (st.ok && st.order && st.order.paymentStatus === 'paid') {
+          recordPaidOrder(st.order);
+          setCompletedOrder(st.order);
+        }
+      }
+    });
+  }, [isOpen, pendingOrder, paymentInfo, completedOrder, now, recordPaidOrder]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -818,6 +844,7 @@ export function BookingModal() {
                 order={pendingOrder}
                 payment={paymentInfo}
                 remainingTimer={formatTimer(paymentInfo.expiresAt - now)}
+                remainingMs={Math.max(0, paymentInfo.expiresAt - now)}
                 cancelling={cancellingPending}
                 simulating={simulatingPay}
                 onCancel={() => void handleCancelPendingOrder()}

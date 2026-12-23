@@ -4,6 +4,7 @@ import {
   huyAutoApplyPromotion,
   huyCancelOrder,
   huyCreateOrderAndPayosPayment,
+  huyExpirePayosQr,
   huyGetCurrentHold,
   huyGetOrderStatus,
   huyGetSeatMap,
@@ -305,7 +306,7 @@ export async function requestSeatHold(showId: string, seatIds: string[]): Promis
     return {
       ok: true,
       heldSeats: seatIds,
-      expiresAt: Date.now() + 300_000,
+      expiresAt: Date.now() + 600_000,
       offlineFallback: true,
     };
   }
@@ -321,7 +322,7 @@ export async function requestSeatHold(showId: string, seatIds: string[]): Promis
     return {
       ok: true,
       heldSeats: seatIds,
-      expiresAt: Date.now() + 300_000,
+      expiresAt: Date.now() + 600_000,
       offlineFallback: true,
     };
   }
@@ -404,6 +405,16 @@ export async function fetchOrderStatusApi(
   } catch {
     return { ok: false };
   }
+}
+
+export async function expirePayosQrApi(
+  orderCode: string,
+  viewToken?: string
+): Promise<{ ok: boolean; status?: 'PAID' | 'QR_EXPIRED' | 'STILL_ACTIVE' | 'CLOSED' }> {
+  if (isHuyBackendActive()) {
+    return huyExpirePayosQr(orderCode, viewToken);
+  }
+  return { ok: true, status: 'QR_EXPIRED' };
 }
 
 export async function cancelPendingOrderApi(
