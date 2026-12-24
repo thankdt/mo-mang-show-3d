@@ -396,7 +396,7 @@ export function SellerPortalModal() {
                       </span>
                     ) : (
                       <span className="text-xs text-white/75">
-                        Chiết khấu mặc định:{' '}
+                        Hoa hồng đối soát cuối tháng · Mặc định:{' '}
                         <strong className="text-[#F9DE91]">
                           {formatPct(kpi.seller.defaultCommissionRateBps)}
                         </strong>
@@ -548,17 +548,17 @@ export function SellerPortalModal() {
                         {formatVnd(kpi.summary.totalCommissionVnd)}
                       </div>
                       <div className="text-[11px] text-white/50 tabular-nums mt-0.5">
-                        {isTheQ ? 'Mức ưu đãi Đại Lý The Q' : 'Tính tự động theo từng show'}
+                        QR thu đủ 100% · Đối soát cuối tháng
                       </div>
                     </div>
 
                     <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
-                      <div className="text-[11px] text-white/60">Trạng thái quyết toán</div>
+                      <div className="text-[11px] text-white/60">Chờ CK cuối tháng</div>
                       <div className="mt-1 text-lg sm:text-xl font-bold text-amber-300 tabular-nums">
                         {formatVnd(kpi.summary.accruedCommissionVnd)}
                       </div>
                       <div className="text-[11px] text-emerald-300/85 tabular-nums mt-0.5">
-                        Đã nhận: {formatVnd(kpi.summary.settledCommissionVnd)}
+                        Đã tất toán: {formatVnd(kpi.summary.settledCommissionVnd)}
                       </div>
                     </div>
                   </>
