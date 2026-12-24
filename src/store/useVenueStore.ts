@@ -633,10 +633,42 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const fromUrl = (params.get('ref') || params.get('agency'))?.trim().toUpperCase() || null;
-    const key = 'momang_ref_code';
-    const refCode = fromUrl || sessionStorage.getItem(key) || null;
+    const sessionKey = 'momang_ref_code';
+    const persistKey = 'momang_ref_attribution_v1';
+    const TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30-day Affiliate attribution window
+
+    let refCode: string | null = fromUrl;
+    if (fromUrl) {
+      try {
+        sessionStorage.setItem(sessionKey, fromUrl);
+        localStorage.setItem(
+          persistKey,
+          JSON.stringify({ code: fromUrl, capturedAt: Date.now(), expiresAt: Date.now() + TTL_MS }),
+        );
+      } catch {
+        // ignore storage restrictions
+      }
+    } else {
+      refCode = sessionStorage.getItem(sessionKey) || null;
+      if (!refCode) {
+        try {
+          const raw = localStorage.getItem(persistKey);
+          if (raw) {
+            const parsed = JSON.parse(raw) as { code?: string; expiresAt?: number };
+            if (parsed?.code && (!parsed.expiresAt || parsed.expiresAt > Date.now())) {
+              refCode = parsed.code.trim().toUpperCase();
+              sessionStorage.setItem(sessionKey, refCode);
+            } else {
+              localStorage.removeItem(persistKey);
+            }
+          }
+        } catch {
+          // ignore malformed localStorage
+        }
+      }
+    }
+
     if (!refCode) return;
-    if (fromUrl) sessionStorage.setItem(key, fromUrl);
     set({ activeRefCode: refCode });
     const seller = await lookupReferralSeller(refCode);
     if (seller) {

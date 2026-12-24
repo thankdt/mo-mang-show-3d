@@ -3,8 +3,10 @@ import {
   Award,
   Check,
   Copy,
+  Download,
   Eye,
   EyeOff,
+  Link2,
   LogIn,
   LogOut,
   Percent,
@@ -63,6 +65,7 @@ export function SellerPortalModal() {
   const applySellerReferral = useVenueStore((s) => s.applySellerReferral);
   const clearSellerReferral = useVenueStore((s) => s.clearSellerReferral);
   const setToast = useVenueStore((s) => s.setToast);
+  const liveShows = useVenueStore((s) => s.shows);
 
   const [kpi, setKpi] = useState<SellerMyKpiData | null>(null);
   const [loading, setLoading] = useState(() => Boolean(getSavedSellerSession()));
@@ -77,9 +80,22 @@ export function SellerPortalModal() {
 
   // Logged-in UI state
   const [activeTab, setActiveTab] = useState<'shows' | 'orders'>('shows');
+  const [selectedAffiliateSlug, setSelectedAffiliateSlug] = useState<string>('HOME');
   const [copiedRef, setCopiedRef] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
+
+  const activeAffiliateUrl = (() => {
+    const base = kpi?.seller?.referralUrl || '';
+    if (!base || !kpi?.seller?.code) return base;
+    if (selectedAffiliateSlug === 'HOME') return base;
+    try {
+      const origin = new URL(base).origin;
+      return `${origin}/${encodeURIComponent(selectedAffiliateSlug)}?ref=${encodeURIComponent(kpi.seller.code)}`;
+    } catch {
+      return `https://momangshow.vn/${encodeURIComponent(selectedAffiliateSlug)}?ref=${encodeURIComponent(kpi.seller.code)}`;
+    }
+  })();
 
   const syncSellerRefToStore = useCallback(
     (data: SellerMyKpiData) => {
@@ -119,11 +135,11 @@ export function SellerPortalModal() {
 
   // Lazy-generate QR code for referral link only when toggled open
   useEffect(() => {
-    if (!showQr || !kpi?.seller?.referralUrl) return;
+    if (!showQr || !activeAffiliateUrl) return;
     let cancelled = false;
     void import('qrcode').then((QRCode) =>
-      QRCode.toDataURL(kpi.seller!.referralUrl, {
-        width: 240,
+      QRCode.toDataURL(activeAffiliateUrl, {
+        width: 280,
         margin: 2,
         color: { dark: '#141008', light: '#FFFFFF' },
       }).then((url) => {
@@ -133,7 +149,7 @@ export function SellerPortalModal() {
     return () => {
       cancelled = true;
     };
-  }, [showQr, kpi?.seller?.referralUrl]);
+  }, [showQr, activeAffiliateUrl]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -166,16 +182,24 @@ export function SellerPortalModal() {
   };
 
   const copyReferralLink = async () => {
-    const url = kpi?.seller?.referralUrl;
-    if (!url) return;
+    if (!activeAffiliateUrl) return;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(activeAffiliateUrl);
       setCopiedRef(true);
-      setToast('Đã sao chép đường dẫn giới thiệu bán vé!');
+      setToast('Đã sao chép Link Affiliate cá nhân!');
       setTimeout(() => setCopiedRef(false), 2200);
     } catch {
       setToast('Không thể sao chép tự động');
     }
+  };
+
+  const downloadAffiliateQr = () => {
+    if (!qrDataUrl || !kpi?.seller?.code) return;
+    const link = document.createElement('a');
+    link.download = `qr-affiliate-${kpi.seller.code.toLowerCase()}.png`;
+    link.href = qrDataUrl;
+    link.click();
+    setToast('Đã tải ảnh QR Affiliate!');
   };
 
   const isCtv = kpi?.seller?.agencyType === 'CTV';
@@ -396,46 +420,72 @@ export function SellerPortalModal() {
                   </button>
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl bg-black/40 border border-white/10 px-3 py-2">
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[10px] uppercase tracking-wider text-white/50">
-                      Link giới thiệu bán vé cá nhân
+                <div className="space-y-2 rounded-xl bg-black/40 border border-white/10 px-3 py-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+                    <div className="text-[10px] uppercase tracking-wider text-white/60 inline-flex items-center gap-1 font-semibold">
+                      <Link2 className="w-3 h-3 text-[#F9DE91]" /> Link Affiliate cá nhân (lưu 30 ngày)
                     </div>
-                    <div className="font-mono text-xs text-[#F9DE91] truncate">
-                      {kpi.seller.referralUrl}
-                    </div>
+                    <select
+                      aria-label="Chọn show tạo Link Affiliate"
+                      value={selectedAffiliateSlug}
+                      onChange={(e) => setSelectedAffiliateSlug(e.target.value)}
+                      className="rounded-lg bg-[#0D1424] border border-white/15 px-2.5 py-1 text-[11px] text-white/90 outline-none focus:border-[#E8B951] max-w-full sm:max-w-[260px]"
+                    >
+                      <option value="HOME">Trang chủ (tất cả show)</option>
+                      {liveShows
+                        .filter((s) => Boolean(s.slug))
+                        .map((s) => (
+                          <option key={s.id} value={s.slug!}>
+                            Show: {s.title}
+                          </option>
+                        ))}
+                    </select>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => void copyReferralLink()}
-                      className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      {copiedRef ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copiedRef ? 'Đã sao chép' : 'Sao chép'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowQr((v) => !v)}
-                      className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <QrCode className="w-3.5 h-3.5 text-[#F9DE91]" />
-                      {showQr ? 'Ẩn QR' : 'QR'}
-                    </button>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <div className="flex-1 min-w-0 font-mono text-xs text-[#F9DE91] truncate">
+                      {activeAffiliateUrl}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => void copyReferralLink()}
+                        className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        {copiedRef ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedRef ? 'Đã sao chép' : 'Sao chép'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowQr((v) => !v)}
+                        className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <QrCode className="w-3.5 h-3.5 text-[#F9DE91]" />
+                        {showQr ? 'Ẩn QR' : 'QR'}
+                      </button>
+                    </div>
                   </div>
                 </div>
 
                 {showQr && qrDataUrl && (
-                  <div className="flex flex-col items-center gap-1.5 pt-1">
+                  <div className="flex flex-col items-center gap-2 pt-1">
                     <img
                       src={qrDataUrl}
                       alt={`QR bán vé ${kpi.seller.code}`}
                       className="w-40 h-40 rounded-xl bg-white p-2 shadow-lg"
                     />
-                    <span className="text-[11px] text-white/65">
-                      Khách quét mã QR này để đặt vé trực tiếp theo mã{' '}
-                      <strong className="text-[#F9DE91]">{kpi.seller.code}</strong>
-                    </span>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <span className="text-[11px] text-white/65">
+                        Khách quét QR để đặt vé theo mã{' '}
+                        <strong className="text-[#F9DE91]">{kpi.seller.code}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={downloadAffiliateQr}
+                        className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-[#F9DE91] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Download className="w-3 h-3" /> Tải QR PNG
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
