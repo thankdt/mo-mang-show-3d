@@ -39,6 +39,7 @@ import {
   simulatePayOSPaidApi,
   validateVoucherApi,
   type AutoApplyVoucherResult,
+  type PartnerDiscountInfo,
 } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 import { getOrderBeverageCode } from '@/utils/code128';
@@ -119,9 +120,11 @@ export function BookingModal() {
   const [upcomingPromoHint, setUpcomingPromoHint] = useState<
     AutoApplyVoucherResult['upcomingHint'] | null
   >(null);
+  const [partnerDiscount, setPartnerDiscount] = useState<PartnerDiscountInfo | null>(null);
   const [serverTotals, setServerTotals] = useState<{
     subtotal: number;
     promoDiscount: number;
+    partnerDiscountVnd: number;
     discount: number;
     vatVnd: number;
     vatRatePercent: number;
@@ -172,6 +175,7 @@ export function BookingModal() {
       setCompletedOrder(null);
       setErrorMsg(null);
       setUpcomingPromoHint(null);
+      setPartnerDiscount(null);
       setServerTotals(null);
       return;
     }
@@ -262,26 +266,28 @@ export function BookingModal() {
       seatIds: cartSeatIds,
     }).then((res) => {
       if (cancelled || !res.ok) return;
-      // Partner commissions are reconciled at month-end — NEVER deducted upfront from customer VietQR
+      // Only apply upfront partner discount when backend explicitly returns partnerDiscount > 0 (logged-in CTV JWT only!)
+      const pd = res.partnerDiscount && res.partnerDiscount.discountVnd > 0 ? res.partnerDiscount : null;
+      setPartnerDiscount(pd);
       if (typeof res.total === 'number' && typeof res.subtotal === 'number') {
-        const promoAmt = res.promoDiscount ?? res.discount ?? 0;
-        const taxable = Math.max(0, res.subtotal - promoAmt);
-        const vatAmt = res.vatVnd ?? 0;
+        const pdAmt = pd?.discountVnd ?? 0;
+        const promoAmt = res.promoDiscount ?? Math.max(0, (res.discount || 0) - pdAmt);
         setServerTotals({
           subtotal: res.subtotal,
           promoDiscount: promoAmt,
-          discount: promoAmt,
-          vatVnd: vatAmt,
+          partnerDiscountVnd: pdAmt,
+          discount: res.discount || 0,
+          vatVnd: res.vatVnd ?? 0,
           vatRatePercent: res.vatRatePercent ?? 0,
-          total: taxable + vatAmt,
+          total: res.total,
         });
       } else {
         setServerTotals(null);
       }
 
       if (res.matched && res.voucherCode) {
-        const promoAmt = res.promoDiscount ?? res.discount ?? 0;
-        const taxable = typeof res.subtotal === 'number' ? Math.max(0, res.subtotal - promoAmt) : (res.total ?? 0);
+        const pdAmt = pd?.discountVnd ?? 0;
+        const promoAmt = res.promoDiscount ?? Math.max(0, (res.discount || 0) - pdAmt);
         setUpcomingPromoHint(null);
         setAppliedVoucherInfo({
           code: res.voucherCode,
@@ -289,7 +295,7 @@ export function BookingModal() {
           discount: promoAmt,
           vatVnd: res.vatVnd ?? 0,
           vatRatePercent: res.vatRatePercent ?? 0,
-          total: taxable + (res.vatVnd ?? 0),
+          total: res.total ?? 0,
           autoApplied: true,
         });
         setVoucherMsg({
@@ -334,29 +340,31 @@ export function BookingModal() {
       customerPhone: phone.trim(),
     }).then((res) => {
       if (cancelled || res.offlineFallback) return;
+      const pd = res.partnerDiscount && res.partnerDiscount.discountVnd > 0 ? res.partnerDiscount : null;
+      setPartnerDiscount(pd);
       if (typeof res.total === 'number' && typeof res.subtotal === 'number') {
-        const promoAmt = res.promoDiscount ?? res.discount ?? 0;
-        const taxable = Math.max(0, res.subtotal - promoAmt);
-        const vatAmt = res.vatVnd ?? 0;
+        const pdAmt = pd?.discountVnd ?? 0;
+        const promoAmt = res.promoDiscount ?? Math.max(0, (res.discount || 0) - pdAmt);
         setServerTotals({
           subtotal: res.subtotal,
           promoDiscount: promoAmt,
-          discount: promoAmt,
-          vatVnd: vatAmt,
+          partnerDiscountVnd: pdAmt,
+          discount: res.discount || 0,
+          vatVnd: res.vatVnd ?? 0,
           vatRatePercent: res.vatRatePercent ?? 0,
-          total: taxable + vatAmt,
+          total: res.total,
         });
       }
       if (res.ok && res.valid && res.voucherCode) {
-        const promoAmt = res.promoDiscount ?? res.discount ?? 0;
-        const taxable = typeof res.subtotal === 'number' ? Math.max(0, res.subtotal - promoAmt) : (res.total ?? 0);
+        const pdAmt = pd?.discountVnd ?? 0;
+        const promoAmt = res.promoDiscount ?? Math.max(0, (res.discount || 0) - pdAmt);
         setAppliedVoucherInfo({
           code: res.voucherCode,
           label: res.voucherLabel || res.voucherCode,
           discount: promoAmt,
           vatVnd: res.vatVnd ?? 0,
           vatRatePercent: res.vatRatePercent ?? 0,
-          total: taxable + (res.vatVnd ?? 0),
+          total: res.total ?? 0,
           autoApplied: false,
         });
       } else {
@@ -381,7 +389,7 @@ export function BookingModal() {
     setAppliedVoucherInfo,
   ]);
 
-  const { subtotal, promoDiscount, vatVnd, vatRatePercent, total } =
+  const { subtotal, promoDiscount, partnerDiscountVnd, vatVnd, vatRatePercent, total } =
     useMemo(() => {
       const sub = cartSeatIds.reduce((sum, id) => {
         const seat = SEATS_BY_ID[id];
@@ -392,6 +400,7 @@ export function BookingModal() {
         return {
           subtotal: serverTotals.subtotal,
           promoDiscount: serverTotals.promoDiscount,
+          partnerDiscountVnd: serverTotals.partnerDiscountVnd,
           vatVnd: serverTotals.vatVnd,
           vatRatePercent: serverTotals.vatRatePercent,
           total: serverTotals.total,
@@ -409,15 +418,20 @@ export function BookingModal() {
         const v = VOUCHERS[appliedVoucher];
         pDisc = v.type === 'percent' ? Math.round((sub * v.value) / 100) : v.value;
       }
-      const clampedDisc = Math.min(sub, pDisc);
+      const pdVnd =
+        partnerDiscount && partnerDiscount.discountVnd > 0
+          ? Math.floor((Math.max(0, sub - pDisc) * partnerDiscount.rateBps) / 10000)
+          : 0;
+      const clampedDisc = Math.min(sub, pDisc + pdVnd);
       return {
         subtotal: sub,
-        promoDiscount: clampedDisc,
+        promoDiscount: pDisc,
+        partnerDiscountVnd: pdVnd,
         vatVnd: vat,
         vatRatePercent: vatRate,
         total: Math.max(0, sub - clampedDisc) + vat,
       };
-    }, [cartSeatIds, show, showOverrides, appliedVoucher, appliedVoucherInfo, serverTotals]);
+    }, [cartSeatIds, show, showOverrides, appliedVoucher, appliedVoucherInfo, partnerDiscount, serverTotals]);
 
   if (!isOpen) return null;
 
@@ -451,15 +465,18 @@ export function BookingModal() {
       return;
     }
     if (!res.ok || !res.valid || !res.voucherCode) {
-      if (typeof res.subtotal === 'number') {
-        const vatAmt = res.vatVnd ?? 0;
+      const pd = res.partnerDiscount && res.partnerDiscount.discountVnd > 0 ? res.partnerDiscount : null;
+      setPartnerDiscount(pd);
+      if (typeof res.subtotal === 'number' && typeof res.total === 'number') {
+        const pdAmt = pd?.discountVnd ?? 0;
         setServerTotals({
           subtotal: res.subtotal,
           promoDiscount: 0,
-          discount: 0,
-          vatVnd: vatAmt,
+          partnerDiscountVnd: pdAmt,
+          discount: pdAmt,
+          vatVnd: res.vatVnd ?? 0,
           vatRatePercent: res.vatRatePercent ?? 0,
-          total: res.subtotal + vatAmt,
+          total: res.total,
         });
       }
       setManualVoucherCode(null);
@@ -467,16 +484,18 @@ export function BookingModal() {
       setVoucherMsg({ ok: false, text: res.error || 'Mã ưu đãi không hợp lệ cho suất diễn này.' });
       return;
     }
-    const promoAmt = res.promoDiscount ?? res.discount ?? 0;
-    const taxable = typeof res.subtotal === 'number' ? Math.max(0, res.subtotal - promoAmt) : Math.max(0, subtotal - promoAmt);
-    const vatAmt = res.vatVnd ?? 0;
-    const finalTotal = taxable + vatAmt;
+    const pd = res.partnerDiscount && res.partnerDiscount.discountVnd > 0 ? res.partnerDiscount : null;
+    setPartnerDiscount(pd);
+    const pdAmt = pd?.discountVnd ?? 0;
+    const promoAmt = res.promoDiscount ?? Math.max(0, (res.discount || 0) - pdAmt);
+    const finalTotal = res.total ?? Math.max(0, subtotal - (res.discount || 0));
     if (typeof res.subtotal === 'number') {
       setServerTotals({
         subtotal: res.subtotal,
         promoDiscount: promoAmt,
-        discount: promoAmt,
-        vatVnd: vatAmt,
+        partnerDiscountVnd: pdAmt,
+        discount: res.discount || 0,
+        vatVnd: res.vatVnd ?? 0,
         vatRatePercent: res.vatRatePercent ?? 0,
         total: finalTotal,
       });
@@ -487,7 +506,7 @@ export function BookingModal() {
       code: res.voucherCode,
       label: res.voucherLabel || res.voucherCode,
       discount: promoAmt,
-      vatVnd: vatAmt,
+      vatVnd: res.vatVnd ?? 0,
       vatRatePercent: res.vatRatePercent ?? 0,
       total: finalTotal,
       autoApplied: false,
@@ -922,6 +941,33 @@ export function BookingModal() {
                 )}
               </div>
 
+              {/* Logged-in CTV Upfront Chiết Khấu Banner (ONLY shown when backend returns partnerDiscount > 0 for CTV JWT) */}
+              {partnerDiscount && partnerDiscountVnd > 0 && (
+                <div className="rounded-xl p-3 bg-emerald-500/18 border border-emerald-400/50 space-y-1.5 text-xs text-emerald-100">
+                  <div className="flex items-start gap-2.5">
+                    <UserCheck className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-bold text-emerald-200">
+                        Tự động áp dụng {partnerDiscount.label} ·{' '}
+                        <span className="font-mono text-white">{partnerDiscount.agencyCode}</span>
+                      </div>
+                      <div className="text-[11px] text-emerald-100/90 mt-0.5">
+                        Đã trừ thẳng{' '}
+                        <strong className="text-white">-{partnerDiscountVnd.toLocaleString('vi-VN')}đ</strong>{' '}
+                        vào mã VietQR PayOS (đối soát cuối tháng = 0đ).
+                      </div>
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-amber-500/20 border border-amber-400/45 px-2.5 py-1.5 text-[11px] text-amber-100 flex items-start gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Lưu ý quan trọng:</strong> Mã QR này đã trừ chiết khấu dành riêng cho CTV tự thanh toán hộ —{' '}
+                      <strong className="text-amber-200 underline">KHÔNG gửi ảnh QR chiết khấu này cho khách lẻ</strong>. Muốn gửi khách tự CK 100% giá niêm yết, hãy gửi <strong>Link Affiliate (?ref)</strong>.
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {/* Auto-Applied Bulk Promotion Banner or Upcoming Threshold Hint */}
               {appliedVoucherInfo?.autoApplied && promoDiscount > 0 && (
                 <div className="rounded-xl p-3 bg-emerald-500/15 border border-emerald-400/45 flex items-start gap-2.5 text-xs text-emerald-100">
@@ -1031,6 +1077,14 @@ export function BookingModal() {
                       {appliedVoucherInfo?.autoApplied ? ' · Tự động' : ''}):
                     </span>
                     <span>-{promoDiscount.toLocaleString('vi-VN')}đ</span>
+                  </div>
+                )}
+                {partnerDiscount && partnerDiscountVnd > 0 && (
+                  <div className="flex justify-between text-emerald-300 font-semibold">
+                    <span>
+                      {partnerDiscount.label} ({partnerDiscount.agencyCode}):
+                    </span>
+                    <span>-{partnerDiscountVnd.toLocaleString('vi-VN')}đ</span>
                   </div>
                 )}
                 {vatVnd > 0 && (

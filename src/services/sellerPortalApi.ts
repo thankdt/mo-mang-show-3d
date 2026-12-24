@@ -29,6 +29,8 @@ export interface SellerOrderRow {
   appliedRateBps: number;
   commissionVnd: number;
   commissionStatus: string;
+  isUpfrontDeducted?: boolean;
+  settlementReference?: string | null;
   orderStatus: string;
   paidAt: string | null;
   createdAt: string;
@@ -59,6 +61,8 @@ export interface SellerMyKpiData {
     grossRevenueVnd: number;
     accruedCommissionVnd: number;
     settledCommissionVnd: number;
+    bankSettledCommissionVnd?: number;
+    upfrontDeductedCommissionVnd?: number;
     totalCommissionVnd: number;
   };
   byShow: SellerKpiShowRow[];
