@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
     : undefined;
 
   return {
-  base: './',
+  base: env.VITE_BASE_PATH || process.env.VITE_BASE_PATH || '/',
   plugins: [react()],
   resolve: {
     alias: {

@@ -19,6 +19,7 @@ import {
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
 import { getOrderBeverageCode, getTicketBeverageCode } from '@/utils/code128';
 import { EMPTY_UPCOMING_SHOW, filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
+import { extractShowSlugFromLocation, findShowBySlugOrId } from '@/utils/showUrl';
 import type {
   BookingOrder,
   CameraMode,
@@ -538,6 +539,11 @@ export const useVenueStore = create<VenueState>((set, get) => ({
       return;
     }
 
+    const initialUrlSlug =
+      !wasBackendConnected && typeof window !== 'undefined'
+        ? extractShowSlugFromLocation(window.location.pathname, window.location.search)
+        : null;
+
     let nextSelectedId = prevSelectedId;
     let selectedShowWasRemoved = false;
     set((s) => {
@@ -550,21 +556,45 @@ export const useVenueStore = create<VenueState>((set, get) => ({
               : buildInitialShowStatuses(sh.soldSeedOffset ?? 17);
         }
       }
-      const currentFound = visibleShows.find((x) => x.id === s.selectedShowId);
+
+      // 1. On initial live catalog load, resolve deep-linked `/<slug>` atomically so we
+      // NEVER flash or wastefully fetch seat-map for shows[0] before jumping to the target show!
+      const urlMatched = initialUrlSlug ? findShowBySlugOrId(visibleShows, initialUrlSlug) : undefined;
+
+      // 2. Otherwise match current selection by ID, falling back to previous show's slug if
+      // migrating from DEMO_SHOWS placeholder IDs to live PostgreSQL UUIDs.
+      const prevSelectedObj = s.shows.find((x) => x.id === s.selectedShowId);
+      const currentFound =
+        visibleShows.find((x) => x.id === s.selectedShowId) ??
+        (prevSelectedObj?.slug ? findShowBySlugOrId(visibleShows, prevSelectedObj.slug) : undefined);
+
       const bestOpenShow =
         visibleShows.find((x) => getShowLifecycle(x).isBookable) ?? visibleShows[0];
       selectedShowWasRemoved = Boolean(s.backendConnected && s.selectedShowId && !currentFound);
-      // Before customer manually picks a show, always land on the nearest open/bookable show
-      nextSelectedId =
-        currentFound && (s.hasPickedShow || getShowLifecycle(currentFound).isBookable)
-          ? currentFound.id
-          : bestOpenShow.id;
+
+      if (urlMatched) {
+        nextSelectedId = urlMatched.id;
+      } else {
+        // Before customer manually picks a show, always land on the nearest open/bookable show
+        nextSelectedId =
+          currentFound && (s.hasPickedShow || getShowLifecycle(currentFound).isBookable)
+            ? currentFound.id
+            : bestOpenShow.id;
+      }
 
       return {
         shows: visibleShows,
         backendConnected: true,
         seatStatusesByShow: nextStatuses,
         selectedShowId: nextSelectedId,
+        ...(urlMatched
+          ? {
+              hasPickedShow: true,
+              isShowDropdownOpen: false,
+              mobileViewMode: '2d' as const,
+              sidebarTab: 'map' as const,
+            }
+          : {}),
         ...(selectedShowWasRemoved
           ? {
               cartSeatIds: [],
@@ -669,10 +699,18 @@ export const useVenueStore = create<VenueState>((set, get) => ({
     }
 
     if (!refCode) return;
-    set({ activeRefCode: refCode });
     const seller = await lookupReferralSeller(refCode);
     if (seller) {
-      set({ activeRefSeller: seller });
+      set({ activeRefCode: seller.refCode || refCode, activeRefSeller: seller });
+    } else {
+      // Auto-purge stale/invalid referral code (e.g. TESTREF or deactivated CTV) so customers never see invalid badges or fail checkout
+      try {
+        sessionStorage.removeItem(sessionKey);
+        localStorage.removeItem(persistKey);
+      } catch {
+        // ignore storage errors
+      }
+      set({ activeRefCode: null, activeRefSeller: null });
     }
   },
 

@@ -31,6 +31,11 @@ import { assetUrl } from '@/utils/assetUrl';
 import { getOrderBeverageCode, getTicketBeverageCode } from '@/utils/code128';
 import { getShowActiveTiers, getShowTierColor } from '@/utils/seatPricing';
 import { filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
+import {
+  extractShowMonths,
+  filterShowsByCriteria,
+  type ShowCategoryFilter,
+} from '@/utils/showFilter';
 import type { BookingOrder, IssuedTicket, OrderBeverageVoucher, ShowEvent } from '@/types/venue';
 
 function MiniTicketQr({
@@ -415,7 +420,33 @@ export function SecondaryViews() {
     customerName: string;
     venue?: string;
   } | null>(null);
+  const [showQuery, setShowQuery] = useState('');
+  const [showCategory, setShowCategory] = useState<ShowCategoryFilter>('ALL');
+  const [showMonthKey, setShowMonthKey] = useState<string>('ALL');
   const visibleShows = useMemo(() => filterVisiblePublicShows(shows), [shows]);
+  const showMonths = useMemo(() => extractShowMonths(visibleShows), [visibleShows]);
+  const specialCount = useMemo(
+    () => visibleShows.filter((sh) => sh.showType === 'SPECIAL').length,
+    [visibleShows],
+  );
+  const filteredShows = useMemo(
+    () =>
+      filterShowsByCriteria(visibleShows, {
+        query: showQuery,
+        category: showCategory,
+        monthKey: showMonthKey,
+      }),
+    [visibleShows, showQuery, showCategory, showMonthKey],
+  );
+  const hasShowFilter =
+    showQuery.trim().length > 0 ||
+    showCategory !== 'ALL' ||
+    showMonthKey !== 'ALL';
+  const resetShowFilters = () => {
+    setShowQuery('');
+    setShowCategory('ALL');
+    setShowMonthKey('ALL');
+  };
 
   const openSampleTicketPreview = () => {
     const sampleShow =
@@ -548,46 +579,154 @@ export function SecondaryViews() {
                   </div>
                 </div>
 
-                {/* Quick Upcoming Shows Strip */}
+                {/* Quick Upcoming Shows Strip + Search/Filter */}
                 {visibleShows.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#F9DE91]">
-                        {visibleShows.length} Đêm Nhạc Sắp Diễn Ra Tại Mơ Màng Show
+                        {hasShowFilter
+                          ? `${filteredShows.length}/${visibleShows.length} Đêm Nhạc Phù Hợp`
+                          : `${visibleShows.length} Đêm Nhạc Sắp Diễn Ra Tại Mơ Màng Show`}
                       </span>
                       <button
                         type="button"
                         onClick={() => setActiveNav('schedule')}
-                        className="text-xs text-[#93C5FD] hover:underline"
+                        className="text-xs text-[#93C5FD] hover:underline cursor-pointer"
                       >
                         Xem chi tiết lịch diễn →
                       </button>
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                      {visibleShows.map((sh) => (
+
+                    <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                      <div className="relative flex-1 min-w-[200px]">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#F9DE91]/75" />
+                        <input
+                          type="search"
+                          value={showQuery}
+                          onChange={(e) => setShowQuery(e.target.value)}
+                          placeholder="Tìm ca sĩ, tên show, ngày diễn..."
+                          className="w-full h-9 pl-9 pr-8 rounded-xl bg-[#0D1521] border border-white/15 focus:border-[#E8B951]/70 focus:outline-none text-xs text-white placeholder:text-white/45"
+                        />
+                        {showQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setShowQuery('')}
+                            aria-label="Xóa từ khóa"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/55 hover:text-white cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
-                          key={sh.id}
                           type="button"
-                          onClick={() => {
-                            selectShow(sh.id);
-                            setActiveNav('seats');
-                          }}
-                          className="group text-left rounded-xl overflow-hidden bg-[#0D1521] border border-white/10 hover:border-[#E8B951]/60 transition"
+                          onClick={resetShowFilters}
+                          className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer transition ${
+                            !hasShowFilter
+                              ? 'bg-[#E8B951] text-[#141008] border-[#E8B951]'
+                              : 'bg-white/[0.06] text-white/80 border-white/15 hover:bg-white/10'
+                          }`}
                         >
-                          <SmartPosterImage
-                            src={assetUrl(sh.posterImage)}
-                            alt={sh.artist}
-                            fallbackTitle={sh.artist}
-                            fallbackDate={sh.dateLabel}
-                            className="w-full aspect-[4/5]"
-                          />
-                          <div className="p-2">
-                            <div className="text-[11px] font-bold text-white truncate">{sh.artist}</div>
-                            <div className="text-[10px] text-[#F9DE91] truncate">{sh.dateLabel}</div>
-                          </div>
+                          Tất cả
                         </button>
-                      ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowCategory(showCategory === 'SPECIAL' ? 'ALL' : 'SPECIAL')
+                          }
+                          className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer transition ${
+                            showCategory === 'SPECIAL'
+                              ? 'bg-[#E8B951] text-[#141008] border-[#E8B951]'
+                              : 'bg-white/[0.06] text-[#F9DE91] border-[#E8B951]/35 hover:bg-[#E8B951]/15'
+                          }`}
+                        >
+                          ⭐ Đặc biệt{specialCount > 0 ? ` (${specialCount})` : ''}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowCategory(showCategory === 'REGULAR' ? 'ALL' : 'REGULAR')
+                          }
+                          className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer transition ${
+                            showCategory === 'REGULAR'
+                              ? 'bg-white text-[#141008] border-white'
+                              : 'bg-white/[0.06] text-white/80 border-white/15 hover:bg-white/10'
+                          }`}
+                        >
+                          Show Thường Ngày
+                        </button>
+                        {showMonths.map((m) => (
+                          <button
+                            key={m.key}
+                            type="button"
+                            onClick={() =>
+                              setShowMonthKey(showMonthKey === m.key ? 'ALL' : m.key)
+                            }
+                            className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer transition ${
+                              showMonthKey === m.key
+                                ? 'bg-sky-300 text-[#0A1320] border-sky-200'
+                                : 'bg-white/[0.06] text-white/80 border-white/15 hover:bg-white/10'
+                            }`}
+                          >
+                            {m.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
+
+                    {filteredShows.length === 0 ? (
+                      <div className="rounded-xl p-6 bg-[#0D1521] border border-white/10 text-center space-y-2">
+                        <div className="text-xs text-white/75">Không tìm thấy đêm nhạc khớp bộ lọc.</div>
+                        <button
+                          type="button"
+                          onClick={resetShowFilters}
+                          className="px-3.5 py-1.5 rounded-lg bg-[#E8B951]/20 border border-[#E8B951]/45 text-xs font-semibold text-[#F9DE91] cursor-pointer"
+                        >
+                          Xóa bộ lọc
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        {filteredShows.map((sh) => {
+                          const isSpecial = sh.showType === 'SPECIAL';
+                          return (
+                            <button
+                              key={sh.id}
+                              type="button"
+                              onClick={() => {
+                                selectShow(sh.id);
+                                setActiveNav('seats');
+                              }}
+                              className={`group text-left rounded-xl overflow-hidden bg-[#0D1521] border transition cursor-pointer ${
+                                isSpecial
+                                  ? 'border-[#E8B951]/70 shadow-[0_6px_20px_rgba(232,185,81,0.16)]'
+                                  : 'border-white/10 hover:border-[#E8B951]/60'
+                              }`}
+                            >
+                              <SmartPosterImage
+                                src={assetUrl(sh.posterImage)}
+                                alt={sh.artist}
+                                fallbackTitle={sh.artist}
+                                fallbackDate={sh.dateLabel}
+                                className="w-full aspect-[4/5]"
+                                overlay={
+                                  isSpecial ? (
+                                    <span className="absolute top-1.5 left-1.5 z-[2] px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-[#E8B951] text-[#141008] shadow">
+                                      ⭐ Đặc biệt
+                                    </span>
+                                  ) : undefined
+                                }
+                              />
+                              <div className="p-2">
+                                <div className="text-[11px] font-bold text-white truncate">{sh.artist}</div>
+                                <div className="text-[10px] text-[#F9DE91] truncate">{sh.dateLabel}</div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -647,6 +786,87 @@ export function SecondaryViews() {
                     <Phone className="w-3.5 h-3.5" /> Hotline/Zalo: {OFFICIAL_BRAND_INFO.hotline}
                   </span>
                 </div>
+
+                {visibleShows.length > 0 && (
+                  <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                    <div className="relative flex-1 min-w-[200px]">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#F9DE91]/75" />
+                      <input
+                        type="search"
+                        value={showQuery}
+                        onChange={(e) => setShowQuery(e.target.value)}
+                        placeholder="Tìm ca sĩ, tên show, ngày diễn..."
+                        className="w-full h-9 pl-9 pr-8 rounded-xl bg-[#0D1521] border border-white/15 focus:border-[#E8B951]/70 focus:outline-none text-xs text-white placeholder:text-white/45"
+                      />
+                      {showQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setShowQuery('')}
+                          aria-label="Xóa từ khóa"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/55 hover:text-white cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={resetShowFilters}
+                        className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer transition ${
+                          !hasShowFilter
+                            ? 'bg-[#E8B951] text-[#141008] border-[#E8B951]'
+                            : 'bg-white/[0.06] text-white/80 border-white/15 hover:bg-white/10'
+                        }`}
+                      >
+                        Tất cả
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setShowCategory(showCategory === 'SPECIAL' ? 'ALL' : 'SPECIAL')
+                        }
+                        className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer transition ${
+                          showCategory === 'SPECIAL'
+                            ? 'bg-[#E8B951] text-[#141008] border-[#E8B951]'
+                            : 'bg-white/[0.06] text-[#F9DE91] border-[#E8B951]/35 hover:bg-[#E8B951]/15'
+                        }`}
+                      >
+                        ⭐ Đặc biệt{specialCount > 0 ? ` (${specialCount})` : ''}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setShowCategory(showCategory === 'REGULAR' ? 'ALL' : 'REGULAR')
+                        }
+                        className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer transition ${
+                          showCategory === 'REGULAR'
+                            ? 'bg-white text-[#141008] border-white'
+                            : 'bg-white/[0.06] text-white/80 border-white/15 hover:bg-white/10'
+                        }`}
+                      >
+                        Show Thường Ngày
+                      </button>
+                      {showMonths.map((m) => (
+                        <button
+                          key={m.key}
+                          type="button"
+                          onClick={() =>
+                            setShowMonthKey(showMonthKey === m.key ? 'ALL' : m.key)
+                          }
+                          className={`px-2.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer transition ${
+                            showMonthKey === m.key
+                              ? 'bg-sky-300 text-[#0A1320] border-sky-200'
+                              : 'bg-white/[0.06] text-white/80 border-white/15 hover:bg-white/10'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-3">
                   {visibleShows.length === 0 ? (
                     <div className="py-12 px-4 rounded-2xl border border-white/10 bg-[#0B1220]/65 text-center space-y-2">
@@ -656,9 +876,22 @@ export function SecondaryViews() {
                         Các đêm nhạc đã kết thúc được tự động ẩn đi. Lịch diễn mới sẽ xuất hiện trực tiếp ngay khi Ban tổ chức mở bán.
                       </p>
                     </div>
+                  ) : filteredShows.length === 0 ? (
+                    <div className="py-10 px-4 rounded-2xl border border-white/10 bg-[#0B1220]/65 text-center space-y-2.5">
+                      <Search className="w-8 h-8 text-[#E8B951]/65 mx-auto" />
+                      <div className="text-sm font-semibold text-white">Không tìm thấy đêm nhạc phù hợp</div>
+                      <button
+                        type="button"
+                        onClick={resetShowFilters}
+                        className="px-4 py-1.5 rounded-lg bg-[#E8B951]/20 border border-[#E8B951]/45 text-xs font-semibold text-[#F9DE91] cursor-pointer"
+                      >
+                        Xóa bộ lọc
+                      </button>
+                    </div>
                   ) : (
-                    visibleShows.map((sh) => {
+                    filteredShows.map((sh) => {
                       const isSelected = sh.id === selectedShowId;
+                      const isSpecial = sh.showType === 'SPECIAL';
                       const lc = getShowLifecycle(sh);
                       return (
                         <div
@@ -666,7 +899,9 @@ export function SecondaryViews() {
                           className={`rounded-2xl overflow-hidden border transition flex flex-col md:flex-row ${
                             isSelected
                               ? 'bg-[#E8B951]/14 border-[#E8B951]/65'
-                              : 'bg-[#0B1220]/68 border-white/12 hover:border-white/25'
+                              : isSpecial
+                                ? 'bg-[#1D1610]/75 border-[#E8B951]/55 hover:border-[#E8B951]/80'
+                                : 'bg-[#0B1220]/68 border-white/12 hover:border-white/25'
                           }`}
                         >
                           <div className="w-full md:w-[196px] shrink-0 bg-[#080D14]">
@@ -682,6 +917,11 @@ export function SecondaryViews() {
                             <div className="space-y-1.5">
                               <div className="flex flex-wrap items-center gap-2">
                                 <span className="text-base font-bold text-white">{sh.title}</span>
+                                {isSpecial && (
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F9DE91] text-[#141008]">
+                                    ⭐ Show đặc biệt
+                                  </span>
+                                )}
                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${lc.darkBadgeClass}`}>
                                   {lc.shortBadge}
                                 </span>

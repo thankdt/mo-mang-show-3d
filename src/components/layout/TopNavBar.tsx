@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   Check,
   ChevronDown,
   Map as MapIcon,
   Moon,
+  Search,
   Sun,
   Sunrise,
   Ticket,
@@ -18,6 +19,11 @@ import { SEATS_BY_ID } from '@/data/seatsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import { getEffectiveSeatPricing, getShowPriceRange } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW, filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
+import {
+  extractShowMonths,
+  filterShowsByCriteria,
+  type ShowCategoryFilter,
+} from '@/utils/showFilter';
 import { assetUrl } from '@/utils/assetUrl';
 import type { LightingMood, NavSection } from '@/types/venue';
 
@@ -62,6 +68,9 @@ export function TopNavBar() {
   const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
   const setShowDropdownOpen = useVenueStore((s) => s.setShowDropdownOpen);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const [dropdownQuery, setDropdownQuery] = useState('');
+  const [dropdownCategory, setDropdownCategory] = useState<ShowCategoryFilter>('ALL');
+  const [dropdownMonthKey, setDropdownMonthKey] = useState<string>('ALL');
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
@@ -76,6 +85,20 @@ export function TopNavBar() {
   }, [hasPickedShow, setShowDropdownOpen]);
 
   const visibleShows = useMemo(() => filterVisiblePublicShows(shows), [shows]);
+  const dropdownMonths = useMemo(() => extractShowMonths(visibleShows), [visibleShows]);
+  const filteredDropdownShows = useMemo(
+    () =>
+      filterShowsByCriteria(visibleShows, {
+        query: dropdownQuery,
+        category: dropdownCategory,
+        monthKey: dropdownMonthKey,
+      }),
+    [visibleShows, dropdownQuery, dropdownCategory, dropdownMonthKey],
+  );
+  const hasDropdownFilter =
+    dropdownQuery.trim().length > 0 ||
+    dropdownCategory !== 'ALL' ||
+    dropdownMonthKey !== 'ALL';
 
   if (isZenFullscreen || activeNav === 'admin') return null;
 
@@ -125,8 +148,13 @@ export function TopNavBar() {
               className="w-8 h-8 rounded-xl border border-[#E8B951]/50 shrink-0"
             />
             <div className="text-left min-w-0 leading-tight">
-              <div className="text-[12px] font-bold text-white tracking-[-0.01em] truncate">
-                {formatShowDisplayName(activeShow.artist)}
+              <div className="flex items-center gap-1 text-[12px] font-bold text-white tracking-[-0.01em] truncate">
+                {activeShow.showType === 'SPECIAL' && (
+                  <span className="shrink-0" title="Show đặc biệt">
+                    ⭐
+                  </span>
+                )}
+                <span className="truncate">{formatShowDisplayName(activeShow.artist)}</span>
               </div>
               <div className="text-[10.5px] font-medium text-[#F9DE91] truncate mt-0.5">
                 {activeShow.dateLabel}
@@ -140,9 +168,11 @@ export function TopNavBar() {
           </button>
 
           {showDropdownOpen && (
-            <div className="absolute left-0 top-full mt-2.5 w-[388px] spatial-glass rounded-2xl p-2.5 space-y-1.5 z-50 max-h-[74vh] overflow-y-auto">
-              <div className="flex items-center justify-between px-2 py-1 text-[10.5px] uppercase tracking-[0.16em] text-[#E8B951] font-bold">
-                <span>Lịch diễn ({visibleShows.length} đêm nhạc)</span>
+            <div className="absolute left-0 top-full mt-2.5 w-[408px] spatial-glass rounded-2xl p-2.5 space-y-2 z-50 max-h-[78vh] overflow-y-auto">
+              <div className="flex items-center justify-between px-1.5 pt-0.5 text-[10.5px] uppercase tracking-[0.16em] text-[#E8B951] font-bold">
+                <span>
+                  Lịch diễn ({hasDropdownFilter ? `${filteredDropdownShows.length}/${visibleShows.length}` : visibleShows.length} đêm nhạc)
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -154,14 +184,114 @@ export function TopNavBar() {
                   Xem lịch →
                 </button>
               </div>
+
+              {visibleShows.length > 0 && (
+                <div className="space-y-1.5 px-1">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#F9DE91]/75" />
+                    <input
+                      type="search"
+                      value={dropdownQuery}
+                      onChange={(e) => setDropdownQuery(e.target.value)}
+                      placeholder="Tìm ca sĩ, đêm nhạc, ngày..."
+                      className="w-full h-8 pl-8 pr-7 rounded-xl bg-black/35 border border-white/15 focus:border-[#E8B951]/70 focus:outline-none text-[11.5px] text-white placeholder:text-white/45"
+                    />
+                    {dropdownQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setDropdownQuery('')}
+                        aria-label="Xóa từ khóa"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-white/55 hover:text-white cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDropdownCategory('ALL');
+                        setDropdownMonthKey('ALL');
+                      }}
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border cursor-pointer transition ${
+                        dropdownCategory === 'ALL' && dropdownMonthKey === 'ALL'
+                          ? 'bg-[#E8B951] text-[#141008] border-[#E8B951]'
+                          : 'bg-white/[0.06] text-white/75 border-white/15 hover:bg-white/10'
+                      }`}
+                    >
+                      Tất cả
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDropdownCategory(dropdownCategory === 'SPECIAL' ? 'ALL' : 'SPECIAL')
+                      }
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border cursor-pointer transition ${
+                        dropdownCategory === 'SPECIAL'
+                          ? 'bg-[#E8B951] text-[#141008] border-[#E8B951]'
+                          : 'bg-white/[0.06] text-[#F9DE91] border-[#E8B951]/35 hover:bg-[#E8B951]/15'
+                      }`}
+                    >
+                      ⭐ Đặc biệt
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDropdownCategory(dropdownCategory === 'REGULAR' ? 'ALL' : 'REGULAR')
+                      }
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border cursor-pointer transition ${
+                        dropdownCategory === 'REGULAR'
+                          ? 'bg-white text-[#141008] border-white'
+                          : 'bg-white/[0.06] text-white/75 border-white/15 hover:bg-white/10'
+                      }`}
+                    >
+                      Show Thường Ngày
+                    </button>
+                    {dropdownMonths.map((m) => (
+                      <button
+                        key={m.key}
+                        type="button"
+                        onClick={() =>
+                          setDropdownMonthKey(dropdownMonthKey === m.key ? 'ALL' : m.key)
+                        }
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border cursor-pointer transition ${
+                          dropdownMonthKey === m.key
+                            ? 'bg-sky-300 text-[#0A1320] border-sky-200'
+                            : 'bg-white/[0.06] text-white/75 border-white/15 hover:bg-white/10'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {visibleShows.length === 0 ? (
                 <div className="px-3 py-5 text-center text-xs text-white/65">
                   Hiện chưa có đêm nhạc sắp diễn ra. Lịch diễn mới sẽ tự động cập nhật ngay khi mở bán.
                 </div>
+              ) : filteredDropdownShows.length === 0 ? (
+                <div className="px-3 py-5 text-center space-y-2">
+                  <div className="text-xs text-white/75">Không tìm thấy đêm nhạc phù hợp.</div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDropdownQuery('');
+                      setDropdownCategory('ALL');
+                      setDropdownMonthKey('ALL');
+                    }}
+                    className="px-3 py-1 rounded-lg bg-[#E8B951]/20 border border-[#E8B951]/45 text-[11px] font-semibold text-[#F9DE91] cursor-pointer"
+                  >
+                    Xóa bộ lọc
+                  </button>
+                </div>
               ) : (
-                visibleShows.map((sh) => {
+                filteredDropdownShows.map((sh) => {
                   const selected = sh.id === selectedShowId;
                   const lc = getShowLifecycle(sh);
+                  const isSpecial = sh.showType === 'SPECIAL';
                   const { min } = getShowPriceRange(sh);
                   return (
                     <button
@@ -174,7 +304,9 @@ export function TopNavBar() {
                       className={`w-full text-left p-2 rounded-xl flex items-center gap-3 transition cursor-pointer ${
                         selected
                           ? 'bg-[#E8B951]/20 border border-[#E8B951]/55 shadow-[0_4px_16px_rgba(232,185,81,0.16)]'
-                          : 'hover:bg-white/[0.07] border border-transparent'
+                          : isSpecial
+                            ? 'bg-[#E8B951]/[0.06] hover:bg-[#E8B951]/[0.12] border border-[#E8B951]/30'
+                            : 'hover:bg-white/[0.07] border border-transparent'
                       }`}
                     >
                       <SmartPosterImage
@@ -190,6 +322,11 @@ export function TopNavBar() {
                           <span className="text-[12.5px] font-bold text-white truncate">
                             {formatShowDisplayName(sh.artist)}
                           </span>
+                          {isSpecial && (
+                            <span className="shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-[#E8B951] text-[#141008] leading-none">
+                              ⭐ Đặc biệt
+                            </span>
+                          )}
                           {!lc.isBookable && (
                             <span
                               className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}

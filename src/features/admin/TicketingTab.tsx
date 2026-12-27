@@ -955,7 +955,7 @@ export function TicketingTab({
                 setManualVoucherInfo(null);
               }}
               mode="booking"
-              maxSelected={20}
+              maxSelected={9999}
             />
           </div>
 

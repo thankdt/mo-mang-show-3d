@@ -98,6 +98,7 @@ export interface HuyShowSummary {
   endsAt: string;
   checkinOpensAt: string;
   status: HuyShowStatus;
+  showType?: 'REGULAR' | 'SPECIAL';
   holdDurationSeconds: number;
   maxSeatsPerOrder: number;
   isDemo: boolean;
@@ -1061,6 +1062,7 @@ export function mapHuyShowToShowEvent(raw: HuyShowSummary & { description?: stri
     venue: raw.venue ? `${raw.venue.name} — ${raw.venue.address}` : matchedDemo?.venue ?? 'Mơ Màng Coffee & Show Tam Đảo',
     hotline: raw.venue?.hotline || matchedDemo?.hotline || '092 900 9999 - 096 331 0889',
     isDemoData: Boolean(raw.isDemo),
+    showType: raw.showType === 'SPECIAL' ? 'SPECIAL' : 'REGULAR',
     posterImage: resolveHuyMediaUrl(raw.posterUrl) || matchedDemo?.posterImage || 'images/official/gallery-05-twilight-wide.webp',
     tierPrices,
     ...(Object.keys(tierColors).length > 0 ? { tierColors } : {}),
