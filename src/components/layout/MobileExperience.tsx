@@ -1076,66 +1076,73 @@ export function MobileExperience() {
           onClick={() => setShowSheetOpen(false)}
         >
           <div
-            className="w-full max-h-[86dvh] rounded-t-[28px] bg-gradient-to-b from-[#151c40] via-[#0f1433] to-[#0a0e24] border-t border-[#c4d2ff]/22 shadow-[0_-24px_80px_rgba(3,5,18,0.92)] flex flex-col overflow-hidden"
+            className="w-full max-h-[84dvh] rounded-t-[22px] bg-gradient-to-b from-[#151c40] via-[#0f1433] to-[#0a0e24] border-t border-[#c4d2ff]/20 shadow-[0_-20px_70px_rgba(3,5,18,0.92)] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Drag Indicator */}
-            <div className="pt-2.5 pb-1 flex justify-center shrink-0">
-              <div className="w-10 h-1 rounded-full bg-[#c4d2ff]/30" />
+            {/* Slim Drag Indicator */}
+            <div className="pt-2 pb-1.5 flex justify-center shrink-0">
+              <div className="w-8 h-[3px] rounded-full bg-[#c4d2ff]/28" />
             </div>
 
-            {/* Compact Header + Category Pills */}
-            <div className="shrink-0 px-4 pt-1 pb-3 border-b border-[#c4d2ff]/12 space-y-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <div className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#F8C8A8] truncate">
-                  LỊCH DIỄN · MƠ MÀNG SHOW TAM ĐẢO
-                </div>
+            {/* Ultra-Compact Single-Row Segmented Tabs + Close */}
+            <div className="shrink-0 px-3 pb-2.5 border-b border-[#c4d2ff]/12 flex items-center gap-2">
+              <div
+                className="flex-1 min-w-0 flex items-center p-[3px] rounded-full bg-[#090d22]/85 border border-[#c4d2ff]/16"
+                role="tablist"
+                aria-label="Lọc loại đêm nhạc"
+              >
                 <button
                   type="button"
-                  onClick={() => setShowSheetOpen(false)}
-                  className="w-8 h-8 rounded-full bg-white/[0.08] active:bg-white/[0.16] border border-[#c4d2ff]/20 text-[#FFFBF8] flex items-center justify-center shrink-0 transition"
-                  aria-label="Đóng danh sách show"
+                  role="tab"
+                  aria-selected={sheetCategory === 'ALL'}
+                  onClick={() => setSheetCategory('ALL')}
+                  className={`flex-1 min-w-0 py-1.5 px-2 rounded-full text-[11px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1 ${
+                    sheetCategory === 'ALL'
+                      ? 'bg-[#FFFBF8] text-[#101531] shadow-sm'
+                      : 'text-[#dce3ff]/75 active:text-white'
+                  }`}
                 >
-                  <X className="w-4 h-4" />
+                  <span>Tất cả</span>
+                  <span className="text-[10px] opacity-65 tabular-nums">{v30Catalog.allItems.length}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sheetCategory === 'SPECIAL'}
+                  onClick={() => setSheetCategory('SPECIAL')}
+                  className={`flex-1 min-w-0 py-1.5 px-2 rounded-full text-[11px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1 ${
+                    sheetCategory === 'SPECIAL'
+                      ? 'bg-gradient-to-r from-[#F8C8A8] to-[#F29CC2] text-[#101531] shadow-sm'
+                      : 'text-[#F8C8A8]/90 active:text-[#F8C8A8]'
+                  }`}
+                >
+                  <span>★ Đặc biệt</span>
+                  <span className="text-[10px] opacity-70 tabular-nums">{v30Catalog.specialShows.length}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={sheetCategory === 'REGULAR'}
+                  onClick={() => setSheetCategory('REGULAR')}
+                  className={`flex-1 min-w-0 py-1.5 px-2 rounded-full text-[11px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1 ${
+                    sheetCategory === 'REGULAR'
+                      ? 'bg-[#FFFBF8] text-[#101531] shadow-sm'
+                      : 'text-[#dce3ff]/75 active:text-white'
+                  }`}
+                >
+                  <span>Thường ngày</span>
+                  <span className="text-[10px] opacity-65 tabular-nums">{v30Catalog.regularShows.length}</span>
                 </button>
               </div>
 
-              {/* 3 Sleek Filter Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-                <button
-                  type="button"
-                  onClick={() => setSheetCategory('ALL')}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition ${
-                    sheetCategory === 'ALL'
-                      ? 'bg-[#FFFBF8] text-[#101531] shadow-sm'
-                      : 'bg-white/[0.05] text-[#dce3ff]/80 border border-[#c4d2ff]/16'
-                  }`}
-                >
-                  Tất cả ({v30Catalog.allItems.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSheetCategory('SPECIAL')}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition ${
-                    sheetCategory === 'SPECIAL'
-                      ? 'bg-gradient-to-r from-[#F8C8A8] to-[#F29CC2] text-[#101531] shadow-sm'
-                      : 'bg-white/[0.05] text-[#F8C8A8] border border-[#F8C8A8]/30'
-                  }`}
-                >
-                  ★ Đặc biệt ({v30Catalog.specialShows.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSheetCategory('REGULAR')}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition ${
-                    sheetCategory === 'REGULAR'
-                      ? 'bg-[#FFFBF8] text-[#101531] shadow-sm'
-                      : 'bg-white/[0.05] text-[#dce3ff]/80 border border-[#c4d2ff]/16'
-                  }`}
-                >
-                  Thường ngày ({v30Catalog.regularShows.length})
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowSheetOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/[0.08] active:bg-white/[0.16] border border-[#c4d2ff]/18 text-[#FFFBF8] flex items-center justify-center shrink-0 transition"
+                aria-label="Đóng danh sách show"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
 
             {/* Clean Scrollable Editorial Show List */}
