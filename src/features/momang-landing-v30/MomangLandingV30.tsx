@@ -72,7 +72,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Trời Tam Đảo về đêm có lạnh không và khi trời mưa thì sao?',
-    a: 'Tam Đảo về đêm se lạnh quanh năm (khoảng 15–19°C), bạn nên mang thêm áo khoác mỏng. Khu tầng 1 C có mái kính che mưa, và đội ngũ luôn chuẩn bị sẵn phương án hỗ trợ khách khi thời tiết thay đổi.',
+    a: 'Tam Đảo về đêm se lạnh quanh năm (khoảng 15–19°C), bạn nên mang thêm áo khoác mỏng. Không gian biểu diễn là sân khấu ngoài trời, đội ngũ Mơ Màng Show luôn chuẩn bị sẵn phương án hỗ trợ ô/áo mưa và bạt che khi thời tiết thay đổi.',
   },
   {
     q: 'Thanh toán xong tôi nhận vé điện tử bằng cách nào?',

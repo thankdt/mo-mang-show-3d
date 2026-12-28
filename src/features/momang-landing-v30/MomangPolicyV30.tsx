@@ -30,7 +30,7 @@ const POLICY_SECTIONS = [
       'Khuôn viên Mơ Màng Coffee & Show mở cổng đón khách từ 15:00 để ngắm hoàng hôn; kiểm tra vé và ổn định chỗ ngồi từ 18:00 – 20:00; chương trình biểu diễn chính thức diễn ra từ 20:00 – 22:30.',
       'Quý khách vui lòng lưu giữ và xuất trình vé điện tử QR (từ email xác nhận đặt chỗ thành công) tại cổng check-in và mã Vé Nước tại Quầy Nước.',
       'Vui lòng không mang đồ ăn, nước uống từ bên ngoài vào khu vực tổ chức sân khấu.',
-      'Tam Đảo về đêm thường se lạnh (khoảng 15–19°C), Quý khách nên chuẩn bị thêm áo khoác mỏng. Khu Tầng 1 C có mái kính che mưa và Ban tổ chức luôn có phương án hỗ trợ ô/bạt che khi thời tiết thay đổi.',
+      'Tam Đảo về đêm thường se lạnh (khoảng 15–19°C), Quý khách nên chuẩn bị thêm áo khoác mỏng. Chương trình diễn ra ngoài trời và Ban tổ chức luôn chuẩn bị sẵn phương án hỗ trợ ô/áo mưa hoặc bạt che khi thời tiết thay đổi.',
       'Ban tổ chức không hỗ trợ giải quyết các trường hợp tranh chấp liên quan đến việc mua bán lại, chuyển nhượng hoặc vé không chính chủ.',
     ],
   },

@@ -384,9 +384,9 @@ export function adaptLiveShowsForV30(rawShows: ShowEvent[]): {
     {
       tier: 'Standard',
       name: 'Tiêu chuẩn (Standard)',
-      poeticTag: 'Thoáng rộng & Tầng 1 C',
+      poeticTag: 'Thoáng rộng & Khu C',
       description:
-        'Khu A3 lưới, A5–A6, B1–B3, tầng 1 khu C có mái kính, cánh D9–D10 và dãy E4. Tầm nhìn rộng, hợp đi nhóm bạn và gia đình.',
+        'Khu A3 lưới, A5–A6, B1–B3, khu C (Tầng 1), cánh D9–D10 và dãy E4. Tầm nhìn rộng, hợp đi nhóm bạn và gia đình.',
       colorHex: getShowTierColor(colorRef, 'Standard'),
       regularSeatCount: regularCounts.Standard,
       specialSeatCount: specialCounts.Standard,
