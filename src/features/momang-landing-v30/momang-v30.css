@@ -214,68 +214,176 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 /* ==========================================================================
-   ATMOSPHERIC OPENING INTRO (SOLID TWILIGHT INDIGO — ZERO BLEED-THROUGH!)
+   CHOREOGRAPHED LULULOLA-STYLE TAM ĐẢO SUNSET ONBOARDING
+   Act 1: Rising sunset orb + ambient halo bloom
+   Act 2: Melody wave SVG stroke draw + silk left-to-right wipe for Logo & Wordmark
+   Act 3: Lockup & halo dissolve upward
+   Act 4: Orb flies & scales pixel-perfectly onto the Hero Tam Đảo sun while night melts
    ========================================================================== */
 .mmv30-intro {
   position: fixed;
   inset: 0;
   z-index: 900;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background-color: #0b0f26;
-  background-image:
-    radial-gradient(ellipse 52% 40% at 50% 42%, rgba(242, 156, 194, 0.22) 0%, rgba(74, 122, 232, 0.14) 44%, rgba(11, 15, 38, 0) 78%);
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 0.55s cubic-bezier(0.22, 0.78, 0.22, 1) 0.12s, visibility 0.55s 0.12s;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: clamp(20px, 3vh, 28px);
+  padding: 24px;
+  background-color: #090c1d;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background-color 0.92s cubic-bezier(0.42, 0, 0.25, 1);
 }
 
-.mmv30-intro.is-exiting {
-  opacity: 0;
-  visibility: hidden;
+.mmv30-intro.phase-dock,
+.mmv30-intro.phase-merge {
+  background-color: rgba(9, 12, 29, 0);
+}
+
+.mmv30-intro.phase-merge {
   pointer-events: none;
 }
 
-.mmv30-intro.is-exiting .mmv30-intro-lockup,
-.mmv30-intro.is-exiting .mmv30-intro-skip {
-  opacity: 0;
-  transform: translateY(-6px);
-  transition: opacity 0.24s ease, transform 0.24s ease;
+.mmv30-intro.is-fast {
+  transition-duration: 0.44s;
 }
 
-.mmv30-intro.is-done {
-  display: none;
+.mmv30-ld-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(88vw, 540px);
+  height: min(88vw, 540px);
+  margin-left: calc(min(88vw, 540px) * -0.5);
+  margin-top: calc(min(88vw, 540px) * -0.56);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(248, 200, 168, 0.44) 0%,
+    rgba(242, 156, 194, 0.24) 38%,
+    rgba(74, 122, 232, 0.1) 58%,
+    transparent 70%
+  );
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: mmv30GlowBloom 1.38s cubic-bezier(0.22, 0.8, 0.22, 1) 0.18s both;
+  transition: opacity 0.36s ease;
+}
+
+.mmv30-intro.phase-lift .mmv30-ld-glow,
+.mmv30-intro.phase-dock .mmv30-ld-glow,
+.mmv30-intro.phase-merge .mmv30-ld-glow {
+  opacity: 0 !important;
+}
+
+.mmv30-ld-sun {
+  position: relative;
+  width: min(35vw, 174px);
+  aspect-ratio: 1;
+  margin-top: -5vh;
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  will-change: transform, opacity;
+  transition:
+    transform 1.02s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.54s ease-in-out;
+}
+
+.mmv30-intro.is-fast .mmv30-ld-sun {
+  transition:
+    transform 0.44s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.32s ease-in-out;
+}
+
+.mmv30-intro.phase-dock .mmv30-ld-sun,
+.mmv30-intro.phase-merge .mmv30-ld-sun {
+  transform: translate3d(var(--sun-dx, 0px), var(--sun-dy, 0px), 0) scale(var(--sun-scale, 1));
+}
+
+.mmv30-intro.phase-merge .mmv30-ld-sun {
+  opacity: 0;
+}
+
+.mmv30-ld-sun-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 40% 34%,
+    #fff5e8 0%,
+    #fcd6c0 38%,
+    #f4a3bf 76%,
+    #dc72a4 100%
+  );
+  box-shadow:
+    0 0 84px rgba(244, 163, 191, 0.46),
+    0 0 36px rgba(248, 200, 168, 0.34);
+  will-change: transform, opacity;
+  animation: mmv30SunRise 1.08s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+  transition: box-shadow 0.85s ease;
+}
+
+.mmv30-intro.phase-dock .mmv30-ld-sun-inner,
+.mmv30-intro.phase-merge .mmv30-ld-sun-inner {
+  box-shadow:
+    0 0 24px rgba(248, 200, 168, 0.18),
+    0 0 0 rgba(244, 163, 191, 0);
+}
+
+.mmv30-ld-wave-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.32s ease;
+}
+
+.mmv30-ld-wave {
+  stroke-dasharray: 102;
+  stroke-dashoffset: 102;
+  filter: drop-shadow(0 2px 6px rgba(130, 42, 82, 0.25));
+  animation: mmv30WaveDraw 0.96s cubic-bezier(0.65, 0, 0.35, 1) 0.62s both;
+}
+
+.mmv30-intro.phase-lift .mmv30-ld-wave-svg,
+.mmv30-intro.phase-dock .mmv30-ld-wave-svg,
+.mmv30-intro.phase-merge .mmv30-ld-wave-svg {
+  opacity: 0;
 }
 
 .mmv30-intro-lockup {
+  position: relative;
   text-align: center;
-  animation: mmv30LockupIn 0.85s cubic-bezier(0.2, 0.78, 0.22, 1) both;
+  transition: opacity 0.36s cubic-bezier(0.4, 0, 1, 1), transform 0.38s cubic-bezier(0.4, 0, 1, 1);
+}
+
+.mmv30-intro.phase-lift .mmv30-intro-lockup,
+.mmv30-intro.phase-dock .mmv30-intro-lockup,
+.mmv30-intro.phase-merge .mmv30-intro-lockup {
+  opacity: 0;
+  transform: translateY(-18px);
+}
+
+.mmv30-ld-wipe {
+  clip-path: inset(0 100% 0 0);
+  animation: mmv30SilkWipe 0.86s cubic-bezier(0.65, 0, 0.35, 1) 1.06s both;
 }
 
 .mmv30-intro-logo {
   display: block;
-  height: clamp(58px, 7vw, 76px);
+  height: clamp(46px, 5.8vw, 62px);
   width: auto;
-  margin: 0 auto 20px;
-  filter: drop-shadow(0 12px 28px rgba(242, 156, 194, 0.26));
-}
-
-.mmv30-intro-eyebrow {
-  margin: 0 0 18px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.36em;
-  text-transform: uppercase;
-  color: var(--v30-gold);
+  margin: 0 auto 12px;
+  filter: drop-shadow(0 10px 24px rgba(242, 156, 194, 0.28));
 }
 
 .mmv30-intro-title {
   margin: 0;
   font-family: var(--v30-serif);
   font-weight: 300;
-  font-size: clamp(42px, 5.8vw, 78px);
+  font-size: clamp(36px, 5.4vw, 68px);
   letter-spacing: 0.04em;
   line-height: 1.06;
   color: #fffbf8;
@@ -289,30 +397,15 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   margin-left: 0.08em;
 }
 
-.mmv30-intro-rule {
-  width: clamp(90px, 14vw, 150px);
-  height: 1.5px;
-  margin: 26px auto 18px;
-  background: rgba(206, 218, 255, 0.16);
-  overflow: hidden;
-  border-radius: 99px;
-}
-
-.mmv30-intro-rule span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, #7ea6ff 0%, #f29cc2 52%, #f8c8a8 100%);
-  transform-origin: left;
-  animation: mmv30RuleFill 1.75s cubic-bezier(0.24, 0.65, 0.24, 1) both;
-}
-
 .mmv30-intro-caption {
-  margin: 0;
-  font-size: 10.5px;
+  margin: 14px auto 0;
+  max-width: min(90vw, 480px);
+  font-size: clamp(10px, 1.3vw, 12px);
   font-weight: 500;
-  letter-spacing: 0.34em;
-  color: rgba(226, 232, 255, 0.6);
+  line-height: 1.7;
+  letter-spacing: 0.28em;
+  color: rgba(235, 224, 214, 0.78);
+  animation: mmv30TagGlide 0.6s cubic-bezier(0.22, 1, 0.36, 1) 1.48s both;
 }
 
 .mmv30-intro-skip {
@@ -326,20 +419,148 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   padding: 8px 18px;
   font-size: 12px;
   font-weight: 500;
-  transition: background-color 0.2s, color 0.2s;
+  transition: opacity 0.25s ease, background-color 0.2s, color 0.2s;
 }
 .mmv30-intro-skip:hover {
   background: rgba(242, 156, 194, 0.18);
   color: #fff;
 }
-
-@keyframes mmv30RuleFill {
-  0% { transform: scaleX(0); }
-  100% { transform: scaleX(1); }
+.mmv30-intro.phase-dock .mmv30-intro-skip,
+.mmv30-intro.phase-merge .mmv30-intro-skip {
+  opacity: 0;
+  pointer-events: none;
 }
-@keyframes mmv30LockupIn {
-  0% { opacity: 0; transform: translateY(14px); }
-  100% { opacity: 1; transform: translateY(0); }
+
+@keyframes mmv30SunRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 42%, 0) scale(0.14);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes mmv30GlowBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.68);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.24);
+  }
+}
+
+@keyframes mmv30WaveDraw {
+  0% {
+    stroke-dashoffset: 102;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mmv30SilkWipe {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  100% {
+    clip-path: inset(0 0% 0 0);
+  }
+}
+
+@keyframes mmv30TagGlide {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   HERO MASKED TYPOGRAPHY & PANEL STAGGERED REVEAL (LULULOLA EXPO.OUT)
+   ========================================================================== */
+.mmv30-hl {
+  display: block;
+  overflow: hidden;
+  padding-top: 0.1em;
+  margin-top: -0.1em;
+  padding-bottom: 0.08em;
+}
+
+.mmv30-hl-inner {
+  display: inline-block;
+}
+
+.mmv30-hero.is-awaiting-intro .mmv30-hl-inner {
+  transform: translate3d(0, 114%, 0);
+  opacity: 0;
+}
+
+.mmv30-hero.is-revealed .mmv30-hl-inner {
+  animation: mmv30WordRise 1.05s cubic-bezier(0.16, 1, 0.3, 1) var(--rev-delay, 0.08s) both;
+}
+
+.mmv30-hero.is-awaiting-intro .mmv30-reveal-item {
+  transform: translate3d(0, 24px, 0);
+  opacity: 0;
+}
+
+.mmv30-hero.is-revealed .mmv30-reveal-item {
+  animation: mmv30HeroItemUp 0.88s cubic-bezier(0.16, 1, 0.3, 1) var(--rev-delay, 0.35s) both;
+}
+
+.mmv30-hero.is-awaiting-intro .mmv30-hero-panel {
+  transform: translate3d(0, 38px, 0);
+  opacity: 0;
+}
+
+.mmv30-hero.is-revealed .mmv30-hero-panel {
+  animation: mmv30HeroPanelUp 0.98s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
+}
+
+@keyframes mmv30WordRise {
+  0% {
+    transform: translate3d(0, 114%, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes mmv30HeroItemUp {
+  0% {
+    transform: translate3d(0, 24px, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes mmv30HeroPanelUp {
+  0% {
+    transform: translate3d(0, 38px, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
 }
 
 /* ==========================================================================

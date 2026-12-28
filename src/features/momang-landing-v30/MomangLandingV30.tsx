@@ -17,6 +17,39 @@ export interface MomangLandingV30Props {
 }
 
 type DateFilterKey = 'all' | 'weekend' | '7days' | `month:${string}`;
+type IntroPhase = 'rise' | 'lift' | 'dock' | 'merge' | 'done';
+
+/**
+ * Computes the exact rendered viewport center & diameter of the Tam Đảo sunset disc
+ * inside `hero-desktop.webp` (1920x1080, object-position center 45%) or
+ * `hero-mobile.webp` (1080x2240, object-position center top) using `object-fit: cover` math,
+ * so the onboarding sun flies and docks pixel-perfectly onto the artwork sun on every device!
+ */
+function computeHeroSunTarget(heroEl: HTMLElement | null, isMobile: boolean) {
+  if (!heroEl) return null;
+  const rect = heroEl.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return null;
+
+  const imgW = isMobile ? 1080 : 1920;
+  const imgH = isMobile ? 2240 : 1080;
+  const sunU = isMobile ? 0.24 : 0.31;
+  const sunV = isMobile ? 0.452 : 0.645;
+  const sunDiaFrac = isMobile ? 0.174 : 0.134;
+  const posX = 0.5;
+  const posY = isMobile ? 0.0 : 0.45;
+
+  const scale = Math.max(rect.width / imgW, rect.height / imgH);
+  const drawW = imgW * scale;
+  const drawH = imgH * scale;
+  const offsetX = rect.left + (rect.width - drawW) * posX;
+  const offsetY = rect.top + (rect.height - drawH) * posY;
+
+  return {
+    cx: offsetX + sunU * drawW,
+    cy: offsetY + sunV * drawH,
+    diameter: sunDiaFrac * drawW,
+  };
+}
 
 const FAQ_ITEMS = [
   {
@@ -72,14 +105,23 @@ export function MomangLandingV30({
     tierSummaries,
   } = useMemo(() => adaptLiveShowsForV30(shows), [shows]);
 
-  // Opening intro state (2.2s smooth velvet intro, immediately skippable, skipped on Back)
+  // Choreographed Lululola-style Tam Đảo Sunset Onboarding (skipped on SPA return / reduced motion)
   const shouldRunIntro = useMemo(() => {
     if (skipIntroInitially || typeof window === 'undefined') return false;
     return !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !window.location.hash;
   }, [skipIntroInitially]);
 
-  const [introExiting, setIntroExiting] = useState(!shouldRunIntro);
-  const [introDone, setIntroDone] = useState(!shouldRunIntro);
+  const [introPhase, setIntroPhase] = useState<IntroPhase>(() => (shouldRunIntro ? 'rise' : 'done'));
+  const [introFastExit, setIntroFastExit] = useState(false);
+  const [sunFlight, setSunFlight] = useState<{ dx: number; dy: number; scale: number }>({
+    dx: 0,
+    dy: 0,
+    scale: 1,
+  });
+  const introDone = introPhase === 'done';
+  const heroRevealed = introPhase === 'dock' || introPhase === 'merge' || introPhase === 'done';
+  const introTimersRef = useRef<number[]>([]);
+  const sunOrbRef = useRef<HTMLDivElement>(null);
 
   // Navigation & scroll state
   const [scrolled, setScrolled] = useState(false);
@@ -129,12 +171,13 @@ export function MomangLandingV30({
   }, []);
 
   useEffect(() => {
-    const lock = !introDone || menuOpen || imageLightboxOpen || liveSeatModalOpen;
+    const introLock = introPhase === 'rise' || introPhase === 'lift' || introPhase === 'dock';
+    const lock = introLock || menuOpen || imageLightboxOpen || liveSeatModalOpen;
     document.documentElement.classList.toggle('mmv30-lock-scroll', lock);
     return () => {
       document.documentElement.classList.remove('mmv30-lock-scroll');
     };
-  }, [introDone, menuOpen, imageLightboxOpen, liveSeatModalOpen]);
+  }, [introPhase, menuOpen, imageLightboxOpen, liveSeatModalOpen]);
 
   useEffect(() => {
     const dlg = dialogRef.current;
@@ -146,35 +189,72 @@ export function MomangLandingV30({
     }
   }, [imageLightboxOpen]);
 
-  // Intro timer + Esc skip + failsafe
-  const dismissIntro = useCallback(() => {
-    setIntroExiting(true);
-    window.setTimeout(() => setIntroDone(true), 680);
+  const clearIntroTimers = useCallback(() => {
+    for (const id of introTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    introTimersRef.current = [];
   }, []);
+
+  const triggerSunDock = useCallback(() => {
+    const orbEl = sunOrbRef.current;
+    const isMob = typeof window !== 'undefined' ? window.innerWidth <= 700 : false;
+    const target = computeHeroSunTarget(heroRef.current, isMob);
+    if (orbEl && target) {
+      const orbRect = orbEl.getBoundingClientRect();
+      if (orbRect.width > 0) {
+        setSunFlight({
+          dx: Math.round(target.cx - (orbRect.left + orbRect.width / 2)),
+          dy: Math.round(target.cy - (orbRect.top + orbRect.height / 2)),
+          scale: Number(Math.max(0.25, Math.min(2.2, target.diameter / orbRect.width)).toFixed(4)),
+        });
+      }
+    }
+    setIntroPhase('dock');
+  }, []);
+
+  // Tap-anywhere fast-forward or "Bỏ qua" — glides smoothly into the Hero like Lululola's timeScale(4)
+  const dismissIntro = useCallback(() => {
+    clearIntroTimers();
+    setIntroFastExit(true);
+    if (introPhase === 'rise' || introPhase === 'lift') {
+      triggerSunDock();
+      const tMerge = window.setTimeout(() => setIntroPhase('merge'), 420);
+      const tDone = window.setTimeout(() => setIntroPhase('done'), 760);
+      introTimersRef.current.push(tMerge, tDone);
+    } else {
+      setIntroPhase('done');
+    }
+  }, [clearIntroTimers, introPhase, triggerSunDock]);
 
   useEffect(() => {
     if (!shouldRunIntro) return;
-    const tExit = window.setTimeout(() => setIntroExiting(true), 1650);
-    const tDone = window.setTimeout(() => setIntroDone(true), 2450);
-    const tFail = window.setTimeout(() => {
-      setIntroExiting(true);
-      setIntroDone(true);
-    }, 4500);
+    clearIntroTimers();
+
+    // Exact Lululola-inspired 4-act choreography:
+    // 0.00–2.30s: Sun rises + halo blooms + melody wave draws + silk wipe logo/title + tagline glide
+    // 2.30–2.46s: Text & halo lift away cleanly
+    // 2.46–3.48s: Sun flies & scales directly onto the real Tam Đảo cover sun while curtain melts transparent + Hero cascades in
+    // 3.48–4.02s: Orb seamlessly crossfades into artwork sun -> unmounts
+    const tLift = window.setTimeout(() => setIntroPhase('lift'), 2300);
+    const tDock = window.setTimeout(() => triggerSunDock(), 2460);
+    const tMerge = window.setTimeout(() => setIntroPhase('merge'), 3480);
+    const tDone = window.setTimeout(() => setIntroPhase('done'), 4020);
+    const tFail = window.setTimeout(() => setIntroPhase('done'), 5200);
+    introTimersRef.current.push(tLift, tDock, tMerge, tDone, tFail);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIntroExiting(true);
-        setIntroDone(true);
+        clearIntroTimers();
+        setIntroPhase('done');
       }
     };
     document.addEventListener('keydown', onKey);
     return () => {
-      window.clearTimeout(tExit);
-      window.clearTimeout(tDone);
-      window.clearTimeout(tFail);
+      clearIntroTimers();
       document.removeEventListener('keydown', onKey);
     };
-  }, [shouldRunIntro]);
+  }, [shouldRunIntro, clearIntroTimers, triggerSunDock]);
 
   // Scroll state (header glass + mobile sticky bar + section spy)
   useEffect(() => {
@@ -277,33 +357,66 @@ export function MomangLandingV30({
 
   return (
     <div ref={rootRef} className="mmv30">
-      {/* ATMOSPHERIC EDITORIAL INTRO (PURE TYPOGRAPHY — ZERO FAKE ORB) */}
+      {/* CHOREOGRAPHED LULULOLA-STYLE TAM ĐẢO SUNSET ONBOARDING */}
       {!introDone && (
         <div
           id="mmv30-intro"
-          className={`mmv30-intro${introExiting ? ' is-exiting' : ''}`}
+          className={`mmv30-intro phase-${introPhase}${introFastExit ? ' is-fast' : ''}`}
+          role="presentation"
           aria-label="Mở đầu Mơ Màng Show Tam Đảo"
+          onClick={dismissIntro}
         >
-          <div className="mmv30-intro-lockup">
-            <img
-              src="/images/brand/logo-momang.webp"
-              alt="Logo Mơ Màng Show Tam Đảo"
-              className="mmv30-intro-logo"
-            />
-            <p className="mmv30-intro-eyebrow">TAM ĐẢO · PHÚ THỌ</p>
-            <p className="mmv30-intro-title">
-              MƠ MÀNG <em>Show</em>
-            </p>
-            <div className="mmv30-intro-rule" aria-hidden="true">
-              <span />
+          <div className="mmv30-ld-glow" aria-hidden="true" />
+
+          <div
+            ref={sunOrbRef}
+            className="mmv30-ld-sun"
+            style={
+              {
+                '--sun-dx': `${sunFlight.dx}px`,
+                '--sun-dy': `${sunFlight.dy}px`,
+                '--sun-scale': String(sunFlight.scale),
+              } as React.CSSProperties
+            }
+            aria-hidden="true"
+          >
+            <div className="mmv30-ld-sun-inner">
+              <svg className="mmv30-ld-wave-svg" viewBox="0 0 200 200" fill="none">
+                <path
+                  className="mmv30-ld-wave"
+                  pathLength={100}
+                  d="M24 114 C44 114, 52 78, 70 78 C88 78, 92 126, 110 126 C128 126, 136 86, 154 92 C166 96, 172 108, 180 108"
+                  stroke="#FFFBF8"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </div>
-            <p className="mmv30-intro-caption">ÂM NHẠC · ẨM THỰC · NGƯỜI THƯƠNG</p>
           </div>
+
+          <div className="mmv30-intro-lockup">
+            <div className="mmv30-ld-wipe">
+              <img
+                src="/images/brand/logo-momang.webp"
+                alt="Logo Mơ Màng Show Tam Đảo"
+                className="mmv30-intro-logo"
+              />
+              <p className="mmv30-intro-title">
+                MƠ MÀNG <em>Show</em>
+              </p>
+            </div>
+            <p className="mmv30-intro-caption">TAM ĐẢO · ÂM NHẠC · ẨM THỰC · NGƯỜI THƯƠNG</p>
+          </div>
+
           <button
             type="button"
             id="mmv30-intro-skip"
             className="mmv30-intro-skip"
-            onClick={dismissIntro}
+            onClick={(e) => {
+              e.stopPropagation();
+              dismissIntro();
+            }}
           >
             Bỏ qua
           </button>
@@ -469,7 +582,12 @@ export function MomangLandingV30({
 
       <main>
         {/* HERO — LULULOLA EDITORIAL LAYOUT + UNCROPPED TAM ĐẢO TWILIGHT ARTWORK */}
-        <section ref={heroRef} id="home" className="mmv30-hero" aria-labelledby="mmv30-h1">
+        <section
+          ref={heroRef}
+          id="home"
+          className={`mmv30-hero${shouldRunIntro ? (heroRevealed ? ' is-revealed' : ' is-awaiting-intro') : ''}`}
+          aria-labelledby="mmv30-h1"
+        >
           <img
             src="/landing-v30/hero-desktop.webp?v=3"
             alt=""
@@ -487,17 +605,26 @@ export function MomangLandingV30({
 
           <div className="mmv30-hero-grid">
             <div className="mmv30-hero-copy">
-              <p className="mmv30-kicker">MƠ MÀNG SHOW · TAM ĐẢO</p>
+              <p className="mmv30-kicker mmv30-reveal-item" style={{ '--rev-delay': '0.32s' } as React.CSSProperties}>
+                MƠ MÀNG SHOW · TAM ĐẢO
+              </p>
               <h1 id="mmv30-h1" className="mmv30-hero-h1">
-                Đêm nhạc
-                <br />
-                trên mây.
+                <span className="mmv30-hl">
+                  <span className="mmv30-hl-inner" style={{ '--rev-delay': '0.08s' } as React.CSSProperties}>
+                    Đêm nhạc
+                  </span>
+                </span>
+                <span className="mmv30-hl">
+                  <span className="mmv30-hl-inner" style={{ '--rev-delay': '0.18s' } as React.CSSProperties}>
+                    trên mây.
+                  </span>
+                </span>
               </h1>
-              <p className="mmv30-hero-desc">
+              <p className="mmv30-hero-desc mmv30-reveal-item" style={{ '--rev-delay': '0.42s' } as React.CSSProperties}>
                 Một chút hoàng hôn, những giai điệu yêu thích và người mình thương — giữa thị trấn
                 mây Tam Đảo.
               </p>
-              <div className="mmv30-hero-actions">
+              <div className="mmv30-hero-actions mmv30-reveal-item" style={{ '--rev-delay': '0.52s' } as React.CSSProperties}>
                 <a
                   href={nearestShow ? `/${encodeURIComponent(nearestShow.slug)}` : '/'}
                   className="mmv30-btn mmv30-btn-ivory"
