@@ -83,6 +83,83 @@ const FAQ_ITEMS = [
 
 const FAQ_COLORS = ['#F29CC2', '#F8C8A8', '#7EA6FF', '#5ED2C0', '#F8C8A8', '#F29CC2'];
 
+interface MarqueePhotoItem {
+  src: string;
+  alt: string;
+  variant: 'tall' | 'wide' | 'med';
+  objectPosition?: string;
+}
+
+const MARQUEE_ROW_TOP: MarqueePhotoItem[] = [
+  {
+    src: '/images/official/gallery-01.webp',
+    alt: 'Sân khấu Mơ Màng Show Tam Đảo lúc hoàng hôn chạng vạng',
+    variant: 'tall',
+    objectPosition: 'center 45%',
+  },
+  {
+    src: '/images/official/gallery-02.webp',
+    alt: 'Toàn cảnh sân khấu bậc gỗ vàng và bảng hiệu Mơ Màng Show',
+    variant: 'wide',
+  },
+  {
+    src: '/landing-v29/grill-illustration.webp',
+    alt: 'Tiệm Nướng Mơ Màng Tam Đảo bên bếp than hồng ấm áp',
+    variant: 'med',
+  },
+  {
+    src: '/images/official/gallery-03.webp',
+    alt: 'Khoảnh khắc giao lưu nghệ sĩ dưới tán thông Tam Đảo',
+    variant: 'tall',
+    objectPosition: 'center 22%',
+  },
+  {
+    src: '/landing-v29/venue-overview.webp',
+    alt: 'Khán đài 3 tầng lung linh ánh đèn giữa rừng thông Tam Đảo',
+    variant: 'wide',
+  },
+  {
+    src: '/landing-v30/visit-sparkle.webp',
+    alt: 'Không gian đêm nhạc ngoài trời lung linh tại Mơ Màng Show',
+    variant: 'med',
+  },
+];
+
+const MARQUEE_ROW_BOTTOM: MarqueePhotoItem[] = [
+  {
+    src: '/images/official/gallery-08-glass-canopy.webp',
+    alt: 'Sân khấu mái kính tròn có đèn đám mây Mơ Màng Show',
+    variant: 'wide',
+  },
+  {
+    src: '/images/official/gallery-04.webp',
+    alt: 'Khoảnh khắc ca sĩ hát live trong làn sương vàng dưới tán thông Tam Đảo',
+    variant: 'tall',
+    objectPosition: 'center 20%',
+  },
+  {
+    src: '/landing-v29/venue-audience.webp',
+    alt: 'Khán giả kín khán đài thưởng thức đêm nhạc trên mây',
+    variant: 'wide',
+  },
+  {
+    src: '/landing-v30/house-hd.webp',
+    alt: 'Mơ Màng House Tam Đảo — không gian nghỉ dưỡng nhà tròn kính giữa rừng thông',
+    variant: 'med',
+  },
+  {
+    src: '/images/official/gallery-07-audience-3tier.webp',
+    alt: 'Góc nhìn từ sân khấu ra biển khán giả 3 tầng Mơ Màng Show',
+    variant: 'tall',
+    objectPosition: '58% 28%',
+  },
+  {
+    src: '/images/official/gallery-06-night-bowl.webp',
+    alt: 'Không gian đêm nhạc ngoài trời 3 tầng rực rỡ ánh đèn',
+    variant: 'wide',
+  },
+];
+
 const MAPS_URL =
   'https://www.google.com/maps?q=FJ3R+5C+M%C6%A1+M%C3%A0ng+Coffee+%26+Show+Tam+%C4%90%E1%BA%A3o,+Tam+%C4%90%E1%BA%A3o,+Ph%C3%BA+Th%E1%BB%8D&ftid=0x3134e7230f2f6cb3:0x879a14fe1dc8956c';
 
@@ -1084,65 +1161,80 @@ export function MomangLandingV30({
                 mây Tam Đảo qua{'\u00A0'}ô{'\u00A0'}kính.
               </p>
             </div>
+          </div>
 
-            {/* Crisp 2-Row Authentic Mơ Màng Show Tam Đảo Gallery (Original HD Ratios — Zero Blur!) */}
-            <div className="mmv30-gallery-stack">
-              <div className="mmv30-gallery-row mmv30-gallery-row-1">
-                <figure className="mmv30-mosaic-frame mmv30-gal-r1-1" style={{ margin: 0 }}>
-                  <img
-                    src="/images/official/gallery-01.webp"
-                    alt="Sân khấu Mơ Màng Show Tam Đảo lúc hoàng hôn chạng vạng"
-                    loading="lazy"
-                  />
-                </figure>
-                <figure className="mmv30-mosaic-frame mmv30-gal-r1-2" style={{ margin: 0 }}>
-                  <img
-                    src="/images/official/gallery-02.webp"
-                    alt="Toàn cảnh sân khấu bậc gỗ vàng và bảng hiệu Mơ Màng Show"
-                    loading="lazy"
-                  />
-                </figure>
-                <figure className="mmv30-mosaic-frame mmv30-gal-r1-3" style={{ margin: 0 }}>
-                  <img
-                    src="/landing-v29/venue-overview.webp"
-                    alt="Khán đài 3 tầng lung linh ánh đèn giữa rừng thông Tam Đảo"
-                    loading="lazy"
-                  />
-                </figure>
-              </div>
-
-              <div className="mmv30-gallery-row mmv30-gallery-row-2">
-                <figure className="mmv30-mosaic-frame mmv30-gal-r2-1" style={{ margin: 0 }}>
-                  <img
-                    src="/images/official/gallery-08-glass-canopy.webp"
-                    alt="Sân khấu mái kính tròn có đèn đám mây Mơ Màng Show"
-                    loading="lazy"
-                  />
-                </figure>
-                <figure className="mmv30-mosaic-frame mmv30-gal-r2-2" style={{ margin: 0 }}>
-                  <img
-                    src="/images/official/gallery-04.webp"
-                    alt="Khoảnh khắc ca sĩ hát live dưới tán thông Tam Đảo"
-                    loading="lazy"
-                  />
-                </figure>
-                <figure className="mmv30-mosaic-frame mmv30-gal-r2-3" style={{ margin: 0 }}>
-                  <img
-                    src="/landing-v29/venue-audience.webp"
-                    alt="Khán giả kín khán đài thưởng thức đêm nhạc trên mây"
-                    loading="lazy"
-                  />
-                </figure>
-                <figure className="mmv30-mosaic-frame mmv30-gal-r2-4" style={{ margin: 0 }}>
-                  <img
-                    src="/images/official/gallery-06-night-bowl.webp"
-                    alt="Không gian đêm nhạc ngoài trời 3 tầng Mơ Màng Show"
-                    loading="lazy"
-                  />
-                </figure>
+          {/* Full-Bleed Dual-Row Opposite-Direction Editorial Infinite Marquee (60fps GPU) */}
+          <div
+            className="mmv30-marquee-gallery"
+            role="region"
+            aria-label="Khoảnh khắc Mơ Màng Show, Tiệm Nướng và Mơ Màng House Tam Đảo"
+          >
+            <div className="mmv30-marquee-row is-top">
+              <div className="mmv30-marquee-track is-left">
+                {[0, 1].map((dupIdx) => (
+                  <div
+                    key={dupIdx}
+                    className="mmv30-marquee-set"
+                    aria-hidden={dupIdx === 1 ? 'true' : undefined}
+                  >
+                    {MARQUEE_ROW_TOP.map((photo, idx) => (
+                      <figure
+                        key={`top-${dupIdx}-${idx}`}
+                        className={`mmv30-marquee-card is-${photo.variant}`}
+                      >
+                        <img
+                          src={photo.src}
+                          alt={dupIdx === 0 ? photo.alt : ''}
+                          decoding="async"
+                          fetchPriority="low"
+                          draggable={false}
+                          style={
+                            photo.objectPosition
+                              ? { objectPosition: photo.objectPosition }
+                              : undefined
+                          }
+                        />
+                      </figure>
+                    ))}
+                  </div>
+                ))}
               </div>
             </div>
 
+            <div className="mmv30-marquee-row is-bottom">
+              <div className="mmv30-marquee-track is-right">
+                {[0, 1].map((dupIdx) => (
+                  <div
+                    key={dupIdx}
+                    className="mmv30-marquee-set"
+                    aria-hidden={dupIdx === 1 ? 'true' : undefined}
+                  >
+                    {MARQUEE_ROW_BOTTOM.map((photo, idx) => (
+                      <figure
+                        key={`bot-${dupIdx}-${idx}`}
+                        className={`mmv30-marquee-card is-${photo.variant}`}
+                      >
+                        <img
+                          src={photo.src}
+                          alt={dupIdx === 0 ? photo.alt : ''}
+                          decoding="async"
+                          fetchPriority="low"
+                          draggable={false}
+                          style={
+                            photo.objectPosition
+                              ? { objectPosition: photo.objectPosition }
+                              : undefined
+                          }
+                        />
+                      </figure>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="mmv30-shell">
             {/* Two Luxury Hospitality Cards with Crisp HD Featured Photos */}
             <div className="mmv30-hospitality-grid">
               <article id="tiem-nuong" className="mmv30-hosp-card">
