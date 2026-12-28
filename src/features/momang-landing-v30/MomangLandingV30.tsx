@@ -14,6 +14,7 @@ export interface MomangLandingV30Props {
   onOpenMyTickets: () => void;
   onOpenSchedule: () => void;
   onOpenPolicy?: () => void;
+  onOpenRules?: () => void;
   onOpenSellerPortal?: () => void;
 }
 
@@ -92,6 +93,7 @@ export function MomangLandingV30({
   onOpenMyTickets,
   onOpenSchedule,
   onOpenPolicy,
+  onOpenRules,
   onOpenSellerPortal,
 }: MomangLandingV30Props) {
   const shows = useVenueStore((s) => s.shows);
@@ -1580,6 +1582,19 @@ export function MomangLandingV30({
                     </a>
                   </li>
                 )}
+                {onOpenRules && (
+                  <li>
+                    <a
+                      href="/quy-dinh-tham-gia-show"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenRules();
+                      }}
+                    >
+                      Quy định tham gia show
+                    </a>
+                  </li>
+                )}
                 {onOpenSellerPortal && (
                   <li>
                     <a
@@ -1663,6 +1678,18 @@ export function MomangLandingV30({
                   }}
                 >
                   Điều khoản và chính sách
+                </a>
+              )}
+              {onOpenRules && (
+                <a
+                  href="/quy-dinh-tham-gia-show"
+                  className="mmv30-ft-policy-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenRules();
+                  }}
+                >
+                  Quy định tham gia show
                 </a>
               )}
             </div>

@@ -5,6 +5,7 @@ export interface MomangPolicyV30Props {
   onBackHome: () => void;
   onOpenSchedule: () => void;
   onOpenMyTickets: () => void;
+  onOpenRules?: () => void;
   onOpenSellerPortal?: () => void;
 }
 
@@ -73,6 +74,7 @@ export function MomangPolicyV30({
   onBackHome,
   onOpenSchedule,
   onOpenMyTickets,
+  onOpenRules,
   onOpenSellerPortal,
 }: MomangPolicyV30Props) {
   const [scrolled, setScrolled] = useState(false);
@@ -149,6 +151,17 @@ export function MomangPolicyV30({
             >
               Điều khoản &amp; Chính sách
             </a>
+            {onOpenRules && (
+              <a
+                href="/quy-dinh-tham-gia-show"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenRules();
+                }}
+              >
+                Quy định tham gia show
+              </a>
+            )}
             <a
               href="/?view=my-tickets"
               onClick={(e) => {
@@ -205,6 +218,18 @@ export function MomangPolicyV30({
           >
             Toàn bộ lịch diễn
           </a>
+          {onOpenRules && (
+            <a
+              href="/quy-dinh-tham-gia-show"
+              onClick={(e) => {
+                e.preventDefault();
+                setMenuOpen(false);
+                onOpenRules();
+              }}
+            >
+              Quy định tham gia show
+            </a>
+          )}
           <a
             href="/?view=my-tickets"
             onClick={(e) => {
@@ -318,6 +343,18 @@ export function MomangPolicyV30({
           <div className="mmv30-footer-bottom" style={{ paddingTop: 0 }}>
             <span>© 2026 Mơ Màng Coffee &amp; Show · Tam Đảo</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              {onOpenRules && (
+                <a
+                  href="/quy-dinh-tham-gia-show"
+                  className="mmv30-back-top"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenRules();
+                  }}
+                >
+                  Quy định tham gia show
+                </a>
+              )}
               {onOpenSellerPortal && (
                 <button
                   type="button"

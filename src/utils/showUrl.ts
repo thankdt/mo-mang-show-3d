@@ -3,6 +3,7 @@ import type { ShowEvent } from '@/types/venue';
 export const LANDING_HOME_PATH = '/';
 export const SCHEDULE_PAGE_PATH = '/lich-dien';
 export const POLICY_PAGE_PATH = '/chinh-sach';
+export const RULES_PAGE_PATH = '/quy-dinh-tham-gia-show';
 export const LANDING_PREVIEW_PATH = '/trang-chu-moi';
 export const SCHEDULE_PREVIEW_PATH = '/lich-dien-moi';
 
@@ -52,6 +53,11 @@ export function isPolicyPreviewPath(pathname: string): boolean {
   return clean === POLICY_PAGE_PATH;
 }
 
+export function isRulesPreviewPath(pathname: string): boolean {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase();
+  return clean === RULES_PAGE_PATH;
+}
+
 export const RESERVED_STOREFRONT_PATHS = new Set([
   '',
   '/',
@@ -61,6 +67,7 @@ export const RESERVED_STOREFRONT_PATHS = new Set([
   '/theq',
   SCHEDULE_PAGE_PATH,
   POLICY_PAGE_PATH,
+  RULES_PAGE_PATH,
   LANDING_PREVIEW_PATH,
   SCHEDULE_PREVIEW_PATH,
 ]);

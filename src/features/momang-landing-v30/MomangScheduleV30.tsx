@@ -10,6 +10,7 @@ export interface MomangScheduleV30Props {
   onSelectShow3D: (show: ShowEvent) => void;
   onOpenMyTickets: () => void;
   onOpenPolicy?: () => void;
+  onOpenRules?: () => void;
   onOpenSellerPortal?: () => void;
 }
 
@@ -43,6 +44,7 @@ export function MomangScheduleV30({
   onSelectShow3D,
   onOpenMyTickets,
   onOpenPolicy,
+  onOpenRules,
   onOpenSellerPortal,
 }: MomangScheduleV30Props) {
   const shows = useVenueStore((s) => s.shows);
@@ -803,6 +805,18 @@ export function MomangScheduleV30({
                   }}
                 >
                   Điều khoản và chính sách
+                </a>
+              )}
+              {onOpenRules && (
+                <a
+                  href="/quy-dinh-tham-gia-show"
+                  className="mmv30-back-top"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenRules();
+                  }}
+                >
+                  Quy định tham gia show
                 </a>
               )}
               {onOpenSellerPortal && (
