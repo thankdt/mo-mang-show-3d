@@ -1058,10 +1058,10 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 .mmv30-center-head .mmv30-kicker-accent {
-  margin: 0 0 12px;
+  margin: 0 auto 16px;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
   color: var(--v30-gold);
 }
@@ -1072,13 +1072,13 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   font-family: var(--v30-serif);
   font-weight: 400;
   font-size: clamp(36px, 5vw, 72px);
-  line-height: 1.04;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   color: #fffbf8;
 }
 
-.mmv30-center-head p {
-  margin: 14px auto 0;
+.mmv30-center-head p:not(.mmv30-kicker-accent) {
+  margin: 16px auto 0;
   font-size: 15px;
   color: var(--v30-muted-dark);
   max-width: 560px;
@@ -1634,11 +1634,11 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   margin: 0 auto 56px;
 }
 
-.mmv30-cream-kicker {
-  margin: 0 0 12px;
+.mmv30-cream-head .mmv30-cream-kicker {
+  margin: 0 auto 18px;
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
   color: var(--v30-rose-deep);
 }
@@ -1648,13 +1648,13 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   font-family: var(--v30-serif);
   font-weight: 400;
   font-size: clamp(36px, 5vw, 72px);
-  line-height: 1.04;
+  line-height: 1.12;
   letter-spacing: -0.02em;
   color: var(--v30-ink-warm);
 }
 
-.mmv30-cream-head p {
-  margin: 16px auto 0;
+.mmv30-cream-head p:not(.mmv30-cream-kicker) {
+  margin: 18px auto 0;
   font-size: 15.5px;
   color: var(--v30-muted-light);
   max-width: 560px;
@@ -4278,6 +4278,24 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   .mmv30-cream-band {
     padding: 72px 0 76px;
   }
+  .mmv30-cream-head {
+    margin-bottom: 40px;
+  }
+  .mmv30-cream-head .mmv30-cream-kicker,
+  .mmv30-center-head .mmv30-kicker-accent {
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    margin-bottom: 14px;
+    white-space: nowrap;
+  }
+  .mmv30-cream-head h2 {
+    font-size: clamp(34px, 9.2vw, 44px);
+    line-height: 1.14;
+  }
+  .mmv30-cream-head p:not(.mmv30-cream-kicker) {
+    margin-top: 14px;
+    font-size: 14.5px;
+  }
   .mmv30-hosp-actions {
     flex-direction: column;
     align-items: stretch;
@@ -4423,6 +4441,11 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 
 /* Narrow Phones (<= 385px, e.g. iPhone SE / Android 360px): stack Hero dual CTAs for zero squeeze */
 @media (max-width: 385px) {
+  .mmv30-cream-head .mmv30-cream-kicker,
+  .mmv30-center-head .mmv30-kicker-accent {
+    font-size: 9.8px;
+    letter-spacing: 0.11em;
+  }
   .mmv30-hero-actions {
     grid-template-columns: 1fr;
   }
