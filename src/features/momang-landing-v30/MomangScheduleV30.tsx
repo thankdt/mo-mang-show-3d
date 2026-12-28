@@ -775,7 +775,7 @@ export function MomangScheduleV30({
                   Cần đặt bàn nhóm đông hoặc hỗ trợ chọn vị trí riêng tư?
                 </p>
                 <span className="mmv30-ft-banner-sub">
-                  Hotline đặt vé &amp; lưu trú: 0963 310 889 · Đặt bàn Tiệm Nướng: 0814 886 655
+                  Hotline đặt vé, Tiệm Nướng &amp; lưu trú: 0963 310 889
                 </span>
               </div>
             </div>

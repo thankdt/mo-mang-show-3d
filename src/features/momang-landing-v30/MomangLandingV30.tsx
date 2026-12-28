@@ -1146,11 +1146,11 @@ export function MomangLandingV30({
                     <span>Đặt bàn trước giữ chỗ đẹp</span>
                   </div>
                   <div className="mmv30-hosp-actions">
-                    <a href="tel:0814886655" className="mmv30-btn mmv30-btn-dark">
+                    <a href="tel:0963310889" className="mmv30-btn mmv30-btn-dark">
                       Đặt bàn Tiệm Nướng
                     </a>
-                    <a href="tel:0814886655" className="mmv30-hosp-phone">
-                      0814 886 655
+                    <a href="tel:0963310889" className="mmv30-hosp-phone">
+                      0963 310 889
                     </a>
                   </div>
                 </div>
@@ -1591,13 +1591,12 @@ export function MomangLandingV30({
 
             {/* Col 4: Direct Support & E-Ticket Card */}
             <div className="mmv30-ft-support-card">
-              <span className="mmv30-ft-support-kicker">HỖ TRỢ ĐẶT VÉ &amp; LƯU TRÚ</span>
+              <span className="mmv30-ft-support-kicker">ĐẶT VÉ · TIỆM NƯỚNG · LƯU TRÚ</span>
               <a href="tel:0963310889" className="mmv30-ft-hotline">
                 0963 310 889
               </a>
               <p className="mmv30-ft-support-row">
-                Đặt bàn Tiệm Nướng:{' '}
-                <a href="tel:0814886655">0814 886 655</a>
+                Hỗ trợ đặt chỗ show, bàn Tiệm Nướng &amp; Mơ Màng House
               </p>
               <div className="mmv30-ft-divider" aria-hidden="true" />
               <p className="mmv30-ft-trust-note">
