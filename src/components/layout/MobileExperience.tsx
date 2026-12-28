@@ -734,17 +734,17 @@ export function MobileExperience() {
                   type="button"
                   onClick={handleSwitchTo2D}
                   className="glass-pill border border-[#E8B951]/45 rounded-full px-2.5 py-1.5 flex items-center gap-1 text-[10.5px] font-bold text-[#F9DE91] active:scale-95 transition whitespace-nowrap"
-                  aria-label="Quay về sơ đồ vé 2D"
+                  aria-label="Quay về Sơ đồ 2D"
                 >
                   <MapIcon className="w-3.5 h-3.5 shrink-0" />
-                  <span>2D</span>
+                  <span>Sơ đồ 2D</span>
                 </button>
               )}
 
               <button
                 type="button"
                 onClick={cycleMood}
-                className="glass-pill rounded-full px-2.5 py-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-[#F9DE91] active:scale-95 transition whitespace-nowrap"
+                className="glass-pill rounded-full px-2 min-[430px]:px-2.5 py-1.5 flex items-center gap-1 text-[10.5px] font-semibold text-[#F9DE91] active:scale-95 transition whitespace-nowrap"
                 aria-label="Chuyển ánh sáng Đêm / Hoàng hôn / Ngày"
               >
                 {lightingMood === 'night' ? (
@@ -754,7 +754,7 @@ export function MobileExperience() {
                 ) : (
                   <Sun className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span className="hidden min-[380px]:inline">{MOOD_LABEL[lightingMood]}</span>
+                <span className="hidden min-[430px]:inline">{MOOD_LABEL[lightingMood]}</span>
               </button>
 
               <button
