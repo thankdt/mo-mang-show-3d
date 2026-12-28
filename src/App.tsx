@@ -739,6 +739,7 @@ export function App() {
   const handleLandingOpenMyTickets = () => {
     setLandingVisitedOnce(true);
     skipNextUrlPushRef.current = true;
+    setHasPickedShow(false);
     setActiveNav('my-tickets');
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(buildCleanShowSearch(window.location.search));

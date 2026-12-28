@@ -138,8 +138,8 @@ export function findShowBySlugOrId(
 }
 
 /**
- * Strips one-shot `?show=` / `?showId=` query params after canonicalizing the path
- * to `/<slug>`, while strictly preserving `?ref=`, `?agency=`, UTM params, etc.
+ * Strips one-shot `?show=`, `?showId=`, and `?view=` query params after canonicalizing the path
+ * to `/`, `/lich-dien`, or `/<slug>`, while strictly preserving `?ref=`, `?agency=`, UTM params, etc.
  */
 export function buildCleanShowSearch(search: string): string {
   if (!search) return '';
@@ -147,6 +147,7 @@ export function buildCleanShowSearch(search: string): string {
     const params = new URLSearchParams(search);
     params.delete('show');
     params.delete('showId');
+    params.delete('view');
     const serialized = params.toString();
     return serialized ? `?${serialized}` : '';
   } catch {
