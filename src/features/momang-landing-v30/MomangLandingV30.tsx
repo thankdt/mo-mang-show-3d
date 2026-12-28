@@ -381,17 +381,13 @@ export function MomangLandingV30({
             aria-hidden="true"
           >
             <div className="mmv30-ld-sun-inner">
-              <svg className="mmv30-ld-wave-svg" viewBox="0 0 200 200" fill="none">
-                <path
-                  className="mmv30-ld-wave"
-                  pathLength={100}
-                  d="M24 114 C44 114, 52 78, 70 78 C88 78, 92 126, 110 126 C128 126, 136 86, 154 92 C166 96, 172 108, 180 108"
-                  stroke="#FFFBF8"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <img
+                src="/landing-v30/momang-script-white.webp"
+                alt=""
+                className="mmv30-ld-script"
+                loading="eager"
+                decoding="sync"
+              />
             </div>
           </div>
 
