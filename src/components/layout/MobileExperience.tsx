@@ -33,6 +33,7 @@ import {
 import { MoMangLogo } from '@/components/ui/MoMangLogo';
 import { formatShowDisplayName, SmartPosterImage } from '@/components/ui/SmartPosterImage';
 import { getSavedSellerSession } from '@/services/sellerPortalApi';
+import { adaptLiveShowsForV30 } from '@/features/momang-landing-v30/v30Adapter';
 
 // Lazy-load the 2D floorplan & sidebar chunk so Mobile Show Picker renders with minimal JS parse time,
 // then silently prefetch it during idle right after first paint for 0ms tap latency!
@@ -133,6 +134,8 @@ export function MobileExperience() {
   const setHasPickedShow = useVenueStore((s) => s.setHasPickedShow);
 
   const [showSheetOpen, setShowSheetOpen] = useState(false);
+  const [sheetQuery, setSheetQuery] = useState('');
+  const [sheetCategory, setSheetCategory] = useState<'ALL' | 'SPECIAL' | 'REGULAR'>('ALL');
   const [menuSheetOpen, setMenuSheetOpen] = useState(false);
   const [homeQuery, setHomeQuery] = useState('');
   const [homeCategory, setHomeCategory] = useState<ShowCategoryFilter>('ALL');
@@ -159,6 +162,26 @@ export function MobileExperience() {
   }, []);
 
   const visibleShows = useMemo(() => filterVisiblePublicShows(shows), [shows]);
+  const v30Catalog = useMemo(() => adaptLiveShowsForV30(shows), [shows]);
+  const filteredSheetShows = useMemo(() => {
+    const q = sheetQuery
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .trim();
+    return v30Catalog.allItems.filter((item) => {
+      if (sheetCategory === 'SPECIAL' && !item.isSpecial) return false;
+      if (sheetCategory === 'REGULAR' && item.isSpecial) return false;
+      if (!q) return true;
+      const hay = `${item.titleClean} ${item.subtitleClean} ${item.dayMonthShort} ${item.weekdayShort} ${item.raw.title} ${item.raw.artist}`
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd');
+      return hay.includes(q);
+    });
+  }, [v30Catalog.allItems, sheetCategory, sheetQuery]);
 
   // Precompute available seat counts only for shows missing server-provided `availableCount`
   const availableByShow = useMemo(() => {
@@ -1058,105 +1081,222 @@ export function MobileExperience() {
       )}
 
       {/* ====================================================================
-          6. MOBILE 5-SHOW PICKER BOTTOM SHEET
+          6. LUXURY TAM ĐẢO TWILIGHT SHOW SWITCHER BOTTOM SHEET
          ==================================================================== */}
       {showSheetOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex flex-col justify-end"
+          className="fixed inset-0 z-[120] bg-[#050816]/80 backdrop-blur-md flex flex-col justify-end"
           onClick={() => setShowSheetOpen(false)}
         >
           <div
-            className="mobile-sheet-glass w-full max-h-[80dvh] rounded-t-[28px] flex flex-col overflow-hidden pb-safe"
+            className="w-full max-h-[86dvh] rounded-t-[28px] bg-gradient-to-b from-[#151c40] via-[#0f1433] to-[#0a0e24] border-t border-[#c4d2ff]/22 shadow-[0_-24px_80px_rgba(3,5,18,0.92)] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
+            {/* Drag Indicator */}
             <div className="pt-2.5 pb-1 flex justify-center shrink-0">
-              <div className="w-10 h-1 rounded-full bg-white/25" />
+              <div className="w-10 h-1 rounded-full bg-[#c4d2ff]/30" />
             </div>
-            <div className="flex items-center justify-between px-4 pb-3 border-b border-white/10">
-              <div>
-                <div className="text-[10px] uppercase tracking-[0.2em] text-[#E8B951] font-semibold">
-                  Mơ Màng Show Tam Đảo
+
+            {/* Editorial Header + Search + Category Pills */}
+            <div className="shrink-0 px-4 pt-1 pb-3 border-b border-[#c4d2ff]/12 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F8C8A8]">
+                    LỊCH DIỄN · MƠ MÀNG SHOW TAM ĐẢO
+                  </div>
+                  <div className="flex items-baseline gap-2 mt-0.5">
+                    <h3 className="font-editorial text-[21px] leading-tight font-semibold text-[#FFFBF8]">
+                      Chọn đêm nhạc
+                    </h3>
+                    <span className="text-[11px] font-medium text-[#c4d2ff]/65">
+                      {v30Catalog.allItems.length} đêm mở bán
+                    </span>
+                  </div>
                 </div>
-                <h3 className="text-sm font-bold text-white">Chọn đêm nhạc ({visibleShows.length} show)</h3>
+                <button
+                  type="button"
+                  onClick={() => setShowSheetOpen(false)}
+                  className="w-9 h-9 rounded-full bg-white/[0.08] active:bg-white/[0.16] border border-[#c4d2ff]/20 text-[#FFFBF8] flex items-center justify-center shrink-0 transition"
+                  aria-label="Đóng danh sách show"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowSheetOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center"
-                aria-label="Đóng danh sách show"
-              >
-                <X className="w-4 h-4" />
-              </button>
+
+              {/* Compact Search Input */}
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#F8C8A8]/75" />
+                <input
+                  type="search"
+                  value={sheetQuery}
+                  onChange={(e) => setSheetQuery(e.target.value)}
+                  placeholder="Tìm ca sĩ, ngày diễn (vd: 01/01, Khắc Việt)..."
+                  className="w-full h-9 pl-9 pr-8 rounded-full bg-[#090d22]/85 border border-[#c4d2ff]/18 focus:border-[#F29CC2]/70 focus:outline-none text-[12.5px] text-[#FFFBF8] placeholder:text-[#b8c4ee]/45"
+                />
+                {sheetQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSheetQuery('')}
+                    aria-label="Xóa từ khóa"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white/10 text-white/80 flex items-center justify-center"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+
+              {/* 3 Sleek Filter Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
+                <button
+                  type="button"
+                  onClick={() => setSheetCategory('ALL')}
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition ${
+                    sheetCategory === 'ALL'
+                      ? 'bg-[#FFFBF8] text-[#101531] shadow-sm'
+                      : 'bg-white/[0.05] text-[#dce3ff]/80 border border-[#c4d2ff]/16'
+                  }`}
+                >
+                  Tất cả ({v30Catalog.allItems.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSheetCategory('SPECIAL')}
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition ${
+                    sheetCategory === 'SPECIAL'
+                      ? 'bg-gradient-to-r from-[#F8C8A8] to-[#F29CC2] text-[#101531] shadow-sm'
+                      : 'bg-white/[0.05] text-[#F8C8A8] border border-[#F8C8A8]/30'
+                  }`}
+                >
+                  ★ Đặc biệt ({v30Catalog.specialShows.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSheetCategory('REGULAR')}
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition ${
+                    sheetCategory === 'REGULAR'
+                      ? 'bg-[#FFFBF8] text-[#101531] shadow-sm'
+                      : 'bg-white/[0.05] text-[#dce3ff]/80 border border-[#c4d2ff]/16'
+                  }`}
+                >
+                  Thường ngày ({v30Catalog.regularShows.length})
+                </button>
+              </div>
             </div>
-            <div className="p-3 space-y-2 overflow-y-auto">
-              {visibleShows.length === 0 ? (
-                <div className="py-8 px-4 text-center text-xs text-white/65">
-                  Hiện chưa có đêm nhạc sắp diễn ra. Lịch diễn mới sẽ tự động hiển thị ngay khi mở bán.
-                </div>
-              ) : (
-                visibleShows.map((sh) => {
-                  const selected = sh.id === selectedShowId;
-                  const lc = getShowLifecycle(sh, availableByShow[sh.id]);
-                  return (
+
+            {/* Clean Scrollable Editorial Show List */}
+            <div className="flex-1 min-h-0 overflow-y-auto px-3.5 pt-3 pb-4 space-y-2.5">
+              {filteredSheetShows.length === 0 ? (
+                <div className="py-10 px-4 text-center space-y-2.5">
+                  <div className="text-xs text-[#dce3ff]/70">
+                    Không tìm thấy đêm nhạc nào phù hợp.
+                  </div>
+                  {(sheetQuery || sheetCategory !== 'ALL') && (
                     <button
-                      key={sh.id}
                       type="button"
                       onClick={() => {
-                        selectShow(sh.id);
+                        setSheetQuery('');
+                        setSheetCategory('ALL');
+                      }}
+                      className="px-4 py-1.5 rounded-full bg-[#FFFBF8] text-[#101531] text-xs font-bold"
+                    >
+                      Xem lại tất cả show
+                    </button>
+                  )}
+                </div>
+              ) : (
+                filteredSheetShows.map((item) => {
+                  const selected = item.id === selectedShowId;
+                  const lc = getShowLifecycle(item.raw, availableByShow[item.id]);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        selectShow(item.id);
                         setActiveNav('seats');
                         setMobileViewMode('2d');
                         setShowSheetOpen(false);
                       }}
-                      className={`w-full text-left p-2 rounded-2xl flex items-center gap-3 transition active:scale-[0.99] ${
+                      className={`w-full text-left p-2.5 rounded-2xl flex items-center gap-3 transition active:scale-[0.985] ${
                         selected
-                          ? 'bg-[#E8B951]/20 border border-[#E8B951]/55'
-                          : 'bg-white/[0.04] border border-white/10'
+                          ? 'bg-gradient-to-r from-[#F29CC2]/18 via-[#5C8DF8]/12 to-[#171f47]/95 border border-[#F29CC2]/65 shadow-[0_10px_28px_rgba(242,156,194,0.16)]'
+                          : item.isSpecial
+                            ? 'bg-[#171e44]/85 border border-[#F8C8A8]/24'
+                            : 'bg-[#131938]/70 border border-[#c4d2ff]/12'
                       }`}
                     >
-                      <SmartPosterImage
-                        src={assetUrl(sh.posterImage)}
-                        alt={sh.artist}
-                        fallbackTitle={sh.artist}
-                        fallbackDate={sh.dateLabel}
-                        compactFallback
-                        className="w-[44px] h-[55px] rounded-xl shrink-0 border border-white/15"
-                      />
+                      <div className="w-[48px] h-[60px] rounded-xl overflow-hidden shrink-0 bg-[#0d1229] border border-white/15">
+                        <img
+                          src={item.posterUrl}
+                          alt={item.titleClean}
+                          loading="lazy"
+                          onError={(e) => {
+                            const img = e.currentTarget;
+                            if (img.dataset.fb) return;
+                            img.dataset.fb = '1';
+                            img.src = item.fallbackPosterUrl;
+                          }}
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </div>
+
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          {sh.showType === 'SPECIAL' && (
-                            <span className="shrink-0 text-[11px]" title="Show đặc biệt">
-                              ⭐
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="text-[13.5px] font-bold text-[#F8C8A8] tabular-nums leading-none">
+                            {item.dayMonthShort}
+                          </span>
+                          <span className="text-[11px] text-[#dce3ff]/70 leading-none">
+                            {item.weekdayShort} · {item.startTime}
+                          </span>
+                          {item.isSpecial && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-gradient-to-r from-[#F8C8A8] to-[#F29CC2] text-[#101531] text-[9px] font-extrabold leading-none tracking-wide">
+                              ★ Đặc biệt
                             </span>
                           )}
-                          <span className="text-xs font-bold text-white truncate">{sh.artist}</span>
                           {!lc.isBookable && (
-                            <span className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}>
+                            <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}>
                               {lc.shortBadge}
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-1 text-[10.5px] text-[#F9DE91] mt-0.5">
-                          <Calendar className="w-3 h-3 shrink-0" />
-                          <span className="truncate">{sh.dateLabel} • {sh.timeLabel}</span>
+
+                        <div className="text-[14px] font-bold text-[#FFFBF8] leading-snug truncate mt-1">
+                          {item.titleClean}
                         </div>
-                        <div className="text-[10px] text-white/55 mt-0.5">
-                          Từ {getShowPriceRange(sh).min.toLocaleString('vi-VN')}đ
+
+                        <div className="flex items-center justify-between gap-2 mt-1">
+                          <span className="text-[11px] text-[#b8c4ee]/65 truncate">
+                            {item.subtitleClean}
+                          </span>
+                          <span className="text-[11.5px] font-bold text-[#F8C8A8] tabular-nums shrink-0">
+                            từ {item.minPriceLabel}
+                          </span>
                         </div>
                       </div>
-                      {selected && <Check className="w-4 h-4 text-[#F9DE91] shrink-0 mr-1" />}
+
+                      {selected ? (
+                        <span className="w-6 h-6 rounded-full bg-gradient-to-br from-[#F8C8A8] to-[#F29CC2] text-[#101531] flex items-center justify-center shrink-0 shadow-sm">
+                          <Check className="w-3.5 h-3.5 stroke-[2.6]" />
+                        </span>
+                      ) : null}
                     </button>
                   );
                 })
               )}
+            </div>
+
+            {/* Sticky Frosted Bottom CTA */}
+            <div className="shrink-0 px-4 pt-2.5 pb-[max(12px,env(safe-area-inset-bottom))] bg-[#0a0e24]/95 border-t border-[#c4d2ff]/12">
               <button
                 type="button"
                 onClick={() => {
                   setShowSheetOpen(false);
                   setActiveNav('schedule');
                 }}
-                className="w-full py-2.5 rounded-xl bg-white/[0.06] text-xs font-semibold text-[#F9DE91] border border-white/10"
+                className="w-full py-2.5 rounded-full bg-white/[0.08] active:bg-white/[0.15] border border-[#c4d2ff]/22 text-[12.5px] font-bold text-[#FFFBF8] flex items-center justify-center gap-1.5 transition"
               >
-                Xem chi tiết toàn bộ lịch diễn →
+                <span>Xem toàn bộ lịch diễn &amp; Poster</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#F8C8A8]" />
               </button>
             </div>
           </div>
@@ -1168,7 +1308,7 @@ export function MobileExperience() {
          ==================================================================== */}
       {menuSheetOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/72 backdrop-blur-sm flex flex-col justify-end"
+          className="fixed inset-0 z-[120] bg-black/72 backdrop-blur-sm flex flex-col justify-end"
           onClick={() => setMenuSheetOpen(false)}
         >
           <div
