@@ -209,6 +209,7 @@ export function App() {
   const selectShow = useVenueStore((s) => s.selectShow);
   const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
   const setHasPickedShow = useVenueStore((s) => s.setHasPickedShow);
+  const isMapPanelOpen = useVenueStore((s) => s.isMapPanelOpen);
   const setMapPanelOpen = useVenueStore((s) => s.setMapPanelOpen);
   const setMobileViewMode = useVenueStore((s) => s.setMobileViewMode);
   const focusSeat = useVenueStore((s) => s.focusSeat);
@@ -397,6 +398,7 @@ export function App() {
       }
       setActiveNav('seats');
       setMobileViewMode('2d');
+      setMapPanelOpen(true);
       document.title = `${matched.title} | Mơ Màng Show Tam Đảo`;
       if (typeof window !== 'undefined' && matched.slug) {
         const canonicalPath = `/${encodeURIComponent(matched.slug.trim())}`;
@@ -574,8 +576,11 @@ export function App() {
           selectShow(matched.id);
           setHasPickedShow(true);
           setActiveNav('seats');
-          setMobileViewMode('3d');
-          setShouldMount3D(true);
+          setMobileViewMode('2d');
+          setMapPanelOpen(true);
+          if (!isMobileViewport) {
+            setShouldMount3D(true);
+          }
         }
         return;
       }
@@ -691,7 +696,7 @@ export function App() {
     handleLandingOpenSchedule();
   };
 
-  // Clicking ANY show card from `/` or `/lich-dien` launches DIRECTLY into 3D Stage seat selection!
+  // Clicking ANY show card from `/` or `/lich-dien` opens the 2D Seat Map first (customers can switch to "Xem Sơ Đồ 3D" anytime!)
   const handleLandingSelectShow = (show: ShowEvent) => {
     const cleanSearch = typeof window !== 'undefined' ? buildCleanShowSearch(window.location.search) : '';
     setLandingVisitedOnce(true);
@@ -699,8 +704,11 @@ export function App() {
     selectShow(show.id);
     setHasPickedShow(true);
     setActiveNav('seats');
-    setMobileViewMode('3d');
-    setShouldMount3D(true);
+    setMobileViewMode('2d');
+    setMapPanelOpen(true);
+    if (!isMobileViewport) {
+      setShouldMount3D(true);
+    }
     const targetPath = show.slug?.trim() ? `/${encodeURIComponent(show.slug.trim())}` : '/';
     if (typeof window !== 'undefined') {
       window.history.pushState({ momangShowSlug: show.slug?.trim() || show.id }, '', `${targetPath}${cleanSearch}`);
@@ -722,7 +730,7 @@ export function App() {
       selectShow(chosen.id);
       setHasPickedShow(true);
       setActiveNav('seats');
-      setMapPanelOpen(true);
+      setMapPanelOpen(false);
       setMobileViewMode('3d');
       setShouldMount3D(true);
       const targetPath = chosen.slug?.trim() ? `/${encodeURIComponent(chosen.slug.trim())}` : '/';
@@ -1204,7 +1212,7 @@ export function App() {
           <BottomPresetStrip />
         </Suspense>
       )}
-      {!isMobileViewport && !isAdminActive && !isAnyPreview && sceneLoaded && (
+      {!isMobileViewport && !isAdminActive && !isAnyPreview && (sceneLoaded || isMapPanelOpen) && (
         <Suspense fallback={null}>
           <RightBookingSidebar />
         </Suspense>

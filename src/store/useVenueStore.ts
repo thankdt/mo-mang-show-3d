@@ -591,6 +591,7 @@ export const useVenueStore = create<VenueState>((set, get) => ({
           ? {
               hasPickedShow: true,
               isShowDropdownOpen: false,
+              isMapPanelOpen: true,
               mobileViewMode: '2d' as const,
               sidebarTab: 'map' as const,
             }

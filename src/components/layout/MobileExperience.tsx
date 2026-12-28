@@ -630,11 +630,11 @@ export function MobileExperience() {
               <button
                 type="button"
                 onClick={handleSwitchTo3D}
-                className="h-[26px] px-2 rounded-full bg-[#E8B951]/15 active:bg-[#E8B951]/30 border border-[#E8B951]/45 text-[#F9DE91] text-[10.5px] font-bold flex items-center gap-1 active:scale-95 transition whitespace-nowrap"
-                aria-label="Chuyển sang trải nghiệm không gian 3D"
+                className="h-[28px] px-2.5 rounded-full bg-[#E8B951]/18 active:bg-[#E8B951]/30 border border-[#E8B951]/50 text-[#F9DE91] text-[10.5px] font-bold flex items-center gap-1 active:scale-95 transition whitespace-nowrap shrink-0"
+                aria-label="Xem Sơ Đồ 3D"
               >
                 <Box className="w-3 h-3 shrink-0" />
-                <span>3D</span>
+                <span>Xem Sơ Đồ 3D</span>
               </button>
 
               <button
@@ -1314,7 +1314,7 @@ export function MobileExperience() {
                     }`}
                   >
                     <Box className="w-3.5 h-3.5 shrink-0" />
-                    <span>Xem 3D</span>
+                    <span>Xem Sơ Đồ 3D</span>
                   </button>
                 </div>
 

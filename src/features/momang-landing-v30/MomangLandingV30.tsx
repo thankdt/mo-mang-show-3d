@@ -634,7 +634,7 @@ export function MomangLandingV30({
                     scrollTo('tiem-nuong');
                   }}
                 >
-                  Đặt bàn Tiệm&nbsp;Nướng Mơ&nbsp;Màng
+                  Tiệm Nướng Mơ Màng
                 </a>
                 <a
                   href="#mo-mang-house"
@@ -644,7 +644,7 @@ export function MomangLandingV30({
                     scrollTo('mo-mang-house');
                   }}
                 >
-                  Đặt Phòng Lưu&nbsp;Trú Tại&nbsp;Mơ&nbsp;Màng
+                  Mơ Màng House
                 </a>
                 <a
                   href="#experience"

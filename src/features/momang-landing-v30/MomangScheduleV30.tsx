@@ -201,7 +201,7 @@ export function MomangScheduleV30({
                 if (spotlightShow) onSelectShow3D(spotlightShow.raw);
               }}
             >
-              Vào 3D chọn ghế
+              Chọn ghế ngay
             </button>
             <button
               type="button"
@@ -282,8 +282,8 @@ export function MomangScheduleV30({
                 </p>
                 <h1 className="mmv30-sched-h1">Toàn bộ lịch diễn</h1>
                 <p className="mmv30-sched-lead">
-                  Chọn đêm nhạc bạn yêu thích để bước thẳng vào <strong>sân khấu 3D 360°</strong>{' '}
-                  ngồi thử góc nhìn từng vị trí trong 869 ghế thật trước khi đặt vé.
+                  Chọn đêm nhạc bạn yêu thích để xem ngay <strong>sơ đồ 869 ghế 2D trực quan</strong>{' '}
+                  và chuyển sang <strong>Sơ Đồ 3D 360°</strong> bất cứ lúc nào trước khi đặt vé.
                 </p>
               </div>
 
@@ -348,7 +348,7 @@ export function MomangScheduleV30({
                         className="mmv30-btn mmv30-btn-ivory"
                         onClick={() => onSelectShow3D(spotlightShow.raw)}
                       >
-                        Chọn ghế 3D ngay →
+                        Chọn ghế ngay →
                       </button>
                       <button
                         type="button"
@@ -513,7 +513,7 @@ export function MomangScheduleV30({
                         <h2>Nghệ sĩ khách mời</h2>
                       </div>
                       <span className="mmv30-sched-sec-count">
-                        {filteredSpecial.length} chương trình · Bấm vào show để mở 3D chọn ghế
+                        {filteredSpecial.length} chương trình · Bấm vào show để mở sơ đồ 2D chọn ghế
                       </span>
                     </div>
 
@@ -564,7 +564,7 @@ export function MomangScheduleV30({
                                   onSelectShow3D(item.raw);
                                 }}
                               >
-                                Chọn ghế 3D →
+                                Chọn ghế →
                               </button>
                               <button
                                 type="button"
@@ -649,7 +649,7 @@ export function MomangScheduleV30({
                                   <span className="mmv30-sched-reg-price">
                                     từ <strong>{item.minPriceLabel}</strong>
                                   </span>
-                                  <span className="mmv30-sched-reg-link">Chọn ghế 3D →</span>
+                                  <span className="mmv30-sched-reg-link">Chọn ghế →</span>
                                 </div>
                               </article>
                             ))}
@@ -728,7 +728,7 @@ export function MomangScheduleV30({
                                 onSelectShow3D(item.raw);
                               }}
                             >
-                              Chọn ghế 3D →
+                              Chọn ghế →
                             </button>
                             <button
                               type="button"

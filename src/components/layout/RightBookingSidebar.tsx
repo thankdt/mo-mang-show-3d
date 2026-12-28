@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Armchair,
   ArrowLeftRight,
+  Box,
   Check,
   ChevronDown,
   Coffee,
@@ -1052,11 +1053,11 @@ export function RightBookingSidebar({
               <button
                 type="button"
                 onClick={() => setMapPanelOpen(false)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-semibold text-white/85 hover:text-white transition cursor-pointer"
-                aria-label="Đóng sơ đồ 2D"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E8B951]/18 hover:bg-[#E8B951]/28 border border-[#E8B951]/50 text-xs font-bold text-[#F9DE91] transition cursor-pointer"
+                aria-label="Xem Sơ Đồ 3D"
               >
-                <X className="w-4 h-4" />
-                <span>Đóng</span>
+                <Box className="w-3.5 h-3.5" />
+                <span>Xem Sơ Đồ 3D</span>
               </button>
             </div>
           </div>
