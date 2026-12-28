@@ -382,7 +382,7 @@ export function MomangLandingV30({
           >
             <div className="mmv30-ld-sun-inner">
               <img
-                src="/landing-v30/momang-script-white.webp?v=2"
+                src="/landing-v30/momang-script-white.webp?v=3"
                 alt=""
                 className="mmv30-ld-script"
                 loading="eager"
