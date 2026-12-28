@@ -429,14 +429,10 @@ export function MomangLandingV30({
             }}
           >
             <img
-              src="/images/brand/logo-momang.webp"
+              src="/landing-v30/momang-script-white.webp?v=3"
               alt="Mơ Màng Show"
-              className="mmv30-brand-logo"
+              className="mmv30-brand-script"
             />
-            <span className="mmv30-brand-wordmark">
-              <span className="mmv30-wordmark-main">Mơ Màng</span>
-              <span className="mmv30-wordmark-sub">Show · Tam Đảo</span>
-            </span>
           </a>
 
           <nav className="mmv30-nav-links" aria-label="Điều hướng chính">
@@ -1056,7 +1052,7 @@ export function MomangLandingV30({
               <h2>Ở lại thêm một chút.</h2>
               <p>
                 Từ bữa tối bên bếp nướng than hồng giữa se lạnh phố núi đến một sớm thức dậy ngắm
-                mây Tam Đảo qua ô kính.
+                mây Tam Đảo qua{'\u00A0'}ô{'\u00A0'}kính.
               </p>
             </div>
 
@@ -1473,16 +1469,12 @@ export function MomangLandingV30({
             <div className="mmv30-ft-col-brand">
               <div className="mmv30-ft-brand-lockup">
                 <img
-                  src="/images/brand/logo-momang.webp"
-                  alt=""
-                  aria-hidden="true"
-                  className="mmv30-ft-logo-sm"
+                  src="/landing-v30/momang-script-white.webp?v=3"
+                  alt="Mơ Màng Show"
+                  className="mmv30-ft-brand-script"
                   loading="lazy"
                 />
-                <div>
-                  <strong className="mmv30-ft-brand-name">Mơ Màng Show</strong>
-                  <span className="mmv30-ft-brand-tag">Tam Đảo · Phú Thọ</span>
-                </div>
+                <span className="mmv30-ft-brand-tag">Tam Đảo · Phú Thọ</span>
               </div>
               <p className="mmv30-ft-desc">
                 Sân khấu âm nhạc ngoài trời giữa biển mây Tam Đảo — nơi âm nhạc live, Tiệm Nướng

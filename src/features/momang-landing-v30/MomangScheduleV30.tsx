@@ -150,14 +150,10 @@ export function MomangScheduleV30({
             }}
           >
             <img
-              src="/images/brand/logo-momang.webp"
+              src="/landing-v30/momang-script-white.webp?v=3"
               alt="Mơ Màng Show"
-              className="mmv30-brand-logo"
+              className="mmv30-brand-script"
             />
-            <span className="mmv30-brand-wordmark">
-              <span className="mmv30-wordmark-main">Mơ Màng</span>
-              <span className="mmv30-wordmark-sub">Show · Tam Đảo</span>
-            </span>
           </a>
 
           <nav className="mmv30-nav-links" aria-label="Điều hướng lịch diễn">
