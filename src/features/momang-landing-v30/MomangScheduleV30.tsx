@@ -641,8 +641,6 @@ export function MomangScheduleV30({
                                   idx === 0 &&
                                   monthKey === regularGroupedByMonth[0][0] ? (
                                     <span className="mmv30-day-badge">Gần nhất</span>
-                                  ) : item.isWeekend ? (
-                                    <span className="mmv30-day-badge is-weekend">Cuối tuần</span>
                                   ) : null}
                                 </div>
 

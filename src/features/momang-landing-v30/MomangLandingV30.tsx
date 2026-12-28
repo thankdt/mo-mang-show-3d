@@ -886,8 +886,6 @@ export function MomangLandingV30({
                       >
                         {idx === 0 && dateFilter === 'all' ? (
                           <span className="mmv30-day-badge">Gần nhất</span>
-                        ) : item.isWeekend ? (
-                          <span className="mmv30-day-badge is-weekend">Cuối tuần</span>
                         ) : null}
                         <span className="mmv30-day-num">{item.dayMonthShort}</span>
                         <span className="mmv30-day-week">
