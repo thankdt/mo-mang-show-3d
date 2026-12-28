@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MomangSocialLinks } from './MomangSocialLinks';
 import './momang-v30.css';
 
 export interface MomangRulesV30Props {
@@ -405,7 +406,10 @@ export function MomangRulesV30({
       <footer className="mmv30-footer" style={{ paddingTop: 32, paddingBottom: 36 }}>
         <div className="mmv30-shell">
           <div className="mmv30-footer-bottom" style={{ paddingTop: 0 }}>
-            <span>© 2026 Mơ Màng Coffee &amp; Show · Tam Đảo</span>
+            <div className="mmv30-ft-legal-left">
+              <span>© 2026 Mơ Màng Coffee &amp; Show · Tam Đảo</span>
+              <MomangSocialLinks compact />
+            </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <a
                 href="/chinh-sach"

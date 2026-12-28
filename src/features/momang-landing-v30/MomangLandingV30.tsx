@@ -3,6 +3,7 @@ import { useVenueStore } from '@/store/useVenueStore';
 import type { ShowEvent, TicketTier } from '@/types/venue';
 import { MomangLiveSeatModal } from './MomangLiveSeatModal';
 import { MomangOfficial2DMapSvg } from './MomangOfficial2DMapSvg';
+import { MomangSocialLinks } from './MomangSocialLinks';
 import { adaptLiveShowsForV30, formatVndK, type V30ShowItem } from './v30Adapter';
 import './momang-v30.css';
 
@@ -1528,10 +1529,11 @@ export function MomangLandingV30({
                   0963 310 889
                 </a>
               </div>
+              <MomangSocialLinks />
             </div>
 
             {/* Col 2: Navigation */}
-            <div className="mmv30-ft-col">
+            <div className="mmv30-ft-col mmv30-ft-col-nav">
               <h3>Khám phá</h3>
               <ul className="mmv30-ft-nav">
                 <li>
@@ -1612,7 +1614,7 @@ export function MomangLandingV30({
             </div>
 
             {/* Col 3: Opening Hours & Address */}
-            <div className="mmv30-ft-col">
+            <div className="mmv30-ft-col mmv30-ft-col-hours">
               <h3>Giờ đón khách</h3>
               <dl className="mmv30-ft-hours">
                 <div>

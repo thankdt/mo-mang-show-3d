@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { ShowEvent } from '@/types/venue';
 import { MomangLiveSeatModal } from './MomangLiveSeatModal';
+import { MomangSocialLinks } from './MomangSocialLinks';
 import { adaptLiveShowsForV30, type V30ShowItem } from './v30Adapter';
 import './momang-v30.css';
 
@@ -793,7 +794,10 @@ export function MomangScheduleV30({
           </div>
 
           <div className="mmv30-footer-bottom">
-            <span>© 2026 Mơ Màng Coffee &amp; Show · Tam Đảo</span>
+            <div className="mmv30-ft-legal-left">
+              <span>© 2026 Mơ Màng Coffee &amp; Show · Tam Đảo</span>
+              <MomangSocialLinks compact />
+            </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               {onOpenPolicy && (
                 <a
