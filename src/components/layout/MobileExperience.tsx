@@ -134,7 +134,6 @@ export function MobileExperience() {
   const setHasPickedShow = useVenueStore((s) => s.setHasPickedShow);
 
   const [showSheetOpen, setShowSheetOpen] = useState(false);
-  const [sheetQuery, setSheetQuery] = useState('');
   const [sheetCategory, setSheetCategory] = useState<'ALL' | 'SPECIAL' | 'REGULAR'>('ALL');
   const [menuSheetOpen, setMenuSheetOpen] = useState(false);
   const [homeQuery, setHomeQuery] = useState('');
@@ -164,24 +163,12 @@ export function MobileExperience() {
   const visibleShows = useMemo(() => filterVisiblePublicShows(shows), [shows]);
   const v30Catalog = useMemo(() => adaptLiveShowsForV30(shows), [shows]);
   const filteredSheetShows = useMemo(() => {
-    const q = sheetQuery
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/đ/g, 'd')
-      .trim();
     return v30Catalog.allItems.filter((item) => {
       if (sheetCategory === 'SPECIAL' && !item.isSpecial) return false;
       if (sheetCategory === 'REGULAR' && item.isSpecial) return false;
-      if (!q) return true;
-      const hay = `${item.titleClean} ${item.subtitleClean} ${item.dayMonthShort} ${item.weekdayShort} ${item.raw.title} ${item.raw.artist}`
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd');
-      return hay.includes(q);
+      return true;
     });
-  }, [v30Catalog.allItems, sheetCategory, sheetQuery]);
+  }, [v30Catalog.allItems, sheetCategory]);
 
   // Precompute available seat counts only for shows missing server-provided `availableCount`
   const availableByShow = useMemo(() => {
@@ -1123,28 +1110,6 @@ export function MobileExperience() {
                 </button>
               </div>
 
-              {/* Compact Search Input */}
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#F8C8A8]/75" />
-                <input
-                  type="search"
-                  value={sheetQuery}
-                  onChange={(e) => setSheetQuery(e.target.value)}
-                  placeholder="Tìm ca sĩ, ngày diễn (vd: 01/01, Khắc Việt)..."
-                  className="w-full h-9 pl-9 pr-8 rounded-full bg-[#090d22]/85 border border-[#c4d2ff]/18 focus:border-[#F29CC2]/70 focus:outline-none text-[12.5px] text-[#FFFBF8] placeholder:text-[#b8c4ee]/45"
-                />
-                {sheetQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSheetQuery('')}
-                    aria-label="Xóa từ khóa"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white/10 text-white/80 flex items-center justify-center"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-
               {/* 3 Sleek Filter Pills */}
               <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
                 <button
@@ -1190,13 +1155,10 @@ export function MobileExperience() {
                   <div className="text-xs text-[#dce3ff]/70">
                     Không tìm thấy đêm nhạc nào phù hợp.
                   </div>
-                  {(sheetQuery || sheetCategory !== 'ALL') && (
+                  {sheetCategory !== 'ALL' && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setSheetQuery('');
-                        setSheetCategory('ALL');
-                      }}
+                      onClick={() => setSheetCategory('ALL')}
                       className="px-4 py-1.5 rounded-full bg-[#FFFBF8] text-[#101531] text-xs font-bold"
                     >
                       Xem lại tất cả show
