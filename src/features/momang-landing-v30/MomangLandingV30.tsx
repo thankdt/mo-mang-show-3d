@@ -397,11 +397,6 @@ export function MomangLandingV30({
 
           <div className="mmv30-intro-lockup">
             <div className="mmv30-ld-wipe">
-              <img
-                src="/images/brand/logo-momang.webp"
-                alt="Logo Mơ Màng Show Tam Đảo"
-                className="mmv30-intro-logo"
-              />
               <p className="mmv30-intro-title">
                 MƠ MÀNG <em>Show</em>
               </p>
