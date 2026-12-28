@@ -43,16 +43,12 @@ const POLICY_SECTIONS = [
     ],
   },
   {
-    id: 'huy-va-bao-luu',
+    id: 'bao-luu-doi-ngay',
     num: '4',
-    title: 'Đổi lịch và bảo lưu vé',
+    title: 'Chính sách bảo lưu vé và dời ngày',
     bullets: [
-      'Khi có nhu cầu đổi lịch hoặc bảo lưu giá trị vé, Quý khách vui lòng liên hệ trực tiếp Hotline / Zalo 0963 310 889 kèm mã đơn hàng và thông tin người đặt. Thời điểm áp dụng được tính tại thời điểm Mơ Màng Show tiếp nhận yêu cầu hợp lệ.',
-      'Yêu cầu trước giờ diễn hơn 48 giờ: Mơ Màng Show hỗ trợ bảo lưu 70% giá trị vé.',
-      'Yêu cầu trước giờ diễn từ 12 đến 48 giờ: Mơ Màng Show hỗ trợ bảo lưu 50% giá trị vé.',
-      'Yêu cầu trước giờ diễn dưới 12 giờ: không áp dụng bảo lưu vé.',
-      'Giá trị bảo lưu được áp dụng linh hoạt cho các đêm nhạc tiếp theo của Mơ Màng Show trong thời hạn 180 ngày kể từ ngày xác nhận bảo lưu.',
-      'Vé đã mua không áp dụng hoàn tiền; vé đã check-in tại cổng hoặc đã sử dụng Vé Nước không thuộc diện bảo lưu.',
+      'BTC không hỗ trợ hoàn hủy thanh toán dưới mọi hình thức.',
+      'Trường hợp hỗ trợ bảo lưu, dời ngày cần thông báo tới BTC trước 24 giờ, gọi điện vào số Hotline 0963 310 889 để được hỗ trợ; sau khoảng thời gian trên sẽ không được hỗ trợ.',
     ],
   },
   {
