@@ -606,17 +606,19 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   left: 0;
   right: 0;
   z-index: 120;
-  height: 76px;
+  height: 92px;
+  padding-top: 10px;
   display: flex;
   align-items: center;
   background: transparent;
-  transition: background-color 0.35s ease, height 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease;
+  transition: background-color 0.35s ease, height 0.35s ease, padding-top 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease;
   border-bottom: 1px solid transparent;
 }
 
 .mmv30-header.is-scrolled,
 .mmv30-header.is-menu-open {
   height: 64px;
+  padding-top: 0;
   background: rgba(11, 15, 36, 0.86);
   backdrop-filter: blur(16px) saturate(130%);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
@@ -659,15 +661,16 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 .mmv30-brand-script {
-  height: 58px;
+  height: 76px;
   width: auto;
   display: block;
   object-fit: contain;
-  filter: drop-shadow(0 2px 10px rgba(9, 12, 32, 0.36));
+  filter: drop-shadow(0 2px 12px rgba(9, 12, 32, 0.38));
   transition: height 0.3s ease, transform 0.22s ease;
 }
 
-.mmv30-header.is-scrolled .mmv30-brand-script {
+.mmv30-header.is-scrolled .mmv30-brand-script,
+.mmv30-header.is-menu-open .mmv30-brand-script {
   height: 48px;
 }
 
@@ -2392,7 +2395,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 .mmv30-ft-brand-script {
-  height: 62px;
+  height: 72px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -4267,6 +4270,8 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   }
 
   .mmv30-header:not(.is-scrolled):not(.is-menu-open) {
+    height: 82px;
+    padding-top: 12px;
     background: transparent;
     border-bottom-color: transparent;
   }
@@ -4279,10 +4284,11 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
     height: 32px;
   }
   .mmv30-brand-script {
-    height: 50px;
+    height: 62px;
   }
-  .mmv30-header.is-scrolled .mmv30-brand-script {
-    height: 44px;
+  .mmv30-header.is-scrolled .mmv30-brand-script,
+  .mmv30-header.is-menu-open .mmv30-brand-script {
+    height: 46px;
   }
   .mmv30-wordmark-main {
     font-size: 22px;
