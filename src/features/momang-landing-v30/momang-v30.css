@@ -314,15 +314,15 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   align-items: center;
   justify-content: center;
   background: radial-gradient(
-    circle at 40% 34%,
-    #fde6d2 0%,
-    #f9cba9 36%,
-    #f29dc0 76%,
-    #d96ca0 100%
+    circle at 38% 32%,
+    #f7be9f 0%,
+    #f097ad 38%,
+    #d86b9e 76%,
+    #a8437f 100%
   );
   box-shadow:
-    0 0 84px rgba(244, 163, 191, 0.46),
-    0 0 36px rgba(248, 200, 168, 0.34);
+    0 0 88px rgba(240, 151, 173, 0.5),
+    0 0 38px rgba(247, 190, 159, 0.36);
   will-change: transform, opacity;
   animation: mmv30SunRise 1.08s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
   transition: box-shadow 0.85s ease;
@@ -336,25 +336,26 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 .mmv30-ld-script {
-  width: 82%;
+  width: 86%;
   height: auto;
   display: block;
   object-fit: contain;
   margin-top: 4%;
   pointer-events: none;
   user-select: none;
-  clip-path: inset(0 100% 0 0);
+  transform-origin: center center;
+  will-change: transform, opacity;
   filter:
-    drop-shadow(0 2px 6px rgba(158, 52, 98, 0.42))
-    drop-shadow(0 0 2px rgba(132, 38, 82, 0.28));
-  animation: mmv30SilkWipe 0.96s cubic-bezier(0.65, 0, 0.35, 1) 0.62s both;
-  transition: opacity 0.32s ease;
+    drop-shadow(0 3px 10px rgba(92, 22, 66, 0.45))
+    drop-shadow(0 1px 2px rgba(72, 16, 52, 0.32));
+  animation: mmv30ScriptZoomOut 0.96s cubic-bezier(0.16, 1, 0.3, 1) 0.56s both;
+  transition: opacity 0.32s ease, transform 0.36s ease;
 }
 
 .mmv30-intro.phase-lift .mmv30-ld-script,
 .mmv30-intro.phase-dock .mmv30-ld-script,
 .mmv30-intro.phase-merge .mmv30-ld-script {
-  opacity: 0;
+  animation: mmv30ScriptFadeOut 0.34s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .mmv30-intro-lockup {
@@ -457,6 +458,35 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   100% {
     opacity: 1;
     transform: scale(1.24);
+  }
+}
+
+@keyframes mmv30ScriptZoomOut {
+  0% {
+    opacity: 0;
+    transform: scale(0.32);
+  }
+  26% {
+    opacity: 1;
+  }
+  76% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mmv30ScriptFadeOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
   }
 }
 
