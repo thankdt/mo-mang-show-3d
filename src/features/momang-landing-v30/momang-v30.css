@@ -1140,8 +1140,8 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   margin: 16px auto 0;
   font-size: 15px;
   color: var(--v30-muted-dark);
-  max-width: 560px;
-  text-wrap: balance;
+  max-width: 600px;
+  text-wrap: pretty;
 }
 
 /* Exact Lululola .dr-chips: LEFT-ALIGNED filter pills */
@@ -1492,7 +1492,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 
 .mmv30-tiers .mmv30-center-head h2 {
   font-size: clamp(32px, 3.8vw, 54px);
-  text-wrap: balance;
+  line-height: 1.14;
 }
 
 .mmv30-tiers-grid {
@@ -1723,8 +1723,8 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   margin: 18px auto 0;
   font-size: 15.5px;
   color: var(--v30-muted-light);
-  max-width: 560px;
-  text-wrap: balance;
+  max-width: 600px;
+  text-wrap: pretty;
 }
 
 /* Crisp 2-Row Authentic Mơ Màng Show Gallery (Aspect ratios match native HD photos -> ZERO blur!) */
@@ -4447,6 +4447,20 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 
   .mmv30-tiers {
     padding: 48px 0 80px;
+  }
+  .mmv30-center-head {
+    max-width: 100%;
+    margin-bottom: 28px;
+  }
+  .mmv30-center-head p:not(.mmv30-kicker-accent),
+  .mmv30-cream-head p:not(.mmv30-cream-kicker) {
+    max-width: 100%;
+    font-size: 14.5px;
+    line-height: 1.62;
+  }
+  .mmv30-tiers .mmv30-center-head h2 {
+    font-size: clamp(32px, 8.6vw, 40px);
+    line-height: 1.16;
   }
   .mmv30-seat-plate {
     padding: 10px;
