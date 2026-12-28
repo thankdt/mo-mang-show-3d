@@ -1,5 +1,11 @@
+import { ALL_SEATS } from '@/data/seatsData';
 import type { ShowEvent, TicketTier } from '@/types/venue';
 import { assetUrl } from '@/utils/assetUrl';
+import {
+  getShowActiveTiers,
+  getShowTierColor,
+  resolveOfficialTamDaoTier,
+} from '@/utils/seatPricing';
 import { filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
 
 export interface V30ShowItem {
@@ -38,9 +44,10 @@ export interface V30TierSummary {
   poeticTag: string;
   description: string;
   colorHex: string;
-  seatCount: number;
-  regularMinVnd: number;
-  specialMinVnd: number;
+  regularSeatCount: number;
+  specialSeatCount: number;
+  regularPriceVnd: number | null;
+  specialPriceVnd: number | null;
 }
 
 const WEEKDAYS_VN = [
@@ -220,6 +227,8 @@ export function adaptLiveShowsForV30(rawShows: ShowEvent[]): {
   heroShows: V30ShowItem[];
   monthOptions: V30MonthOption[];
   nearestShow: V30ShowItem | null;
+  regularRefShow: ShowEvent | null;
+  specialRefShow: ShowEvent | null;
   tierSummaries: V30TierSummary[];
 } {
   const visible = filterVisiblePublicShows(rawShows);
@@ -309,10 +318,43 @@ export function adaptLiveShowsForV30(rawShows: ShowEvent[]): {
 
   const nearestShow = specialShows.find((s) => s.isBookable) ?? allItems.find((s) => s.isBookable) ?? allItems[0] ?? null;
 
-  const specialRef = specialShows[0]?.raw;
-  // Find lowest live prices across regular shows so regular tier pricing is accurate & transparent
-  const regularLow = regularShows.reduce((m, s) => Math.min(m, s.minPriceVnd), Number.POSITIVE_INFINITY);
-  const regBase = Number.isFinite(regularLow) ? regularLow : 150000;
+  const specialRefShow = specialShows.find((s) => s.isBookable)?.raw ?? specialShows[0]?.raw ?? null;
+  const regularRefShow = regularShows.find((s) => s.isBookable)?.raw ?? regularShows[0]?.raw ?? null;
+
+  const specialActiveTiers: TicketTier[] = specialRefShow
+    ? getShowActiveTiers(specialRefShow)
+    : ['VVIP', 'VIP', 'Standard', 'Economy'];
+  const regularActiveTiers: TicketTier[] = regularRefShow
+    ? getShowActiveTiers(regularRefShow)
+    : ['VIP', 'Standard'];
+
+  const countSeatsForTiers = (activeTiers: readonly TicketTier[]) => {
+    const counts: Record<TicketTier, number> = { VVIP: 0, VIP: 0, Standard: 0, Economy: 0 };
+    for (const seat of ALL_SEATS) {
+      const resolved = resolveOfficialTamDaoTier(seat, activeTiers);
+      counts[resolved] += 1;
+    }
+    return counts;
+  };
+
+  const specialCounts = countSeatsForTiers(specialActiveTiers);
+  const regularCounts = countSeatsForTiers(regularActiveTiers);
+
+  const regularPriceFor = (tier: TicketTier): number | null => {
+    if (!regularActiveTiers.includes(tier)) return null;
+    if (regularRefShow) {
+      const val = regularRefShow.tierPrices?.[tier];
+      if (typeof val === 'number' && Number.isFinite(val) && val > 0) return val;
+    }
+    return tier === 'VIP' ? 200000 : 150000;
+  };
+
+  const specialPriceFor = (tier: TicketTier, fallback: number): number | null => {
+    if (!specialActiveTiers.includes(tier)) return null;
+    return resolveTierPrice(specialRefShow ?? undefined, tier, fallback);
+  };
+
+  const colorRef = specialRefShow ?? regularRefShow ?? undefined;
 
   const tierSummaries: V30TierSummary[] = [
     {
@@ -321,43 +363,47 @@ export function adaptLiveShowsForV30(rawShows: ShowEvent[]): {
       poeticTag: 'Sát sân khấu & Lưới võng',
       description:
         'Hàng A1–A2 trực diện bậc sân khấu, ngay cạnh cây thông cổ thụ. Gần nhất, rõ nhất từng cảm xúc nghệ sĩ.',
-      colorHex: '#D83A5E',
-      seatCount: 47,
-      regularMinVnd: regBase + 150000,
-      specialMinVnd: resolveTierPrice(specialRef, 'VVIP', 1400000),
+      colorHex: getShowTierColor(colorRef, 'VVIP'),
+      regularSeatCount: regularCounts.VVIP,
+      specialSeatCount: specialCounts.VVIP,
+      regularPriceVnd: regularPriceFor('VVIP'),
+      specialPriceVnd: specialPriceFor('VVIP', 1350000),
     },
     {
       tier: 'VIP',
       name: 'VIP',
       poeticTag: 'Trung tâm khán đài',
       description:
-        'Khu A3–A4, A7–A9, cụm trung tâm B4–B10, cánh D1–D6 và E0–E3. Tầm nhìn đẹp, âm thanh cân bằng tròn đầy.',
-      colorHex: '#E69B2E',
-      seatCount: 425,
-      regularMinVnd: regBase + 50000,
-      specialMinVnd: resolveTierPrice(specialRef, 'VIP', 1300000),
+        'Khu trung tâm sát sân khấu, cánh D1–D8, E0–E3 và các hàng đẹp nhất. Tầm nhìn trực diện, âm thanh cân bằng tròn đầy.',
+      colorHex: getShowTierColor(colorRef, 'VIP'),
+      regularSeatCount: regularCounts.VIP,
+      specialSeatCount: specialCounts.VIP,
+      regularPriceVnd: regularPriceFor('VIP'),
+      specialPriceVnd: specialPriceFor('VIP', 1250000),
     },
     {
       tier: 'Standard',
-      name: 'Standard',
-      poeticTag: 'Thoáng rộng & Mái kính C',
+      name: 'Tiêu chuẩn (Standard)',
+      poeticTag: 'Thoáng rộng & Tầng 1 C',
       description:
-        'Khu A5–A6, B1–B3, tầng 1 khu C trong nhà, cánh D7–D10 và dãy E4. Tầm nhìn rộng, hợp đi nhóm bạn và gia đình.',
-      colorHex: '#4B8CE8',
-      seatCount: 339,
-      regularMinVnd: regBase,
-      specialMinVnd: resolveTierPrice(specialRef, 'Standard', 950000),
+        'Khu A3 lưới, A5–A6, B1–B3, tầng 1 khu C có mái kính, cánh D9–D10 và dãy E4. Tầm nhìn rộng, hợp đi nhóm bạn và gia đình.',
+      colorHex: getShowTierColor(colorRef, 'Standard'),
+      regularSeatCount: regularCounts.Standard,
+      specialSeatCount: specialCounts.Standard,
+      regularPriceVnd: regularPriceFor('Standard'),
+      specialPriceVnd: specialPriceFor('Standard', 950000),
     },
     {
       tier: 'Economy',
-      name: 'Economy',
+      name: 'Phổ thông (Economy)',
       poeticTag: 'Khán đài cao ngắm mây',
       description:
-        'Khán đài nâng bậc E5, B12 và E11–E12 không bị che tầm nhìn. Bao quát trọn sân khấu, rừng thông và thung lũng.',
-      colorHex: '#29B8A3',
-      seatCount: 58,
-      regularMinVnd: regBase,
-      specialMinVnd: resolveTierPrice(specialRef, 'Economy', 650000),
+        'Khán đài nâng bậc B11–B12 và dãy E5 không bị che tầm nhìn. Bao quát trọn sân khấu, rừng thông và thung lũng Tam Đảo.',
+      colorHex: getShowTierColor(colorRef, 'Economy'),
+      regularSeatCount: regularCounts.Economy,
+      specialSeatCount: specialCounts.Economy,
+      regularPriceVnd: regularPriceFor('Economy'),
+      specialPriceVnd: specialPriceFor('Economy', 650000),
     },
   ];
 
@@ -368,6 +414,8 @@ export function adaptLiveShowsForV30(rawShows: ShowEvent[]): {
     heroShows,
     monthOptions,
     nearestShow,
+    regularRefShow,
+    specialRefShow,
     tierSummaries,
   };
 }

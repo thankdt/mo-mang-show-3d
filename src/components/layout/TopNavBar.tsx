@@ -28,9 +28,9 @@ import { assetUrl } from '@/utils/assetUrl';
 import type { LightingMood, NavSection } from '@/types/venue';
 
 const NAV_ITEMS: Array<{ id: NavSection; label: string }> = [
+  { id: 'home', label: 'Trang chủ' },
   { id: 'seats', label: 'Khám phá 3D' },
   { id: 'schedule', label: 'Lịch diễn' },
-  { id: 'about', label: 'Giới thiệu' },
   { id: 'my-tickets', label: 'Vé của tôi' },
 ];
 

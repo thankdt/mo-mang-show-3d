@@ -1,12 +1,49 @@
 import type { ShowEvent } from '@/types/venue';
 
+export const LANDING_HOME_PATH = '/';
+export const SCHEDULE_PAGE_PATH = '/lich-dien';
 export const LANDING_PREVIEW_PATH = '/trang-chu-moi';
+export const SCHEDULE_PREVIEW_PATH = '/lich-dien-moi';
 
-export function isLandingPreviewPath(pathname: string): boolean {
-  if (!import.meta.env.DEV && import.meta.env.VITE_ENABLE_LANDING_PREVIEW !== '1') {
-    return false;
+export function isLandingPreviewPath(
+  pathname: string,
+  search = '',
+  hash = '',
+): boolean {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  if (hash.trim().toLowerCase().startsWith('#admin')) return false;
+
+  if (search) {
+    try {
+      const params = new URLSearchParams(search);
+      const view = (params.get('view') || '').trim().toLowerCase();
+      if (
+        params.get('show') ||
+        params.get('showId') ||
+        params.get('order') ||
+        params.get('ticketOrder') ||
+        view === 'my-tickets' ||
+        view === 'admin'
+      ) {
+        return false;
+      }
+    } catch {
+      // ignore malformed query string
+    }
   }
-  return pathname.replace(/\/+$/, '').toLowerCase() === LANDING_PREVIEW_PATH;
+
+  return (
+    clean === '/' ||
+    clean === LANDING_PREVIEW_PATH ||
+    clean === '/sale' ||
+    clean === '/ctv' ||
+    clean === '/theq'
+  );
+}
+
+export function isSchedulePreviewPath(pathname: string): boolean {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase();
+  return clean === SCHEDULE_PAGE_PATH || clean === SCHEDULE_PREVIEW_PATH;
 }
 
 export const RESERVED_STOREFRONT_PATHS = new Set([
@@ -16,7 +53,9 @@ export const RESERVED_STOREFRONT_PATHS = new Set([
   '/sale',
   '/ctv',
   '/theq',
+  SCHEDULE_PAGE_PATH,
   LANDING_PREVIEW_PATH,
+  SCHEDULE_PREVIEW_PATH,
 ]);
 
 const STATIC_ROOT_SEGMENTS = new Set([

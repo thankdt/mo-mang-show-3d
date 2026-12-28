@@ -1,20 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ALL_SEATS } from '@/data/seatsData';
-import type { TicketTier } from '@/types/venue';
+import type { ShowEvent, TicketTier } from '@/types/venue';
+import {
+  getShowActiveTiers,
+  getShowTierColor,
+  resolveOfficialTamDaoTier,
+} from '@/utils/seatPricing';
 
 export interface MomangSeatCanvasProps {
   activeTier: TicketTier | null;
+  referenceShow?: ShowEvent | null;
   onSelectTier?: (tier: TicketTier | null) => void;
 }
 
-const TIER_COLORS: Record<TicketTier, string> = {
-  VVIP: '#E03E6D',
-  VIP: '#E8942A',
-  Standard: '#3E7CE8',
-  Economy: '#1FA696',
-};
-
-// Tight calibrated architectural crop around all 869 real Mơ Màng seats (eliminates top blank void!)
+// Tight calibrated architectural crop around all 869 real Mơ Màng seats
 const CROP_MIN_X = 2;
 const CROP_MAX_X = 626;
 const CROP_MIN_Y = 38;
@@ -44,11 +43,43 @@ function drawRoundedRect(
 }
 
 /**
- * Tight, Crisp Architectural 869-Seat Interactive Map on Warm Ivory Paper (#F4EEE3).
- * Plots ALL 869 REAL Mơ Màng Show Tam Đảo seat coordinates with sleek architectural stage podium.
+ * Architectural 869-Seat Interactive Map on Morning Mist Lavender Paper (#F5F3FA).
+ * Uses 100% OFFICIAL Mơ Màng Show tier colors & exact seat tier resolution from `seatPricing.ts`
+ * so every single seat matches the live 2D/3D booking map & Admin seat colors 1:1!
  */
-export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasProps) {
+export function MomangSeatCanvas({
+  activeTier,
+  referenceShow,
+  onSelectTier,
+}: MomangSeatCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const activeTiers = useMemo<TicketTier[]>(
+    () =>
+      referenceShow
+        ? getShowActiveTiers(referenceShow)
+        : ['VVIP', 'VIP', 'Standard', 'Economy'],
+    [referenceShow],
+  );
+
+  const tierColors = useMemo<Record<TicketTier, string>>(
+    () => ({
+      VVIP: getShowTierColor(referenceShow, 'VVIP'),
+      VIP: getShowTierColor(referenceShow, 'VIP'),
+      Standard: getShowTierColor(referenceShow, 'Standard'),
+      Economy: getShowTierColor(referenceShow, 'Economy'),
+    }),
+    [referenceShow],
+  );
+
+  const seatWithResolvedTier = useMemo(
+    () =>
+      ALL_SEATS.map((seat) => ({
+        seat,
+        resolvedTier: resolveOfficialTamDaoTier(seat, activeTiers),
+      })),
+    [activeTiers],
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -63,7 +94,7 @@ export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasP
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // Morning mist lavender-ivory architectural paper plate (synced with Tam Đảo cover)
+    // Morning mist lavender-ivory architectural paper plate
     ctx.fillStyle = '#F5F3FA';
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
@@ -140,7 +171,7 @@ export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasP
     ctx.fillText('TAM ĐẢO · 360°', tx(344), stageY + stageH * 0.7);
     ctx.restore();
 
-    // Crisp subtle zone labels
+    // Crisp subtle zone labels (matches official "TẦNG 1 · C")
     const labels: Array<[string, number, number]> = [
       ['KHU LƯỚI', 170, 136],
       ['A1 · A2', 355, 220],
@@ -160,18 +191,17 @@ export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasP
       ctx.fillText(text, tx(wx), ty(wy));
     }
 
-    // Plot ALL 869 REAL SEATS — crisp & structured!
+    // Plot ALL 869 REAL SEATS using exact official tier colors & preset rules
     const seatSize = Math.max(4.0, 5.1 * scale);
     const half = seatSize / 2;
 
-    for (const seat of ALL_SEATS) {
-      const isMatch = !activeTier || seat.tier === activeTier;
+    for (const { seat, resolvedTier } of seatWithResolvedTier) {
+      const isMatch = !activeTier || resolvedTier === activeTier;
       if (activeTier && isMatch) continue;
       const cx = tx(seat.map2D.x);
       const cy = ty(seat.map2D.y);
-      // Keep structural silhouette gently visible (0.28) instead of disappearing into ghost dots
-      ctx.globalAlpha = activeTier ? 0.26 : 0.96;
-      ctx.fillStyle = TIER_COLORS[seat.tier];
+      ctx.globalAlpha = activeTier ? 0.24 : 0.96;
+      ctx.fillStyle = tierColors[resolvedTier];
       drawRoundedRect(ctx, cx - half, cy - half, seatSize, seatSize, 1.9);
       ctx.fill();
     }
@@ -180,11 +210,11 @@ export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasP
       const hiSize = seatSize * 1.18;
       const hiHalf = hiSize / 2;
       ctx.globalAlpha = 1;
-      ctx.fillStyle = TIER_COLORS[activeTier];
-      ctx.shadowColor = `${TIER_COLORS[activeTier]}55`;
+      ctx.fillStyle = tierColors[activeTier];
+      ctx.shadowColor = `${tierColors[activeTier]}55`;
       ctx.shadowBlur = 6;
-      for (const seat of ALL_SEATS) {
-        if (seat.tier !== activeTier) continue;
+      for (const { seat, resolvedTier } of seatWithResolvedTier) {
+        if (resolvedTier !== activeTier) continue;
         const cx = tx(seat.map2D.x);
         const cy = ty(seat.map2D.y);
         drawRoundedRect(ctx, cx - hiHalf, cy - hiHalf, hiSize, hiSize, 2.2);
@@ -195,7 +225,7 @@ export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasP
 
     ctx.globalAlpha = 1;
     ctx.restore();
-  }, [activeTier]);
+  }, [activeTier, seatWithResolvedTier, tierColors]);
 
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!onSelectTier) return;
@@ -212,13 +242,13 @@ export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasP
 
     let closestTier: TicketTier | null = null;
     let bestDist = 18;
-    for (const seat of ALL_SEATS) {
+    for (const { seat, resolvedTier } of seatWithResolvedTier) {
       const sx = ox + (seat.map2D.x - CROP_MIN_X) * scale;
       const sy = oy + (seat.map2D.y - CROP_MIN_Y) * scale;
       const d = Math.hypot(px - sx, py - sy);
       if (d < bestDist) {
         bestDist = d;
-        closestTier = seat.tier;
+        closestTier = resolvedTier;
       }
     }
     if (closestTier) {

@@ -21,7 +21,10 @@ import {
   extractShowSlugFromLocation,
   findShowBySlugOrId,
   isLandingPreviewPath,
+  isSchedulePreviewPath,
+  LANDING_HOME_PATH,
   RESERVED_STOREFRONT_PATHS,
+  SCHEDULE_PAGE_PATH,
 } from '@/utils/showUrl';
 import { isStaticDemoHost } from '@/services/bookingApi';
 
@@ -66,6 +69,11 @@ const SellerPortalModal = lazy(() =>
 const MomangLandingV30 = lazy(() =>
   import('@/features/momang-landing-v30/MomangLandingV30').then((m) => ({
     default: m.MomangLandingV30,
+  }))
+);
+const MomangScheduleV30 = lazy(() =>
+  import('@/features/momang-landing-v30/MomangScheduleV30').then((m) => ({
+    default: m.MomangScheduleV30,
   }))
 );
 import { getSavedSellerSession, sellerFetchMyKpi } from '@/services/sellerPortalApi';
@@ -253,33 +261,110 @@ export function App() {
   activeNavRef.current = activeNav;
   const skipNextUrlPushRef = useRef(false);
 
-  // Isolated V29 landing preview route (`/trang-chu-moi`) — never touches `/` or 2D/3D booking routes
+  // Official Flagship Landing (`/`) & Full Schedule (`/lich-dien`) routes
   const [isLandingPreview, setIsLandingPreview] = useState(() =>
-    typeof window !== 'undefined' ? isLandingPreviewPath(window.location.pathname) : false,
+    typeof window !== 'undefined'
+      ? isLandingPreviewPath(
+          window.location.pathname,
+          window.location.search,
+          window.location.hash,
+        )
+      : true,
   );
+  const [isSchedulePreview, setIsSchedulePreview] = useState(() =>
+    typeof window !== 'undefined' ? isSchedulePreviewPath(window.location.pathname) : false,
+  );
+  const isAnyPreview = isLandingPreview || isSchedulePreview;
   const [landingVisitedOnce, setLandingVisitedOnce] = useState(false);
   const isLandingPreviewRef = useRef(isLandingPreview);
   isLandingPreviewRef.current = isLandingPreview;
+  const isSchedulePreviewRef = useRef(isSchedulePreview);
+  isSchedulePreviewRef.current = isSchedulePreview;
 
   // Strict viewport gating so Mobile never mounts/downloads hidden Desktop UI images (and vice-versa)!
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   );
   const isAdminActive = activeNav === 'admin';
-  // On Desktop, #boot-splash in index.html already paints in ~240ms, so mount 3D immediately without waiting an extra rAF!
-  // On Mobile (< 1024px) or on `/trang-chu-moi`, keep 3D strictly unmounted until user enters booking/3D.
+  // Only mount Three.js 3D immediately on Desktop when landing directly on a show URL;
+  // keep Editorial Homepage `/`, Schedule `/lich-dien`, Mobile < 1024px & Admin zero-3D overhead until user enters 3D.
   const [shouldMount3D, setShouldMount3D] = useState(() =>
     typeof window !== 'undefined'
-      ? window.innerWidth >= 1024 && !isAdminActive && !isLandingPreviewPath(window.location.pathname)
-      : true
+      ? window.innerWidth >= 1024 &&
+        !isAdminActive &&
+        !isLandingPreviewPath(
+          window.location.pathname,
+          window.location.search,
+          window.location.hash,
+        ) &&
+        !isSchedulePreviewPath(window.location.pathname)
+      : false
   );
 
-  // Clean up index.html boot class whenever outside `/trang-chu-moi`
+  // Centralized html/body scroll & class lifecycle for Editorial Homepage `/` & Schedule `/lich-dien`
   useEffect(() => {
-    if (!isLandingPreview && typeof document !== 'undefined') {
-      document.documentElement.classList.remove('mmv29-boot');
+    if (typeof document === 'undefined') return;
+    const html = document.documentElement;
+    const body = document.body;
+    if (isAnyPreview) {
+      html.classList.add('mmv30-active');
+      body.classList.add('mmv30-active');
+      html.classList.remove('mmv29-boot');
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    } else {
+      html.classList.remove('mmv30-active', 'mmv30-lock-scroll', 'mmv29-boot');
+      body.classList.remove('mmv30-active');
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     }
-  }, [isLandingPreview]);
+  }, [isAnyPreview, isLandingPreview, isSchedulePreview]);
+
+  // Bridge TopNavBar / MobileExperience / SecondaryViews nav clicks (`home` -> `/`, `schedule` -> `/lich-dien`)
+  useEffect(() => {
+    if (activeNav === 'home') {
+      const cleanSearch =
+        typeof window !== 'undefined' ? buildCleanShowSearch(window.location.search) : '';
+      setLandingVisitedOnce(true);
+      skipNextUrlPushRef.current = true;
+      setHasPickedShow(false);
+      setActiveNav('seats');
+      setIsSchedulePreview(false);
+      setIsLandingPreview(true);
+      if (typeof window !== 'undefined') {
+        const nextUrl = `${LANDING_HOME_PATH}${cleanSearch}`;
+        if (window.location.pathname + window.location.search !== nextUrl) {
+          window.history.pushState({ momangLandingV30: true }, '', nextUrl);
+        }
+      }
+    } else if (activeNav === 'schedule') {
+      const cleanSearch =
+        typeof window !== 'undefined' ? buildCleanShowSearch(window.location.search) : '';
+      setLandingVisitedOnce(true);
+      skipNextUrlPushRef.current = true;
+      setActiveNav('seats');
+      setIsLandingPreview(false);
+      setIsSchedulePreview(true);
+      if (typeof window !== 'undefined') {
+        const nextUrl = `${SCHEDULE_PAGE_PATH}${cleanSearch}`;
+        if (window.location.pathname + window.location.search !== nextUrl) {
+          window.history.pushState({ momangScheduleV30: true }, '', nextUrl);
+        }
+      }
+    }
+  }, [activeNav, setActiveNav, setHasPickedShow]);
+
+  // Auto-exit Editorial Homepage/Schedule when BookingModal post-payment or `?order=...` navigates to `my-tickets`
+  useEffect(() => {
+    if (!isAnyPreview || activeNav !== 'my-tickets') return;
+    setLandingVisitedOnce(true);
+    skipNextUrlPushRef.current = true;
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(buildCleanShowSearch(window.location.search));
+      params.set('view', 'my-tickets');
+      window.history.pushState({ momangMyTickets: true }, '', `/?${params.toString()}`);
+    }
+    setIsLandingPreview(false);
+    setIsSchedulePreview(false);
+  }, [isAnyPreview, activeNav]);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 1023px)');
@@ -324,13 +409,15 @@ export function App() {
         }
       }
     } else if (backendConnected || isStaticDemoHost()) {
-      // Live catalog loaded and slug doesn't match any active show -> keep cleanly on Home `/`
+      // Live catalog loaded and slug doesn't match any active show -> return cleanly to Homepage `/`
       initialUrlShowSlugRef.current = null;
       skipNextUrlPushRef.current = true;
       setHasPickedShow(false);
+      setIsSchedulePreview(false);
+      setIsLandingPreview(true);
       if (typeof window !== 'undefined') {
         window.history.replaceState(
-          { ...(window.history.state ?? {}), momangHome: true },
+          { ...(window.history.state ?? {}), momangLandingV30: true },
           '',
           `/${cleanSearch}`,
         );
@@ -349,7 +436,7 @@ export function App() {
 
   // Sync clean per-show URL `momangshow.vn/<slug>` when inside a show, and `/` when on Home
   useEffect(() => {
-    if (typeof window === 'undefined' || isAdminActive || isLandingPreview) return;
+    if (typeof window === 'undefined' || isAdminActive || isAnyPreview) return;
     if (initialUrlShowSlugRef.current) return; // wait for initial deep-link resolution first
     const curPath = window.location.pathname.replace(/\/+$/, '') || '/';
     if (RESERVED_STOREFRONT_PATHS.has(curPath.toLowerCase()) && curPath !== '/') return;
@@ -370,7 +457,7 @@ export function App() {
         }
         document.title = `${currentShow.title} | Mơ Màng Show Tam Đảo`;
       }
-    } else {
+      } else if (activeNav !== 'my-tickets') {
       if (curPath !== '/' || window.location.search !== cleanSearch) {
         const nextUrl = `/${cleanSearch}`;
         if (skipNextUrlPushRef.current) {
@@ -379,10 +466,10 @@ export function App() {
           window.history.pushState({ momangHome: true }, '', nextUrl);
         }
       }
-      document.title = 'Mơ Màng Show Tam Đảo — Đặt vé trực tuyến';
+      document.title = 'Mơ Màng Show · Tam Đảo — Đêm nhạc trên mây';
     }
     skipNextUrlPushRef.current = false;
-  }, [hasPickedShow, selectedShowId, shows, isAdminActive, isLandingPreview]);
+  }, [hasPickedShow, selectedShowId, shows, isAdminActive, isAnyPreview, activeNav]);
 
   // Arm mobile swipe-back / hardware Back guard while inside a show so users return cleanly to momangshow.vn Home
   // instead of being kicked out of the website!
@@ -423,94 +510,82 @@ export function App() {
       if (allowingRealExitRef.current) {
         return;
       }
-      if (isLandingPreviewPath(window.location.pathname)) {
-        setIsLandingPreview(true);
-        return;
-      }
-      if (isLandingPreviewRef.current) {
-        setIsLandingPreview(false);
-        skipNextUrlPushRef.current = true;
-        const nextSlug = extractShowSlugFromLocation(
-          window.location.pathname,
-          window.location.search,
-        );
-        if (nextSlug) {
-          const matched = findShowBySlugOrId(useVenueStore.getState().shows, nextSlug);
-          if (matched) {
-            selectShow(matched.id);
-            setActiveNav('seats');
-            return;
-          }
-        }
-        const st = window.history.state as Record<string, unknown> | null;
-        if (st?.momangMyTickets) {
-          setActiveNav('my-tickets');
-          return;
-        }
-        if (st?.momangSchedule) {
-          setActiveNav('schedule');
-          return;
-        }
-        setHasPickedShow(false);
-        setActiveNav('seats');
-        return;
-      }
-      // Check if browser navigated back to a show URL or to Home `/`
-      const slugFromUrl = extractShowSlugFromLocation(
-        window.location.pathname,
-        window.location.search,
-      );
-      if (isMobileViewport) {
-        backGuardArmedRef.current = false;
-        const inShowOrOverlay =
-          hasPickedShowRef.current || activeNavRef.current !== 'seats';
-        const hasPendingWork = cartLenRef.current > 0 || hasPendingCheckoutRef.current;
 
-        if (inShowOrOverlay) {
+      const curPath = window.location.pathname;
+      const curSearch = window.location.search;
+      const curHash = window.location.hash;
+
+      // 1. Navigating to Full Schedule `/lich-dien`
+      if (isSchedulePreviewPath(curPath)) {
+        setLandingVisitedOnce(true);
+        setIsLandingPreview(false);
+        setIsSchedulePreview(true);
+        return;
+      }
+
+      // 2. Navigating to Homepage `/` (or already on `/` pressing Back -> confirm exit!)
+      if (isLandingPreviewPath(curPath, curSearch, curHash)) {
+        if (isLandingPreviewRef.current) {
+          if (homeExitGuardArmedRef.current) {
+            homeExitGuardArmedRef.current = false;
+            setHomeExitConfirmOpen(true);
+          }
+          return;
+        }
+        // Returning from inside a show on Mobile with held seats / pending PayOS QR -> confirm first!
+        if (isMobileViewport && !isSchedulePreviewRef.current) {
+          backGuardArmedRef.current = false;
+          const hasPendingWork = cartLenRef.current > 0 || hasPendingCheckoutRef.current;
           if (hasPendingWork) {
-            // Confirm before returning to momangshow.vn Home so user doesn't lose held seats / PayOS QR
             setMobileExitConfirmOpen(true);
             return;
           }
-          // Cleanly return to Trang chủ momangshow.vn instead of leaving the website!
-          skipNextUrlPushRef.current = true;
-          focusSeat(null);
-          setActiveNav('seats');
-          setMobileViewMode('2d');
-          setHasPickedShow(false);
-          if (window.location.pathname !== '/') {
-            window.history.replaceState({ momangHome: true }, '', `/${window.location.search}`);
-          }
-          // Re-arm Home exit guard so the next Back press on Home asks "Bạn có muốn thoát trang không?"
-          homeExitGuardArmedRef.current = false;
-          window.setTimeout(() => armHomeExitGuard(), 40);
-          return;
         }
-        // Already on Trang chủ: ask "Bạn có muốn thoát trang không?" before leaving
-        if (homeExitGuardArmedRef.current) {
-          homeExitGuardArmedRef.current = false;
-          setHomeExitConfirmOpen(true);
+        skipNextUrlPushRef.current = true;
+        focusSeat(null);
+        setLandingVisitedOnce(true);
+        setHasPickedShow(false);
+        setActiveNav('seats');
+        setMobileViewMode('2d');
+        setIsSchedulePreview(false);
+        setIsLandingPreview(true);
+        homeExitGuardArmedRef.current = false;
+        window.setTimeout(() => armHomeExitGuard(), 40);
+        return;
+      }
+
+      // 3. Navigating to `/?view=my-tickets` or a direct show `/<slug>`
+      const params = new URLSearchParams(curSearch);
+      const st = window.history.state as Record<string, unknown> | null;
+      if (params.get('view') === 'my-tickets' || st?.momangMyTickets) {
+        setIsLandingPreview(false);
+        setIsSchedulePreview(false);
+        setActiveNav('my-tickets');
+        return;
+      }
+
+      const slugFromUrl = extractShowSlugFromLocation(curPath, curSearch);
+      if (slugFromUrl) {
+        setIsLandingPreview(false);
+        setIsSchedulePreview(false);
+        skipNextUrlPushRef.current = true;
+        const matched = findShowBySlugOrId(useVenueStore.getState().shows, slugFromUrl);
+        if (matched) {
+          selectShow(matched.id);
+          setHasPickedShow(true);
+          setActiveNav('seats');
+          setMobileViewMode('3d');
+          setShouldMount3D(true);
         }
         return;
       }
 
-      // Desktop browser Back/Forward navigation between show URLs and Home
-      if (!slugFromUrl && !hasPickedShowRef.current && homeExitGuardArmedRef.current) {
-        homeExitGuardArmedRef.current = false;
-        setHomeExitConfirmOpen(true);
-        return;
-      }
-      skipNextUrlPushRef.current = true;
-      if (slugFromUrl) {
-        const matched = findShowBySlugOrId(useVenueStore.getState().shows, slugFromUrl);
-        if (matched) {
-          selectShow(matched.id);
-          setActiveNav('seats');
-        }
-      } else {
-        setHasPickedShow(false);
-        setActiveNav('seats');
-      }
+      // Fallback -> return cleanly to Homepage `/`
+      setLandingVisitedOnce(true);
+      setIsSchedulePreview(false);
+      setIsLandingPreview(true);
+      setHasPickedShow(false);
+      setActiveNav('seats');
     };
 
     window.addEventListener('popstate', onPopState);
@@ -519,24 +594,21 @@ export function App() {
     };
   }, [isMobileViewport, isAdminActive, focusSeat, selectShow, setActiveNav, setHasPickedShow, setMobileViewMode]);
 
-  // Arm Trang chủ exit guard when visiting Home (and ensure re-arming after first user gesture for strict mobile browsers)
+  // Arm Trang chủ exit guard when visiting Editorial Homepage `/` so pressing Back prompts "Bạn có muốn thoát trang không?"
   useEffect(() => {
-    if (typeof window === 'undefined' || isAdminActive || isLandingPreview) return;
-    const isOnHomeScreen =
-      !hasPickedShow && (activeNav === 'seats' || activeNav === 'home') && !initialUrlShowSlugRef.current;
-    if (!isOnHomeScreen) {
-      homeExitGuardArmedRef.current = false;
+    if (typeof window === 'undefined' || isAdminActive || !isLandingPreview) {
+      if (!isLandingPreview) homeExitGuardArmedRef.current = false;
       return;
     }
     armHomeExitGuard();
     const onFirstGesture = () => {
-      if (!hasPickedShowRef.current && !homeExitGuardArmedRef.current && !allowingRealExitRef.current) {
+      if (isLandingPreviewRef.current && !homeExitGuardArmedRef.current && !allowingRealExitRef.current) {
         armHomeExitGuard();
       }
     };
     window.addEventListener('pointerdown', onFirstGesture, { passive: true });
     return () => window.removeEventListener('pointerdown', onFirstGesture);
-  }, [hasPickedShow, activeNav, isAdminActive, isLandingPreview]);
+  }, [isLandingPreview, isAdminActive]);
 
   const handleStayOnHome = () => {
     setHomeExitConfirmOpen(false);
@@ -594,48 +666,47 @@ export function App() {
     }
     skipNextUrlPushRef.current = true;
     focusSeat(null);
+    setLandingVisitedOnce(true);
     setActiveNav('seats');
     setMobileViewMode('2d');
     setHasPickedShow(false);
+    setIsSchedulePreview(false);
+    setIsLandingPreview(true);
     if (typeof window !== 'undefined') {
-      window.history.replaceState({ momangHome: true }, '', `/${window.location.search}`);
+      const cleanSearch = buildCleanShowSearch(window.location.search);
+      window.history.replaceState({ momangLandingV30: true }, '', `${LANDING_HOME_PATH}${cleanSearch}`);
     }
   };
 
   useEffect(() => {
-    if (shouldMount3D || isAdminActive || isLandingPreview) return;
+    if (shouldMount3D || isAdminActive || isAnyPreview) return;
     if (!isMobileViewport || mobileViewMode === '3d') {
       const raf = requestAnimationFrame(() => setShouldMount3D(true));
       return () => cancelAnimationFrame(raf);
     }
-  }, [shouldMount3D, isAdminActive, isLandingPreview, isMobileViewport, mobileViewMode]);
+  }, [shouldMount3D, isAdminActive, isAnyPreview, isMobileViewport, mobileViewMode]);
 
-  // Phase 2 SPA navigation handlers from V29 Landing (`/trang-chu-moi`) -> Real Production Booking Flow
+  // SPA navigation handlers between Editorial Homepage (`/`), Full Schedule (`/lich-dien`), and Real 3D Booking Flow
   const handleLandingOpenBooking = () => {
-    const cleanSearch = typeof window !== 'undefined' ? buildCleanShowSearch(window.location.search) : '';
-    setLandingVisitedOnce(true);
-    skipNextUrlPushRef.current = true;
-    setHasPickedShow(false);
-    setActiveNav('seats');
-    setMobileViewMode('2d');
-    if (typeof window !== 'undefined') {
-      window.history.pushState({ momangHome: true }, '', `/${cleanSearch}`);
-    }
-    setIsLandingPreview(false);
+    handleLandingOpenSchedule();
   };
 
+  // Clicking ANY show card from `/` or `/lich-dien` launches DIRECTLY into 3D Stage seat selection!
   const handleLandingSelectShow = (show: ShowEvent) => {
     const cleanSearch = typeof window !== 'undefined' ? buildCleanShowSearch(window.location.search) : '';
     setLandingVisitedOnce(true);
     skipNextUrlPushRef.current = true;
     selectShow(show.id);
+    setHasPickedShow(true);
     setActiveNav('seats');
-    setMobileViewMode('2d');
+    setMobileViewMode('3d');
+    setShouldMount3D(true);
     const targetPath = show.slug?.trim() ? `/${encodeURIComponent(show.slug.trim())}` : '/';
     if (typeof window !== 'undefined') {
       window.history.pushState({ momangShowSlug: show.slug?.trim() || show.id }, '', `${targetPath}${cleanSearch}`);
     }
     setIsLandingPreview(false);
+    setIsSchedulePreview(false);
   };
 
   const handleLandingOpen2D3D = () => {
@@ -649,44 +720,55 @@ export function App() {
     skipNextUrlPushRef.current = true;
     if (chosen) {
       selectShow(chosen.id);
+      setHasPickedShow(true);
       setActiveNav('seats');
       setMapPanelOpen(true);
-      setMobileViewMode('2d');
+      setMobileViewMode('3d');
+      setShouldMount3D(true);
       const targetPath = chosen.slug?.trim() ? `/${encodeURIComponent(chosen.slug.trim())}` : '/';
       if (typeof window !== 'undefined') {
         window.history.pushState({ momangShowSlug: chosen.slug?.trim() || chosen.id }, '', `${targetPath}${cleanSearch}`);
       }
+      setIsLandingPreview(false);
+      setIsSchedulePreview(false);
     } else {
-      setHasPickedShow(false);
-      setActiveNav('seats');
-      if (typeof window !== 'undefined') {
-        window.history.pushState({ momangHome: true }, '', `/${cleanSearch}`);
-      }
+      handleLandingOpenSchedule();
     }
-    setIsLandingPreview(false);
   };
 
   const handleLandingOpenMyTickets = () => {
-    const cleanSearch = typeof window !== 'undefined' ? buildCleanShowSearch(window.location.search) : '';
     setLandingVisitedOnce(true);
     skipNextUrlPushRef.current = true;
     setActiveNav('my-tickets');
     if (typeof window !== 'undefined') {
-      window.history.pushState({ momangMyTickets: true }, '', `/${cleanSearch}`);
+      const params = new URLSearchParams(buildCleanShowSearch(window.location.search));
+      params.set('view', 'my-tickets');
+      window.history.pushState({ momangMyTickets: true }, '', `/?${params.toString()}`);
     }
     setIsLandingPreview(false);
+    setIsSchedulePreview(false);
   };
 
   const handleLandingOpenSchedule = () => {
     const cleanSearch = typeof window !== 'undefined' ? buildCleanShowSearch(window.location.search) : '';
     setLandingVisitedOnce(true);
     skipNextUrlPushRef.current = true;
-    setHasPickedShow(false);
-    setActiveNav('schedule');
     if (typeof window !== 'undefined') {
-      window.history.pushState({ momangSchedule: true }, '', `/${cleanSearch}`);
+      window.history.pushState({ momangScheduleV30: true }, '', `${SCHEDULE_PAGE_PATH}${cleanSearch}`);
     }
     setIsLandingPreview(false);
+    setIsSchedulePreview(true);
+  };
+
+  const handleScheduleBackToLanding = () => {
+    const cleanSearch = typeof window !== 'undefined' ? buildCleanShowSearch(window.location.search) : '';
+    setLandingVisitedOnce(true);
+    skipNextUrlPushRef.current = true;
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ momangLandingV30: true }, '', `${LANDING_HOME_PATH}${cleanSearch}`);
+    }
+    setIsSchedulePreview(false);
+    setIsLandingPreview(true);
   };
 
   useEffect(() => {
@@ -735,8 +817,15 @@ export function App() {
       });
     }
 
-    // Deep-link to Sales nhà / CTV ngoài / Đại Lý The Q login & KPI portal (`?seller=1`, `#sale`, `#ctv`, `#theq`, `/sale`, `/ctv`, `/theq`)
+    // Deep-link to `/?view=my-tickets` directly
     const initialParams = new URLSearchParams(window.location.search);
+    if (initialParams.get('view') === 'my-tickets') {
+      setIsLandingPreview(false);
+      setIsSchedulePreview(false);
+      setActiveNav('my-tickets');
+    }
+
+    // Deep-link to Sales nhà / CTV ngoài / Đại Lý The Q login & KPI portal (`?seller=1`, `#sale`, `#ctv`, `#theq`, `/sale`, `/ctv`, `/theq`)
     if (
       initialParams.get('seller') === '1' ||
       window.location.hash === '#sale' ||
@@ -959,7 +1048,7 @@ export function App() {
   return (
     <>
       {isLandingPreview && (
-        <Suspense fallback={<div style={{ minHeight: '100svh', background: '#0a080e' }} />}>
+        <Suspense fallback={<div style={{ minHeight: '100svh', background: '#0d1128' }} />}>
           <MomangLandingV30
             skipIntroInitially={landingVisitedOnce}
             onOpenBooking={handleLandingOpenBooking}
@@ -967,147 +1056,53 @@ export function App() {
             onOpen2D3D={handleLandingOpen2D3D}
             onOpenMyTickets={handleLandingOpenMyTickets}
             onOpenSchedule={handleLandingOpenSchedule}
+            onOpenSellerPortal={() => setSellerPortalOpen(true)}
           />
         </Suspense>
       )}
 
-      <div
-        className={`relative w-screen h-[100dvh] bg-[#050912] text-[#F5F5F5] overflow-hidden select-none${isLandingPreview ? ' hidden' : ''}`}
-      >
-      {/* 1. 100% FULL-BLEED EDGE-TO-EDGE 3D WORLD (paused & hidden while Admin Portal or Landing Preview is open -> 0% GPU/CPU waste!) */}
-      <main
-        className={`fixed inset-0 w-screen h-[100dvh] z-0 touch-none ${isAdminActive || isLandingPreview ? 'hidden' : ''}`}
-      >
-        {webglFailed ? (
-          <div className="w-full h-full flex flex-col items-center justify-center p-6 pt-20">
-            <div className="max-w-xl w-full space-y-3">
-              <div className="text-center text-xs text-amber-300">
-                Chế độ dự phòng 2D (WebGL tạm ngưng) — Toàn bộ {ALL_SEATS.length} ghế vẫn chọn và đặt bình thường.
-              </div>
-              <Suspense fallback={null}>
-                <InteractiveSeatMap2D />
-              </Suspense>
-            </div>
-          </div>
-        ) : (
-          <WebGLErrorBoundary onFail={() => setWebglFailed(true)}>
-            {shouldMount3D ? (
-              <Suspense fallback={null}>
-                <MoMangCanvas paused={isAdminActive || isLandingPreview} />
-              </Suspense>
-            ) : null}
-          </WebGLErrorBoundary>
-        )}
-
-        {/* Delicate Top & Bottom Cinema Vignettes for effortless glass legibility */}
-        {!isZenFullscreen && !isAdminActive && !isLandingPreview && (
-          <>
-            <div className="pointer-events-none fixed top-0 inset-x-0 h-28 spatial-vignette-top z-10" />
-            <div className="pointer-events-none fixed bottom-0 inset-x-0 h-24 spatial-vignette-bottom z-10" />
-          </>
-        )}
-      </main>
-
-      {/* Progressive Asset Loading Splash (never blocks Admin Portal or Landing Preview!) */}
-      {!isAdminActive && !isLandingPreview && <LoadingOverlay isMobileViewport={isMobileViewport} />}
-
-      {/* 2. DESKTOP FLOATING NAVIGATION, DOCK & 2D PANEL (strictly unmounted & lazy-loaded on < 1024px & while in Admin/Landing!) */}
-      {!isMobileViewport && !isAdminActive && !isLandingPreview && (
-        <Suspense fallback={null}>
-          <TopNavBar />
+      {isSchedulePreview && (
+        <Suspense fallback={<div style={{ minHeight: '100svh', background: '#0d1128' }} />}>
+          <MomangScheduleV30
+            onBackHome={handleScheduleBackToLanding}
+            onSelectShow3D={handleLandingSelectShow}
+            onOpenMyTickets={handleLandingOpenMyTickets}
+            onOpenSellerPortal={() => setSellerPortalOpen(true)}
+          />
         </Suspense>
       )}
 
-      {/* 3. EDITORIAL HERO WATERMARK / SEAT INSPECTOR / IMMERSIVE 360° SEAT-VIEW HUD (skip on Mobile 2D/Entry & Landing!) */}
-      {!isAdminActive && !isLandingPreview && (!isMobileViewport || mobileViewMode === '3d') && (
-        <Suspense fallback={null}>
-          <SeatViewHud />
-        </Suspense>
+      {/* Global BookingModal, SellerPortalModal, CSKH Support Widget & Toast stay usable on V30 preview routes! */}
+      {isAnyPreview && <FloatingSupportWidget isMobileViewport={isMobileViewport} isPreviewRoute />}
+
+      {isAnyPreview && isSellerPortalOpen && (
+        <div className="relative z-[330]">
+          <Suspense fallback={null}>
+            <SellerPortalModal />
+          </Suspense>
+        </div>
       )}
 
-      {!isMobileViewport && !isAdminActive && !isLandingPreview && sceneLoaded && (
-        <Suspense fallback={null}>
-          <BottomPresetStrip />
-        </Suspense>
-      )}
-      {!isMobileViewport && !isAdminActive && !isLandingPreview && sceneLoaded && (
-        <Suspense fallback={null}>
-          <RightBookingSidebar />
-        </Suspense>
+      {isAnyPreview && isBookingModalOpen && (
+        <div className="relative z-[340]">
+          <Suspense fallback={null}>
+            <BookingModal />
+          </Suspense>
+        </div>
       )}
 
-      {/* Zen Fullscreen Restore Pill */}
-      {isZenFullscreen && (
-        <button
-          type="button"
-          onClick={() => setZenFullscreen(false)}
-          className="pointer-events-auto fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-40 spatial-glass px-4 py-2 rounded-full text-xs font-semibold text-[#F9DE91] flex items-center gap-1.5 cursor-pointer"
-        >
-          <Minimize2 className="w-3.5 h-3.5" /> Hiện lại giao diện
-        </button>
-      )}
-
-      {/* Resume Pending PayOS VietQR Pill (UX-2 FIX: never lose VietQR when closing modal, never covers 2D zoom buttons!) */}
-      {pendingCheckout && !isBookingModalOpen && activeNav !== 'admin' && (
-        <button
-          type="button"
-          onClick={() => setBookingModalOpen(true)}
-          className="pointer-events-auto fixed bottom-[92px] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:bottom-24 lg:right-4 z-40 max-w-[92vw] px-3.5 py-2.5 rounded-full bg-gradient-to-r from-[#E8B951] to-[#F9DE91] text-[#141008] shadow-2xl border border-white/30 text-xs font-bold flex items-center gap-2 whitespace-nowrap cursor-pointer animate-pulse hover:animate-none"
-        >
-          <CreditCard className="w-4 h-4 shrink-0" />
-          <span className="truncate">Mở lại QR PayOS • {pendingCheckout.order.orderCode}</span>
-        </button>
-      )}
-
-      {/* Subtle Transient Toast Notification (positioned cleanly below slim Mobile header, wraps cleanly up to 2 lines!) */}
-      {toastMessage && (
-        <div className="pointer-events-none fixed top-[calc(max(0.75rem,env(safe-area-inset-top))+3.75rem)] lg:top-[74px] left-1/2 -translate-x-1/2 z-50 w-max max-w-[90vw] px-4 py-2 rounded-2xl spatial-glass border border-[#E8B951]/55 text-[11.5px] lg:text-xs font-medium text-[#F9DE91] text-center leading-snug line-clamp-2 shadow-xl">
+      {isAnyPreview && toastMessage && (
+        <div className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-[360] w-max max-w-[90vw] px-4 py-2 rounded-2xl spatial-glass border border-[#E8B951]/55 text-xs font-medium text-[#F9DE91] text-center leading-snug shadow-xl">
           {toastMessage}
         </div>
       )}
 
-      {/* 6. DEDICATED MOBILE SPATIAL EXPERIENCE (< 1024px, strictly unmounted on Desktop & Landing Preview!) */}
-      {isMobileViewport && !isLandingPreview && <MobileExperience />}
-
-      {/* 6b. FLOATING OMNICHANNEL CSKH SUPPORT WIDGET (Mobile & Desktop PC, Admin-configurable!) */}
-      {!isLandingPreview && <FloatingSupportWidget isMobileViewport={isMobileViewport} />}
-
-      {/* 7. LAZY-LOADED MODALS, ADMIN PORTAL & EDITORIAL OVERLAYS (zero initial bundle parse cost!) */}
-      {activeNav === 'admin' &&
-        (isHuyBackendActive() ? (
-          <HuyAdminHandoffOverlay onBack={() => setActiveNav('seats')} />
-        ) : (
-          <Suspense fallback={null}>
-            <AdminPortal />
-          </Suspense>
-        ))}
-      {activeNav !== 'seats' && activeNav !== 'admin' && (
-        <Suspense fallback={null}>
-          <SecondaryViews />
-        </Suspense>
-      )}
-      {isCompareOpen && (
-        <Suspense fallback={null}>
-          <SeatComparisonModal />
-        </Suspense>
-      )}
-      {isBookingModalOpen && (
-        <Suspense fallback={null}>
-          <BookingModal />
-        </Suspense>
-      )}
-      {isSellerPortalOpen && (
-        <Suspense fallback={null}>
-          <SellerPortalModal />
-        </Suspense>
-      )}
-
-      {/* Home Exit Confirmation Dialog ("Bạn có muốn thoát trang không?") */}
+      {/* Home Exit Confirmation Dialog ("Bạn có muốn thoát trang không?") — rendered at root so it shows above Homepage `/`! */}
       {homeExitConfirmOpen && (
         <div
           role="alertdialog"
           aria-modal="true"
-          className="fixed inset-0 z-[125] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-[355] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
           onClick={handleStayOnHome}
         >
           <div
@@ -1147,6 +1142,140 @@ export function App() {
             </div>
           </div>
         </div>
+      )}
+
+      <div
+        className={`relative w-screen h-[100dvh] bg-[#050912] text-[#F5F5F5] overflow-hidden select-none${isAnyPreview ? ' hidden' : ''}`}
+      >
+      {/* 1. 100% FULL-BLEED EDGE-TO-EDGE 3D WORLD (paused & hidden while Admin Portal or V30 Preview is open -> 0% GPU/CPU waste!) */}
+      <main
+        className={`fixed inset-0 w-screen h-[100dvh] z-0 touch-none ${isAdminActive || isAnyPreview ? 'hidden' : ''}`}
+      >
+        {webglFailed ? (
+          <div className="w-full h-full flex flex-col items-center justify-center p-6 pt-20">
+            <div className="max-w-xl w-full space-y-3">
+              <div className="text-center text-xs text-amber-300">
+                Chế độ dự phòng 2D (WebGL tạm ngưng) — Toàn bộ {ALL_SEATS.length} ghế vẫn chọn và đặt bình thường.
+              </div>
+              <Suspense fallback={null}>
+                <InteractiveSeatMap2D />
+              </Suspense>
+            </div>
+          </div>
+        ) : (
+          <WebGLErrorBoundary onFail={() => setWebglFailed(true)}>
+            {shouldMount3D ? (
+              <Suspense fallback={null}>
+                <MoMangCanvas paused={isAdminActive || isAnyPreview} />
+              </Suspense>
+            ) : null}
+          </WebGLErrorBoundary>
+        )}
+
+        {/* Delicate Top & Bottom Cinema Vignettes for effortless glass legibility */}
+        {!isZenFullscreen && !isAdminActive && !isAnyPreview && (
+          <>
+            <div className="pointer-events-none fixed top-0 inset-x-0 h-28 spatial-vignette-top z-10" />
+            <div className="pointer-events-none fixed bottom-0 inset-x-0 h-24 spatial-vignette-bottom z-10" />
+          </>
+        )}
+      </main>
+
+      {/* Progressive Asset Loading Splash (never blocks Admin Portal or V30 Preview!) */}
+      {!isAdminActive && !isAnyPreview && <LoadingOverlay isMobileViewport={isMobileViewport} />}
+
+      {/* 2. DESKTOP FLOATING NAVIGATION, DOCK & 2D PANEL (strictly unmounted & lazy-loaded on < 1024px & while in Admin/Preview!) */}
+      {!isMobileViewport && !isAdminActive && !isAnyPreview && (
+        <Suspense fallback={null}>
+          <TopNavBar />
+        </Suspense>
+      )}
+
+      {/* 3. EDITORIAL HERO WATERMARK / SEAT INSPECTOR / IMMERSIVE 360° SEAT-VIEW HUD (skip on Mobile 2D/Entry & Preview!) */}
+      {!isAdminActive && !isAnyPreview && (!isMobileViewport || mobileViewMode === '3d') && (
+        <Suspense fallback={null}>
+          <SeatViewHud />
+        </Suspense>
+      )}
+
+      {!isMobileViewport && !isAdminActive && !isAnyPreview && sceneLoaded && (
+        <Suspense fallback={null}>
+          <BottomPresetStrip />
+        </Suspense>
+      )}
+      {!isMobileViewport && !isAdminActive && !isAnyPreview && sceneLoaded && (
+        <Suspense fallback={null}>
+          <RightBookingSidebar />
+        </Suspense>
+      )}
+
+      {/* Zen Fullscreen Restore Pill */}
+      {isZenFullscreen && (
+        <button
+          type="button"
+          onClick={() => setZenFullscreen(false)}
+          className="pointer-events-auto fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-40 spatial-glass px-4 py-2 rounded-full text-xs font-semibold text-[#F9DE91] flex items-center gap-1.5 cursor-pointer"
+        >
+          <Minimize2 className="w-3.5 h-3.5" /> Hiện lại giao diện
+        </button>
+      )}
+
+      {/* Resume Pending PayOS VietQR Pill (UX-2 FIX: never lose VietQR when closing modal, never covers 2D zoom buttons!) */}
+      {pendingCheckout && !isBookingModalOpen && activeNav !== 'admin' && (
+        <button
+          type="button"
+          onClick={() => setBookingModalOpen(true)}
+          className="pointer-events-auto fixed bottom-[92px] left-1/2 -translate-x-1/2 lg:left-auto lg:translate-x-0 lg:bottom-24 lg:right-4 z-40 max-w-[92vw] px-3.5 py-2.5 rounded-full bg-gradient-to-r from-[#E8B951] to-[#F9DE91] text-[#141008] shadow-2xl border border-white/30 text-xs font-bold flex items-center gap-2 whitespace-nowrap cursor-pointer animate-pulse hover:animate-none"
+        >
+          <CreditCard className="w-4 h-4 shrink-0" />
+          <span className="truncate">Mở lại QR PayOS • {pendingCheckout.order.orderCode}</span>
+        </button>
+      )}
+
+      {/* Subtle Transient Toast Notification (positioned cleanly below slim Mobile header, wraps cleanly up to 2 lines!) */}
+      {toastMessage && (
+        <div className="pointer-events-none fixed top-[calc(max(0.75rem,env(safe-area-inset-top))+3.75rem)] lg:top-[74px] left-1/2 -translate-x-1/2 z-50 w-max max-w-[90vw] px-4 py-2 rounded-2xl spatial-glass border border-[#E8B951]/55 text-[11.5px] lg:text-xs font-medium text-[#F9DE91] text-center leading-snug line-clamp-2 shadow-xl">
+          {toastMessage}
+        </div>
+      )}
+
+      {/* 6. DEDICATED MOBILE SPATIAL EXPERIENCE (< 1024px, strictly unmounted on Desktop & V30 Preview!) */}
+      {isMobileViewport && !isAnyPreview && <MobileExperience />}
+
+      {/* 6b. FLOATING OMNICHANNEL CSKH SUPPORT WIDGET (Mobile & Desktop PC, Admin-configurable!) */}
+      {!isAnyPreview && <FloatingSupportWidget isMobileViewport={isMobileViewport} />}
+
+      {/* 7. LAZY-LOADED MODALS, ADMIN PORTAL & EDITORIAL OVERLAYS (zero initial bundle parse cost!) */}
+      {activeNav === 'admin' &&
+        (isHuyBackendActive() ? (
+          <HuyAdminHandoffOverlay onBack={() => setActiveNav('seats')} />
+        ) : (
+          <Suspense fallback={null}>
+            <AdminPortal />
+          </Suspense>
+        ))}
+      {activeNav !== 'seats' &&
+        activeNav !== 'admin' &&
+        activeNav !== 'home' &&
+        activeNav !== 'schedule' && (
+        <Suspense fallback={null}>
+          <SecondaryViews />
+        </Suspense>
+      )}
+      {isCompareOpen && (
+        <Suspense fallback={null}>
+          <SeatComparisonModal />
+        </Suspense>
+      )}
+      {!isAnyPreview && isBookingModalOpen && (
+        <Suspense fallback={null}>
+          <BookingModal />
+        </Suspense>
+      )}
+      {!isAnyPreview && isSellerPortalOpen && (
+        <Suspense fallback={null}>
+          <SellerPortalModal />
+        </Suspense>
       )}
 
       {/* Mobile Swipe-Back / Exit Confirmation Dialog */}

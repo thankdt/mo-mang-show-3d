@@ -260,9 +260,9 @@ export function MobileExperience() {
     setMenuSheetOpen(false);
     setMobileDrawerOpen(false);
     focusSeat(null);
-    setActiveNav('seats');
     setMobileViewMode('2d');
     setHasPickedShow(false);
+    setActiveNav('home');
   };
 
   return (
@@ -272,7 +272,7 @@ export function MobileExperience() {
              Compact 1-row sticky bar + atmospheric Tam Đảo sunset backdrop +
              Type-A horizontal 4:5 poster cards (0ms init, zero face-cropping!).
          ==================================================================== */}
-      {!hasPickedShow && (
+      {!hasPickedShow && activeNav === 'seats' && (
         <div
           className="fixed inset-0 z-[45] flex flex-col text-white overflow-hidden bg-[#0A0C16]"
           role="dialog"

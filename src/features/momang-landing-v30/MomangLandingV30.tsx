@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { ShowEvent, TicketTier } from '@/types/venue';
+import { MomangLiveSeatModal } from './MomangLiveSeatModal';
 import { MomangSeatCanvas } from './MomangSeatCanvas';
 import { adaptLiveShowsForV30, formatVndK, type V30ShowItem } from './v30Adapter';
 import './momang-v30.css';
@@ -12,6 +13,7 @@ export interface MomangLandingV30Props {
   onOpen2D3D: () => void;
   onOpenMyTickets: () => void;
   onOpenSchedule: () => void;
+  onOpenSellerPortal?: () => void;
 }
 
 type DateFilterKey = 'all' | 'weekend' | '7days' | `month:${string}`;
@@ -55,10 +57,20 @@ export function MomangLandingV30({
   onOpen2D3D,
   onOpenMyTickets,
   onOpenSchedule,
+  onOpenSellerPortal,
 }: MomangLandingV30Props) {
   const shows = useVenueStore((s) => s.shows);
-  const { allItems, specialShows, regularShows, heroShows, monthOptions, nearestShow, tierSummaries } =
-    useMemo(() => adaptLiveShowsForV30(shows), [shows]);
+  const {
+    allItems,
+    specialShows,
+    regularShows,
+    heroShows,
+    monthOptions,
+    nearestShow,
+    regularRefShow,
+    specialRefShow,
+    tierSummaries,
+  } = useMemo(() => adaptLiveShowsForV30(shows), [shows]);
 
   // Opening intro state (2.2s smooth velvet intro, immediately skippable, skipped on Back)
   const shouldRunIntro = useMemo(() => {
@@ -79,48 +91,60 @@ export function MomangLandingV30({
   const [dateFilter, setDateFilter] = useState<DateFilterKey>('all');
   const [expandRegular, setExpandRegular] = useState(false);
 
-  // Seat tiers interactive state
+  // Seat tiers interactive state (default to 'special' so all 4 official tiers display on first load)
   const [hoveredTier, setHoveredTier] = useState<TicketTier | null>(null);
   const [lockedTier, setLockedTier] = useState<TicketTier | null>(null);
-  const [tierPriceMode, setTierPriceMode] = useState<'regular' | 'special'>('regular');
+  const [tierPriceMode, setTierPriceMode] = useState<'regular' | 'special'>('special');
   const activeTier = hoveredTier ?? lockedTier;
+  const activeSeatRefShow = tierPriceMode === 'special' ? specialRefShow : regularRefShow;
+  const visibleTierSummaries = useMemo(
+    () =>
+      tierSummaries.filter((t) =>
+        tierPriceMode === 'special' ? t.specialPriceVnd !== null : t.regularPriceVnd !== null,
+      ),
+    [tierSummaries, tierPriceMode],
+  );
 
   // FAQ accordion
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  // Reference lightbox zoom modal
-  const [lightboxOpen, setLightboxOpen] = useState(false);
+  // Reference high-res seat map image lightbox + live interactive 869-seat booking modal
+  const [imageLightboxOpen, setImageLightboxOpen] = useState(false);
   const [useOriginalMap, setUseOriginalMap] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [liveSeatModalOpen, setLiveSeatModalOpen] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const specialRailRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  // Root HTML/Body class isolation & 100% guaranteed cleanup on unmount
+  // Page title & clean scroll reset (html/body.mmv30-active is managed centrally in App.tsx)
   useEffect(() => {
-    const html = document.documentElement;
-    const body = document.body;
     const prevTitle = document.title;
-
-    html.classList.add('mmv30-active');
-    body.classList.add('mmv30-active');
-    html.classList.remove('mmv29-boot');
     document.title = 'Mơ Màng Show · Tam Đảo — Đêm nhạc trên mây';
-
     return () => {
-      html.classList.remove('mmv30-active', 'mmv30-lock-scroll');
-      body.classList.remove('mmv30-active');
-      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
       document.title = prevTitle;
     };
   }, []);
 
   useEffect(() => {
-    const lock = !introDone || menuOpen || lightboxOpen;
+    const lock = !introDone || menuOpen || imageLightboxOpen || liveSeatModalOpen;
     document.documentElement.classList.toggle('mmv30-lock-scroll', lock);
-  }, [introDone, menuOpen, lightboxOpen]);
+    return () => {
+      document.documentElement.classList.remove('mmv30-lock-scroll');
+    };
+  }, [introDone, menuOpen, imageLightboxOpen, liveSeatModalOpen]);
+
+  useEffect(() => {
+    const dlg = dialogRef.current;
+    if (!dlg) return;
+    if (imageLightboxOpen) {
+      if (!dlg.open) dlg.showModal();
+    } else if (dlg.open) {
+      dlg.close();
+    }
+  }, [imageLightboxOpen]);
 
   // Intro timer + Esc skip + failsafe
   const dismissIntro = useCallback(() => {
@@ -198,27 +222,14 @@ export function MomangLandingV30({
     return () => io.disconnect();
   }, []);
 
-  // Lightbox dialog lifecycle
-  const openLightbox = () => {
-    setUseOriginalMap(false);
+  // Image lightbox & live interactive seat map modal lifecycle
+  const openImageLightbox = () => {
     setZoom(1);
-    setLightboxOpen(true);
-    const dlg = dialogRef.current;
-    if (dlg && !dlg.open) dlg.showModal();
+    setImageLightboxOpen(true);
   };
-
-  const closeLightbox = () => {
-    const dlg = dialogRef.current;
-    if (dlg?.open) dlg.close();
-    setLightboxOpen(false);
-  };
-
-  useEffect(() => {
-    const dlg = dialogRef.current;
-    return () => {
-      if (dlg?.open) dlg.close();
-    };
-  }, []);
+  const closeImageLightbox = () => setImageLightboxOpen(false);
+  const openLiveSeatModal = () => setLiveSeatModalOpen(true);
+  const closeLiveSeatModal = () => setLiveSeatModalOpen(false);
 
   // Filter logic across both tiers
   const matchesFilter = useCallback(
@@ -274,6 +285,11 @@ export function MomangLandingV30({
           aria-label="Mở đầu Mơ Màng Show Tam Đảo"
         >
           <div className="mmv30-intro-lockup">
+            <img
+              src="/images/brand/logo-momang.webp"
+              alt="Logo Mơ Màng Show Tam Đảo"
+              className="mmv30-intro-logo"
+            />
             <p className="mmv30-intro-eyebrow">TAM ĐẢO · PHÚ THỌ</p>
             <p className="mmv30-intro-title">
               MƠ MÀNG <em>Show</em>
@@ -308,8 +324,15 @@ export function MomangLandingV30({
               scrollTo('home');
             }}
           >
-            <span className="mmv30-wordmark-main">Mơ Màng</span>
-            <span className="mmv30-wordmark-sub">Show · Tam Đảo</span>
+            <img
+              src="/images/brand/logo-momang.webp"
+              alt="Mơ Màng Show"
+              className="mmv30-brand-logo"
+            />
+            <span className="mmv30-brand-wordmark">
+              <span className="mmv30-wordmark-main">Mơ Màng</span>
+              <span className="mmv30-wordmark-sub">Show · Tam Đảo</span>
+            </span>
           </a>
 
           <nav className="mmv30-nav-links" aria-label="Điều hướng chính">
@@ -500,10 +523,10 @@ export function MomangLandingV30({
               <div className="mmv30-panel-head">
                 <h2>Show ca sĩ sắp tới</h2>
                 <a
-                  href="#shows"
+                  href="/lich-dien"
                   onClick={(e) => {
                     e.preventDefault();
-                    scrollTo('shows');
+                    onOpenSchedule();
                   }}
                 >
                   Xem lịch diễn
@@ -642,7 +665,7 @@ export function MomangLandingV30({
                         </div>
                       )}
                       <a
-                        href="/"
+                        href="/lich-dien"
                         className="mmv30-text-link"
                         onClick={(e) => {
                           e.preventDefault();
@@ -792,10 +815,11 @@ export function MomangLandingV30({
               </div>
 
               <div className="mmv30-tiers-grid">
-                {/* Left: Warm Cream Architectural Paper Plate with Real 869-Seat Canvas */}
+                {/* Left: Morning Mist Architectural Paper Plate with Real 869-Seat Canvas */}
                 <div className="mmv30-seat-plate">
                   <MomangSeatCanvas
                     activeTier={activeTier}
+                    referenceShow={activeSeatRefShow}
                     onSelectTier={(tier) => setLockedTier(tier)}
                   />
                   <div className="mmv30-plate-foot">
@@ -804,8 +828,8 @@ export function MomangLandingV30({
                         ? `Đang làm nổi bật hạng ${activeTier} · Bấm vào ghế để chuyển hạng`
                         : 'Sơ đồ 869 vị trí thật Mơ Màng Show Tam Đảo'}
                     </span>
-                    <button type="button" className="mmv30-plate-zoom" onClick={openLightbox}>
-                      Phóng to số ghế
+                    <button type="button" className="mmv30-plate-zoom" onClick={openImageLightbox}>
+                      Phóng to &amp; Chọn ghế
                     </button>
                   </div>
                 </div>
@@ -820,26 +844,36 @@ export function MomangLandingV30({
                     <div className="mmv30-tier-mode-toggle" role="group" aria-label="Loại bảng giá">
                       <button
                         type="button"
-                        className={`mmv30-tier-mode-btn${tierPriceMode === 'regular' ? ' is-active' : ''}`}
-                        onClick={() => setTierPriceMode('regular')}
+                        className={`mmv30-tier-mode-btn${tierPriceMode === 'special' ? ' is-active' : ''}`}
+                        onClick={() => {
+                          setTierPriceMode('special');
+                          setHoveredTier(null);
+                          setLockedTier(null);
+                        }}
                       >
-                        Show Thường Ngày
+                        Show Đặc Biệt
                       </button>
                       <button
                         type="button"
-                        className={`mmv30-tier-mode-btn${tierPriceMode === 'special' ? ' is-active' : ''}`}
-                        onClick={() => setTierPriceMode('special')}
+                        className={`mmv30-tier-mode-btn${tierPriceMode === 'regular' ? ' is-active' : ''}`}
+                        onClick={() => {
+                          setTierPriceMode('regular');
+                          setHoveredTier(null);
+                          setLockedTier(null);
+                        }}
                       >
-                        Show Đặc Biệt
+                        Show Thường Ngày
                       </button>
                     </div>
                   </div>
 
                   <div className="mmv30-tier-list">
-                    {tierSummaries.map((t) => {
+                    {visibleTierSummaries.map((t) => {
                       const isActive = activeTier === t.tier;
                       const displayPrice =
-                        tierPriceMode === 'special' ? t.specialMinVnd : t.regularMinVnd;
+                        (tierPriceMode === 'special' ? t.specialPriceVnd : t.regularPriceVnd) ?? 0;
+                      const displaySeatCount =
+                        tierPriceMode === 'special' ? t.specialSeatCount : t.regularSeatCount;
                       return (
                         <button
                           key={t.tier}
@@ -863,7 +897,7 @@ export function MomangLandingV30({
                           <div className="mmv30-tier-price-col">
                             <small>từ</small>
                             <strong>{formatVndK(displayPrice)}</strong>
-                            <em>{t.seatCount} ghế</em>
+                            <em>{displaySeatCount} ghế</em>
                           </div>
                         </button>
                       );
@@ -886,9 +920,9 @@ export function MomangLandingV30({
                 <button
                   type="button"
                   className="mmv30-btn mmv30-btn-glass"
-                  onClick={openLightbox}
+                  onClick={openLiveSeatModal}
                 >
-                  Xem sơ đồ chi tiết
+                  Chọn ghế trực tiếp trên sơ đồ 2D
                 </button>
               </div>
             </div>
@@ -907,85 +941,129 @@ export function MomangLandingV30({
               </p>
             </div>
 
-            {/* Pure Editorial Collage (Lululola gallery rhythm — zero pills blocking photos!) */}
-            <div className="mmv30-editorial-mosaic">
-              <figure className="mmv30-mosaic-frame mmv30-mosaic-1" style={{ margin: 0 }}>
-                <img
-                  src="/landing-v30/grill-graded.webp"
-                  alt="Tiệm Nướng Mơ Màng Tam Đảo"
-                  loading="lazy"
-                />
-              </figure>
-              <figure className="mmv30-mosaic-frame mmv30-mosaic-2" style={{ margin: 0 }}>
-                <img
-                  src="/landing-v30/twilight-stage-graded.webp"
-                  alt="Hoàng hôn trên sân khấu Mơ Màng Show"
-                  loading="lazy"
-                />
-              </figure>
-              <figure className="mmv30-mosaic-frame mmv30-mosaic-3" style={{ margin: 0 }}>
-                <img
-                  src="/landing-v30/house-graded.webp"
-                  alt="Mơ Màng House Tam Đảo"
-                  loading="lazy"
-                />
-              </figure>
-              <figure className="mmv30-mosaic-frame mmv30-mosaic-4" style={{ margin: 0 }}>
-                <img
-                  src="/landing-v30/night-bowl-graded.webp"
-                  alt="Không gian đêm nhạc giữa rừng thông"
-                  loading="lazy"
-                />
-              </figure>
+            {/* Crisp 2-Row Authentic Mơ Màng Show Tam Đảo Gallery (Original HD Ratios — Zero Blur!) */}
+            <div className="mmv30-gallery-stack">
+              <div className="mmv30-gallery-row mmv30-gallery-row-1">
+                <figure className="mmv30-mosaic-frame mmv30-gal-r1-1" style={{ margin: 0 }}>
+                  <img
+                    src="/images/official/gallery-01.webp"
+                    alt="Sân khấu Mơ Màng Show Tam Đảo lúc hoàng hôn chạng vạng"
+                    loading="lazy"
+                  />
+                </figure>
+                <figure className="mmv30-mosaic-frame mmv30-gal-r1-2" style={{ margin: 0 }}>
+                  <img
+                    src="/images/official/gallery-02.webp"
+                    alt="Toàn cảnh sân khấu bậc gỗ vàng và bảng hiệu Mơ Màng Show"
+                    loading="lazy"
+                  />
+                </figure>
+                <figure className="mmv30-mosaic-frame mmv30-gal-r1-3" style={{ margin: 0 }}>
+                  <img
+                    src="/landing-v29/venue-overview.webp"
+                    alt="Khán đài 3 tầng lung linh ánh đèn giữa rừng thông Tam Đảo"
+                    loading="lazy"
+                  />
+                </figure>
+              </div>
+
+              <div className="mmv30-gallery-row mmv30-gallery-row-2">
+                <figure className="mmv30-mosaic-frame mmv30-gal-r2-1" style={{ margin: 0 }}>
+                  <img
+                    src="/images/official/gallery-08-glass-canopy.webp"
+                    alt="Sân khấu mái kính tròn có đèn đám mây Mơ Màng Show"
+                    loading="lazy"
+                  />
+                </figure>
+                <figure className="mmv30-mosaic-frame mmv30-gal-r2-2" style={{ margin: 0 }}>
+                  <img
+                    src="/images/official/gallery-04.webp"
+                    alt="Khoảnh khắc ca sĩ hát live dưới tán thông Tam Đảo"
+                    loading="lazy"
+                  />
+                </figure>
+                <figure className="mmv30-mosaic-frame mmv30-gal-r2-3" style={{ margin: 0 }}>
+                  <img
+                    src="/landing-v29/venue-audience.webp"
+                    alt="Khán giả kín khán đài thưởng thức đêm nhạc trên mây"
+                    loading="lazy"
+                  />
+                </figure>
+                <figure className="mmv30-mosaic-frame mmv30-gal-r2-4" style={{ margin: 0 }}>
+                  <img
+                    src="/images/official/gallery-06-night-bowl.webp"
+                    alt="Không gian đêm nhạc ngoài trời 3 tầng Mơ Màng Show"
+                    loading="lazy"
+                  />
+                </figure>
+              </div>
             </div>
 
-            {/* Two Clean Editorial Hospitality Columns (Zero Heavy Dark Boxes!) */}
+            {/* Two Luxury Hospitality Cards with Crisp HD Featured Photos */}
             <div className="mmv30-hospitality-grid">
-              <article id="tiem-nuong" className="mmv30-hosp-item">
-                <p className="mmv30-hosp-kicker">ẨM THỰC · TAM ĐẢO</p>
-                <h3>
-                  Tiệm Nướng <em>Mơ Màng</em>
-                </h3>
-                <p>
-                  Quây quần bên bếp nướng nóng hổi cùng bạn bè và gia đình trước giờ lên nhạc. Một
-                  bữa tối thân mật để buổi tối ở Tam Đảo bắt đầu thật chậm rãi và ấm áp.
-                </p>
-                <div className="mmv30-hosp-meta">
-                  <span>17:00 – 22:30</span>
-                  <span>·</span>
-                  <span>Đặt bàn trước giữ chỗ đẹp</span>
-                </div>
-                <div className="mmv30-hosp-actions">
-                  <a href="tel:0814886655" className="mmv30-btn mmv30-btn-dark">
-                    Đặt bàn Tiệm Nướng
-                  </a>
-                  <a href="tel:0814886655" className="mmv30-hosp-phone">
-                    0814 886 655
-                  </a>
+              <article id="tiem-nuong" className="mmv30-hosp-card">
+                <figure className="mmv30-hosp-media">
+                  <img
+                    src="/landing-v29/grill-illustration.webp"
+                    alt="Tiệm Nướng Mơ Màng Tam Đảo bên bếp than hồng"
+                    loading="lazy"
+                  />
+                </figure>
+                <div className="mmv30-hosp-body">
+                  <p className="mmv30-hosp-kicker">ẨM THỰC · TAM ĐẢO</p>
+                  <h3>
+                    Tiệm Nướng <em>Mơ Màng</em>
+                  </h3>
+                  <p>
+                    Quây quần bên bếp nướng nóng hổi cùng bạn bè và gia đình trước giờ lên nhạc.
+                    Một bữa tối thân mật để buổi tối ở Tam Đảo bắt đầu thật chậm rãi và ấm áp.
+                  </p>
+                  <div className="mmv30-hosp-meta">
+                    <span>17:00 – 22:30</span>
+                    <span>·</span>
+                    <span>Đặt bàn trước giữ chỗ đẹp</span>
+                  </div>
+                  <div className="mmv30-hosp-actions">
+                    <a href="tel:0814886655" className="mmv30-btn mmv30-btn-dark">
+                      Đặt bàn Tiệm Nướng
+                    </a>
+                    <a href="tel:0814886655" className="mmv30-hosp-phone">
+                      0814 886 655
+                    </a>
+                  </div>
                 </div>
               </article>
 
-              <article id="mo-mang-house" className="mmv30-hosp-item">
-                <p className="mmv30-hosp-kicker">LƯU TRÚ · TAM ĐẢO</p>
-                <h3>
-                  Mơ Màng <em>House</em>
-                </h3>
-                <p>
-                  Thức dậy giữa sương mây, ngắm đồi núi qua ô kính và giữ trọn dư âm đêm nhạc bằng
-                  một giấc ngủ yên lành ngay gần không gian sân khấu.
-                </p>
-                <div className="mmv30-hosp-meta">
-                  <span>Nhận phòng từ 14:00</span>
-                  <span>·</span>
-                  <span>Gần sân khấu Mơ Màng Show</span>
-                </div>
-                <div className="mmv30-hosp-actions">
-                  <a href="tel:0963310889" className="mmv30-btn mmv30-btn-dark">
-                    Đặt phòng Mơ Màng House
-                  </a>
-                  <a href="tel:0963310889" className="mmv30-hosp-phone">
-                    0963 310 889
-                  </a>
+              <article id="mo-mang-house" className="mmv30-hosp-card">
+                <figure className="mmv30-hosp-media">
+                  <img
+                    src="/landing-v30/house-hd.webp"
+                    alt="Mơ Màng House Tam Đảo — không gian nghỉ dưỡng nhà tròn kính giữa rừng thông"
+                    loading="lazy"
+                  />
+                </figure>
+                <div className="mmv30-hosp-body">
+                  <p className="mmv30-hosp-kicker">LƯU TRÚ · TAM ĐẢO</p>
+                  <h3>
+                    Mơ Màng <em>House</em>
+                  </h3>
+                  <p>
+                    Thức dậy giữa sương mây, ngắm đồi núi qua ô kính và giữ trọn dư âm đêm nhạc
+                    bằng một giấc ngủ yên lành ngay gần không gian sân khấu.
+                  </p>
+                  <div className="mmv30-hosp-meta">
+                    <span>Nhận phòng từ 14:00</span>
+                    <span>·</span>
+                    <span>Gần sân khấu Mơ Màng Show</span>
+                  </div>
+                  <div className="mmv30-hosp-actions">
+                    <a href="tel:0963310889" className="mmv30-btn mmv30-btn-dark">
+                      Đặt phòng Mơ Màng House
+                    </a>
+                    <a href="tel:0963310889" className="mmv30-hosp-phone">
+                      0963 310 889
+                    </a>
+                  </div>
                 </div>
               </article>
             </div>
@@ -1031,7 +1109,7 @@ export function MomangLandingV30({
 
                 <div className="mmv30-moment-card">
                   <img
-                    src="/landing-v30/glass-canopy-graded.webp"
+                    src="/images/official/gallery-08-glass-canopy.webp"
                     alt="Đêm nhạc sân khấu mái kính Mơ Màng Show"
                     loading="lazy"
                   />
@@ -1052,7 +1130,7 @@ export function MomangLandingV30({
 
                 <div className="mmv30-moment-card">
                   <img
-                    src="/landing-v30/house-graded.webp"
+                    src="/landing-v30/house-hd.webp"
                     alt="Nghỉ dưỡng yên bình tại Mơ Màng House Tam Đảo"
                     loading="lazy"
                   />
@@ -1077,8 +1155,8 @@ export function MomangLandingV30({
             <div className="mmv30-visit-grid">
               <div className="mmv30-visit-photo">
                 <img
-                  src="/landing-v30/stage-singer-graded.webp"
-                  alt="Khoảnh khắc đêm nhạc tại Mơ Màng Show Tam Đảo"
+                  src="/landing-v30/visit-sparkle.webp"
+                  alt="Không gian đêm nhạc lung linh ánh đèn giữa rừng thông Mơ Màng Show Tam Đảo"
                   loading="lazy"
                 />
                 <div className="mmv30-visit-photo-copy">
@@ -1228,76 +1306,201 @@ export function MomangLandingV30({
         </section>
       </main>
 
-      {/* COMPACT LUXURY FOOTER */}
+      {/* FLAGSHIP LUXURY FOOTER */}
       <footer className="mmv30-footer">
         <div className="mmv30-shell">
-          <div className="mmv30-footer-top">
-            <div className="mmv30-footer-brand-row">
-              <div className="mmv30-brand">
-                <span className="mmv30-wordmark-main" style={{ fontSize: 21 }}>Mơ Màng</span>
-                <span className="mmv30-wordmark-sub">Show · Tam Đảo</span>
+          {/* Top Signature Editorial CTA Banner */}
+          <div className="mmv30-ft-banner">
+            <div className="mmv30-ft-banner-left">
+              <img
+                src="/images/brand/logo-momang.webp"
+                alt="Mơ Màng Show Tam Đảo"
+                className="mmv30-ft-banner-logo"
+                loading="lazy"
+              />
+              <div className="mmv30-ft-banner-copy">
+                <p className="mmv30-footer-quote">
+                  “Một chút hoàng hôn, một chút âm nhạc, và người mình thương.”
+                </p>
+                <span className="mmv30-ft-banner-sub">
+                  Mơ Màng Coffee &amp; Show · Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ
+                </span>
               </div>
-              <p className="mmv30-footer-quote">
-                “Một chút hoàng hôn, một chút âm nhạc, và người mình thương.”
-              </p>
             </div>
-            <a
-              href={nearestShow ? `/${encodeURIComponent(nearestShow.slug)}` : '/'}
-              className="mmv30-btn mmv30-btn-ivory"
-              onClick={handleBookNearest}
-            >
-              Đặt chỗ show gần nhất
-            </a>
+            <div className="mmv30-ft-banner-actions">
+              <a
+                href={nearestShow ? `/${encodeURIComponent(nearestShow.slug)}` : '/'}
+                className="mmv30-btn mmv30-btn-ivory"
+                onClick={handleBookNearest}
+              >
+                Đặt chỗ show gần nhất
+              </a>
+              <a
+                href="/"
+                className="mmv30-btn mmv30-btn-glass"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpen2D3D();
+                }}
+              >
+                Khám phá 3D 360°
+              </a>
+            </div>
           </div>
 
-          <div className="mmv30-footer-cols">
-            <div>
-              <h3>Mơ Màng Show Tam Đảo</h3>
-              <p>Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ</p>
-              <p>Sân khấu âm nhạc ngoài trời giữa mây trời Tam Đảo.</p>
+          {/* 4-Column Structured Venue & Hospitality Grid */}
+          <div className="mmv30-ft-grid">
+            {/* Col 1: Official Brand & Story */}
+            <div className="mmv30-ft-col-brand">
+              <div className="mmv30-ft-brand-lockup">
+                <img
+                  src="/images/brand/logo-momang.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="mmv30-ft-logo-sm"
+                  loading="lazy"
+                />
+                <div>
+                  <strong className="mmv30-ft-brand-name">Mơ Màng Show</strong>
+                  <span className="mmv30-ft-brand-tag">Tam Đảo · Phú Thọ</span>
+                </div>
+              </div>
+              <p className="mmv30-ft-desc">
+                Sân khấu âm nhạc ngoài trời giữa biển mây Tam Đảo — nơi âm nhạc live, Tiệm Nướng
+                than hồng và Mơ Màng House hòa làm một đêm trọn vẹn.
+              </p>
+              <div className="mmv30-ft-quick-links">
+                <a
+                  href={MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mmv30-ft-chip"
+                >
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z" />
+                    <circle cx="12" cy="9.5" r="2.5" />
+                  </svg>
+                  Google Maps
+                </a>
+                <a href="tel:0963310889" className="mmv30-ft-chip">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92Z" />
+                  </svg>
+                  0963 310 889
+                </a>
+              </div>
             </div>
-            <div>
-              <h3>Liên hệ</h3>
-              <a href="tel:0963310889">Hotline đặt vé &amp; lưu trú: 0963 310 889</a>
-              <a href="tel:0814886655">Đặt bàn Tiệm Nướng: 0814 886 655</a>
-              <a href={MAPS_URL} target="_blank" rel="noopener noreferrer">
-                Chỉ đường Google Maps
-              </a>
-            </div>
-            <div>
+
+            {/* Col 2: Navigation */}
+            <div className="mmv30-ft-col">
               <h3>Khám phá</h3>
-              <a
-                href="#shows"
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollTo('shows');
-                }}
-              >
-                Lịch diễn
+              <ul className="mmv30-ft-nav">
+                <li>
+                  <a href="#shows" onClick={(e) => { e.preventDefault(); scrollTo('shows'); }}>
+                    Lịch diễn sắp tới
+                  </a>
+                </li>
+                <li>
+                  <a href="#seats" onClick={(e) => { e.preventDefault(); scrollTo('seats'); }}>
+                    Hạng ghế &amp; 869 vị trí
+                  </a>
+                </li>
+                <li>
+                  <a href="/" onClick={(e) => { e.preventDefault(); onOpen2D3D(); }}>
+                    Sân khấu 3D 360°
+                  </a>
+                </li>
+                <li>
+                  <a href="#services" onClick={(e) => { e.preventDefault(); scrollTo('services'); }}>
+                    Tiệm Nướng &amp; Mơ Màng House
+                  </a>
+                </li>
+                <li>
+                  <a href="#experience" onClick={(e) => { e.preventDefault(); scrollTo('experience'); }}>
+                    Một đêm trên mây
+                  </a>
+                </li>
+                <li>
+                  <a href="#faq" onClick={(e) => { e.preventDefault(); scrollTo('faq'); }}>
+                    Câu hỏi thường gặp
+                  </a>
+                </li>
+                {onOpenSellerPortal && (
+                  <li>
+                    <a
+                      href="/?seller=1"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenSellerPortal();
+                      }}
+                    >
+                      Cổng Sale / CTV &amp; Đại lý
+                    </a>
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            {/* Col 3: Opening Hours & Address */}
+            <div className="mmv30-ft-col">
+              <h3>Giờ đón khách</h3>
+              <dl className="mmv30-ft-hours">
+                <div>
+                  <dt>Mở cổng ngắm hoàng hôn</dt>
+                  <dd>15:00 – 23:00</dd>
+                </div>
+                <div>
+                  <dt>Tiệm Nướng Mơ Màng</dt>
+                  <dd>17:00 – 22:30</dd>
+                </div>
+                <div>
+                  <dt>Đêm nhạc Live mỗi tối</dt>
+                  <dd>20:00 – 22:30</dd>
+                </div>
+                <div>
+                  <dt>Mơ Màng House</dt>
+                  <dd>Từ 14:00</dd>
+                </div>
+              </dl>
+              <p className="mmv30-ft-address">
+                Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ · Cách Hà Nội khoảng 1 giờ 30 phút di chuyển.
+              </p>
+            </div>
+
+            {/* Col 4: Direct Support & E-Ticket Card */}
+            <div className="mmv30-ft-support-card">
+              <span className="mmv30-ft-support-kicker">HỖ TRỢ ĐẶT VÉ &amp; LƯU TRÚ</span>
+              <a href="tel:0963310889" className="mmv30-ft-hotline">
+                0963 310 889
               </a>
-              <a
-                href="#seats"
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollTo('seats');
-                }}
-              >
-                Hạng ghế &amp; Sơ đồ 3D
-              </a>
+              <p className="mmv30-ft-support-row">
+                Đặt bàn Tiệm Nướng:{' '}
+                <a href="tel:0814886655">0814 886 655</a>
+              </p>
+              <div className="mmv30-ft-divider" aria-hidden="true" />
+              <p className="mmv30-ft-trust-note">
+                Thanh toán <strong>PayOS · VietQR 24/7</strong> — phát hành vé QR độc lập kèm vé
+                nước gửi ngay qua email.
+              </p>
               <a
                 href="/?view=my-tickets"
+                className="mmv30-ft-ticket-btn"
                 onClick={(e) => {
                   e.preventDefault();
                   onOpenMyTickets();
                 }}
               >
-                Vé của tôi
+                Tra cứu vé của tôi →
               </a>
             </div>
           </div>
 
+          {/* Bottom Legal & Trust Strip */}
           <div className="mmv30-footer-bottom">
-            <span>© 2026 Mơ Màng Show · Tam Đảo</span>
+            <span>© 2026 Mơ Màng Coffee &amp; Show · Tam Đảo</span>
+            <span className="mmv30-ft-meta-badges">
+              869 vị trí thật · Góc nhìn 3D 360° · Vé điện tử QR chính thức
+            </span>
             <button
               type="button"
               className="mmv30-back-top"
@@ -1324,32 +1527,39 @@ export function MomangLandingV30({
         </a>
       </div>
 
-      {/* REFERENCE SEAT MAP ZOOM LIGHTBOX (ILLUSTRATION ONLY — NEVER MUTATES SEATS) */}
+      {/* REFERENCE HIGH-RES SEAT MAP IMAGE ZOOM LIGHTBOX */}
       <dialog
         ref={dialogRef}
         id="mmv30-seat-lightbox"
         className="mmv30-lightbox"
         onCancel={(e) => {
           e.preventDefault();
-          closeLightbox();
+          closeImageLightbox();
         }}
       >
         <div className="mmv30-lb-head">
-          <strong style={{ fontSize: 14 }}>Sơ đồ chi tiết 869 ghế Mơ Màng Show</strong>
+          <strong className="mmv30-lb-title">Sơ đồ chi tiết 869 ghế Mơ Màng Show</strong>
           <div className="mmv30-lb-controls">
             <button
               type="button"
               className="mmv30-lb-pill"
+              aria-label="Thu nhỏ sơ đồ"
               onClick={() => setZoom((z) => Math.max(1, Math.round((z - 0.5) * 10) / 10))}
             >
               −
             </button>
-            <button type="button" className="mmv30-lb-pill" onClick={() => setZoom(1)}>
+            <button
+              type="button"
+              className="mmv30-lb-pill"
+              title="Đặt lại 100%"
+              onClick={() => setZoom(1)}
+            >
               {Math.round(zoom * 100)}%
             </button>
             <button
               type="button"
               className="mmv30-lb-pill"
+              aria-label="Phóng to sơ đồ"
               onClick={() => setZoom((z) => Math.min(3.5, Math.round((z + 0.5) * 10) / 10))}
             >
               +
@@ -1361,19 +1571,42 @@ export function MomangLandingV30({
             >
               {useOriginalMap ? 'Sơ đồ rõ nét' : 'Ảnh gốc'}
             </button>
-            <button type="button" className="mmv30-lb-pill" onClick={closeLightbox}>
+            <button
+              type="button"
+              className="mmv30-lb-pill mmv30-lb-pill-cta"
+              onClick={() => {
+                if (dialogRef.current?.open) dialogRef.current.close();
+                closeImageLightbox();
+                document.documentElement.classList.remove('mmv30-lock-scroll');
+                onOpenSchedule();
+              }}
+            >
+              Chọn ghế &amp; Đặt vé →
+            </button>
+            <button type="button" className="mmv30-lb-pill" onClick={closeImageLightbox}>
               Đóng ✕
             </button>
           </div>
         </div>
         <div className={`mmv30-lb-body${zoom > 1 ? ' is-zoomed' : ''}`}>
           <img
-            src={useOriginalMap ? '/landing-v29/seat-map.webp' : '/landing-v29/seat-plan.svg'}
+            src={useOriginalMap ? '/landing-v29/seat-map.webp' : '/landing-v30/seat-plan.svg'}
             alt="Sơ đồ số ghế chi tiết Mơ Màng Show Tam Đảo"
             style={{ width: `${Math.round(zoom * 100)}%`, maxWidth: zoom === 1 ? '100%' : 'none' }}
           />
         </div>
       </dialog>
+
+      {/* LIVE INTERACTIVE 869-SEAT BOOKING MODAL (SELECT SEATS & BUY DIRECTLY!) */}
+      <MomangLiveSeatModal
+        open={liveSeatModalOpen}
+        initialShowId={nearestShow?.id ?? null}
+        onClose={closeLiveSeatModal}
+        onOpenIn3D={(show) => {
+          closeLiveSeatModal();
+          onSelectShow(show);
+        }}
+      />
     </div>
   );
 }

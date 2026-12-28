@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#050912" />
+    <meta name="theme-color" content="#0d1128" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Mơ Màng Show" />
@@ -11,10 +11,10 @@
     <link rel="icon" type="image/png" sizes="128x128" href="/favicon.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <title>Mơ Màng Show Tam Đảo — Digital Twin 3D Experience & Đặt Vé</title>
+    <title>Mơ Màng Show · Tam Đảo — Đêm nhạc trên mây & Đặt vé 3D</title>
     <meta
       name="description"
-      content="Trải nghiệm không gian sân khấu 3D Mơ Màng Show Tam Đảo chân thực 360°, ngồi thử từng ghế và đặt vé trực tuyến."
+      content="Mơ Màng Show Tam Đảo — Đêm nhạc trên mây giữa thị trấn sương mù. Xem lịch diễn ca sĩ, chọn ghế 3D 360° trong 869 vị trí thật và nhận vé điện tử QR ngay."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -43,7 +43,7 @@
       #boot-splash.is-admin .bs-fill{background:#1D1D1F}
       #boot-splash .bs-hint{margin-top:10px;font-size:11.5px;color:rgba(249,222,145,.88)}
       #boot-splash.is-admin .bs-hint{color:#6E6E73}
-      html.mmv29-boot,html.mmv29-boot body{background:#11141d!important}
+      html.mmv29-boot,html.mmv29-boot body{background:#0d1128!important}
       html.mmv29-boot #boot-splash{display:none!important}
       @keyframes bs-slide{0%{transform:translateX(-85%)}50%{transform:translateX(115%)}100%{transform:translateX(265%)}}
     </style>
@@ -58,14 +58,28 @@
       </div>
       <script>
         (function () {
-          var p = (location.pathname || '').replace(/\/+$/, '').toLowerCase();
-          if (p === '/trang-chu-moi') {
+          var p = (location.pathname || '').replace(/\/+$/, '').toLowerCase() || '/';
+          var q = location.search || '';
+          var h = (location.hash || '').toLowerCase();
+          var isAdmin = p === '/admin' || h.indexOf('#admin') === 0;
+          var hasDirectDeepLink = /[?&](show|showId|order|ticketOrder)=|[?&]view=(my-tickets|admin)\b/i.test(q);
+          var isEditorialRoute =
+            !isAdmin &&
+            !hasDirectDeepLink &&
+            (p === '/' ||
+              p === '/lich-dien' ||
+              p === '/trang-chu-moi' ||
+              p === '/lich-dien-moi' ||
+              p === '/sale' ||
+              p === '/ctv' ||
+              p === '/theq');
+          if (isEditorialRoute) {
             document.documentElement.classList.add('mmv29-boot');
             return;
           }
           var s = document.getElementById('boot-splash');
           if (!s) return;
-          if (location.hash && location.hash.indexOf('#admin') === 0) {
+          if (isAdmin) {
             s.className = 'is-admin';
             s.querySelector('.bs-sub').textContent = 'Hệ thống quản trị';
             s.querySelector('.bs-hint').textContent = 'Đang tải trang quản trị...';

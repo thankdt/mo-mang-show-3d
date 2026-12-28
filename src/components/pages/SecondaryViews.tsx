@@ -391,6 +391,7 @@ function TicketOrderCard({
 export function SecondaryViews() {
   const activeNav = useVenueStore((s) => s.activeNav);
   const setActiveNav = useVenueStore((s) => s.setActiveNav);
+  const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
   const shows = useVenueStore((s) => s.shows);
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const selectShow = useVenueStore((s) => s.selectShow);
@@ -526,10 +527,12 @@ export function SecondaryViews() {
 
   if (activeNav === 'seats' || activeNav === 'admin') return null;
 
+  const handleCloseOverlay = () => setActiveNav(hasPickedShow ? 'seats' : 'home');
+
   return (
     <div
       onClick={(e) => {
-        if (e.target === e.currentTarget) setActiveNav('seats');
+        if (e.target === e.currentTarget) handleCloseOverlay();
       }}
       className="fixed inset-x-0 top-below-mobile-header lg:top-14 bottom-0 z-30 bg-[#050912]/14 overflow-y-auto p-3 sm:p-4 md:p-8 pb-safe flex justify-center"
     >
@@ -537,24 +540,22 @@ export function SecondaryViews() {
         <div className="rounded-2xl bg-[#080E1B]/72 backdrop-blur-xl border border-[#E8B951]/42 overflow-hidden shadow-[0_24px_70px_rgba(0,0,0,0.62)]">
           <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-white/10 flex items-center justify-between gap-2 bg-[#0A1120]/68">
             <h2 className="text-sm sm:text-lg font-bold text-[#F9DE91] flex items-center gap-2 min-w-0 truncate">
-              {activeNav === 'home' && <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
-              {activeNav === 'schedule' && <Calendar className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
               {activeNav === 'my-tickets' && <Ticket className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
               {activeNav === 'about' && <Info className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />}
               <span className="truncate">
-                {activeNav === 'home' && 'Mơ Màng Coffee & Show — Digital Twin 3D'}
-                {activeNav === 'schedule' && `Lịch diễn (${visibleShows.length} đêm nhạc)`}
                 {activeNav === 'my-tickets' && `Vé của tôi (${orders.length})`}
                 {activeNav === 'about' && 'Về Mơ Màng Show — Tam Đảo'}
               </span>
             </h2>
             <button
               type="button"
-              onClick={() => setActiveNav('seats')}
+              onClick={handleCloseOverlay}
               className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white shrink-0"
             >
               <X className="w-4 h-4" />
-              <span className="hidden sm:inline">Quay lại sân khấu 3D</span>
+              <span className="hidden sm:inline">
+                {hasPickedShow ? 'Quay lại sân khấu 3D' : 'Quay lại trang chủ'}
+              </span>
               <span className="sm:hidden">Đóng</span>
             </button>
           </div>
