@@ -14,6 +14,7 @@ export interface MomangLandingV30Props {
   onOpen2D3D: () => void;
   onOpenMyTickets: () => void;
   onOpenSchedule: () => void;
+  onOpenBlog?: () => void;
   onOpenPolicy?: () => void;
   onOpenRules?: () => void;
   onOpenSellerPortal?: () => void;
@@ -170,6 +171,7 @@ export function MomangLandingV30({
   onOpen2D3D,
   onOpenMyTickets,
   onOpenSchedule,
+  onOpenBlog,
   onOpenPolicy,
   onOpenRules,
   onOpenSellerPortal,
@@ -567,6 +569,18 @@ export function MomangLandingV30({
             >
               Ghé thăm
             </a>
+            {onOpenBlog && (
+              <a
+                href="/blog"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setMenuOpen(false);
+                  onOpenBlog();
+                }}
+              >
+                Blog
+              </a>
+            )}
             <a
               href="/?view=my-tickets"
               onClick={(e) => {
@@ -626,6 +640,18 @@ export function MomangLandingV30({
           <a href="#visit" onClick={(e) => { e.preventDefault(); scrollTo('visit'); }}>
             Ghé thăm Tam Đảo
           </a>
+          {onOpenBlog && (
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                setMenuOpen(false);
+                onOpenBlog();
+              }}
+            >
+              Blog &amp; Tạp chí
+            </a>
+          )}
           <a
             href="/?view=my-tickets"
             onClick={(e) => {
@@ -1663,6 +1689,19 @@ export function MomangLandingV30({
                     Câu hỏi thường gặp
                   </a>
                 </li>
+                {onOpenBlog && (
+                  <li>
+                    <a
+                      href="/blog"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenBlog();
+                      }}
+                    >
+                      Blog &amp; Tạp chí
+                    </a>
+                  </li>
+                )}
                 {onOpenPolicy && (
                   <li>
                     <a

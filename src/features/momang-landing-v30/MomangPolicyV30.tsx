@@ -6,6 +6,7 @@ export interface MomangPolicyV30Props {
   onBackHome: () => void;
   onOpenSchedule: () => void;
   onOpenMyTickets: () => void;
+  onOpenBlog?: () => void;
   onOpenRules?: () => void;
   onOpenSellerPortal?: () => void;
 }
@@ -75,6 +76,7 @@ export function MomangPolicyV30({
   onBackHome,
   onOpenSchedule,
   onOpenMyTickets,
+  onOpenBlog,
   onOpenRules,
   onOpenSellerPortal,
 }: MomangPolicyV30Props) {
@@ -145,6 +147,17 @@ export function MomangPolicyV30({
             >
               Toàn bộ lịch diễn
             </a>
+            {onOpenBlog && (
+              <a
+                href="/blog"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenBlog();
+                }}
+              >
+                Blog
+              </a>
+            )}
             <a
               href="/chinh-sach"
               aria-current="location"
@@ -219,6 +232,18 @@ export function MomangPolicyV30({
           >
             Toàn bộ lịch diễn
           </a>
+          {onOpenBlog && (
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                setMenuOpen(false);
+                onOpenBlog();
+              }}
+            >
+              Blog &amp; Tạp chí
+            </a>
+          )}
           {onOpenRules && (
             <a
               href="/quy-dinh-tham-gia-show"
@@ -347,6 +372,18 @@ export function MomangPolicyV30({
               <MomangSocialLinks compact />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              {onOpenBlog && (
+                <a
+                  href="/blog"
+                  className="mmv30-back-top"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenBlog();
+                  }}
+                >
+                  Blog
+                </a>
+              )}
               {onOpenRules && (
                 <a
                   href="/quy-dinh-tham-gia-show"

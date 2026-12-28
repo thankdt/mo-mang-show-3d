@@ -6,6 +6,7 @@ export interface MomangRulesV30Props {
   onBackHome: () => void;
   onOpenSchedule: () => void;
   onOpenMyTickets: () => void;
+  onOpenBlog?: () => void;
   onOpenPolicy: () => void;
   onOpenSellerPortal?: () => void;
 }
@@ -142,6 +143,7 @@ export function MomangRulesV30({
   onBackHome,
   onOpenSchedule,
   onOpenMyTickets,
+  onOpenBlog,
   onOpenPolicy,
   onOpenSellerPortal,
 }: MomangRulesV30Props) {
@@ -207,6 +209,17 @@ export function MomangRulesV30({
             >
               Toàn bộ lịch diễn
             </a>
+            {onOpenBlog && (
+              <a
+                href="/blog"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenBlog();
+                }}
+              >
+                Blog
+              </a>
+            )}
             <a
               href="/quy-dinh-tham-gia-show"
               aria-current="location"
@@ -279,6 +292,18 @@ export function MomangRulesV30({
           >
             Toàn bộ lịch diễn
           </a>
+          {onOpenBlog && (
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                setMenuOpen(false);
+                onOpenBlog();
+              }}
+            >
+              Blog &amp; Tạp chí
+            </a>
+          )}
           <a
             href="/chinh-sach"
             onClick={(e) => {
@@ -411,6 +436,18 @@ export function MomangRulesV30({
               <MomangSocialLinks compact />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              {onOpenBlog && (
+                <a
+                  href="/blog"
+                  className="mmv30-back-top"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenBlog();
+                  }}
+                >
+                  Blog
+                </a>
+              )}
               <a
                 href="/chinh-sach"
                 className="mmv30-back-top"

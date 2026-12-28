@@ -4,6 +4,7 @@ export const LANDING_HOME_PATH = '/';
 export const SCHEDULE_PAGE_PATH = '/lich-dien';
 export const POLICY_PAGE_PATH = '/chinh-sach';
 export const RULES_PAGE_PATH = '/quy-dinh-tham-gia-show';
+export const BLOG_PAGE_PATH = '/blog';
 export const LANDING_PREVIEW_PATH = '/trang-chu-moi';
 export const SCHEDULE_PREVIEW_PATH = '/lich-dien-moi';
 
@@ -58,6 +59,24 @@ export function isRulesPreviewPath(pathname: string): boolean {
   return clean === RULES_PAGE_PATH;
 }
 
+export function isBlogPreviewPath(pathname: string): boolean {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase();
+  return clean === BLOG_PAGE_PATH || clean.startsWith(`${BLOG_PAGE_PATH}/`);
+}
+
+export function extractBlogSlugFromLocation(pathname: string): string | null {
+  const clean = pathname.replace(/\/+$/, '');
+  const lower = clean.toLowerCase();
+  if (!lower.startsWith(`${BLOG_PAGE_PATH}/`)) return null;
+  const rawSlug = clean.slice(BLOG_PAGE_PATH.length + 1).split('/')[0] || '';
+  if (!rawSlug) return null;
+  try {
+    return decodeURIComponent(rawSlug).trim().toLowerCase() || null;
+  } catch {
+    return rawSlug.trim().toLowerCase() || null;
+  }
+}
+
 export const RESERVED_STOREFRONT_PATHS = new Set([
   '',
   '/',
@@ -68,6 +87,7 @@ export const RESERVED_STOREFRONT_PATHS = new Set([
   SCHEDULE_PAGE_PATH,
   POLICY_PAGE_PATH,
   RULES_PAGE_PATH,
+  BLOG_PAGE_PATH,
   LANDING_PREVIEW_PATH,
   SCHEDULE_PREVIEW_PATH,
 ]);
@@ -75,6 +95,7 @@ export const RESERVED_STOREFRONT_PATHS = new Set([
 const STATIC_ROOT_SEGMENTS = new Set([
   'api',
   'assets',
+  'blog',
   'images',
   'fonts',
   'models',

@@ -10,6 +10,7 @@ export interface MomangScheduleV30Props {
   onBackHome: () => void;
   onSelectShow3D: (show: ShowEvent) => void;
   onOpenMyTickets: () => void;
+  onOpenBlog?: () => void;
   onOpenPolicy?: () => void;
   onOpenRules?: () => void;
   onOpenSellerPortal?: () => void;
@@ -44,6 +45,7 @@ export function MomangScheduleV30({
   onBackHome,
   onSelectShow3D,
   onOpenMyTickets,
+  onOpenBlog,
   onOpenPolicy,
   onOpenRules,
   onOpenSellerPortal,
@@ -187,6 +189,17 @@ export function MomangScheduleV30({
             >
               Sân khấu 3D
             </a>
+            {onOpenBlog && (
+              <a
+                href="/blog"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenBlog();
+                }}
+              >
+                Blog
+              </a>
+            )}
             <a
               href="/?view=my-tickets"
               onClick={(e) => {
@@ -245,6 +258,18 @@ export function MomangScheduleV30({
           >
             Vào sân khấu 3D chọn ghế
           </a>
+          {onOpenBlog && (
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                setMenuOpen(false);
+                onOpenBlog();
+              }}
+            >
+              Blog &amp; Tạp chí
+            </a>
+          )}
           <a
             href="/?view=my-tickets"
             onClick={(e) => {
@@ -799,6 +824,18 @@ export function MomangScheduleV30({
               <MomangSocialLinks compact />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              {onOpenBlog && (
+                <a
+                  href="/blog"
+                  className="mmv30-back-top"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenBlog();
+                  }}
+                >
+                  Blog
+                </a>
+              )}
               {onOpenPolicy && (
                 <a
                   href="/chinh-sach"
