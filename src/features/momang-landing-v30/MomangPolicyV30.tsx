@@ -45,31 +45,19 @@ const POLICY_SECTIONS = [
   {
     id: 'huy-va-bao-luu',
     num: '4',
-    title: 'Hủy vé và bảo lưu',
+    title: 'Đổi lịch và bảo lưu vé',
     bullets: [
       'Khi có nhu cầu đổi lịch hoặc bảo lưu giá trị vé, Quý khách vui lòng liên hệ trực tiếp Hotline / Zalo 0963 310 889 kèm mã đơn hàng và thông tin người đặt. Thời điểm áp dụng được tính tại thời điểm Mơ Màng Show tiếp nhận yêu cầu hợp lệ.',
       'Yêu cầu trước giờ diễn hơn 48 giờ: Mơ Màng Show hỗ trợ bảo lưu 70% giá trị vé.',
       'Yêu cầu trước giờ diễn từ 12 đến 48 giờ: Mơ Màng Show hỗ trợ bảo lưu 50% giá trị vé.',
       'Yêu cầu trước giờ diễn dưới 12 giờ: không áp dụng bảo lưu vé.',
       'Giá trị bảo lưu được áp dụng linh hoạt cho các đêm nhạc tiếp theo của Mơ Màng Show trong thời hạn 180 ngày kể từ ngày xác nhận bảo lưu.',
-    ],
-  },
-  {
-    id: 'huy-va-hoan-tien',
-    num: '5',
-    title: 'Hủy vé và hoàn tiền',
-    bullets: [
-      'Quý khách có nhu cầu hoàn tiền vui lòng liên hệ Hotline / Zalo 0963 310 889 kèm mã đơn hàng. Thời điểm tính mức hoàn là thời điểm Mơ Màng Show tiếp nhận yêu cầu.',
-      'Yêu cầu trước giờ diễn hơn 48 giờ: hoàn 50% giá trị vé.',
-      'Yêu cầu trước giờ diễn từ 12 đến 48 giờ: hoàn 30% giá trị vé.',
-      'Yêu cầu trước giờ diễn dưới 12 giờ: không hỗ trợ hoàn tiền.',
-      'Không thu thêm phí hoàn vé. Vé đã check-in tại cổng hoặc đã sử dụng Vé Nước không thuộc diện hoàn/hủy.',
-      'Nếu gặp khó khăn hoặc cần giải đáp thêm trong quá trình đặt chỗ, Quý khách vui lòng liên hệ Hotline / Zalo 0963 310 889 (hoặc 092 900 9999) để được hỗ trợ kịp thời.',
+      'Vé đã mua không áp dụng hoàn tiền; vé đã check-in tại cổng hoặc đã sử dụng Vé Nước không thuộc diện bảo lưu.',
     ],
   },
   {
     id: 'bao-mat-thong-tin',
-    num: '6',
+    num: '5',
     title: 'Bảo mật thông tin',
     bullets: [
       'Mơ Màng Coffee & Show cam kết không bán, chia sẻ hay trao đổi thông tin cá nhân của Quý khách cho bất kỳ bên thứ ba nào không liên quan.',

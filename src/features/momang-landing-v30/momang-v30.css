@@ -4338,7 +4338,8 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 .mmv30-lb-body.is-zoomed {
   display: block;
 }
-.mmv30-lb-body img {
+.mmv30-lb-body img,
+.mmv30-lb-body .mmv30-lb-svg {
   display: block;
   margin: auto;
   max-width: none;

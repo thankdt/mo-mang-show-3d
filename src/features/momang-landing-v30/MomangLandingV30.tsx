@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { ShowEvent, TicketTier } from '@/types/venue';
 import { MomangLiveSeatModal } from './MomangLiveSeatModal';
+import { MomangOfficial2DMapSvg } from './MomangOfficial2DMapSvg';
 import { adaptLiveShowsForV30, formatVndK, type V30ShowItem } from './v30Adapter';
 import './momang-v30.css';
 
@@ -101,6 +102,8 @@ export function MomangLandingV30({
     heroShows,
     monthOptions,
     nearestShow,
+    regularRefShow,
+    specialRefShow,
     tierSummaries,
   } = useMemo(() => adaptLiveShowsForV30(shows), [shows]);
 
@@ -137,6 +140,7 @@ export function MomangLandingV30({
   const [lockedTier, setLockedTier] = useState<TicketTier | null>(null);
   const [tierPriceMode, setTierPriceMode] = useState<'regular' | 'special'>('special');
   const activeTier = hoveredTier ?? lockedTier;
+  const activeSeatRefShow = tierPriceMode === 'special' ? specialRefShow : regularRefShow;
   const visibleTierSummaries = useMemo(
     () =>
       tierSummaries.filter((t) =>
@@ -148,9 +152,8 @@ export function MomangLandingV30({
   // FAQ accordion
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
-  // Reference high-res seat map image lightbox + live interactive 869-seat booking modal
+  // Reference high-res vector seat map lightbox + live interactive 869-seat booking modal
   const [imageLightboxOpen, setImageLightboxOpen] = useState(false);
-  const [useOriginalMap, setUseOriginalMap] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [liveSeatModalOpen, setLiveSeatModalOpen] = useState(false);
 
@@ -946,23 +949,26 @@ export function MomangLandingV30({
                 <p className="mmv30-kicker-accent">4 HẠNG GHẾ · 869 VỊ TRÍ THẬT</p>
                 <h2>Mỗi chỗ ngồi là một góc mây.</h2>
                 <p>
-                  Chạm vào sơ đồ để phóng to chi tiết từng dãy ghế. Ghế nào cũng xem trước được
-                  góc nhìn 3D 360°.
+                  Rê chuột hoặc chạm từng hạng ghế để làm nổi bật đúng vị trí trên sơ đồ 2D vector
+                  sắc nét. Chạm sơ đồ để phóng to xem từng số ghế.
                 </p>
               </div>
 
               <div className="mmv30-tiers-grid">
-                {/* Left: Official High-Res 2D Stage & Seating Map */}
+                {/* Left: Official Infinite-Resolution Vector 2D Stage & Seating Map */}
                 <div className="mmv30-seat-plate">
-                  <img
-                    src="/landing-v30/seat-map-official.webp?v=2"
-                    alt="Sơ đồ 2D gốc sân khấu 869 ghế Mơ Màng Show Tam Đảo"
+                  <MomangOfficial2DMapSvg
+                    referenceShow={activeSeatRefShow}
+                    activeTier={activeTier}
                     className="mmv30-seat-map-img"
-                    loading="lazy"
                     onClick={openImageLightbox}
                   />
                   <div className="mmv30-plate-foot">
-                    <span>Sơ đồ 2D gốc 869 vị trí thật Mơ Màng Show Tam Đảo</span>
+                    <span>
+                      {activeTier
+                        ? `Đang làm nổi bật hạng ${activeTier} · Chạm sơ đồ để phóng to`
+                        : 'Sơ đồ 2D chuẩn 869 vị trí thật Mơ Màng Show Tam Đảo'}
+                    </span>
                     <button type="button" className="mmv30-plate-zoom" onClick={openImageLightbox}>
                       Phóng to &amp; Chọn ghế
                     </button>
@@ -1722,16 +1728,9 @@ export function MomangLandingV30({
               type="button"
               className="mmv30-lb-pill"
               aria-label="Phóng to sơ đồ"
-              onClick={() => setZoom((z) => Math.min(3.5, Math.round((z + 0.5) * 10) / 10))}
+              onClick={() => setZoom((z) => Math.min(4, Math.round((z + 0.5) * 10) / 10))}
             >
               +
-            </button>
-            <button
-              type="button"
-              className="mmv30-lb-pill"
-              onClick={() => setUseOriginalMap((v) => !v)}
-            >
-              {useOriginalMap ? 'Sơ đồ rõ nét' : 'Ảnh gốc'}
             </button>
             <button
               type="button"
@@ -1751,9 +1750,10 @@ export function MomangLandingV30({
           </div>
         </div>
         <div className={`mmv30-lb-body${zoom > 1 ? ' is-zoomed' : ''}`}>
-          <img
-            src={useOriginalMap ? '/landing-v30/seat-map-official.webp?v=2' : '/landing-v30/seat-plan.svg'}
-            alt="Sơ đồ số ghế chi tiết Mơ Màng Show Tam Đảo"
+          <MomangOfficial2DMapSvg
+            referenceShow={activeSeatRefShow}
+            activeTier={activeTier}
+            className="mmv30-lb-svg"
             style={{ width: `${Math.round(zoom * 100)}%`, maxWidth: zoom === 1 ? '100%' : 'none' }}
           />
         </div>
