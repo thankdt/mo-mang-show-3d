@@ -21,8 +21,10 @@ import {
   extractShowSlugFromLocation,
   findShowBySlugOrId,
   isLandingPreviewPath,
+  isPolicyPreviewPath,
   isSchedulePreviewPath,
   LANDING_HOME_PATH,
+  POLICY_PAGE_PATH,
   RESERVED_STOREFRONT_PATHS,
   SCHEDULE_PAGE_PATH,
 } from '@/utils/showUrl';
@@ -74,6 +76,11 @@ const MomangLandingV30 = lazy(() =>
 const MomangScheduleV30 = lazy(() =>
   import('@/features/momang-landing-v30/MomangScheduleV30').then((m) => ({
     default: m.MomangScheduleV30,
+  }))
+);
+const MomangPolicyV30 = lazy(() =>
+  import('@/features/momang-landing-v30/MomangPolicyV30').then((m) => ({
+    default: m.MomangPolicyV30,
   }))
 );
 import { getSavedSellerSession, sellerFetchMyKpi } from '@/services/sellerPortalApi';
@@ -280,12 +287,17 @@ export function App() {
   const [isSchedulePreview, setIsSchedulePreview] = useState(() =>
     typeof window !== 'undefined' ? isSchedulePreviewPath(window.location.pathname) : false,
   );
-  const isAnyPreview = isLandingPreview || isSchedulePreview;
+  const [isPolicyPreview, setIsPolicyPreview] = useState(() =>
+    typeof window !== 'undefined' ? isPolicyPreviewPath(window.location.pathname) : false,
+  );
+  const isAnyPreview = isLandingPreview || isSchedulePreview || isPolicyPreview;
   const [landingVisitedOnce, setLandingVisitedOnce] = useState(false);
   const isLandingPreviewRef = useRef(isLandingPreview);
   isLandingPreviewRef.current = isLandingPreview;
   const isSchedulePreviewRef = useRef(isSchedulePreview);
   isSchedulePreviewRef.current = isSchedulePreview;
+  const isPolicyPreviewRef = useRef(isPolicyPreview);
+  isPolicyPreviewRef.current = isPolicyPreview;
 
   // Strict viewport gating so Mobile never mounts/downloads hidden Desktop UI images (and vice-versa)!
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
@@ -303,11 +315,12 @@ export function App() {
           window.location.search,
           window.location.hash,
         ) &&
-        !isSchedulePreviewPath(window.location.pathname)
+        !isSchedulePreviewPath(window.location.pathname) &&
+        !isPolicyPreviewPath(window.location.pathname)
       : false
   );
 
-  // Centralized html/body scroll & class lifecycle for Editorial Homepage `/` & Schedule `/lich-dien`
+  // Centralized html/body scroll & class lifecycle for Editorial Homepage `/`, Schedule `/lich-dien` & Policy `/chinh-sach`
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const html = document.documentElement;
@@ -322,7 +335,7 @@ export function App() {
       body.classList.remove('mmv30-active');
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
     }
-  }, [isAnyPreview, isLandingPreview, isSchedulePreview]);
+  }, [isAnyPreview, isLandingPreview, isSchedulePreview, isPolicyPreview]);
 
   // Bridge TopNavBar / MobileExperience / SecondaryViews nav clicks (`home` -> `/`, `schedule` -> `/lich-dien`)
   useEffect(() => {
@@ -335,6 +348,7 @@ export function App() {
       setMapPanelOpen(false);
       setActiveNav('seats');
       setIsSchedulePreview(false);
+      setIsPolicyPreview(false);
       setIsLandingPreview(true);
       if (typeof window !== 'undefined') {
         const nextUrl = `${LANDING_HOME_PATH}${cleanSearch}`;
@@ -350,6 +364,7 @@ export function App() {
       setMapPanelOpen(false);
       setActiveNav('seats');
       setIsLandingPreview(false);
+      setIsPolicyPreview(false);
       setIsSchedulePreview(true);
       if (typeof window !== 'undefined') {
         const nextUrl = `${SCHEDULE_PAGE_PATH}${cleanSearch}`;
@@ -360,7 +375,7 @@ export function App() {
     }
   }, [activeNav, setActiveNav, setHasPickedShow, setMapPanelOpen]);
 
-  // Auto-exit Editorial Homepage/Schedule when BookingModal post-payment or `?order=...` navigates to `my-tickets`
+  // Auto-exit Editorial Homepage/Schedule/Policy when BookingModal post-payment or `?order=...` navigates to `my-tickets`
   useEffect(() => {
     if (!isAnyPreview || activeNav !== 'my-tickets') return;
     setLandingVisitedOnce(true);
@@ -372,6 +387,7 @@ export function App() {
     }
     setIsLandingPreview(false);
     setIsSchedulePreview(false);
+    setIsPolicyPreview(false);
   }, [isAnyPreview, activeNav]);
 
   useEffect(() => {
@@ -534,11 +550,20 @@ export function App() {
       const curSearch = window.location.search;
       const curHash = window.location.hash;
 
-      // 1. Navigating to Full Schedule `/lich-dien`
+      // 1. Navigating to Full Schedule `/lich-dien` or Terms & Policies `/chinh-sach`
       if (isSchedulePreviewPath(curPath)) {
         setLandingVisitedOnce(true);
         setIsLandingPreview(false);
+        setIsPolicyPreview(false);
         setIsSchedulePreview(true);
+        return;
+      }
+
+      if (isPolicyPreviewPath(curPath)) {
+        setLandingVisitedOnce(true);
+        setIsLandingPreview(false);
+        setIsSchedulePreview(false);
+        setIsPolicyPreview(true);
         return;
       }
 
@@ -552,7 +577,7 @@ export function App() {
           return;
         }
         // Returning from inside a show on Mobile with held seats / pending PayOS QR -> confirm first!
-        if (isMobileViewport && !isSchedulePreviewRef.current) {
+        if (isMobileViewport && !isSchedulePreviewRef.current && !isPolicyPreviewRef.current) {
           backGuardArmedRef.current = false;
           const hasPendingWork = cartLenRef.current > 0 || hasPendingCheckoutRef.current;
           if (hasPendingWork) {
@@ -567,6 +592,7 @@ export function App() {
         setActiveNav('seats');
         setMobileViewMode('2d');
         setIsSchedulePreview(false);
+        setIsPolicyPreview(false);
         setIsLandingPreview(true);
         homeExitGuardArmedRef.current = false;
         window.setTimeout(() => armHomeExitGuard(), 40);
@@ -579,6 +605,7 @@ export function App() {
       if (params.get('view') === 'my-tickets' || st?.momangMyTickets) {
         setIsLandingPreview(false);
         setIsSchedulePreview(false);
+        setIsPolicyPreview(false);
         setActiveNav('my-tickets');
         return;
       }
@@ -587,6 +614,7 @@ export function App() {
       if (slugFromUrl) {
         setIsLandingPreview(false);
         setIsSchedulePreview(false);
+        setIsPolicyPreview(false);
         skipNextUrlPushRef.current = true;
         const matched = findShowBySlugOrId(useVenueStore.getState().shows, slugFromUrl);
         if (matched) {
@@ -605,6 +633,7 @@ export function App() {
       // Fallback -> return cleanly to Homepage `/`
       setLandingVisitedOnce(true);
       setIsSchedulePreview(false);
+      setIsPolicyPreview(false);
       setIsLandingPreview(true);
       setHasPickedShow(false);
       setActiveNav('seats');
@@ -732,6 +761,7 @@ export function App() {
     }
     setIsLandingPreview(false);
     setIsSchedulePreview(false);
+    setIsPolicyPreview(false);
   };
 
   const handleLandingOpen2D3D = () => {
@@ -756,6 +786,7 @@ export function App() {
       }
       setIsLandingPreview(false);
       setIsSchedulePreview(false);
+      setIsPolicyPreview(false);
     } else {
       handleLandingOpenSchedule();
     }
@@ -773,6 +804,7 @@ export function App() {
     }
     setIsLandingPreview(false);
     setIsSchedulePreview(false);
+    setIsPolicyPreview(false);
   };
 
   const handleLandingOpenSchedule = () => {
@@ -783,7 +815,20 @@ export function App() {
       window.history.pushState({ momangScheduleV30: true }, '', `${SCHEDULE_PAGE_PATH}${cleanSearch}`);
     }
     setIsLandingPreview(false);
+    setIsPolicyPreview(false);
     setIsSchedulePreview(true);
+  };
+
+  const handleLandingOpenPolicy = () => {
+    const cleanSearch = typeof window !== 'undefined' ? buildCleanShowSearch(window.location.search) : '';
+    setLandingVisitedOnce(true);
+    skipNextUrlPushRef.current = true;
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ momangPolicyV30: true }, '', `${POLICY_PAGE_PATH}${cleanSearch}`);
+    }
+    setIsLandingPreview(false);
+    setIsSchedulePreview(false);
+    setIsPolicyPreview(true);
   };
 
   const handleScheduleBackToLanding = () => {
@@ -794,6 +839,7 @@ export function App() {
       window.history.pushState({ momangLandingV30: true }, '', `${LANDING_HOME_PATH}${cleanSearch}`);
     }
     setIsSchedulePreview(false);
+    setIsPolicyPreview(false);
     setIsLandingPreview(true);
   };
 
@@ -1082,6 +1128,7 @@ export function App() {
             onOpen2D3D={handleLandingOpen2D3D}
             onOpenMyTickets={handleLandingOpenMyTickets}
             onOpenSchedule={handleLandingOpenSchedule}
+            onOpenPolicy={handleLandingOpenPolicy}
             onOpenSellerPortal={() => setSellerPortalOpen(true)}
           />
         </Suspense>
@@ -1092,6 +1139,18 @@ export function App() {
           <MomangScheduleV30
             onBackHome={handleScheduleBackToLanding}
             onSelectShow3D={handleLandingSelectShow}
+            onOpenMyTickets={handleLandingOpenMyTickets}
+            onOpenPolicy={handleLandingOpenPolicy}
+            onOpenSellerPortal={() => setSellerPortalOpen(true)}
+          />
+        </Suspense>
+      )}
+
+      {isPolicyPreview && (
+        <Suspense fallback={<div style={{ minHeight: '100svh', background: '#0d1128' }} />}>
+          <MomangPolicyV30
+            onBackHome={handleScheduleBackToLanding}
+            onOpenSchedule={handleLandingOpenSchedule}
             onOpenMyTickets={handleLandingOpenMyTickets}
             onOpenSellerPortal={() => setSellerPortalOpen(true)}
           />

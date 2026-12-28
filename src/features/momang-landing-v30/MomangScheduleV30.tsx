@@ -9,6 +9,7 @@ export interface MomangScheduleV30Props {
   onBackHome: () => void;
   onSelectShow3D: (show: ShowEvent) => void;
   onOpenMyTickets: () => void;
+  onOpenPolicy?: () => void;
   onOpenSellerPortal?: () => void;
 }
 
@@ -41,6 +42,7 @@ export function MomangScheduleV30({
   onBackHome,
   onSelectShow3D,
   onOpenMyTickets,
+  onOpenPolicy,
   onOpenSellerPortal,
 }: MomangScheduleV30Props) {
   const shows = useVenueStore((s) => s.shows);
@@ -791,6 +793,18 @@ export function MomangScheduleV30({
           <div className="mmv30-footer-bottom">
             <span>© 2026 Mơ Màng Coffee &amp; Show · Tam Đảo</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              {onOpenPolicy && (
+                <a
+                  href="/chinh-sach"
+                  className="mmv30-back-top"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenPolicy();
+                  }}
+                >
+                  Điều khoản và chính sách
+                </a>
+              )}
               {onOpenSellerPortal && (
                 <button
                   type="button"

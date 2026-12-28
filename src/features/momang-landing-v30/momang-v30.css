@@ -1515,19 +1515,20 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 .mmv30-seat-plate {
-  background: var(--v30-cream);
+  background: rgba(15, 22, 54, 0.86);
   border-radius: 24px;
-  padding: 14px 14px 12px;
-  box-shadow: 0 30px 90px rgba(6, 9, 24, 0.55);
-  border: 1px solid rgba(208, 220, 255, 0.22);
+  padding: 12px 12px 10px;
+  box-shadow: 0 30px 90px rgba(6, 9, 24, 0.58);
+  border: 1px solid rgba(208, 220, 255, 0.2);
 }
 
-.mmv30-seat-canvas {
+.mmv30-seat-canvas,
+.mmv30-seat-map-img {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 14px;
-  cursor: pointer;
+  cursor: zoom-in;
 }
 
 .mmv30-plate-foot {
@@ -1535,17 +1536,17 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 6px 2px;
-  font-size: 12px;
-  color: #545b7c;
+  padding: 11px 6px 2px;
+  font-size: 12.5px;
+  color: rgba(226, 232, 255, 0.78);
 }
 
 .mmv30-plate-zoom {
   background: none;
   border: 0;
   font-size: 12.5px;
-  font-weight: 600;
-  color: #171c3a;
+  font-weight: 700;
+  color: var(--v30-gold);
   text-decoration: underline;
   text-underline-offset: 4px;
   padding: 4px 0;
@@ -1553,7 +1554,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   flex-shrink: 0;
 }
 .mmv30-plate-zoom:hover {
-  color: var(--v30-rose-deep);
+  color: #ffffff;
 }
 
 .mmv30-tiers-side-head {
@@ -2626,6 +2627,184 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   padding-top: 24px;
   font-size: 12.5px;
   color: rgba(216, 224, 255, 0.52);
+}
+
+.mmv30-ft-legal-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.mmv30-ft-policy-link {
+  color: var(--v30-gold);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: color 0.2s;
+}
+.mmv30-ft-policy-link:hover {
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   EDITORIAL TERMS & POLICIES PAGE (`/chinh-sach` — MomangPolicyV30)
+   ========================================================================== */
+.mmv30-policy-main {
+  min-height: 100svh;
+  padding: 132px 0 84px;
+}
+
+.mmv30-policy-shell {
+  width: min(880px, calc(100% - 8vw));
+  margin-inline: auto;
+}
+
+.mmv30-policy-hero {
+  margin-bottom: 36px;
+}
+
+.mmv30-policy-h1 {
+  margin: 0;
+  font-family: var(--v30-serif);
+  font-weight: 300;
+  font-size: clamp(38px, 5vw, 64px);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: #fffbf8;
+}
+
+.mmv30-policy-intro {
+  margin: 18px 0 0;
+  font-size: 15.5px;
+  line-height: 1.72;
+  color: rgba(226, 232, 255, 0.82);
+}
+.mmv30-policy-intro strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.mmv30-policy-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.mmv30-policy-toc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(236, 240, 255, 0.88);
+  background: rgba(21, 27, 59, 0.68);
+  border: 1px solid rgba(196, 210, 255, 0.18);
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+.mmv30-policy-toc-pill span {
+  color: var(--v30-gold);
+  font-weight: 700;
+}
+.mmv30-policy-toc-pill:hover {
+  background: rgba(242, 156, 194, 0.16);
+  border-color: rgba(248, 200, 168, 0.5);
+  color: #ffffff;
+}
+
+.mmv30-policy-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.mmv30-policy-card {
+  scroll-margin-top: 96px;
+  padding: clamp(22px, 3vw, 32px);
+  border-radius: 24px;
+  background: rgba(21, 27, 59, 0.62);
+  border: 1px solid rgba(196, 210, 255, 0.14);
+  box-shadow: 0 18px 48px rgba(5, 8, 22, 0.32);
+}
+
+.mmv30-policy-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(196, 210, 255, 0.12);
+}
+
+.mmv30-policy-num {
+  font-family: var(--v30-serif);
+  font-weight: 400;
+  font-size: 22px;
+  color: var(--v30-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.mmv30-policy-card-head h2 {
+  margin: 0;
+  font-family: var(--v30-serif);
+  font-weight: 400;
+  font-size: clamp(22px, 2.5vw, 30px);
+  line-height: 1.18;
+  color: #fffbf8;
+}
+
+.mmv30-policy-list {
+  margin: 0;
+  padding: 0 0 0 18px;
+  display: grid;
+  gap: 11px;
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: rgba(226, 232, 255, 0.84);
+}
+.mmv30-policy-list li::marker {
+  color: var(--v30-amber);
+}
+
+.mmv30-policy-contact {
+  margin-top: 28px;
+  padding: clamp(20px, 2.8vw, 28px);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse 50% 85% at 4% 100%, rgba(242, 156, 194, 0.14) 0%, transparent 65%),
+    rgba(21, 27, 59, 0.78);
+  border: 1px solid rgba(248, 200, 168, 0.24);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.mmv30-policy-contact strong {
+  display: block;
+  font-family: var(--v30-serif);
+  font-weight: 400;
+  font-size: 22px;
+  color: #fffbf8;
+  margin-bottom: 6px;
+}
+.mmv30-policy-contact p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: rgba(226, 232, 255, 0.78);
+}
+.mmv30-policy-contact p a {
+  color: var(--v30-gold);
+  font-weight: 600;
+}
+.mmv30-policy-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .mmv30-ft-meta-badges {
@@ -4524,10 +4703,26 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
     text-align: center;
     padding: 10px 14px;
     border-radius: 999px;
-    background: #151b3b;
-    color: #fffbf8;
+    background: var(--v30-ivory);
+    color: var(--v30-ink-dark);
     text-decoration: none;
     font-size: 13px;
+  }
+  .mmv30-policy-main {
+    padding: 112px 0 64px;
+  }
+  .mmv30-policy-shell {
+    width: calc(100% - 32px);
+  }
+  .mmv30-policy-card {
+    padding: 20px 18px;
+    border-radius: 20px;
+  }
+  .mmv30-policy-contact-actions {
+    width: 100%;
+  }
+  .mmv30-policy-contact-actions .mmv30-btn {
+    flex: 1;
   }
   .mmv30-tier-card {
     padding: 14px;

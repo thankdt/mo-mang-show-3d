@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { ShowEvent, TicketTier } from '@/types/venue';
 import { MomangLiveSeatModal } from './MomangLiveSeatModal';
-import { MomangSeatCanvas } from './MomangSeatCanvas';
 import { adaptLiveShowsForV30, formatVndK, type V30ShowItem } from './v30Adapter';
 import './momang-v30.css';
 
@@ -13,6 +12,7 @@ export interface MomangLandingV30Props {
   onOpen2D3D: () => void;
   onOpenMyTickets: () => void;
   onOpenSchedule: () => void;
+  onOpenPolicy?: () => void;
   onOpenSellerPortal?: () => void;
 }
 
@@ -90,6 +90,7 @@ export function MomangLandingV30({
   onOpen2D3D,
   onOpenMyTickets,
   onOpenSchedule,
+  onOpenPolicy,
   onOpenSellerPortal,
 }: MomangLandingV30Props) {
   const shows = useVenueStore((s) => s.shows);
@@ -100,8 +101,6 @@ export function MomangLandingV30({
     heroShows,
     monthOptions,
     nearestShow,
-    regularRefShow,
-    specialRefShow,
     tierSummaries,
   } = useMemo(() => adaptLiveShowsForV30(shows), [shows]);
 
@@ -138,7 +137,6 @@ export function MomangLandingV30({
   const [lockedTier, setLockedTier] = useState<TicketTier | null>(null);
   const [tierPriceMode, setTierPriceMode] = useState<'regular' | 'special'>('special');
   const activeTier = hoveredTier ?? lockedTier;
-  const activeSeatRefShow = tierPriceMode === 'special' ? specialRefShow : regularRefShow;
   const visibleTierSummaries = useMemo(
     () =>
       tierSummaries.filter((t) =>
@@ -152,7 +150,7 @@ export function MomangLandingV30({
 
   // Reference high-res seat map image lightbox + live interactive 869-seat booking modal
   const [imageLightboxOpen, setImageLightboxOpen] = useState(false);
-  const [useOriginalMap, setUseOriginalMap] = useState(false);
+  const [useOriginalMap, setUseOriginalMap] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [liveSeatModalOpen, setLiveSeatModalOpen] = useState(false);
 
@@ -941,32 +939,30 @@ export function MomangLandingV30({
             </div>
           </section>
 
-          {/* SECTION 2: HẠNG GHẾ & SƠ ĐỒ 869 GHẾ THẬT TRÊN TẤM NỀN KEM #F4EEE3 */}
+          {/* SECTION 2: HẠNG GHẾ & SƠ ĐỒ 2D GỐC 869 GHẾ THẬT */}
           <section id="seats" className="mmv30-tiers">
             <div className="mmv30-shell">
               <div className="mmv30-center-head">
                 <p className="mmv30-kicker-accent">4 HẠNG GHẾ · 869 VỊ TRÍ THẬT</p>
                 <h2>Mỗi chỗ ngồi là một góc mây.</h2>
                 <p>
-                  Rê chuột lên từng hạng để thấy cụm vị trí thật trên sơ đồ. Ghế nào cũng xem trước
-                  được góc nhìn 3D 360°.
+                  Chạm vào sơ đồ để phóng to chi tiết từng dãy ghế. Ghế nào cũng xem trước được
+                  góc nhìn 3D 360°.
                 </p>
               </div>
 
               <div className="mmv30-tiers-grid">
-                {/* Left: Morning Mist Architectural Paper Plate with Real 869-Seat Canvas */}
+                {/* Left: Official High-Res 2D Stage & Seating Map */}
                 <div className="mmv30-seat-plate">
-                  <MomangSeatCanvas
-                    activeTier={activeTier}
-                    referenceShow={activeSeatRefShow}
-                    onSelectTier={(tier) => setLockedTier(tier)}
+                  <img
+                    src="/landing-v30/seat-map-official.webp"
+                    alt="Sơ đồ 2D gốc sân khấu 869 ghế Mơ Màng Show Tam Đảo"
+                    className="mmv30-seat-map-img"
+                    loading="lazy"
+                    onClick={openImageLightbox}
                   />
                   <div className="mmv30-plate-foot">
-                    <span>
-                      {activeTier
-                        ? `Đang làm nổi bật hạng ${activeTier} · Bấm vào ghế để chuyển hạng`
-                        : 'Sơ đồ 869 vị trí thật Mơ Màng Show Tam Đảo'}
-                    </span>
+                    <span>Sơ đồ 2D gốc 869 vị trí thật Mơ Màng Show Tam Đảo</span>
                     <button type="button" className="mmv30-plate-zoom" onClick={openImageLightbox}>
                       Phóng to &amp; Chọn ghế
                     </button>
@@ -1565,6 +1561,19 @@ export function MomangLandingV30({
                     Câu hỏi thường gặp
                   </a>
                 </li>
+                {onOpenPolicy && (
+                  <li>
+                    <a
+                      href="/chinh-sach"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenPolicy();
+                      }}
+                    >
+                      Điều khoản và chính sách
+                    </a>
+                  </li>
+                )}
                 {onOpenSellerPortal && (
                   <li>
                     <a
@@ -1636,7 +1645,21 @@ export function MomangLandingV30({
 
           {/* Bottom Legal & Trust Strip */}
           <div className="mmv30-footer-bottom">
-            <span>© 2026 Mơ Màng Coffee &amp; Show · Tam Đảo</span>
+            <div className="mmv30-ft-legal-left">
+              <span>© 2026 Mơ Màng Coffee &amp; Show · Tam Đảo</span>
+              {onOpenPolicy && (
+                <a
+                  href="/chinh-sach"
+                  className="mmv30-ft-policy-link"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenPolicy();
+                  }}
+                >
+                  Điều khoản và chính sách
+                </a>
+              )}
+            </div>
             <span className="mmv30-ft-meta-badges">
               869 vị trí thật · Góc nhìn 3D 360° · Vé điện tử QR chính thức
             </span>
@@ -1729,7 +1752,7 @@ export function MomangLandingV30({
         </div>
         <div className={`mmv30-lb-body${zoom > 1 ? ' is-zoomed' : ''}`}>
           <img
-            src={useOriginalMap ? '/landing-v29/seat-map.webp' : '/landing-v30/seat-plan.svg'}
+            src={useOriginalMap ? '/landing-v30/seat-map-official.webp' : '/landing-v30/seat-plan.svg'}
             alt="Sơ đồ số ghế chi tiết Mơ Màng Show Tam Đảo"
             style={{ width: `${Math.round(zoom * 100)}%`, maxWidth: zoom === 1 ? '100%' : 'none' }}
           />
