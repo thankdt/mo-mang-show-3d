@@ -535,10 +535,13 @@ export function MomangLandingV30({
             Lịch diễn
           </a>
           <a href="#seats" onClick={(e) => { e.preventDefault(); scrollTo('seats'); }}>
-            Hạng ghế &amp; Sơ đồ 3D
+            Mơ Màng Show
           </a>
-          <a href="#services" onClick={(e) => { e.preventDefault(); scrollTo('services'); }}>
-            Tiệm Nướng &amp; Mơ Màng House
+          <a href="#tiem-nuong" onClick={(e) => { e.preventDefault(); scrollTo('tiem-nuong'); }}>
+            Tiệm Nướng Mơ Màng
+          </a>
+          <a href="#mo-mang-house" onClick={(e) => { e.preventDefault(); scrollTo('mo-mang-house'); }}>
+            Mơ Màng House
           </a>
           <a href="#experience" onClick={(e) => { e.preventDefault(); scrollTo('experience'); }}>
             Một đêm trên mây
@@ -1316,7 +1319,7 @@ export function MomangLandingV30({
                       time: '18:30',
                       color: '#F29CC2',
                       title: 'Bữa tối ấm áp',
-                      desc: 'Quây quần bên bếp than Tiệm Nướng Mơ Màng trước giờ lên nhạc.',
+                      desc: 'Quây quần bên bếp than Tiệm\u00A0Nướng\u00A0Mơ\u00A0Màng trước giờ lên nhạc.',
                     },
                     {
                       time: '20:00',
@@ -1328,7 +1331,7 @@ export function MomangLandingV30({
                       time: '22:30',
                       color: '#5ED2C0',
                       title: 'Ở lại giữa mây',
-                      desc: 'Khép lại buổi tối trọn vẹn với giấc ngủ yên lành tại Mơ Màng House.',
+                      desc: 'Khép lại buổi tối trọn vẹn với giấc ngủ yên lành tại Mơ\u00A0Màng\u00A0House.',
                     },
                   ].map((step) => (
                     <div key={step.time} className="mmv30-tl-item">
@@ -1527,8 +1530,13 @@ export function MomangLandingV30({
                   </a>
                 </li>
                 <li>
-                  <a href="#services" onClick={(e) => { e.preventDefault(); scrollTo('services'); }}>
-                    Tiệm Nướng &amp; Mơ Màng House
+                  <a href="#tiem-nuong" onClick={(e) => { e.preventDefault(); scrollTo('tiem-nuong'); }}>
+                    Tiệm Nướng Mơ Màng
+                  </a>
+                </li>
+                <li>
+                  <a href="#mo-mang-house" onClick={(e) => { e.preventDefault(); scrollTo('mo-mang-house'); }}>
+                    Mơ Màng House
                   </a>
                 </li>
                 <li>

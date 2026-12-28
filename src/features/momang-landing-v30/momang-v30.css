@@ -1761,6 +1761,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 .mmv30-hosp-card {
+  scroll-margin-top: 84px;
   display: flex;
   flex-direction: column;
   background: #ffffff;
@@ -4157,7 +4158,8 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
     background: rgba(11, 15, 36, 0.97);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
-    padding: 32px 24px;
+    padding: 24px 24px calc(28px + env(safe-area-inset-bottom));
+    overflow-y: auto;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -4170,16 +4172,17 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   }
   .mmv30-mobile-drawer nav {
     display: grid;
-    gap: 6px;
-    margin-bottom: 28px;
+    gap: 2px;
+    margin-bottom: 24px;
   }
   .mmv30-mobile-drawer nav a {
     font-family: var(--v30-serif);
-    font-size: 28px;
+    font-size: 25px;
     font-weight: 300;
     padding: 10px 0;
     border-bottom: 1px solid rgba(196, 210, 255, 0.1);
     color: #fffbf8;
+    line-height: 1.25;
   }
 
   .mmv30-tiers-grid,
