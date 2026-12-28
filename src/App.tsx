@@ -252,6 +252,11 @@ export function App() {
       ? extractShowSlugFromLocation(window.location.pathname, window.location.search)
       : null,
   );
+  // Hold a clean matching splash while resolving a direct `/<show-slug>` refresh so
+  // neither the legacy Mobile entry screen nor Desktop 3D loader ever flashes before the show's 2D seat map!
+  const [isResolvingShowSlug, setIsResolvingShowSlug] = useState<boolean>(() =>
+    Boolean(initialUrlShowSlugRef.current),
+  );
   const hasPickedShowRef = useRef(hasPickedShow);
   hasPickedShowRef.current = hasPickedShow;
   const cartLenRef = useRef(cartSeatIds.length);
@@ -375,6 +380,13 @@ export function App() {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
+  // Safety guard: never leave direct-link splash stuck if live catalog request times out or fails offline
+  useEffect(() => {
+    if (!isResolvingShowSlug) return;
+    const t = window.setTimeout(() => setIsResolvingShowSlug(false), 3800);
+    return () => window.clearTimeout(t);
+  }, [isResolvingShowSlug]);
+
   // Deep-link `/<show-slug>` (or `/shows/<slug>`, `/?show=...`) on initial load:
   // CRITICAL: NEVER match against static DEMO_SHOWS while live backend is active — wait for
   // live `/api/v1/shows` (`backendConnected === true`) so real PostgreSQL show UUIDs are matched
@@ -399,6 +411,7 @@ export function App() {
       setActiveNav('seats');
       setMobileViewMode('2d');
       setMapPanelOpen(true);
+      setIsResolvingShowSlug(false);
       document.title = `${matched.title} | Mơ Màng Show Tam Đảo`;
       if (typeof window !== 'undefined' && matched.slug) {
         const canonicalPath = `/${encodeURIComponent(matched.slug.trim())}`;
@@ -417,6 +430,7 @@ export function App() {
       setHasPickedShow(false);
       setIsSchedulePreview(false);
       setIsLandingPreview(true);
+      setIsResolvingShowSlug(false);
       if (typeof window !== 'undefined') {
         window.history.replaceState(
           { ...(window.history.state ?? {}), momangLandingV30: true },
@@ -433,6 +447,7 @@ export function App() {
     selectShow,
     setActiveNav,
     setMobileViewMode,
+    setMapPanelOpen,
     setHasPickedShow,
   ]);
 
@@ -1190,8 +1205,43 @@ export function App() {
         )}
       </main>
 
-      {/* Progressive Asset Loading Splash (never blocks Admin Portal or V30 Preview!) */}
-      {!isAdminActive && !isAnyPreview && <LoadingOverlay isMobileViewport={isMobileViewport} />}
+      {/* Seamless Direct Show-Slug Resolution Splash (prevents any flash of legacy entry / 3D loader on F5!) */}
+      {isResolvingShowSlug && !isAdminActive && !isAnyPreview && (
+        <div
+          role="status"
+          aria-label="Đang mở sơ đồ ghế Mơ Màng Show"
+          className="fixed inset-0 z-[220] flex flex-col items-center justify-center bg-[#060C1B]"
+          style={{
+            background:
+              'radial-gradient(ellipse 75% 55% at 50% 42%, rgba(232,185,81,0.12) 0%, rgba(13,17,40,0.94) 55%, #060C1B 100%)',
+          }}
+        >
+          <img
+            src="/images/brand/logo-momang.png"
+            alt="Mơ Màng Show"
+            width={132}
+            height={80}
+            className="w-[132px] h-auto block drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)]"
+          />
+          <div className="mt-2 text-[11px] uppercase tracking-[0.22em] text-[#F8C8A8]/85">
+            Mơ Màng Show · Tam Đảo
+          </div>
+          <div className="mt-5 w-[220px] h-[5px] rounded-full bg-white/12 overflow-hidden">
+            <div
+              className="w-[38%] h-full rounded-full bg-gradient-to-r from-[#F8C8A8] via-[#F29CC2] to-[#FFFBF8]"
+              style={{ animation: 'bs-slide 1.2s ease-in-out infinite' }}
+            />
+          </div>
+          <div className="mt-2.5 text-[11.5px] text-[#E8EDFF]/80">
+            Đang mở sơ đồ ghế &amp; giá vé...
+          </div>
+        </div>
+      )}
+
+      {/* Progressive Asset Loading Splash (never blocks Admin Portal, V30 Preview, or direct-link resolution!) */}
+      {!isAdminActive && !isAnyPreview && !isResolvingShowSlug && (
+        <LoadingOverlay isMobileViewport={isMobileViewport} />
+      )}
 
       {/* 2. DESKTOP FLOATING NAVIGATION, DOCK & 2D PANEL (strictly unmounted & lazy-loaded on < 1024px & while in Admin/Preview!) */}
       {!isMobileViewport && !isAdminActive && !isAnyPreview && (
@@ -1248,11 +1298,11 @@ export function App() {
         </div>
       )}
 
-      {/* 6. DEDICATED MOBILE SPATIAL EXPERIENCE (< 1024px, strictly unmounted on Desktop & V30 Preview!) */}
-      {isMobileViewport && !isAnyPreview && <MobileExperience />}
+      {/* 6. DEDICATED MOBILE SPATIAL EXPERIENCE (< 1024px, strictly unmounted on Desktop, V30 Preview & during direct-link resolution!) */}
+      {isMobileViewport && !isAnyPreview && !isResolvingShowSlug && <MobileExperience />}
 
       {/* 6b. FLOATING OMNICHANNEL CSKH SUPPORT WIDGET (Mobile & Desktop PC, Admin-configurable!) */}
-      {!isAnyPreview && <FloatingSupportWidget isMobileViewport={isMobileViewport} />}
+      {!isAnyPreview && !isResolvingShowSlug && <FloatingSupportWidget isMobileViewport={isMobileViewport} />}
 
       {/* 7. LAZY-LOADED MODALS, ADMIN PORTAL & EDITORIAL OVERLAYS (zero initial bundle parse cost!) */}
       {activeNav === 'admin' &&

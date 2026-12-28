@@ -32,30 +32,30 @@
       />
     </noscript>
     <style>
-      #boot-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse 75% 55% at 50% 42%,rgba(232,185,81,.16) 0%,rgba(14,22,36,.92) 52%,#060A12 100%);font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;color:#F9DE91}
+      #boot-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse 75% 55% at 50% 42%,rgba(232,185,81,.12) 0%,rgba(13,17,40,.94) 55%,#060C1B 100%);font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;color:#F9DE91}
       #boot-splash.is-admin{background:#F5F5F7;color:#1D1D1F}
       #boot-splash .bs-logo{width:132px;height:auto;display:block;filter:drop-shadow(0 6px 22px rgba(0,0,0,.45))}
       #boot-splash.is-admin .bs-logo{width:108px;filter:drop-shadow(0 2px 8px rgba(15,23,42,.12))}
-      #boot-splash .bs-sub{margin-top:8px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:rgba(249,222,145,.74)}
+      #boot-splash .bs-sub{margin-top:8px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:rgba(248,200,168,.82)}
       #boot-splash.is-admin .bs-sub{color:#6E6E73}
-      #boot-splash .bs-bar{margin-top:20px;width:240px;height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+      #boot-splash .bs-bar{margin-top:20px;width:220px;height:5px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
       #boot-splash.is-admin .bs-bar{background:rgba(0,0,0,.08)}
-      #boot-splash .bs-fill{width:38%;height:100%;border-radius:999px;background:linear-gradient(90deg,#C9922A,#E8B951,#F9DE91);animation:bs-slide 1.3s ease-in-out infinite}
+      #boot-splash .bs-fill{width:38%;height:100%;border-radius:999px;background:linear-gradient(90deg,#F8C8A8,#F29CC2,#FFFBF8);animation:bs-slide 1.2s ease-in-out infinite}
       #boot-splash.is-admin .bs-fill{background:#1D1D1F}
-      #boot-splash .bs-hint{margin-top:10px;font-size:11.5px;color:rgba(249,222,145,.88)}
+      #boot-splash .bs-hint{margin-top:10px;font-size:11.5px;color:rgba(232,237,255,.82)}
       #boot-splash.is-admin .bs-hint{color:#6E6E73}
       html.mmv29-boot,html.mmv29-boot body{background:#0d1128!important}
       html.mmv29-boot #boot-splash{display:none!important}
       @keyframes bs-slide{0%{transform:translateX(-85%)}50%{transform:translateX(115%)}100%{transform:translateX(265%)}}
     </style>
   </head>
-  <body class="bg-[#070B10] text-[#F5F5F5] antialiased selection:bg-[#E8B951]/30 selection:text-[#F9DE91] overflow-hidden">
+  <body class="bg-[#060C1B] text-[#F5F5F5] antialiased selection:bg-[#E8B951]/30 selection:text-[#F9DE91] overflow-hidden">
     <div id="root">
       <div id="boot-splash" role="status" aria-label="Đang tải Mơ Màng Show">
         <img class="bs-logo" src="/images/brand/logo-momang.png" alt="Mơ Màng Show" width="132" height="80" />
-        <div class="bs-sub">Tam Đảo • Digital Twin 3D</div>
+        <div class="bs-sub">Mơ Màng Show · Tam Đảo</div>
         <div class="bs-bar"><div class="bs-fill"></div></div>
-        <div class="bs-hint">Đang khởi tạo không gian 3D Mơ Màng Show...</div>
+        <div class="bs-hint">Đang mở sơ đồ ghế &amp; giá vé...</div>
       </div>
       <script>
         (function () {
@@ -84,8 +84,6 @@
             s.className = 'is-admin';
             s.querySelector('.bs-sub').textContent = 'Hệ thống quản trị';
             s.querySelector('.bs-hint').textContent = 'Đang tải trang quản trị...';
-          } else if (window.innerWidth < 1024) {
-            s.querySelector('.bs-hint').textContent = 'Đang tải lịch diễn & sơ đồ vé...';
           }
         })();
       </script>
