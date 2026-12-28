@@ -3010,7 +3010,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
    ========================================================================== */
 .mmv30-sched-main {
   min-height: 100svh;
-  padding-top: 76px;
+  padding-top: 116px;
 }
 
 .mmv30-sched-hero {
@@ -3373,6 +3373,8 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 .mmv30-sched-section {
+  min-width: 0;
+  max-width: 100%;
   margin-bottom: 68px;
 }
 .mmv30-sched-section:last-child {
@@ -3421,6 +3423,8 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 .mmv30-sched-art-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
   background: #161c3d;
   border: 1px solid rgba(196, 210, 255, 0.12);
   border-radius: 22px;
@@ -3480,7 +3484,13 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 /* Monthly Grouped Regular Show Cards */
 .mmv30-sched-month-stacks {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 40px;
+}
+
+.mmv30-sched-month-block {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mmv30-sched-month-divider {
@@ -3513,6 +3523,8 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 .mmv30-sched-reg-card {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
   padding: 16px;
   border-radius: 18px;
   background: rgba(21, 27, 59, 0.62);
@@ -3534,6 +3546,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
   margin-bottom: 12px;
 }
 
@@ -3614,6 +3627,8 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   font-size: 12px;
   font-weight: 700;
   color: var(--v30-gold);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .mmv30-sched-reg-card:hover .mmv30-sched-reg-link {
   color: #ffffff;
@@ -3622,12 +3637,15 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 /* Concert Calendar List View */
 .mmv30-sched-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
 .mmv30-sched-list-row {
   display: grid;
   grid-template-columns: 74px 58px minmax(0, 1fr) 130px auto;
+  min-width: 0;
+  max-width: 100%;
   gap: 18px;
   align-items: center;
   padding: 14px 18px;
@@ -3915,7 +3933,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 @media (max-width: 700px) {
 
   .mmv30-sched-main {
-    padding-top: 64px;
+    padding-top: 102px;
   }
   .mmv30-sched-hero {
     padding: 20px 0 26px;
@@ -3944,7 +3962,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
     line-height: 1.3;
   }
   .mmv30-sched-spotlight {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 16px;
     border-radius: 22px;
   }
@@ -3965,7 +3983,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   .mmv30-spot-actions {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
   }
   .mmv30-spot-actions .mmv30-btn {
@@ -4004,12 +4022,19 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
     white-space: nowrap;
   }
   .mmv30-sched-special-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
   .mmv30-sched-regular-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+  }
+  .mmv30-sched-reg-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .mmv30-sched-list-row {
     grid-template-columns: 56px minmax(0, 1fr);
@@ -4021,6 +4046,9 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   }
   .mmv30-sched-list-info h3 {
     font-size: 18px;
+    white-space: normal;
+  }
+  .mmv30-sched-list-info p {
     white-space: normal;
   }
   .mmv30-sched-list-cta {
@@ -4235,7 +4263,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   .mmv30-visit-grid,
   .mmv30-faq-grid,
   .mmv30-hospitality-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .mmv30-gallery-stack {
     gap: 14px;
@@ -4560,7 +4588,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
     width: 100%;
   }
   .mmv30-door-cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
   .mmv30-moment-card {
@@ -4621,7 +4649,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
     width: 100%;
   }
   .mmv30-ft-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 32px;
     padding-bottom: 34px;
   }
