@@ -47,7 +47,7 @@ function createBlankPost(authorName: string): BlogPost {
     excerpt: '',
     category: 'Giới thiệu Show',
     tags: ['Mơ Màng Show', 'Tam Đảo'],
-    coverImage: '/landing-v30/blog/cover-khac-viet-show.webp',
+    coverImage: '/images/official/gallery-08-glass-canopy.webp',
     coverCaption: '',
     authorName: authorName || 'Ban Biên Tập Mơ Màng',
     authorRole: 'Biên tập Nội dung',

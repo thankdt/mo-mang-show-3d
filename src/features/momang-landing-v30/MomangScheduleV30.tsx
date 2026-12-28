@@ -823,7 +823,7 @@ export function MomangScheduleV30({
               <span>© 2026 Mơ Màng Coffee &amp; Show · Tam Đảo</span>
               <MomangSocialLinks compact />
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div className="mmv30-ft-bottom-pills">
               {onOpenBlog && (
                 <a
                   href="/blog"
@@ -845,7 +845,7 @@ export function MomangScheduleV30({
                     onOpenPolicy();
                   }}
                 >
-                  Điều khoản và chính sách
+                  Chính sách
                 </a>
               )}
               {onOpenRules && (
@@ -857,7 +857,7 @@ export function MomangScheduleV30({
                     onOpenRules();
                   }}
                 >
-                  Quy định tham gia show
+                  Quy định
                 </a>
               )}
               {onOpenSellerPortal && (
@@ -866,7 +866,7 @@ export function MomangScheduleV30({
                   className="mmv30-back-top"
                   onClick={onOpenSellerPortal}
                 >
-                  Cổng Sale / CTV
+                  Sale / CTV
                 </button>
               )}
               <button
@@ -874,7 +874,7 @@ export function MomangScheduleV30({
                 className="mmv30-back-top"
                 onClick={onBackHome}
               >
-                ← Quay về trang chủ
+                ← Trang chủ
               </button>
             </div>
           </div>

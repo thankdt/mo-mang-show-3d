@@ -66,7 +66,7 @@ function normalizeBlogPost(raw: unknown): BlogPost | null {
     coverImage:
       typeof r.coverImage === 'string' && r.coverImage.trim()
         ? r.coverImage.trim()
-        : '/landing-v30/blog/cover-khac-viet-show.webp',
+        : '/images/official/gallery-08-glass-canopy.webp',
     coverCaption: typeof r.coverCaption === 'string' ? r.coverCaption.trim() : undefined,
     authorName:
       typeof r.authorName === 'string' && r.authorName.trim()

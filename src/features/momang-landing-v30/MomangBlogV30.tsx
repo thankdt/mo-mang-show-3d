@@ -1,9 +1,11 @@
-import { Fragment, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Calendar,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Link2,
   PenSquare,
@@ -267,6 +269,7 @@ export function MomangBlogV30({
   const [readProgress, setReadProgress] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const showsRailRef = useRef<HTMLDivElement | null>(null);
   const [studioOpen, setStudioOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -534,6 +537,101 @@ export function MomangBlogV30({
 
   const categoryCount = (cat: BlogCategory) =>
     publishedPosts.filter((p) => p.category === cat).length;
+
+  const renderSwipeableShowsCarousel = (eyebrow: string, heading: string) => {
+    if (specialShows.length === 0) return null;
+    return (
+      <section className="mmv30-blog-shows-strip" aria-label={heading}>
+        <div className="mmv30-blog-section-head">
+          <div>
+            <p className="mmv30-kicker-accent">{eyebrow}</p>
+            <h2>{heading}</h2>
+          </div>
+          <div className="mmv30-blog-rail-head-right">
+            <div className="mmv30-rail-controls">
+              <button
+                type="button"
+                className="mmv30-rail-arrow"
+                aria-label="Cuộn trái danh sách show"
+                onClick={() => showsRailRef.current?.scrollBy({ left: -300, behavior: 'smooth' })}
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                className="mmv30-rail-arrow"
+                aria-label="Cuộn phải danh sách show"
+                onClick={() => showsRailRef.current?.scrollBy({ left: 300, behavior: 'smooth' })}
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+            <a
+              href="/lich-dien"
+              className="mmv30-text-link"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenSchedule();
+              }}
+            >
+              Xem tất cả ({allItems.length}) →
+            </a>
+          </div>
+        </div>
+
+        <div ref={showsRailRef} className="mmv30-blog-shows-rail">
+          {specialShows.map((item) => (
+            <article key={item.id} className="mmv30-blog-show-slide">
+              <a
+                href={`/${encodeURIComponent(item.slug)}`}
+                className="mmv30-blog-slide-poster"
+                aria-label={`Chọn ghế ${item.titleClean}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelectShow(item.raw);
+                }}
+              >
+                <img
+                  src={item.posterUrl}
+                  alt={`Poster ${item.titleClean}`}
+                  loading="lazy"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (img.dataset.fb) return;
+                    img.dataset.fb = '1';
+                    img.src = item.fallbackPosterUrl;
+                  }}
+                />
+                <span className="mmv30-blog-slide-date">
+                  {item.dayMonthShort} · {item.weekdayShort}
+                </span>
+              </a>
+
+              <div className="mmv30-blog-slide-body">
+                <strong title={item.titleClean}>{item.titleClean}</strong>
+                <p title={item.subtitleClean}>{item.subtitleClean}</p>
+                <div className="mmv30-blog-slide-foot">
+                  <span>
+                    từ <b>{item.minPriceLabel}</b>
+                  </span>
+                  <a
+                    href={`/${encodeURIComponent(item.slug)}`}
+                    className="mmv30-blog-slide-cta"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onSelectShow(item.raw);
+                    }}
+                  >
+                    Chọn ghế →
+                  </a>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    );
+  };
 
   return (
     <div className="mmv30 mmv30-blog-page">
@@ -989,53 +1087,6 @@ export function MomangBlogV30({
                     </div>
                   )}
 
-                  {/* Next upcoming special shows mini widget */}
-                  {specialShows.length > 0 && (
-                    <div className="mmv30-aside-card">
-                      <h4>SHOW ĐẶC BIỆT SẮP DIỄN</h4>
-                      <div className="mmv30-aside-shows">
-                        {specialShows.slice(0, 3).map((item) => (
-                          <a
-                            key={item.id}
-                            href={`/${encodeURIComponent(item.slug)}`}
-                            className="mmv30-aside-show-row"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              onSelectShow(item.raw);
-                            }}
-                          >
-                            <img
-                              src={item.posterUrl}
-                              alt=""
-                              loading="lazy"
-                              onError={(e) => {
-                                const img = e.currentTarget;
-                                if (img.dataset.fb) return;
-                                img.dataset.fb = '1';
-                                img.src = item.fallbackPosterUrl;
-                              }}
-                            />
-                            <div>
-                              <small>
-                                {item.dayMonthShort} · {item.weekdayShort}
-                              </small>
-                              <strong>{item.titleClean}</strong>
-                              <span>từ {item.minPriceLabel}</span>
-                            </div>
-                          </a>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        className="mmv30-btn mmv30-btn-ivory"
-                        style={{ width: '100%', marginTop: 14, padding: '11px 16px', fontSize: 13 }}
-                        onClick={onOpenSchedule}
-                      >
-                        Xem tất cả lịch diễn →
-                      </button>
-                    </div>
-                  )}
-
                   <div className="mmv30-aside-card is-highlight">
                     <h4>ĐẶT PHÒNG &amp; BÀN NƯỚNG</h4>
                     <p>
@@ -1045,9 +1096,20 @@ export function MomangBlogV30({
                     <a href="tel:0963310889" className="mmv30-aside-phone">
                       Hotline / Zalo: 0963 310 889
                     </a>
+                    <button
+                      type="button"
+                      className="mmv30-btn mmv30-btn-ivory"
+                      style={{ width: '100%', marginTop: 14, padding: '11px 16px', fontSize: 13 }}
+                      onClick={onOpenSchedule}
+                    >
+                      Xem lịch diễn &amp; Đặt ghế →
+                    </button>
                   </div>
                 </aside>
               </div>
+
+              {/* HORIZONTAL SWIPEABLE SPECIAL SHOWS CAROUSEL */}
+              {renderSwipeableShowsCarousel('SHOW ĐẶC BIỆT SẮP DIỄN', 'Đêm nhạc trên mây sắp mở bán')}
 
               {/* RELATED STORIES */}
               {relatedPosts.length > 0 && (
@@ -1331,60 +1393,8 @@ export function MomangBlogV30({
               </div>
             ) : null}
 
-            {/* LIVE SHOWS CONVERSION BANNER */}
-            {specialShows.length > 0 && (
-              <section className="mmv30-blog-shows-strip" aria-label="Show diễn sắp mở bán">
-                <div className="mmv30-blog-section-head">
-                  <div>
-                    <p className="mmv30-kicker-accent">ĐẶT CHỖ TRỰC TUYẾN 2D &amp; 3D</p>
-                    <h2>Đêm nhạc đặc biệt sắp diễn ra</h2>
-                  </div>
-                  <a
-                    href="/lich-dien"
-                    className="mmv30-text-link"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onOpenSchedule();
-                    }}
-                  >
-                    Xem toàn bộ lịch diễn →
-                  </a>
-                </div>
-
-                <div className="mmv30-blog-shows-grid">
-                  {specialShows.slice(0, 4).map((item) => (
-                    <a
-                      key={item.id}
-                      href={`/${encodeURIComponent(item.slug)}`}
-                      className="mmv30-blog-show-mini"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onSelectShow(item.raw);
-                      }}
-                    >
-                      <img
-                        src={item.posterUrl}
-                        alt={item.titleClean}
-                        loading="lazy"
-                        onError={(e) => {
-                          const img = e.currentTarget;
-                          if (img.dataset.fb) return;
-                          img.dataset.fb = '1';
-                          img.src = item.fallbackPosterUrl;
-                        }}
-                      />
-                      <div>
-                        <small>
-                          {item.dayMonthShort} · {item.weekdayShort}
-                        </small>
-                        <strong>{item.titleClean}</strong>
-                        <span>từ {item.minPriceLabel} · Chọn ghế →</span>
-                      </div>
-                    </a>
-                  ))}
-                </div>
-              </section>
-            )}
+            {/* HORIZONTAL SWIPEABLE SPECIAL SHOWS CAROUSEL */}
+            {renderSwipeableShowsCarousel('ĐẶT CHỖ TRỰC TUYẾN 2D & 3D', 'Đêm nhạc đặc biệt sắp diễn ra')}
           </div>
         </main>
       )}
@@ -1531,7 +1541,7 @@ export function MomangBlogV30({
             <div className="mmv30-ft-legal-left">
               <span>© 2026 Mơ Màng Coffee &amp; Show · Tam Đảo, Phú Thọ</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <div className="mmv30-ft-bottom-pills">
               <a
                 href="/blog"
                 className="mmv30-back-top"
@@ -1551,7 +1561,7 @@ export function MomangBlogV30({
                     onOpenPolicy();
                   }}
                 >
-                  Điều khoản &amp; Chính sách
+                  Chính sách
                 </a>
               )}
               {onOpenRules && (
@@ -1563,7 +1573,7 @@ export function MomangBlogV30({
                     onOpenRules();
                   }}
                 >
-                  Quy định tham gia show
+                  Quy định
                 </a>
               )}
               <button type="button" className="mmv30-back-top" onClick={onBackHome}>

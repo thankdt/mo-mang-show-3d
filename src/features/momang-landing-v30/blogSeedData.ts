@@ -79,9 +79,9 @@ export const DEFAULT_BLOG_POSTS: BlogPost[] = [
       'Show Tết Dương lịch 2027',
       'Mơ Màng Show',
     ],
-    coverImage: '/landing-v30/blog/cover-khac-viet-show.webp',
+    coverImage: '/images/official/gallery-08-glass-canopy.webp',
     coverCaption:
-      'Không gian sân khấu ngoài trời giữa rừng thông Tam Đảo lung linh ánh đèn trước giờ G đêm nhạc đầu năm 2027.',
+      'Sân khấu mái kính đèn đám mây lung linh trong làn sương đêm tại Mơ Màng Show Tam Đảo.',
     authorName: 'Ban Biên Tập Mơ Màng',
     authorRole: 'Biên tập Nghệ thuật & Sự kiện',
     publishedAt: '2026-12-28T19:00:00+07:00',
@@ -110,7 +110,7 @@ Suốt hơn một thập kỷ hoạt động nghệ thuật, **Khắc Việt** l
 
 Sự kết hợp cùng khách mời **Nam Em** mang đến một sắc thái mềm mại, nữ tính và đầy tự sự — tạo nên những màn song ca đối thoại giàu chiều sâu cảm xúc cho đêm đầu xuân trên đỉnh núi.
 
-![Sân khấu mái kính đèn đám mây Mơ Màng Show Tam Đảo trong làn sương đêm](/images/official/gallery-08-glass-canopy.webp)
+![Poster chính thức Minishow Khắc Việt & khách mời Nam Em tối 01/01/2027 tại Mơ Màng Show Tam Đảo](/images/official/show-khac-viet.webp)
 
 ## 2. Không gian âm thanh ngoài trời giữa rừng thông có gì khác biệt?
 
@@ -153,9 +153,9 @@ Hãy đặt chỗ ngay ở khung vé phía dưới để giữ vị trí đẹp 
       'Nhạc live Tam Đảo',
       'Show đặc biệt',
     ],
-    coverImage: '/landing-v30/blog/cover-phuong-linh-show.webp',
+    coverImage: '/landing-v30/visit-sparkle.webp',
     coverCaption:
-      'Đêm nhạc ballad giữa sương mây Tam Đảo — nơi từng nốt cao trong trẻo của Phương Linh hòa cùng tiếng gió rừng thông.',
+      'Khán đài 3 tầng lung linh ánh đèn giữa rừng thông Tam Đảo — không gian lý tưởng cho đêm ballad “Mùa Yêu Đầu” của Phương Linh.',
     authorName: 'Ban Biên Tập Mơ Màng',
     authorRole: 'Biên tập Âm nhạc',
     publishedAt: '2026-12-27T18:30:00+07:00',
@@ -191,7 +191,7 @@ Với chất nhạc giàu độ động (dynamic) và sắc thái acoustic tinh 
 - **Hạng VIP (Khu trung tâm & Bậc thang đối diện):** Tầm nhìn cân đối, ôm trọn cả ban nhạc và nền ánh đèn rừng thông phía sau — đặc biệt lý tưởng cho các cặp đôi đi du lịch cuối tuần.
 - **Hạng Standard & Khu Lưới:** Không gian phóng khoáng, vừa thả lỏng ngắm trời đêm Tam Đảo vừa đắm mình trong giai điệu ballad bay bổng.
 
-![Toàn cảnh khán đài 3 tầng lung linh ánh đèn giữa rừng thông Tam Đảo](/landing-v29/venue-overview.webp)
+![Poster chính thức Minishow “Mùa Yêu Đầu” của ca sĩ Phương Linh tối 02/01/2027 tại Mơ Màng Show Tam Đảo](/images/official/show-phuong-linh.webp)
 
 > [!TIP] Gợi ý combo cuối tuần 01–02/01/2027: Rất nhiều khán giả từ Hà Nội lựa chọn lên Tam Đảo 2 đêm để thưởng thức trọn vẹn cả **Khắc Việt (01/01)** lẫn **Phương Linh (02/01)** kết hợp nghỉ dưỡng tại **Mơ Màng House** (khách lưu trú tại Mơ Màng House được ưu đãi giảm **100.000đ/vé** cho các ngày show đặc biệt và vẫn kèm đầy đủ Vé Nước!).
 
@@ -215,9 +215,9 @@ Toàn bộ quy trình đặt vé trên \`momangshow.vn\` đều tự động 24/
       'Giá vé Mơ Màng Show',
       'Cẩm nang Tam Đảo',
     ],
-    coverImage: '/landing-v30/blog/cover-seat-guide.webp',
+    coverImage: '/images/official/gallery-06-night-bowl.webp',
     coverCaption:
-      'Khán đài giật cấp ngoài trời của Mơ Màng Show giúp mỗi hàng ghế đều có khoảng thoáng ngắm sân khấu và rừng thông.',
+      'Toàn cảnh khán đài ngoài trời 3 tầng, bậc gỗ uốn lượn và sân khấu Mơ Màng Show Tam Đảo rực sáng ánh đèn.',
     authorName: 'Đội ngũ Vận hành Mơ Màng',
     authorRole: 'Cẩm nang Khán giả',
     publishedAt: '2026-12-26T15:00:00+07:00',
@@ -242,6 +242,8 @@ Bài viết này sẽ bóc tách chi tiết từng phân khu trên khán đài t
 ## 1. Tổng quan cấu trúc sân khấu & khán đài 869 chỗ
 
 Sân khấu Mơ Màng Show được thiết kế theo dạng lòng chảo giật cấp tự nhiên ôm quanh cây thông cổ thụ và mái kính đèn đám mây. Nhờ địa hình thoai thoải lên cao dần về phía sau, hầu hết các khu vực đều giữ được độ thoáng khi hướng mắt về tâm sân khấu.
+
+![Sơ đồ sân khấu 869 vị trí thật chính thức của Mơ Màng Show Tam Đảo với đầy đủ khu VVIP, VIP, Standard, Economy, Khu Lưới và Lưới Võng](/landing-v30/seat-map-official.webp)
 
 ![Góc nhìn từ sân khấu ra khán đài 3 tầng đông kín khán giả tại Mơ Màng Show](/images/official/gallery-07-audience-3tier.webp)
 
@@ -298,9 +300,9 @@ Một điểm cực kỳ hữu ích trên \`momangshow.vn\` mà ít nơi có: sa
       'Khách lưu trú ưu đãi vé',
       'Tam Đảo cuối tuần',
     ],
-    coverImage: '/landing-v30/blog/cover-tam-dao-retreat.webp',
+    coverImage: '/landing-v30/house-hd.webp',
     coverCaption:
-      'Một đêm trọn vẹn giữa rừng thông Tam Đảo: ấm áp bên bếp nướng, đắm chìm trong âm nhạc và thức dậy giữa biển mây.',
+      'Mơ Màng House Tam Đảo — không gian nghỉ dưỡng nhà tròn kính sân thượng gỗ giữa rừng thông và biển mây.',
     authorName: 'Ban Biên Tập Mơ Màng',
     authorRole: 'Trải nghiệm & Lưu trú',
     publishedAt: '2026-12-25T10:30:00+07:00',
@@ -325,7 +327,7 @@ Một điểm cực kỳ hữu ích trên \`momangshow.vn\` mà ít nơi có: sa
 ### 14:00 — Nhận phòng tại Mơ Màng House
 Ngay khi vừa lên tới **Thôn 2, Xã Tam Đảo**, cảm giác đầu tiên chạm vào bạn là luồng không khí mát rượi mùi nhựa thông. Nhận phòng tại **Mơ Màng House** với những căn phòng khung kính nhìn thẳng ra đồi núi và mây bảng lảng, cất hành lý, pha một tách trà nóng và để nhịp thở chậm lại.
 
-![Không gian nghỉ dưỡng nhà tròn kính giữa rừng thông tại Mơ Màng House Tam Đảo](/landing-v30/house-hd.webp)
+![Khoảnh khắc hoàng hôn tím hồng tại Mơ Màng Show Tam Đảo trước giờ lên đèn](/landing-v30/hero-desktop.webp?v=3)
 
 ### 16:30 — Dạo bước đón hoàng hôn tím hồng trên sân khấu
 Vì Mơ Màng House nằm ngay gần không gian sân khấu, bạn chỉ cần tản bộ vài phút là đã có mặt tại khu vực **Mơ Màng Coffee & Show** đúng khung giờ đẹp nhất trong ngày. Ánh chiều tà chuyển sắc từ cam mật sang hồng tím trên nền núi Tam Đảo là phông nền hoàn hảo cho những bức ảnh kỷ niệm.
@@ -350,7 +352,7 @@ Chẳng cần đặt báo thức từ 4 giờ sáng chạy xe ra đèo, chỉ c�
 ### 08:30 — Ăn sáng, nhâm nhi cà phê phố núi & dạo quanh thị trấn
 Thưởng thức bữa sáng nóng hổi, ghé chụp ảnh Nhà thờ Đá Tam Đảo hoặc mua vài bó ngọn su su tươi đặc sản làm quà trước khi trả phòng lúc **12:00** và thong thả trở về Hà Nội trong buổi chiều.
 
-![Không gian lung linh ánh đèn giữa rừng thông Mơ Màng Show Tam Đảo về đêm](/landing-v30/visit-sparkle.webp)
+![Khán giả kín khán đài thưởng thức đêm nhạc dưới bầu trời sao tại Mơ Màng Show Tam Đảo](/landing-v29/venue-audience.webp)
 
 ## Liên hệ đặt trọn gói Phòng – Bàn Nướng – Vé Show
 
