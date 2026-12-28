@@ -302,7 +302,7 @@ export async function saveBlogPostsToCms(
       method: 'PUT',
       body: JSON.stringify({
         slug: BLOG_CMS_SLUG,
-        title: 'Tạp chí & Blog Mơ Màng Show Tam Đảo',
+        title: 'Blog Mơ Màng Show Tam Đảo',
         isPublished: true,
         contentJson: payload,
       }),

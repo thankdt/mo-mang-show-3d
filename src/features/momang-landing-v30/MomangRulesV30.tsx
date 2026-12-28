@@ -209,17 +209,6 @@ export function MomangRulesV30({
             >
               Toàn bộ lịch diễn
             </a>
-            {onOpenBlog && (
-              <a
-                href="/blog"
-                onClick={(e) => {
-                  e.preventDefault();
-                  onOpenBlog();
-                }}
-              >
-                Blog
-              </a>
-            )}
             <a
               href="/quy-dinh-tham-gia-show"
               aria-current="location"
@@ -245,6 +234,17 @@ export function MomangRulesV30({
             >
               Vé của tôi
             </a>
+            {onOpenBlog && (
+              <a
+                href="/blog"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onOpenBlog();
+                }}
+              >
+                Blog
+              </a>
+            )}
           </nav>
 
           <div className="mmv30-nav-end">
@@ -292,18 +292,6 @@ export function MomangRulesV30({
           >
             Toàn bộ lịch diễn
           </a>
-          {onOpenBlog && (
-            <a
-              href="/blog"
-              onClick={(e) => {
-                e.preventDefault();
-                setMenuOpen(false);
-                onOpenBlog();
-              }}
-            >
-              Blog &amp; Tạp chí
-            </a>
-          )}
           <a
             href="/chinh-sach"
             onClick={(e) => {
@@ -324,6 +312,18 @@ export function MomangRulesV30({
           >
             Vé của tôi
           </a>
+          {onOpenBlog && (
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                setMenuOpen(false);
+                onOpenBlog();
+              }}
+            >
+              Blog
+            </a>
+          )}
         </nav>
         <button
           type="button"

@@ -332,7 +332,7 @@ export function MomangBlogV30({
       : `${SITE_ORIGIN}/blog`;
     const metaTitle = activePost
       ? `${activePost.seoTitle || activePost.title} — Mơ Màng Show Tam Đảo`
-      : 'Blog & Tạp chí — Mơ Màng Show Tam Đảo | Giới thiệu Show & Kinh nghiệm đi Show';
+      : 'Blog — Mơ Màng Show Tam Đảo | Giới thiệu Show & Kinh nghiệm đi Show';
     const metaDesc = activePost
       ? activePost.seoDescription || activePost.excerpt
       : 'Cập nhật tin tức đêm nhạc đặc biệt, minishow ca sĩ khách mời, kinh nghiệm chọn ghế 2D/3D 869 chỗ và cẩm nang ẩm thực – lưu trú tại Mơ Màng Show Tam Đảo.';
@@ -409,7 +409,7 @@ export function MomangBlogV30({
       : {
           '@context': 'https://schema.org',
           '@type': 'Blog',
-          name: 'Tạp chí & Blog Mơ Màng Show Tam Đảo',
+          name: 'Blog Mơ Màng Show Tam Đảo',
           description: metaDesc,
           url: `${SITE_ORIGIN}/blog`,
           inLanguage: 'vi-VN',
@@ -578,16 +578,6 @@ export function MomangBlogV30({
             >
               Lịch diễn
             </a>
-            <a
-              href="/blog"
-              aria-current="location"
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigateBlog(null);
-              }}
-            >
-              Blog
-            </a>
             {onOpenPolicy && (
               <a
                 href="/chinh-sach"
@@ -607,6 +597,16 @@ export function MomangBlogV30({
               }}
             >
               Vé của tôi
+            </a>
+            <a
+              href="/blog"
+              aria-current="location"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateBlog(null);
+              }}
+            >
+              Blog
             </a>
           </nav>
 
@@ -666,16 +666,6 @@ export function MomangBlogV30({
           >
             Toàn bộ lịch diễn
           </a>
-          <a
-            href="/blog"
-            onClick={(e) => {
-              e.preventDefault();
-              setMenuOpen(false);
-              onNavigateBlog(null);
-            }}
-          >
-            Blog &amp; Tạp chí
-          </a>
           {onOpenPolicy && (
             <a
               href="/chinh-sach"
@@ -709,6 +699,16 @@ export function MomangBlogV30({
             }}
           >
             Vé của tôi
+          </a>
+          <a
+            href="/blog"
+            onClick={(e) => {
+              e.preventDefault();
+              setMenuOpen(false);
+              onNavigateBlog(null);
+            }}
+          >
+            Blog
           </a>
           <button
             type="button"
@@ -1137,7 +1137,7 @@ export function MomangBlogV30({
             {/* Editorial Magazine Hero */}
             <header className="mmv30-blog-hero">
               <div className="mmv30-blog-hero-copy">
-                <p className="mmv30-kicker-accent">TẠP CHÍ MƠ MÀNG · TAM ĐẢO</p>
+                <p className="mmv30-kicker-accent">BLOG MƠ MÀNG · TAM ĐẢO</p>
                 <h1>Chuyện của mây &amp; những đêm nhạc.</h1>
                 <p className="mmv30-blog-hero-sub">
                   Góc giới thiệu các đêm minishow đặc biệt, cẩm nang chọn ghế 2D/3D trên sơ đồ 869
@@ -1448,7 +1448,7 @@ export function MomangBlogV30({
                 </li>
                 <li>
                   <a href="/blog" onClick={(e) => { e.preventDefault(); onNavigateBlog(null); }}>
-                    Blog &amp; Tạp chí
+                    Blog
                   </a>
                 </li>
                 {onOpenPolicy && (

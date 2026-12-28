@@ -569,6 +569,16 @@ export function MomangLandingV30({
             >
               Ghé thăm
             </a>
+            <a
+              href="/?view=my-tickets"
+              onClick={(e) => {
+                e.preventDefault();
+                setMenuOpen(false);
+                onOpenMyTickets();
+              }}
+            >
+              Vé của tôi
+            </a>
             {onOpenBlog && (
               <a
                 href="/blog"
@@ -581,16 +591,6 @@ export function MomangLandingV30({
                 Blog
               </a>
             )}
-            <a
-              href="/?view=my-tickets"
-              onClick={(e) => {
-                e.preventDefault();
-                setMenuOpen(false);
-                onOpenMyTickets();
-              }}
-            >
-              Vé của tôi
-            </a>
           </nav>
 
           <div className="mmv30-nav-end">
@@ -640,18 +640,6 @@ export function MomangLandingV30({
           <a href="#visit" onClick={(e) => { e.preventDefault(); scrollTo('visit'); }}>
             Ghé thăm Tam Đảo
           </a>
-          {onOpenBlog && (
-            <a
-              href="/blog"
-              onClick={(e) => {
-                e.preventDefault();
-                setMenuOpen(false);
-                onOpenBlog();
-              }}
-            >
-              Blog &amp; Tạp chí
-            </a>
-          )}
           <a
             href="/?view=my-tickets"
             onClick={(e) => {
@@ -662,6 +650,18 @@ export function MomangLandingV30({
           >
             Vé của tôi
           </a>
+          {onOpenBlog && (
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                setMenuOpen(false);
+                onOpenBlog();
+              }}
+            >
+              Blog
+            </a>
+          )}
         </nav>
         <a
           href="/"
@@ -1698,7 +1698,7 @@ export function MomangLandingV30({
                         onOpenBlog();
                       }}
                     >
-                      Blog &amp; Tạp chí
+                      Blog
                     </a>
                   </li>
                 )}

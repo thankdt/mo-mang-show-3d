@@ -189,6 +189,15 @@ export function MomangScheduleV30({
             >
               Sân khấu 3D
             </a>
+            <a
+              href="/?view=my-tickets"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenMyTickets();
+              }}
+            >
+              Vé của tôi
+            </a>
             {onOpenBlog && (
               <a
                 href="/blog"
@@ -200,15 +209,6 @@ export function MomangScheduleV30({
                 Blog
               </a>
             )}
-            <a
-              href="/?view=my-tickets"
-              onClick={(e) => {
-                e.preventDefault();
-                onOpenMyTickets();
-              }}
-            >
-              Vé của tôi
-            </a>
           </nav>
 
           <div className="mmv30-nav-end">
@@ -258,18 +258,6 @@ export function MomangScheduleV30({
           >
             Vào sân khấu 3D chọn ghế
           </a>
-          {onOpenBlog && (
-            <a
-              href="/blog"
-              onClick={(e) => {
-                e.preventDefault();
-                setMenuOpen(false);
-                onOpenBlog();
-              }}
-            >
-              Blog &amp; Tạp chí
-            </a>
-          )}
           <a
             href="/?view=my-tickets"
             onClick={(e) => {
@@ -280,6 +268,18 @@ export function MomangScheduleV30({
           >
             Vé của tôi
           </a>
+          {onOpenBlog && (
+            <a
+              href="/blog"
+              onClick={(e) => {
+                e.preventDefault();
+                setMenuOpen(false);
+                onOpenBlog();
+              }}
+            >
+              Blog
+            </a>
+          )}
         </nav>
         <button
           type="button"
