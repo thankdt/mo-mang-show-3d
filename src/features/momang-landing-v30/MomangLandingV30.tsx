@@ -955,7 +955,7 @@ export function MomangLandingV30({
                 {/* Left: Official High-Res 2D Stage & Seating Map */}
                 <div className="mmv30-seat-plate">
                   <img
-                    src="/landing-v30/seat-map-official.webp"
+                    src="/landing-v30/seat-map-official.webp?v=2"
                     alt="Sơ đồ 2D gốc sân khấu 869 ghế Mơ Màng Show Tam Đảo"
                     className="mmv30-seat-map-img"
                     loading="lazy"
@@ -1752,7 +1752,7 @@ export function MomangLandingV30({
         </div>
         <div className={`mmv30-lb-body${zoom > 1 ? ' is-zoomed' : ''}`}>
           <img
-            src={useOriginalMap ? '/landing-v30/seat-map-official.webp' : '/landing-v30/seat-plan.svg'}
+            src={useOriginalMap ? '/landing-v30/seat-map-official.webp?v=2' : '/landing-v30/seat-plan.svg'}
             alt="Sơ đồ số ghế chi tiết Mơ Màng Show Tam Đảo"
             style={{ width: `${Math.round(zoom * 100)}%`, maxWidth: zoom === 1 ? '100%' : 'none' }}
           />
