@@ -616,11 +616,35 @@ export function MomangLandingV30({
               </p>
               <div className="mmv30-hero-actions mmv30-reveal-item" style={{ '--rev-delay': '0.52s' } as React.CSSProperties}>
                 <a
-                  href={nearestShow ? `/${encodeURIComponent(nearestShow.slug)}` : '/'}
+                  href="/lich-dien"
                   className="mmv30-btn mmv30-btn-ivory"
-                  onClick={handleBookNearest}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setMenuOpen(false);
+                    onOpenSchedule();
+                  }}
                 >
-                  Chọn ghế show gần nhất
+                  Đặt Vé Mơ&nbsp;Màng&nbsp;Show
+                </a>
+                <a
+                  href="#tiem-nuong"
+                  className="mmv30-btn mmv30-btn-glass"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollTo('tiem-nuong');
+                  }}
+                >
+                  Đặt bàn Tiệm&nbsp;Nướng Mơ&nbsp;Màng
+                </a>
+                <a
+                  href="#mo-mang-house"
+                  className="mmv30-btn mmv30-btn-glass"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollTo('mo-mang-house');
+                  }}
+                >
+                  Đặt Phòng Lưu&nbsp;Trú Tại&nbsp;Mơ&nbsp;Màng
                 </a>
                 <a
                   href="#experience"
@@ -630,7 +654,7 @@ export function MomangLandingV30({
                     scrollTo('experience');
                   }}
                 >
-                  Một đêm trên mây →
+                  Một Đêm trên mây →
                 </a>
               </div>
             </div>
