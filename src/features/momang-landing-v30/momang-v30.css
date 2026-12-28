@@ -1491,8 +1491,9 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 .mmv30-tiers .mmv30-center-head h2 {
-  font-size: clamp(32px, 3.8vw, 54px);
+  font-size: clamp(30px, 3.8vw, 54px);
   line-height: 1.14;
+  white-space: nowrap;
 }
 
 .mmv30-tiers-grid {
@@ -4459,8 +4460,10 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
     line-height: 1.62;
   }
   .mmv30-tiers .mmv30-center-head h2 {
-    font-size: clamp(32px, 8.6vw, 40px);
+    font-size: clamp(22px, 6.3vw, 30px);
     line-height: 1.16;
+    letter-spacing: -0.025em;
+    white-space: nowrap;
   }
   .mmv30-seat-plate {
     padding: 10px;
