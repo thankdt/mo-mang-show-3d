@@ -8,10 +8,10 @@ export interface MomangSeatCanvasProps {
 }
 
 const TIER_COLORS: Record<TicketTier, string> = {
-  VVIP: '#D6385C',
-  VIP: '#E29224',
-  Standard: '#3F7FE0',
-  Economy: '#1FA792',
+  VVIP: '#E03E6D',
+  VIP: '#E8942A',
+  Standard: '#3E7CE8',
+  Economy: '#1FA696',
 };
 
 // Tight calibrated architectural crop around all 869 real Mơ Màng seats (eliminates top blank void!)
@@ -63,8 +63,8 @@ export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasP
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // Warm architectural paper plate
-    ctx.fillStyle = '#F4EEE3';
+    // Morning mist lavender-ivory architectural paper plate (synced with Tam Đảo cover)
+    ctx.fillStyle = '#F5F3FA';
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
     const padX = 24;
@@ -77,7 +77,7 @@ export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasP
     const ty = (wy: number) => oy + (wy - CROP_MIN_Y) * scale;
 
     // Subtle architectural walkway bands
-    ctx.fillStyle = '#EAE0D0';
+    ctx.fillStyle = '#E8E4F3';
     drawRoundedRect(ctx, tx(248), ty(212), 262 * scale, 15 * scale, 5);
     ctx.fill();
     drawRoundedRect(ctx, tx(192), ty(320), 336 * scale, 10 * scale, 4);
@@ -86,43 +86,42 @@ export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasP
     ctx.fill();
 
     // LƯỚI VÕNG architectural deck between A2 & B1-B4
-    ctx.fillStyle = '#E4D7C3';
-    ctx.strokeStyle = '#CBB99B';
+    ctx.fillStyle = '#E2DCF0';
+    ctx.strokeStyle = '#C2BBE0';
     ctx.lineWidth = 1;
     drawRoundedRect(ctx, tx(272), ty(268), 178 * scale, 16 * scale, 5);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#73604B';
+    ctx.fillStyle = '#4F557A';
     ctx.font = `600 ${Math.max(8.5, 8.8 * scale)}px Montserrat, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('LƯỚI VÕNG', tx(361), ty(276));
 
-    // Sleek Minimalist Architectural Stage Podium (replaces cartoonish cloud blob!)
+    // Sleek Minimalist Architectural Stage Podium (Deep Tam Đảo Twilight Indigo)
     ctx.save();
     const stageW = 148 * scale;
     const stageH = 66 * scale;
     const stageX = tx(344) - stageW / 2;
     const stageY = ty(102);
 
-    // Subtle warm drop shadow
-    ctx.shadowColor = 'rgba(28, 20, 14, 0.16)';
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 5;
-    ctx.fillStyle = '#1E1815';
+    ctx.shadowColor = 'rgba(13, 17, 40, 0.22)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#141A3B';
     drawRoundedRect(ctx, stageX, stageY, stageW, stageH, 16);
     ctx.fill();
     ctx.shadowColor = 'transparent';
 
-    // Hairline champagne rim inside podium
-    ctx.strokeStyle = 'rgba(229, 193, 138, 0.35)';
+    // Hairline sunset-peach rim inside podium
+    ctx.strokeStyle = 'rgba(248, 200, 168, 0.42)';
     ctx.lineWidth = 1;
     drawRoundedRect(ctx, stageX + 3, stageY + 3, stageW - 6, stageH - 6, 13);
     ctx.stroke();
 
     // Subtle architectural fore-stage steps
-    ctx.fillStyle = '#D7C6AC';
+    ctx.fillStyle = '#D2CDE4';
     for (let i = 0; i < 3; i++) {
       const stepW = (52 + i * 8) * scale;
       drawRoundedRect(ctx, tx(344) - stepW / 2, stageY + stageH + (4 + i * 7) * scale, stepW, 4.5 * scale, 2);
@@ -130,13 +129,13 @@ export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasP
     }
 
     // Crisp stage label
-    ctx.fillStyle = '#FAF5EC';
+    ctx.fillStyle = '#FFFBF8';
     ctx.font = `700 ${Math.max(11, 12.2 * scale)}px Montserrat, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('SÂN KHẤU', tx(344), stageY + stageH * 0.42);
 
-    ctx.fillStyle = '#DFB17B';
+    ctx.fillStyle = '#F8C8A8';
     ctx.font = `500 ${Math.max(8, 8.2 * scale)}px Montserrat, system-ui, sans-serif`;
     ctx.fillText('TAM ĐẢO · 360°', tx(344), stageY + stageH * 0.7);
     ctx.restore();
@@ -154,7 +153,7 @@ export function MomangSeatCanvas({ activeTier, onSelectTier }: MomangSeatCanvasP
       ['E7–E12', 120, 449],
       ['E0–E5', 360, 450],
     ];
-    ctx.fillStyle = '#7E6E5B';
+    ctx.fillStyle = '#5D648A';
     ctx.font = `600 ${Math.max(8, 8.2 * scale)}px Montserrat, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     for (const [text, wx, wy] of labels) {

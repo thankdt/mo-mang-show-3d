@@ -43,7 +43,7 @@ const FAQ_ITEMS = [
   },
 ] as const;
 
-const FAQ_COLORS = ['#D83A5E', '#E69B2E', '#4B8CE8', '#29B8A3', '#E69B2E', '#D83A5E'];
+const FAQ_COLORS = ['#F29CC2', '#F8C8A8', '#7EA6FF', '#5ED2C0', '#F8C8A8', '#F29CC2'];
 
 const MAPS_URL =
   'https://www.google.com/maps?q=FJ3R+5C+M%C6%A1+M%C3%A0ng+Coffee+%26+Show+Tam+%C4%90%E1%BA%A3o,+Tam+%C4%90%E1%BA%A3o,+Ph%C3%BA+Th%E1%BB%8D&ftid=0x3134e7230f2f6cb3:0x879a14fe1dc8956c';
@@ -189,8 +189,8 @@ export function MomangLandingV30({
           if (e.isIntersecting) visible.add(e.target);
           else visible.delete(e.target);
         });
-        const first = els.find((el) => visible.has(el));
-        setActiveHash(first ? `#${first.id}` : '');
+        const active = [...els].reverse().find((el) => visible.has(el));
+        setActiveHash(active ? `#${active.id}` : '');
       },
       { rootMargin: '-25% 0px -60% 0px' },
     );
@@ -445,16 +445,16 @@ export function MomangLandingV30({
       </div>
 
       <main>
-        {/* HERO — REAL TAM ĐẢO GOLDEN DUSK PHOTOGRAPHY + TRANSLUCENT GLASS PANEL */}
+        {/* HERO — LULULOLA EDITORIAL LAYOUT + UNCROPPED TAM ĐẢO TWILIGHT ARTWORK */}
         <section ref={heroRef} id="home" className="mmv30-hero" aria-labelledby="mmv30-h1">
           <img
-            src="/landing-v30/hero-desktop.webp"
+            src="/landing-v30/hero-desktop.webp?v=3"
             alt=""
             aria-hidden="true"
             className="mmv30-hero-photo mmv30-hero-photo-desktop"
           />
           <img
-            src="/landing-v30/hero-mobile.webp"
+            src="/landing-v30/hero-mobile.webp?v=5"
             alt=""
             aria-hidden="true"
             className="mmv30-hero-photo mmv30-hero-photo-mobile"
@@ -495,7 +495,7 @@ export function MomangLandingV30({
               </div>
             </div>
 
-            {/* Desktop Right Warm Glassmorphic Upcoming Artists Panel */}
+            {/* Lululola-style Vertical Upcoming Artists Lineup Card (Anchored cleanly below Tam Đảo TV Tower!) */}
             <aside className="mmv30-hero-panel" aria-label="Show ca sĩ sắp tới">
               <div className="mmv30-panel-head">
                 <h2>Show ca sĩ sắp tới</h2>
@@ -531,8 +531,9 @@ export function MomangLandingV30({
                           {item.weekdayShort} · {item.statusBadge}
                         </small>
                         <strong>{item.titleClean}</strong>
-                        <span>
-                          {item.subtitleClean} · từ {item.minPriceLabel}
+                        <span className="mmv30-panel-subline">
+                          <em>{item.subtitleClean}</em>
+                          <b>· từ {item.minPriceLabel}</b>
                         </span>
                       </div>
                       <div className="mmv30-panel-avatar">
@@ -551,7 +552,7 @@ export function MomangLandingV30({
                     </a>
                   ))
                 ) : (
-                  <p style={{ padding: '24px 6px', fontSize: 13, color: 'rgba(255,242,226,0.7)' }}>
+                  <p style={{ padding: '20px 6px', margin: 0, fontSize: 13, color: 'rgba(232,236,255,0.72)' }}>
                     Đang đồng bộ lịch diễn trực tiếp từ hệ thống...
                   </p>
                 )}
@@ -868,27 +869,27 @@ export function MomangLandingV30({
                       );
                     })}
                   </div>
-
-                  <div className="mmv30-tiers-cta">
-                    <a
-                      href="/"
-                      className="mmv30-btn mmv30-btn-ivory"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onOpen2D3D();
-                      }}
-                    >
-                      Chọn ghế 2D / 3D →
-                    </a>
-                    <button
-                      type="button"
-                      className="mmv30-btn mmv30-btn-glass"
-                      onClick={openLightbox}
-                    >
-                      Xem sơ đồ chi tiết
-                    </button>
-                  </div>
                 </div>
+              </div>
+
+              <div className="mmv30-tiers-cta">
+                <a
+                  href="/"
+                  className="mmv30-btn mmv30-btn-ivory"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpen2D3D();
+                  }}
+                >
+                  Chọn ghế 2D / 3D →
+                </a>
+                <button
+                  type="button"
+                  className="mmv30-btn mmv30-btn-glass"
+                  onClick={openLightbox}
+                >
+                  Xem sơ đồ chi tiết
+                </button>
               </div>
             </div>
           </section>
@@ -906,7 +907,7 @@ export function MomangLandingV30({
               </p>
             </div>
 
-            {/* Unified Kodak Portra 400 Film-Graded Editorial Collage (ZERO Clutter Pills!) */}
+            {/* Pure Editorial Collage (Lululola gallery rhythm — zero pills blocking photos!) */}
             <div className="mmv30-editorial-mosaic">
               <figure className="mmv30-mosaic-frame mmv30-mosaic-1" style={{ margin: 0 }}>
                 <img
@@ -1009,7 +1010,7 @@ export function MomangLandingV30({
               <div className="mmv30-door-cards">
                 <div className="mmv30-moment-card">
                   <img
-                    src="/landing-v30/hero-desktop.webp"
+                    src="/landing-v30/hero-desktop.webp?v=3"
                     alt="Hoàng hôn Tam Đảo trước giờ diễn"
                     loading="lazy"
                   />
@@ -1017,11 +1018,11 @@ export function MomangLandingV30({
                     <span className="mmv30-moment-tag">TRƯỚC SHOW</span>
                     <ul className="mmv30-moment-list">
                       <li>
-                        <span className="mmv30-moment-dot" style={{ background: '#E69B2E' }} />
+                        <span className="mmv30-moment-dot" style={{ background: '#F8C8A8' }} />
                         <span>17:30 · Đón hoàng hôn &amp; check-in</span>
                       </li>
                       <li>
-                        <span className="mmv30-moment-dot" style={{ background: '#F4B26A' }} />
+                        <span className="mmv30-moment-dot" style={{ background: '#F29CC2' }} />
                         <span>18:30 · Bữa tối Tiệm Nướng</span>
                       </li>
                     </ul>
@@ -1038,11 +1039,11 @@ export function MomangLandingV30({
                     <span className="mmv30-moment-tag">TRONG SHOW · 20:00 – 22:30</span>
                     <ul className="mmv30-moment-list">
                       <li>
-                        <span className="mmv30-moment-dot" style={{ background: '#D83A5E' }} />
+                        <span className="mmv30-moment-dot" style={{ background: '#F29CC2' }} />
                         <span>20:00 · Nhạc lên dưới tán thông</span>
                       </li>
                       <li>
-                        <span className="mmv30-moment-dot" style={{ background: '#4B8CE8' }} />
+                        <span className="mmv30-moment-dot" style={{ background: '#7EA6FF' }} />
                         <span>21:15 · Cả khán đài hòa giọng</span>
                       </li>
                     </ul>
@@ -1059,7 +1060,7 @@ export function MomangLandingV30({
                     <span className="mmv30-moment-tag">SAU SHOW</span>
                     <ul className="mmv30-moment-list">
                       <li>
-                        <span className="mmv30-moment-dot" style={{ background: '#29B8A3' }} />
+                        <span className="mmv30-moment-dot" style={{ background: '#5ED2C0' }} />
                         <span>Sau 22:30 · Chill &amp; nghỉ tại Mơ Màng House</span>
                       </li>
                     </ul>
@@ -1089,7 +1090,7 @@ export function MomangLandingV30({
                       href={MAPS_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mmv30-btn mmv30-btn-ivory"
+                      className="mmv30-btn mmv30-btn-amber"
                     >
                       Chỉ đường
                     </a>
@@ -1113,25 +1114,25 @@ export function MomangLandingV30({
                   {[
                     {
                       time: '17:30',
-                      color: '#E69B2E',
+                      color: '#F8C8A8',
                       title: 'Hoàng hôn Tam Đảo',
                       desc: 'Đón gió núi, dạo quanh sân khấu kính và chụp những khung hình sớm.',
                     },
                     {
                       time: '18:30',
-                      color: '#D83A5E',
+                      color: '#F29CC2',
                       title: 'Bữa tối ấm áp',
                       desc: 'Quây quần bên bếp than Tiệm Nướng Mơ Màng trước giờ lên nhạc.',
                     },
                     {
                       time: '20:00',
-                      color: '#4B8CE8',
+                      color: '#7EA6FF',
                       title: 'Đêm nhạc lên đèn',
                       desc: 'Đổi đồ uống đi kèm vé và hòa mình vào không gian live giữa rừng thông.',
                     },
                     {
                       time: '22:30',
-                      color: '#29B8A3',
+                      color: '#5ED2C0',
                       title: 'Ở lại giữa mây',
                       desc: 'Khép lại buổi tối trọn vẹn với giấc ngủ yên lành tại Mơ Màng House.',
                     },
