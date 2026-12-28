@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Noto+Serif+Display:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;500;600;700&family=Noto+Serif+Display:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap');
 
 @font-face {
   font-family: 'MomangV30DisplayLocal';
@@ -662,25 +662,28 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: 0;
 }
 
 .mmv30-wordmark-main {
-  font-family: var(--v30-serif);
+  font-family: 'Great Vibes', var(--v30-serif), cursive;
   font-weight: 400;
-  font-size: 18px;
-  letter-spacing: 0.22em;
-  color: #ffffff;
-  text-transform: uppercase;
+  font-size: 29px;
+  line-height: 0.96;
+  letter-spacing: 0.02em;
+  color: #fffbf8;
+  text-transform: none;
+  text-shadow: 0 2px 14px rgba(248, 200, 168, 0.32);
 }
 
 .mmv30-wordmark-sub {
   font-family: var(--v30-serif);
   font-style: italic;
   font-weight: 400;
-  font-size: 13px;
-  letter-spacing: 0.08em;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
   color: var(--v30-gold);
+  margin-top: 1px;
 }
 
 /* Exact Lululola right-aligned navigation grouped cleanly beside "Đặt chỗ" */
@@ -2361,12 +2364,13 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 
 .mmv30-ft-brand-name {
   display: block;
-  font-family: var(--v30-serif);
-  font-weight: 500;
-  font-size: 19px;
-  letter-spacing: 0.04em;
-  color: #ffffff;
-  line-height: 1.15;
+  font-family: 'Great Vibes', var(--v30-serif), cursive;
+  font-weight: 400;
+  font-size: 30px;
+  letter-spacing: 0.02em;
+  color: #fffbf8;
+  line-height: 1.04;
+  text-shadow: 0 2px 12px rgba(248, 200, 168, 0.25);
 }
 
 .mmv30-ft-brand-tag {
@@ -4238,12 +4242,12 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
     height: 32px;
   }
   .mmv30-wordmark-main {
-    font-size: 15px;
-    letter-spacing: 0.16em;
+    font-size: 25px;
+    letter-spacing: 0.02em;
   }
   .mmv30-wordmark-sub {
-    font-size: 11px;
-    letter-spacing: 0.05em;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
   }
 
   .mmv30-hero {

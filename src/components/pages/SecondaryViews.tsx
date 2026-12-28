@@ -25,7 +25,7 @@ import { SmartPosterImage } from '@/components/ui/SmartPosterImage';
 import { ALL_SEATS, SEAT_GROUPS } from '@/data/seatsData';
 import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
 import { MoMangETicketCard, OrderBeverageVoucherCard } from '@/features/tickets/MoMangETicketCard';
-import { isHuyBackendActive, lookupOrderApi, resendOrderTicketsApi } from '@/services/bookingApi';
+import { resendOrderTicketsApi } from '@/services/bookingApi';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import { getOrderBeverageCode, getTicketBeverageCode } from '@/utils/code128';
@@ -396,13 +396,8 @@ export function SecondaryViews() {
   const selectedShowId = useVenueStore((s) => s.selectedShowId);
   const selectShow = useVenueStore((s) => s.selectShow);
   const orders = useVenueStore((s) => s.orders);
-  const mergeLookupOrder = useVenueStore((s) => s.mergeLookupOrder);
   const setCameraMode = useVenueStore((s) => s.setCameraMode);
 
-  const [lookupOrderCode, setLookupOrderCode] = useState('');
-  const [lookupContact, setLookupContact] = useState('');
-  const [lookupBusy, setLookupBusy] = useState(false);
-  const [lookupFeedback, setLookupFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [previewTicketModal, setPreviewTicketModal] = useState<{
     ticket: IssuedTicket;
     showTitle: string;
@@ -493,35 +488,6 @@ export function SecondaryViews() {
       venue: sampleShow?.venue || OFFICIAL_BRAND_INFO.address,
       posterImage: sampleShow?.posterImage,
       isSample: true,
-    });
-  };
-
-  const handleOrderLookup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = lookupOrderCode.trim().toUpperCase();
-    const contact = lookupContact.trim();
-    if (!code) {
-      setLookupFeedback({ ok: false, text: 'Vui lòng nhập mã đơn hàng (VD: MM-20261219-ABC123).' });
-      return;
-    }
-    setLookupBusy(true);
-    setLookupFeedback(null);
-    const res = await lookupOrderApi({
-      orderNumber: code,
-      phoneOrEmail: contact || undefined,
-    });
-    setLookupBusy(false);
-    if (!res.ok || !res.order) {
-      setLookupFeedback({
-        ok: false,
-        text: res.error || 'Không tìm thấy đơn hàng hoặc SĐT/Email không khớp.',
-      });
-      return;
-    }
-    mergeLookupOrder(res.order);
-    setLookupFeedback({
-      ok: true,
-      text: `Đã tải đơn ${res.order.orderCode} (${res.order.tickets?.length ?? res.order.seatIds.length} vé) kèm liên kết tải PDF/PNG mới nhất.`,
     });
   };
 
@@ -992,80 +958,47 @@ export function SecondaryViews() {
 
             {activeNav === 'my-tickets' && (
               <div className="space-y-4">
-                {/* Step 11: Guest Order Lookup Form (POST /api/v1/orders/lookup) */}
-                <form
-                  onSubmit={handleOrderLookup}
-                  className="rounded-2xl p-4 bg-white/[0.04] border border-[#E8B951]/30 space-y-2.5"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-2xl p-4 bg-white/[0.04] border border-[#E8B951]/25 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1 max-w-xl">
                     <div className="text-xs font-bold text-[#F9DE91] flex items-center gap-1.5">
-                      <Search className="w-3.5 h-3.5" /> Tra cứu vé điện tử đã đặt
+                      <Mail className="w-3.5 h-3.5" /> Bảo mật vé điện tử Mơ Màng Show
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={openSampleTicketPreview}
-                        className="px-2.5 py-1 rounded-lg bg-[#E8B951]/20 hover:bg-[#E8B951]/30 border border-[#E8B951]/45 text-[11px] font-bold text-[#F9DE91] inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Eye className="w-3 h-3" /> Xem mẫu vé Barcode &amp; Vé Nước
-                      </button>
-                      {isHuyBackendActive() && (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/18 text-emerald-300 text-[10px] font-semibold">
-                          Kết nối Live API /api/v1
-                        </span>
-                      )}
-                    </div>
+                    <p className="text-[11.5px] leading-relaxed text-[#CBD5E1]">
+                      Để chống lộ mã QR vé, hệ thống chỉ hiển thị vé của thiết bị vừa thanh toán hoặc khi bạn mở trực tiếp từ{' '}
+                      <strong className="text-white">liên kết bảo mật trong Email xác nhận</strong>. Cần hỗ trợ gửi lại vé vui lòng gọi{' '}
+                      <strong className="text-[#F9DE91]">0963 310 889</strong>.
+                    </p>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                    <input
-                      value={lookupOrderCode}
-                      onChange={(e) => setLookupOrderCode(e.target.value)}
-                      placeholder="Mã đơn hàng (VD: MM-20261219-ABC123)"
-                      className="sm:col-span-5 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-black/45 border border-white/15 text-[14px] sm:text-xs text-white placeholder:text-white/40 focus:border-[#E8B951] outline-none font-mono"
-                    />
-                    <input
-                      value={lookupContact}
-                      onChange={(e) => setLookupContact(e.target.value)}
-                      placeholder="SĐT hoặc Email đã đặt vé"
-                      className="sm:col-span-5 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 rounded-xl bg-black/45 border border-white/15 text-[14px] sm:text-xs text-white placeholder:text-white/40 focus:border-[#E8B951] outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={lookupBusy}
-                      className="sm:col-span-2 gold-cta px-4 py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50"
-                    >
-                      {lookupBusy ? 'Đang tìm...' : 'Tra cứu'}
-                    </button>
-                  </div>
-                  {lookupFeedback && (
-                    <div className={`text-[11px] ${lookupFeedback.ok ? 'text-emerald-300' : 'text-red-300'}`}>
-                      {lookupFeedback.text}
-                    </div>
-                  )}
-                </form>
+                  <button
+                    type="button"
+                    onClick={openSampleTicketPreview}
+                    className="px-3 py-1.5 rounded-lg bg-[#E8B951]/20 hover:bg-[#E8B951]/30 border border-[#E8B951]/45 text-[11px] font-bold text-[#F9DE91] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Eye className="w-3.5 h-3.5" /> Xem mẫu vé chuẩn
+                  </button>
+                </div>
 
                 {orders.length === 0 ? (
                   <div className="py-10 text-center space-y-3">
                     <Ticket className="w-10 h-10 text-[#E8B951]/50 mx-auto" />
-                    <div className="text-sm font-semibold text-white">Bạn chưa có đơn đặt vé nào</div>
-                    <p className="text-xs text-[#A1A8B3]">
-                      Hãy chọn vị trí ghế trên sân khấu 3D hoặc nhập mã đơn ở trên để tải vé PDF/PNG.
+                    <div className="text-sm font-semibold text-white">Chưa có vé lưu trên thiết bị này</div>
+                    <p className="text-xs text-[#A1A8B3] max-w-md mx-auto leading-relaxed">
+                      Nếu bạn đã thanh toán ở thiết bị khác, hãy mở Email xác nhận từ Mơ Màng Show để xem hoặc tải vé QR &amp; Vé Nước của bạn.
                     </p>
-                    <div className="flex flex-wrap items-center justify-center gap-2.5">
+                    <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                       <button
                         type="button"
-                        onClick={() => setActiveNav('seats')}
+                        onClick={() => setActiveNav(hasPickedShow ? 'seats' : 'schedule')}
                         className="gold-cta px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
                       >
-                        Chọn ghế ngay
+                        Xem lịch diễn &amp; Đặt vé
                       </button>
-                      <button
-                        type="button"
-                        onClick={openSampleTicketPreview}
-                        className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-[#F9DE91] inline-flex items-center gap-1.5 cursor-pointer"
+                      <a
+                        href="tel:0963310889"
+                        className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-[#F9DE91] inline-flex items-center gap-1.5"
                       >
-                        <Eye className="w-3.5 h-3.5" /> Xem mẫu vé chuẩn (Barcode + Vé Nước)
-                      </button>
+                        <Phone className="w-3.5 h-3.5" /> Hotline 0963 310 889
+                      </a>
                     </div>
                   </div>
                 ) : (

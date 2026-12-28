@@ -1386,7 +1386,7 @@ export function MomangLandingV30({
                         onOpenMyTickets();
                       }}
                     >
-                      Tra cứu vé
+                      Vé của tôi
                     </a>
                   </div>
                 </div>
@@ -1613,7 +1613,7 @@ export function MomangLandingV30({
                   onOpenMyTickets();
                 }}
               >
-                Tra cứu vé của tôi →
+                Xem vé của tôi →
               </a>
             </div>
           </div>
