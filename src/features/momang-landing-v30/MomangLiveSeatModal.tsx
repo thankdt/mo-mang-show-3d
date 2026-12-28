@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
+import { ALL_SEATS, MACRO_ZONES, SEATS_BY_ID } from '@/data/seatsData';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { ShowEvent } from '@/types/venue';
 import { getEffectiveSeatPricing } from '@/utils/seatPricing';
@@ -51,8 +51,30 @@ export function MomangLiveSeatModal({
   const isBookingModalOpen = useVenueStore((s) => s.isBookingModalOpen);
   const seatOverridesByShow = useVenueStore((s) => s.seatOverridesByShow);
   const seatStatusesByShow = useVenueStore((s) => s.seatStatusesByShow);
+  const filterZone = useVenueStore((s) => s.filterZone);
+  const setFilterZone = useVenueStore((s) => s.setFilterZone);
 
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [resetViewSeq, setResetViewSeq] = useState(0);
+  const [isMobileModal, setIsMobileModal] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobileModal(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  // Reset zone filter back to full overview each time modal opens cleanly
+  useEffect(() => {
+    if (!open) return;
+    setFilterZone('ALL');
+    setResetViewSeq((n) => n + 1);
+  }, [open, setFilterZone]);
 
   const visibleShows = useMemo(() => filterVisiblePublicShows(shows), [shows]);
   const { allItems } = useMemo(() => adaptLiveShowsForV30(shows), [shows]);
@@ -131,6 +153,19 @@ export function MomangLiveSeatModal({
     return count;
   }, [activeStatuses]);
 
+  const zoneCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const mz of MACRO_ZONES) map[mz.label] = 0;
+    for (const s of ALL_SEATS) {
+      const st = activeStatuses?.[s.id];
+      if (st && st !== 'available') continue;
+      if (s.zoneLabel in map) {
+        map[s.zoneLabel] = (map[s.zoneLabel] ?? 0) + 1;
+      }
+    }
+    return map;
+  }, [activeStatuses]);
+
   const cartSummary = useMemo(() => {
     if (!activeShow || cartSeatIds.length === 0) {
       return { items: [] as Array<{ id: string; price: number }>, total: 0 };
@@ -204,7 +239,8 @@ export function MomangLiveSeatModal({
                   onOpenIn3D(activeShow);
                 }}
               >
-                Xem góc nhìn 3D →
+                <span className="mmv30-live-3d-full">Xem góc nhìn 3D →</span>
+                <span className="mmv30-live-3d-short">3D →</span>
               </button>
             )}
             <button
@@ -213,10 +249,49 @@ export function MomangLiveSeatModal({
               onClick={onClose}
               aria-label="Đóng sơ đồ chọn ghế"
             >
-              Đóng ✕
+              <span className="mmv30-live-close-full">Đóng ✕</span>
+              <span className="mmv30-live-close-short" aria-hidden="true">✕</span>
             </button>
           </div>
         </header>
+
+        {/* Mobile Quick-Zoom Zone Strip (1-thumb zone jump matching MobileExperience!) */}
+        {isMobileModal && (
+          <div className="mmv30-live-zone-strip" role="tablist" aria-label="Chọn nhanh khu vực ghế">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filterZone === 'ALL'}
+              className={`mmv30-live-zone-chip${filterZone === 'ALL' ? ' is-active' : ''}`}
+              onClick={() => {
+                setFilterZone('ALL');
+                setResetViewSeq((n) => n + 1);
+              }}
+            >
+              Tất cả <span>{availableCount}</span>
+            </button>
+            {MACRO_ZONES.map((mz) => {
+              const cnt = zoneCounts[mz.label] ?? 0;
+              const isSelected = filterZone === mz.label;
+              const shortLabel = mz.label
+                .replace(' (Trong nhà)', '')
+                .replace(' (Lưới)', ' Lưới')
+                .replace(/^C$/, 'Khu C');
+              return (
+                <button
+                  key={mz.label}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  className={`mmv30-live-zone-chip${isSelected ? ' is-active' : ''}${cnt === 0 ? ' is-empty' : ''}`}
+                  onClick={() => setFilterZone(isSelected ? 'ALL' : mz.label)}
+                >
+                  {shortLabel} <span>{cnt}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Interactive Real 869-Seat 2D Floorplan (outside .mmv30 -> 0 CSS conflict!) */}
         <div className="mmv30-live-modal-body">
@@ -227,7 +302,11 @@ export function MomangLiveSeatModal({
               </div>
             }
           >
-            <InteractiveSeatMap2D fillHeight />
+            <InteractiveSeatMap2D
+              fillHeight={!isMobileModal}
+              mobileHero={isMobileModal}
+              resetViewSeq={resetViewSeq}
+            />
           </Suspense>
         </div>
 
