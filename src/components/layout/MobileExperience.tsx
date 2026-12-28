@@ -1084,26 +1084,16 @@ export function MobileExperience() {
               <div className="w-10 h-1 rounded-full bg-[#c4d2ff]/30" />
             </div>
 
-            {/* Editorial Header + Search + Category Pills */}
-            <div className="shrink-0 px-4 pt-1 pb-3 border-b border-[#c4d2ff]/12 space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#F8C8A8]">
-                    LỊCH DIỄN · MƠ MÀNG SHOW TAM ĐẢO
-                  </div>
-                  <div className="flex items-baseline gap-2 mt-0.5">
-                    <h3 className="font-editorial text-[21px] leading-tight font-semibold text-[#FFFBF8]">
-                      Chọn đêm nhạc
-                    </h3>
-                    <span className="text-[11px] font-medium text-[#c4d2ff]/65">
-                      {v30Catalog.allItems.length} đêm mở bán
-                    </span>
-                  </div>
+            {/* Compact Header + Category Pills */}
+            <div className="shrink-0 px-4 pt-1 pb-3 border-b border-[#c4d2ff]/12 space-y-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#F8C8A8] truncate">
+                  LỊCH DIỄN · MƠ MÀNG SHOW TAM ĐẢO
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowSheetOpen(false)}
-                  className="w-9 h-9 rounded-full bg-white/[0.08] active:bg-white/[0.16] border border-[#c4d2ff]/20 text-[#FFFBF8] flex items-center justify-center shrink-0 transition"
+                  className="w-8 h-8 rounded-full bg-white/[0.08] active:bg-white/[0.16] border border-[#c4d2ff]/20 text-[#FFFBF8] flex items-center justify-center shrink-0 transition"
                   aria-label="Đóng danh sách show"
                 >
                   <X className="w-4 h-4" />
