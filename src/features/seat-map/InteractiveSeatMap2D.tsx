@@ -1148,14 +1148,14 @@ export function InteractiveSeatMap2D({
               </text>
             ))}
 
-            {/* === RIGHT WING: A7–A9, TẦNG TRÊN C, D1–D2 (CLEANLY ABOVE LỐI ĐI!), D3–D10 (CONTINUOUS D10!) === */}
+            {/* === RIGHT WING: A7–A9, TẦNG 1 C, D1–D2 (CLEANLY ABOVE LỐI ĐI!), D3–D10 (CONTINUOUS D10!) === */}
             <text x="431" y="209" textAnchor="middle" fill="#FFFFFF" fontSize="6.8" fontWeight="800">A7</text>
             <text x="442" y="209" textAnchor="middle" fill="#FFFFFF" fontSize="6.8" fontWeight="800">A8</text>
             <text x="453" y="209" textAnchor="middle" fill="#FFFFFF" fontSize="6.8" fontWeight="800">A9</text>
 
             <rect x="476" y="96" width="45" height="74" rx="4" fill="#05174D" stroke="#60A5FA" strokeWidth="1" opacity="0.92" />
             <text x="498.5" y="84" textAnchor="middle" fill="#BFDBFE" fontSize="5.4" fontWeight="700">
-              TẦNG TRÊN
+              TẦNG 1
             </text>
             <text x="498.5" y="92" textAnchor="middle" fill="#FFFFFF" fontSize="8.8" fontWeight="900">
               C
@@ -1247,10 +1247,9 @@ export function InteractiveSeatMap2D({
                 (!onlyAvailable || status === 'available' || isInCart) &&
                 (!queryNorm || seat.id.toUpperCase().includes(queryNorm));
 
-              // On Mobile 2D, when a specific zone is selected, lock seat interaction strictly to that zone
-              // so dimmed neighboring seats can never be accidentally tapped!
-              const isOutsideSelectedZone =
-                mobileHero && filterZone !== 'ALL' && seat.zoneLabel !== filterZone;
+              // Whenever a specific zone is selected (Desktop, Tablet & Mobile), lock seat interaction
+              // strictly to that zone so dimmed neighboring seats can never be accidentally tapped!
+              const isOutsideSelectedZone = filterZone !== 'ALL' && seat.zoneLabel !== filterZone;
 
               const tierColor = getShowTierColor(show, eff.tier);
               const fill = isInCart
@@ -1264,17 +1263,20 @@ export function InteractiveSeatMap2D({
                       : tierColor;
 
               const stroke = isInCart
-                ? '#141008'
-                : isSold
-                  ? '#71717A'
-                  : isHeldOther
-                    ? '#FEF08A'
-                    : isBlocked
-                      ? '#E2E8F0'
-                      : 'rgba(255,255,255,0.24)';
+                ? '#FFFFFF'
+                : (isActive || isHovered) && !isOutsideSelectedZone
+                  ? '#FFFFFF'
+                  : isSold
+                    ? '#71717A'
+                    : isHeldOther
+                      ? '#FEF08A'
+                      : isBlocked
+                        ? '#E2E8F0'
+                        : 'rgba(255,255,255,0.24)';
 
-              const boxW = isInCart || isActive || isHovered ? 7.8 : 6.6;
-              const boxH = isInCart || isActive || isHovered ? 7.2 : 5.8;
+              // Keep seat dimensions strictly constant within cell pitch so adjacent seats never overlap
+              const boxW = 6.6;
+              const boxH = 5.8;
               const halfW = boxW / 2;
               const halfH = boxH / 2;
               const isTwoDigit = seat.seatNumber >= 10;
@@ -1313,18 +1315,6 @@ export function InteractiveSeatMap2D({
                     enterSeatView(seat.id);
                   }}
                 >
-                  {(isInCart || isActive || isHovered) && (
-                    <rect
-                      x={sx - halfW - 1.8}
-                      y={sy - halfH - 1.8}
-                      width={boxW + 3.6}
-                      height={boxH + 3.6}
-                      rx={2.3}
-                      fill="none"
-                      stroke={isInCart ? '#F9DE91' : '#FFFFFF'}
-                      strokeWidth="1.45"
-                    />
-                  )}
                   <rect
                     x={sx - halfW}
                     y={sy - halfH}
@@ -1333,13 +1323,20 @@ export function InteractiveSeatMap2D({
                     rx={1.35}
                     fill={fill}
                     stroke={stroke}
-                    strokeWidth={isInCart ? 0.8 : isSold ? 0.55 : 0.32}
+                    strokeWidth={
+                      isInCart || ((isActive || isHovered) && !isOutsideSelectedZone)
+                        ? 0.72
+                        : isSold
+                          ? 0.55
+                          : 0.32
+                    }
                   />
                   {isSold ? (
                     <path
                       d={`M${sx - 1.65} ${sy - 1.65} L${sx + 1.65} ${sy + 1.65} M${sx + 1.65} ${sy - 1.65} L${sx - 1.65} ${sy + 1.65}`}
                       stroke="#D4D4D8"
                       strokeWidth="0.75"
+                      className="pointer-events-none"
                     />
                   ) : (
                     <text

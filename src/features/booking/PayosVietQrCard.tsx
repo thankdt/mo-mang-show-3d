@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { AlertTriangle, Check, Clock, Download, ExternalLink, Image as ImageIcon, Lightbulb, Lock, X, Zap } from 'lucide-react';
+import { AlertTriangle, Check, Clock, Download, Image as ImageIcon, Lightbulb, Lock, X, Zap } from 'lucide-react';
 import {
   canvasToJpegBlob,
   saveImageBlobToPhotos,
@@ -101,11 +101,27 @@ export function PayosVietQrCard({
 }: PayosVietQrCardProps) {
   const isQrExpired = remainingMs <= 0;
   const isLowTime = remainingMs > 0 && remainingMs <= 60_000;
-  const expiresAtClockText = (() => {
-    const d = new Date(payment.expiresAt);
-    if (Number.isNaN(d.getTime())) return '';
+  const qrWindow = (() => {
+    const endMs = payment.expiresAt;
+    if (!Number.isFinite(endMs) || endMs <= 0) {
+      return { fromTime: '', untilTime: '', dateText: '', minutes: 10, rangeLabel: '', fullLabel: '' };
+    }
+    const createdParsed = order.createdAt ? Date.parse(order.createdAt) : NaN;
+    const rawDiff = Number.isFinite(createdParsed) ? endMs - createdParsed : NaN;
+    const startMs =
+      Number.isFinite(rawDiff) && rawDiff >= 60_000 && rawDiff <= 30 * 60_000
+        ? createdParsed
+        : endMs - 10 * 60_000;
+    const minutes = Math.max(1, Math.round((endMs - startMs) / 60_000));
     const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+    const s = new Date(startMs);
+    const e = new Date(endMs);
+    const fromTime = `${pad(s.getHours())}:${pad(s.getMinutes())}`;
+    const untilTime = `${pad(e.getHours())}:${pad(e.getMinutes())}`;
+    const dateText = `${pad(e.getDate())}/${pad(e.getMonth() + 1)}/${e.getFullYear()}`;
+    const rangeLabel = `từ ${fromTime} đến ${untilTime} (${dateText})`;
+    const fullLabel = `${minutes} phút: ${rangeLabel}`;
+    return { fromTime, untilTime, dateText, minutes, rangeLabel, fullLabel };
   })();
   const [highResQrUrl, setHighResQrUrl] = useState<string>(payment.qrImageUrl || '');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -233,30 +249,34 @@ export function PayosVietQrCard({
     ctx.textAlign = 'left';
     ctx.fillText(shortBankName, W / 2 + 34, py);
 
-    // Account & Amount summary footer
+    // Account Holder, Amount & Transfer Content footer (NO Account Number printed!)
     ctx.textAlign = 'center';
     ctx.fillStyle = '#111827';
     ctx.font = '700 24px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-    ctx.fillText(payment.bankInfo.accountName, W / 2, py + 62);
-    ctx.fillStyle = '#334155';
-    ctx.font = '600 22px monospace';
-    ctx.fillText(`STK: ${payment.bankInfo.accountNumber}`, W / 2, py + 98);
+    ctx.fillText(payment.bankInfo.accountName, W / 2, py + 58);
     ctx.fillStyle = '#DC1F26';
-    ctx.font = '800 30px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-    ctx.fillText(`${formatCommas(payment.bankInfo.amount)} vnd`, W / 2, py + 140);
+    ctx.font = '800 32px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+    ctx.fillText(`${formatCommas(payment.bankInfo.amount)} vnd`, W / 2, py + 104);
     ctx.fillStyle = '#475569';
     ctx.font = '600 20px monospace';
-    ctx.fillText(`ND: ${payment.bankInfo.transferContent}`, W / 2, py + 176);
+    ctx.fillText(`ND: ${payment.bankInfo.transferContent}`, W / 2, py + 140);
 
-    if (expiresAtClockText) {
+    if (qrWindow.fromTime && qrWindow.untilTime) {
       ctx.fillStyle = '#FEF2F2';
-      ctx.fillRect(40, py + 194, W - 80, 44);
+      ctx.fillRect(36, py + 164, W - 72, 74);
       ctx.strokeStyle = '#FECACA';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(40, py + 194, W - 80, 44);
+      ctx.strokeRect(36, py + 164, W - 72, 74);
       ctx.fillStyle = '#B91C1C';
-      ctx.font = '800 18px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
-      ctx.fillText(`CHỈ CHUYỂN TRƯỚC ${expiresAtClockText} — QUÁ GIỜ MÃ TỰ HỦY`, W / 2, py + 222);
+      ctx.font = '800 20px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.fillText(
+        `QR HIỆU LỰC ${qrWindow.minutes} PHÚT: TỪ ${qrWindow.fromTime} ĐẾN ${qrWindow.untilTime} (${qrWindow.dateText})`,
+        W / 2,
+        py + 195,
+      );
+      ctx.fillStyle = '#991B1B';
+      ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+      ctx.fillText('QUÁ GIỜ MÃ TỰ HỦY — VUI LÒNG KHÔNG CHUYỂN KHOẢN', W / 2, py + 224);
     }
 
     return canvasToJpegBlob(canvas, 0.96, `VietQR-MoMang-${order.orderCode}.jpg`);
@@ -264,11 +284,13 @@ export function PayosVietQrCard({
     highResQrUrl,
     shortBankName,
     payment.bankInfo.accountName,
-    payment.bankInfo.accountNumber,
     payment.bankInfo.amount,
     payment.bankInfo.transferContent,
     order.orderCode,
-    expiresAtClockText,
+    qrWindow.fromTime,
+    qrWindow.untilTime,
+    qrWindow.dateText,
+    qrWindow.minutes,
   ]);
 
   // Pre-render branded VietQR JPEG ahead of time so iOS Safari `navigator.share({ files })` runs
@@ -338,12 +360,12 @@ export function PayosVietQrCard({
             <span>
               {isQrExpired ? (
                 <strong className="font-bold text-red-700">
-                  Mã VietQR đã hết hạn — Tài khoản ảo đã tự động khóa, vui lòng KHÔNG chuyển khoản!
+                  Mã VietQR đã hết hạn — Mã đã tự động khóa, vui lòng KHÔNG chuyển khoản!
                 </strong>
               ) : (
                 <>
-                  Mở App Ngân hàng bất kỳ để <strong className="font-bold text-slate-950">quét mã VietQR</strong> hoặc{' '}
-                  <strong className="font-bold text-slate-950">chuyển khoản</strong> chính xác số tiền bên dưới
+                  Mở App Ngân hàng bất kỳ để <strong className="font-bold text-slate-950">quét mã VietQR</strong> bên
+                  dưới để thanh toán tự động
                 </>
               )}
             </span>
@@ -362,11 +384,31 @@ export function PayosVietQrCard({
           </span>
         </div>
 
-        {isLowTime && !isQrExpired && (
-          <div className="px-4 sm:px-6 py-2 bg-red-50 border-b border-red-200 flex items-center gap-2 text-[12px] font-semibold text-red-700">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-red-600" />
-            <span>
-              Còn dưới 1 phút! Sau khi về 00:00 mã QR &amp; tài khoản ảo ngân hàng sẽ tự động khóa ngay lập tức.
+        {/* Explicit 10-minute QR Validity Window Strip (From HH:mm -> Until HH:mm) */}
+        {!isQrExpired && qrWindow.fromTime && qrWindow.untilTime && (
+          <div
+            className={`px-4 sm:px-6 py-2 border-b flex flex-wrap items-center justify-between gap-2 text-[12px] ${
+              isLowTime
+                ? 'bg-red-50 border-red-200 text-red-800'
+                : 'bg-amber-50/90 border-amber-200/80 text-amber-950'
+            }`}
+          >
+            <div className="flex items-center gap-2 font-semibold">
+              {isLowTime ? (
+                <AlertTriangle className="w-4 h-4 shrink-0 text-red-600" />
+              ) : (
+                <Clock className="w-4 h-4 shrink-0 text-amber-700" />
+              )}
+              <span>
+                Mã QR có hiệu lực <strong className="font-extrabold">{qrWindow.minutes} phút</strong>:{' '}
+                <strong className="font-extrabold text-red-700">
+                  từ {qrWindow.fromTime} đến {qrWindow.untilTime}
+                </strong>{' '}
+                <span className="text-slate-600 font-medium">({qrWindow.dateText})</span>
+              </span>
+            </div>
+            <span className="text-[11px] font-semibold text-red-700">
+              {isLowTime ? 'Còn dưới 1 phút — quá giờ mã tự khóa!' : 'Quá giờ mã tự hủy'}
             </span>
           </div>
         )}
@@ -382,11 +424,13 @@ export function PayosVietQrCard({
                 Mã QR thanh toán đã hết hiệu lực
               </h3>
               <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
-                Hết thời gian 10 phút thanh toán cho đơn{' '}
-                <strong className="font-mono text-slate-900">{order.orderCode}</strong>. Tài khoản ảo{' '}
-                <strong className="font-mono text-slate-900">{payment.bankInfo.accountNumber}</strong> đã tự động đóng
-                trên ngân hàng để tránh chuyển nhầm. Nếu bạn <strong>vừa bấm chuyển tiền trước khi về 00:00</strong>,
-                hãy chờ vài giây để hệ thống nhận xác nhận từ ngân hàng.
+                Hết thời gian {qrWindow.minutes} phút thanh toán
+                {qrWindow.fromTime && qrWindow.untilTime
+                  ? ` (từ ${qrWindow.fromTime} đến ${qrWindow.untilTime})`
+                  : ''}{' '}
+                cho đơn <strong className="font-mono text-slate-900">{order.orderCode}</strong>. Mã QR đã tự động vô
+                hiệu hóa để tránh chuyển nhầm. Nếu bạn <strong>vừa bấm chuyển tiền trước khi về 00:00</strong>, hãy chờ
+                vài giây để hệ thống nhận xác nhận từ ngân hàng.
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -487,33 +531,6 @@ export function PayosVietQrCard({
               </div>
             </div>
 
-            {/* Account Number + Copy */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-[12px] text-slate-500 leading-tight">Số tài khoản:</div>
-                <div className="mt-0.5 font-mono text-[14.5px] font-bold text-slate-950 break-all">
-                  {payment.bankInfo.accountNumber}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => copyText(payment.bankInfo.accountNumber, 'acc')}
-                className={`shrink-0 rounded-lg px-3 py-1.5 text-[12px] font-semibold transition cursor-pointer inline-flex items-center gap-1 ${
-                  copiedKey === 'acc'
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#E6F4EE] hover:bg-[#D5ECE1] text-[#137333]'
-                }`}
-              >
-                {copiedKey === 'acc' ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" /> Đã chép
-                  </>
-                ) : (
-                  'Sao chép'
-                )}
-              </button>
-            </div>
-
             {/* Amount + Copy */}
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
@@ -573,14 +590,18 @@ export function PayosVietQrCard({
               </button>
             </div>
 
-            {/* Exact Amount Note */}
+            {/* Exact Amount & Validity Window Note */}
             <div className="pt-2 border-t border-slate-100 text-[12px] text-slate-600 leading-relaxed">
-              Lưu ý : Nhập chính xác số tiền{' '}
-              <strong className="font-bold text-slate-950">{formatCommas(payment.bankInfo.amount)}</strong> và nội dung
-              khi chuyển khoản
-              {expiresAtClockText && (
-                <div className="mt-1 text-[11.5px] font-semibold text-amber-700">
-                  Mã QR có hiệu lực 10 phút (đến {expiresAtClockText}). Quá giờ hệ thống tự khóa tài khoản ảo.
+              Quét trực tiếp mã VietQR bằng App Ngân hàng — giữ nguyên số tiền{' '}
+              <strong className="font-bold text-slate-950">{formatCommas(payment.bankInfo.amount)}đ</strong> và nội
+              dung chuyển khoản.
+              {qrWindow.fromTime && qrWindow.untilTime && (
+                <div className="mt-1.5 rounded-lg bg-amber-50 border border-amber-200/80 px-2.5 py-1.5 text-[11.5px] font-semibold text-amber-900">
+                  Hiệu lực <strong className="text-red-700">{qrWindow.minutes} phút</strong>:{' '}
+                  <strong className="text-red-700">
+                    từ {qrWindow.fromTime} đến {qrWindow.untilTime}
+                  </strong>{' '}
+                  ({qrWindow.dateText}). Quá giờ mã tự động hủy.
                 </div>
               )}
             </div>
@@ -588,7 +609,7 @@ export function PayosVietQrCard({
         </div>
         )}
 
-        {/* Clean Bottom Action Bar inside the Card */}
+        {/* Clean Bottom Action Bar inside the Card (Trang PayOS link hidden so VA STK stays private) */}
         <div className="px-4 sm:px-6 py-3 bg-[#F8FAFC] border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
@@ -607,18 +628,6 @@ export function PayosVietQrCard({
                 : 'Tự động xuất vé sau 3–10 giây khi nhận tiền'}
             </span>
           </div>
-
-          {!isQrExpired && payment.checkoutUrl && (
-            <a
-              href={payment.checkoutUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg bg-[#1D3C78] hover:bg-[#162F5E] px-3 py-1.5 text-[12px] font-semibold text-white transition"
-            >
-              <span>Trang PayOS</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          )}
         </div>
       </div>
 

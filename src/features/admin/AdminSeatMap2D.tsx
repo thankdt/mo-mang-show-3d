@@ -24,7 +24,7 @@ export function AdminSeatMap2D({
   onToggleSeat,
   onReplaceSelection,
   mode,
-  maxSelected = 100,
+  maxSelected = 9999,
 }: AdminSeatMap2DProps) {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });

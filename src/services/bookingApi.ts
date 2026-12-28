@@ -189,7 +189,7 @@ export async function lookupReferralSeller(
             : 'Đại Lý The Q';
       return { fullName: found.name, role: roleLabel, refCode: found.code };
     }
-    return { fullName: `Mã giới thiệu ${refCode}`, role: 'Đối tác', refCode };
+    return null;
   }
   if (isStaticDemoHost()) return null;
   try {

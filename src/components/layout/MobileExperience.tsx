@@ -45,6 +45,11 @@ import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import { getEffectiveSeatPricing, getShowPriceRange, getShowTierColor } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW, filterVisiblePublicShows, getShowLifecycle } from '@/utils/showLifecycle';
+import {
+  extractShowMonths,
+  filterShowsByCriteria,
+  type ShowCategoryFilter,
+} from '@/utils/showFilter';
 import type { GraphicsQuality } from '@/types/venue';
 
 const MOOD_LABEL = {
@@ -129,6 +134,9 @@ export function MobileExperience() {
 
   const [showSheetOpen, setShowSheetOpen] = useState(false);
   const [menuSheetOpen, setMenuSheetOpen] = useState(false);
+  const [homeQuery, setHomeQuery] = useState('');
+  const [homeCategory, setHomeCategory] = useState<ShowCategoryFilter>('ALL');
+  const [homeMonthKey, setHomeMonthKey] = useState<string>('ALL');
   const presetStripRef = useRef<HTMLDivElement>(null);
   const entryListRef = useRef<HTMLDivElement>(null);
 
@@ -169,6 +177,31 @@ export function MobileExperience() {
     }
     return map;
   }, [seatStatusesByShow, visibleShows]);
+
+  const homeMonthOptions = useMemo(() => extractShowMonths(visibleShows), [visibleShows]);
+  const specialShowsCount = useMemo(
+    () => visibleShows.filter((sh) => sh.showType === 'SPECIAL').length,
+    [visibleShows],
+  );
+  const filteredHomeShows = useMemo(
+    () =>
+      filterShowsByCriteria(visibleShows, {
+        query: homeQuery,
+        category: homeCategory,
+        monthKey: homeMonthKey,
+        availableByShow,
+      }),
+    [visibleShows, homeQuery, homeCategory, homeMonthKey, availableByShow],
+  );
+  const hasActiveHomeFilters =
+    homeQuery.trim().length > 0 ||
+    homeCategory !== 'ALL' ||
+    homeMonthKey !== 'ALL';
+  const resetHomeFilters = () => {
+    setHomeQuery('');
+    setHomeCategory('ALL');
+    setHomeMonthKey('ALL');
+  };
 
   // Smoothly center the active zone thumbnail pill when user switches zones
   useEffect(() => {
@@ -227,9 +260,9 @@ export function MobileExperience() {
     setMenuSheetOpen(false);
     setMobileDrawerOpen(false);
     focusSeat(null);
-    setActiveNav('seats');
     setMobileViewMode('2d');
     setHasPickedShow(false);
+    setActiveNav('home');
   };
 
   return (
@@ -239,7 +272,7 @@ export function MobileExperience() {
              Compact 1-row sticky bar + atmospheric Tam Đảo sunset backdrop +
              Type-A horizontal 4:5 poster cards (0ms init, zero face-cropping!).
          ==================================================================== */}
-      {!hasPickedShow && (
+      {!hasPickedShow && activeNav === 'seats' && (
         <div
           className="fixed inset-0 z-[45] flex flex-col text-white overflow-hidden bg-[#0A0C16]"
           role="dialog"
@@ -309,9 +342,99 @@ export function MobileExperience() {
                 Chọn đêm nhạc
               </h1>
               <span className="text-[11.5px] font-semibold text-[#F9DE91] tabular-nums drop-shadow-[0_1px_8px_rgba(0,0,0,0.75)]">
-                {visibleShows.length > 0 ? `${visibleShows.length} minishow • Tam Đảo` : 'Tam Đảo'}
+                {hasActiveHomeFilters
+                  ? `${filteredHomeShows.length}/${visibleShows.length} đêm nhạc`
+                  : visibleShows.length > 0
+                    ? `${visibleShows.length} minishow • Tam Đảo`
+                    : 'Tam Đảo'}
               </span>
             </div>
+
+            {/* Home Search & Quick Filter Bar (Mục 8 + Mục 9) */}
+            {visibleShows.length > 0 && (
+              <div className="space-y-2 pb-0.5">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#F9DE91]/75" />
+                  <input
+                    type="search"
+                    value={homeQuery}
+                    onChange={(e) => setHomeQuery(e.target.value)}
+                    placeholder="Tìm ca sĩ, đêm nhạc, ngày diễn..."
+                    aria-label="Tìm kiếm đêm nhạc"
+                    className="w-full h-9 pl-9 pr-8 rounded-xl bg-[#0F1322]/80 backdrop-blur-xl border border-white/15 focus:border-[#E8B951]/70 focus:outline-none text-xs text-white placeholder:text-white/45 shadow-[0_4px_16px_rgba(0,0,0,0.3)]"
+                  />
+                  {homeQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setHomeQuery('')}
+                      aria-label="Xóa từ khóa"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-full text-white/60 hover:text-white"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHomeCategory('ALL');
+                      setHomeMonthKey('ALL');
+                    }}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition whitespace-nowrap ${
+                      homeCategory === 'ALL' && homeMonthKey === 'ALL'
+                        ? 'bg-[#E8B951] text-[#141008] border-[#E8B951]'
+                        : 'bg-[#0F1322]/75 text-white/80 border-white/15'
+                    }`}
+                  >
+                    Tất cả
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setHomeCategory(homeCategory === 'SPECIAL' ? 'ALL' : 'SPECIAL')
+                    }
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition whitespace-nowrap ${
+                      homeCategory === 'SPECIAL'
+                        ? 'bg-gradient-to-r from-[#C9922A] to-[#F3CE74] text-[#141008] border-[#F3CE74]'
+                        : 'bg-[#0F1322]/75 text-[#F9DE91] border-[#E8B951]/35'
+                    }`}
+                  >
+                    ⭐ Đặc biệt{specialShowsCount > 0 ? ` (${specialShowsCount})` : ''}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setHomeCategory(homeCategory === 'REGULAR' ? 'ALL' : 'REGULAR')
+                    }
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition whitespace-nowrap ${
+                      homeCategory === 'REGULAR'
+                        ? 'bg-white text-[#0F1322] border-white'
+                        : 'bg-[#0F1322]/75 text-white/80 border-white/15'
+                    }`}
+                  >
+                    Show Thường Ngày
+                  </button>
+                  {homeMonthOptions.map((m) => (
+                    <button
+                      key={m.key}
+                      type="button"
+                      onClick={() =>
+                        setHomeMonthKey(homeMonthKey === m.key ? 'ALL' : m.key)
+                      }
+                      className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition whitespace-nowrap ${
+                        homeMonthKey === m.key
+                          ? 'bg-sky-300 text-[#0A1320] border-sky-200'
+                          : 'bg-[#0F1322]/75 text-white/80 border-white/15'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {visibleShows.length === 0 ? (
               <div className="rounded-2xl p-6 bg-[#0F1320]/82 backdrop-blur-xl border border-white/15 text-center space-y-3">
@@ -328,15 +451,33 @@ export function MobileExperience() {
                   Khám phá sân khấu 3D <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
+            ) : filteredHomeShows.length === 0 ? (
+              <div className="rounded-2xl p-6 bg-[#0F1320]/82 backdrop-blur-xl border border-white/15 text-center space-y-2.5">
+                <Search className="w-8 h-8 text-[#E8B951]/70 mx-auto" />
+                <div className="text-sm font-bold text-white">Không tìm thấy đêm nhạc phù hợp</div>
+                <p className="text-xs text-white/65">
+                  Thử đổi từ khóa hoặc bỏ bớt bộ lọc để xem toàn bộ {visibleShows.length} đêm nhạc.
+                </p>
+                <button
+                  type="button"
+                  onClick={resetHomeFilters}
+                  className="gold-cta px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  Xóa bộ lọc
+                </button>
+              </div>
             ) : (
-              visibleShows.map((sh, idx) => {
+              filteredHomeShows.map((sh, idx) => {
                 const availableCount =
                   typeof sh.availableCount === 'number'
                     ? sh.availableCount
                     : (availableByShow[sh.id] ?? ALL_SEATS.length);
                 const lc = getShowLifecycle(sh, availableCount);
+                const isSpecial = sh.showType === 'SPECIAL';
                 const isFeatured =
-                  lc.isBookable && visibleShows.findIndex((x) => getShowLifecycle(x).isBookable) === idx;
+                  !hasActiveHomeFilters &&
+                  lc.isBookable &&
+                  visibleShows.findIndex((x) => getShowLifecycle(x).isBookable) === idx;
                 const { min, max } = getShowPriceRange(sh);
                 const priceText =
                   min === max
@@ -349,9 +490,11 @@ export function MobileExperience() {
                     type="button"
                     onClick={() => handleEnterShow(sh.id)}
                     className={`w-full text-left rounded-2xl p-2.5 border backdrop-blur-xl transition active:scale-[0.985] flex items-center gap-3 shadow-[0_10px_28px_rgba(0,0,0,0.42)] ${
-                      isFeatured
-                        ? 'bg-[#19141C]/80 border-[#E8B951]/60 shadow-[0_10px_32px_rgba(0,0,0,0.52)]'
-                        : 'bg-[#0E121E]/76 border-white/15'
+                      isSpecial
+                        ? 'bg-gradient-to-br from-[#241A13]/88 via-[#19141C]/84 to-[#10121E]/82 border-[#E8B951]/75 shadow-[0_10px_34px_rgba(232,185,81,0.2)]'
+                        : isFeatured
+                          ? 'bg-[#19141C]/80 border-[#E8B951]/55 shadow-[0_10px_32px_rgba(0,0,0,0.52)]'
+                          : 'bg-[#0E121E]/76 border-white/15'
                     }`}
                   >
                     {/* Left: Exact Fixed 4:5 Portrait Poster (immune to iOS Safari flex stretch, zero blurry bars!) */}
@@ -368,11 +511,16 @@ export function MobileExperience() {
                     {/* Right: Crisp Unified Hierarchy (Title, 1x Date/Time, Price + Gold CTA) */}
                     <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
                       <div className="space-y-1">
-                        {(isFeatured || !lc.isBookable) && (
+                        {(isSpecial || isFeatured || !lc.isBookable) && (
                           <div className="flex flex-wrap items-center gap-1.5">
-                            {isFeatured && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8B951] text-[#141008]">
-                                ★ Sắp diễn ra
+                            {isSpecial && (
+                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-[#C9922A] via-[#E8B951] to-[#F9DE91] text-[#141008] shadow-xs">
+                                ⭐ Show đặc biệt
+                              </span>
+                            )}
+                            {isFeatured && !isSpecial && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-[#F9DE91] border border-[#E8B951]/45">
+                                Sắp diễn ra
                               </span>
                             )}
                             {!lc.isBookable && (
@@ -975,6 +1123,11 @@ export function MobileExperience() {
                       />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
+                          {sh.showType === 'SPECIAL' && (
+                            <span className="shrink-0 text-[11px]" title="Show đặc biệt">
+                              ⭐
+                            </span>
+                          )}
                           <span className="text-xs font-bold text-white truncate">{sh.artist}</span>
                           {!lc.isBookable && (
                             <span className={`shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold leading-none ${lc.darkBadgeClass}`}>

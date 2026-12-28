@@ -73,7 +73,13 @@ function ZaloBrandIcon() {
  * - Automatically repositions cleanly on Mobile Home vs Mobile 2D Seat Map vs Mobile 3D vs Desktop PC
  *   so it NEVER covers the "Đặt vé" CTA dock, 3x5 zone grid, Ticket Stub, or floorplan seats!
  */
-export function FloatingSupportWidget({ isMobileViewport }: { isMobileViewport: boolean }) {
+export function FloatingSupportWidget({
+  isMobileViewport,
+  isPreviewRoute = false,
+}: {
+  isMobileViewport: boolean;
+  isPreviewRoute?: boolean;
+}) {
   const activeNav = useVenueStore((s) => s.activeNav);
   const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
   const mobileViewMode = useVenueStore((s) => s.mobileViewMode);
@@ -172,7 +178,7 @@ export function FloatingSupportWidget({ isMobileViewport }: { isMobileViewport: 
 
   const anchorClass = isMobileOn2DMap
     ? 'top-[calc(max(0.75rem,env(safe-area-inset-top))+3.55rem)] right-3'
-    : isMobileOn3D
+    : isMobileOn3D || (isMobileViewport && isPreviewRoute)
       ? 'bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.9rem)] right-3.5'
       : isMobileViewport
         ? 'bottom-[calc(max(1rem,env(safe-area-inset-bottom))+0.65rem)] right-4'
@@ -180,15 +186,17 @@ export function FloatingSupportWidget({ isMobileViewport }: { isMobileViewport: 
 
   const fabSizeClass = isMobileOn2DMap
     ? 'w-[42px] h-[42px]'
-    : isMobileOn3D
-      ? 'w-[46px] h-[46px]'
+    : isMobileOn3D || (isMobileViewport && isPreviewRoute)
+      ? 'w-[44px] h-[44px]'
       : 'w-[52px] h-[52px]';
 
   const cardPositionClass = isMobileOn2DMap
     ? 'top-[52px] right-0 origin-top-right'
-    : isMobileOn3D
-      ? 'bottom-[56px] right-0 origin-bottom-right'
+    : isMobileOn3D || (isMobileViewport && isPreviewRoute)
+      ? 'bottom-[54px] right-0 origin-bottom-right'
       : 'bottom-[64px] right-0 origin-bottom-right';
+
+  const zIndexClass = isPreviewRoute ? 'z-[112]' : 'z-[60]';
 
   return (
     <>
@@ -197,11 +205,11 @@ export function FloatingSupportWidget({ isMobileViewport }: { isMobileViewport: 
         <div
           aria-hidden="true"
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-[58] bg-black/20 backdrop-blur-[1px]"
+          className={`fixed inset-0 ${isPreviewRoute ? 'z-[111]' : 'z-[58]'} bg-black/20 backdrop-blur-[1px]`}
         />
       )}
 
-      <div className={`fixed z-[60] pointer-events-auto ${anchorClass}`}>
+      <div className={`fixed ${zIndexClass} pointer-events-auto ${anchorClass}`}>
         {/* Floating Support Popover Card */}
         {open && (
           <div

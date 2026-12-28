@@ -300,6 +300,8 @@ export interface ShowEvent {
   venue: string;
   hotline: string;
   isDemoData: boolean;
+  /** Show classification configured by Admin: REGULAR (Show thường) or SPECIAL (⭐ Show đặc biệt) */
+  showType?: 'REGULAR' | 'SPECIAL';
   /** Official poster path relative to public/ */
   posterImage: string;
   /** Effective tier pricing in VND (reflects active price phase if scheduled) */
