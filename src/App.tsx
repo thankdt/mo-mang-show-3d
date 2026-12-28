@@ -332,6 +332,7 @@ export function App() {
       setLandingVisitedOnce(true);
       skipNextUrlPushRef.current = true;
       setHasPickedShow(false);
+      setMapPanelOpen(false);
       setActiveNav('seats');
       setIsSchedulePreview(false);
       setIsLandingPreview(true);
@@ -346,6 +347,7 @@ export function App() {
         typeof window !== 'undefined' ? buildCleanShowSearch(window.location.search) : '';
       setLandingVisitedOnce(true);
       skipNextUrlPushRef.current = true;
+      setMapPanelOpen(false);
       setActiveNav('seats');
       setIsLandingPreview(false);
       setIsSchedulePreview(true);
@@ -356,7 +358,7 @@ export function App() {
         }
       }
     }
-  }, [activeNav, setActiveNav, setHasPickedShow]);
+  }, [activeNav, setActiveNav, setHasPickedShow, setMapPanelOpen]);
 
   // Auto-exit Editorial Homepage/Schedule when BookingModal post-payment or `?order=...` navigates to `my-tickets`
   useEffect(() => {

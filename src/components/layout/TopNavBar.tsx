@@ -62,7 +62,6 @@ export function TopNavBar() {
   const activeRefCode = useVenueStore((s) => s.activeRefCode);
   const isZenFullscreen = useVenueStore((s) => s.isZenFullscreen);
   const savedSeller = getSavedSellerSession();
-  const resetCamera = useVenueStore((s) => s.resetCamera);
 
   const showDropdownOpen = useVenueStore((s) => s.isShowDropdownOpen);
   const hasPickedShow = useVenueStore((s) => s.hasPickedShow);
@@ -115,11 +114,12 @@ export function TopNavBar() {
         <button
           type="button"
           onClick={() => {
-            setActiveNav('seats');
-            resetCamera();
+            setShowDropdownOpen(false);
+            setActiveNav('home');
           }}
-          className="flex items-center hover:opacity-95 transition shrink-0 drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
-          title="Mơ Màng Show — Về toàn cảnh 3D"
+          className="flex items-center hover:opacity-95 transition shrink-0 cursor-pointer focus:outline-none drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
+          title="Mơ Màng Show — Về trang chủ"
+          aria-label="Mơ Màng Show — Về trang chủ"
         >
           <MoMangLogo compact={false} />
         </button>
