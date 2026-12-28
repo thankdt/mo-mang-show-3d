@@ -659,7 +659,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 .mmv30-brand-script {
-  height: 46px;
+  height: 58px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -668,7 +668,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 .mmv30-header.is-scrolled .mmv30-brand-script {
-  height: 40px;
+  height: 48px;
 }
 
 .mmv30-brand:hover .mmv30-brand-script {
@@ -2392,7 +2392,7 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 
 .mmv30-ft-brand-script {
-  height: 52px;
+  height: 62px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -4279,10 +4279,10 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
     height: 32px;
   }
   .mmv30-brand-script {
-    height: 40px;
+    height: 50px;
   }
   .mmv30-header.is-scrolled .mmv30-brand-script {
-    height: 36px;
+    height: 44px;
   }
   .mmv30-wordmark-main {
     font-size: 22px;
