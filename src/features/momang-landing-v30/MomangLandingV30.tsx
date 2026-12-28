@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  DEFAULT_HOMEPAGE_CMS,
+  fetchHomepageCms,
+  toTelHref,
+  type HomepageCmsConfig,
+} from '@/services/homepageCmsApi';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { ShowEvent, TicketTier } from '@/types/venue';
 import { MomangLiveSeatModal } from './MomangLiveSeatModal';
@@ -55,111 +61,7 @@ function computeHeroSunTarget(heroEl: HTMLElement | null, isMobile: boolean) {
   };
 }
 
-const FAQ_ITEMS = [
-  {
-    q: 'Giá vé Mơ Màng Show đã bao gồm đồ uống chưa?',
-    a: 'Có. Mỗi vé đặt thành công đều đi kèm 01 đồ uống tại Quầy Nước (kèm mã Vé Nước dùng chung cho cả đơn hàng gửi trong email). Quý khách chỉ cần xuất trình mã Vé Nước tại quầy đồ uống trước hoặc trong giờ diễn.',
-  },
-  {
-    q: 'Tôi có thể xem trước góc nhìn từ ghế trước khi đặt không?',
-    a: 'Có — đây là điểm khác biệt của Mơ Màng Show Tam Đảo. Sau khi chọn đêm diễn, bạn có thể chuyển sang chế độ Sân khấu 3D 360° để ngồi thử ở từng vị trí trong số 869 ghế thật trước khi chốt đơn.',
-  },
-  {
-    q: 'Chính sách vé dành cho trẻ em như thế nào?',
-    a: 'Trẻ em dưới 6 tuổi được miễn phí khi ngồi cùng ghế với người lớn. Trẻ lớn hơn hoặc cần chỗ ngồi riêng vui lòng đặt ghế tương ứng để đảm bảo tầm nhìn thoải mái nhất.',
-  },
-  {
-    q: 'Tôi nên có mặt tại Mơ Màng Show lúc mấy giờ?',
-    a: 'Khuôn viên mở cổng đón khách từ 15:00 để ngắm hoàng hôn và chụp ảnh. Chương trình âm nhạc bắt đầu lúc 20:00 (kết thúc 22:30). Nếu dùng bữa tối tại Tiệm Nướng Mơ Màng, bạn nên đến từ 17:30 – 18:30.',
-  },
-  {
-    q: 'Trời Tam Đảo về đêm có lạnh không và khi trời mưa thì sao?',
-    a: 'Tam Đảo về đêm se lạnh quanh năm (khoảng 15–19°C), bạn nên mang thêm áo khoác mỏng. Không gian biểu diễn là sân khấu ngoài trời, đội ngũ Mơ Màng Show luôn chuẩn bị sẵn phương án hỗ trợ ô/áo mưa và bạt che khi thời tiết thay đổi.',
-  },
-  {
-    q: 'Thanh toán xong tôi nhận vé điện tử bằng cách nào?',
-    a: 'Ngay sau khi thanh toán QR thành công, hệ thống tự động phát hành bộ vé QR/Barcode độc lập cho từng ghế kèm file PDF A4 gửi thẳng về email đăng ký. Bạn cũng có thể mở lại bất cứ lúc nào ở mục “Vé của tôi”.',
-  },
-] as const;
-
 const FAQ_COLORS = ['#F29CC2', '#F8C8A8', '#7EA6FF', '#5ED2C0', '#F8C8A8', '#F29CC2'];
-
-interface MarqueePhotoItem {
-  src: string;
-  alt: string;
-  variant: 'tall' | 'wide' | 'med';
-  objectPosition?: string;
-}
-
-const MARQUEE_ROW_TOP: MarqueePhotoItem[] = [
-  {
-    src: '/images/official/gallery-01.webp',
-    alt: 'Sân khấu Mơ Màng Show Tam Đảo lúc hoàng hôn chạng vạng',
-    variant: 'tall',
-    objectPosition: 'center 45%',
-  },
-  {
-    src: '/images/official/gallery-02.webp',
-    alt: 'Toàn cảnh sân khấu bậc gỗ vàng và bảng hiệu Mơ Màng Show',
-    variant: 'wide',
-  },
-  {
-    src: '/landing-v29/grill-illustration.webp',
-    alt: 'Tiệm Nướng Mơ Màng Tam Đảo bên bếp than hồng ấm áp',
-    variant: 'med',
-  },
-  {
-    src: '/images/official/gallery-03.webp',
-    alt: 'Khoảnh khắc giao lưu nghệ sĩ dưới tán thông Tam Đảo',
-    variant: 'tall',
-    objectPosition: 'center 22%',
-  },
-  {
-    src: '/landing-v29/venue-overview.webp',
-    alt: 'Khán đài 3 tầng lung linh ánh đèn giữa rừng thông Tam Đảo',
-    variant: 'wide',
-  },
-  {
-    src: '/landing-v30/visit-sparkle.webp',
-    alt: 'Không gian đêm nhạc ngoài trời lung linh tại Mơ Màng Show',
-    variant: 'med',
-  },
-];
-
-const MARQUEE_ROW_BOTTOM: MarqueePhotoItem[] = [
-  {
-    src: '/images/official/gallery-08-glass-canopy.webp',
-    alt: 'Sân khấu mái kính tròn có đèn đám mây Mơ Màng Show',
-    variant: 'wide',
-  },
-  {
-    src: '/images/official/gallery-04.webp',
-    alt: 'Khoảnh khắc ca sĩ hát live trong làn sương vàng dưới tán thông Tam Đảo',
-    variant: 'tall',
-    objectPosition: 'center 20%',
-  },
-  {
-    src: '/landing-v29/venue-audience.webp',
-    alt: 'Khán giả kín khán đài thưởng thức đêm nhạc trên mây',
-    variant: 'wide',
-  },
-  {
-    src: '/landing-v30/house-hd.webp',
-    alt: 'Mơ Màng House Tam Đảo — không gian nghỉ dưỡng nhà tròn kính giữa rừng thông',
-    variant: 'med',
-  },
-  {
-    src: '/images/official/gallery-07-audience-3tier.webp',
-    alt: 'Góc nhìn từ sân khấu ra biển khán giả 3 tầng Mơ Màng Show',
-    variant: 'tall',
-    objectPosition: '58% 28%',
-  },
-  {
-    src: '/images/official/gallery-06-night-bowl.webp',
-    alt: 'Không gian đêm nhạc ngoài trời 3 tầng rực rỡ ánh đèn',
-    variant: 'wide',
-  },
-];
 
 const MAPS_URL =
   'https://www.google.com/maps?q=FJ3R+5C+M%C6%A1+M%C3%A0ng+Coffee+%26+Show+Tam+%C4%90%E1%BA%A3o,+Tam+%C4%90%E1%BA%A3o,+Ph%C3%BA+Th%E1%BB%8D&ftid=0x3134e7230f2f6cb3:0x879a14fe1dc8956c';
@@ -177,6 +79,18 @@ export function MomangLandingV30({
   onOpenSellerPortal,
 }: MomangLandingV30Props) {
   const shows = useVenueStore((s) => s.shows);
+  const [cms, setCms] = useState<HomepageCmsConfig>(DEFAULT_HOMEPAGE_CMS);
+
+  useEffect(() => {
+    let alive = true;
+    fetchHomepageCms().then((data) => {
+      if (alive) setCms(data);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   const {
     allItems,
     specialShows,
@@ -686,13 +600,13 @@ export function MomangLandingV30({
           aria-labelledby="mmv30-h1"
         >
           <img
-            src="/landing-v30/hero-desktop.webp?v=3"
+            src={cms.hero.desktopImage}
             alt=""
             aria-hidden="true"
             className="mmv30-hero-photo mmv30-hero-photo-desktop"
           />
           <img
-            src="/landing-v30/hero-mobile.webp?v=5"
+            src={cms.hero.mobileImage}
             alt=""
             aria-hidden="true"
             className="mmv30-hero-photo mmv30-hero-photo-mobile"
@@ -703,23 +617,22 @@ export function MomangLandingV30({
           <div className="mmv30-hero-grid">
             <div className="mmv30-hero-copy">
               <p className="mmv30-kicker mmv30-reveal-item" style={{ '--rev-delay': '0.32s' } as React.CSSProperties}>
-                MƠ MÀNG SHOW · TAM ĐẢO
+                {cms.hero.kicker}
               </p>
               <h1 id="mmv30-h1" className="mmv30-hero-h1">
                 <span className="mmv30-hl">
                   <span className="mmv30-hl-inner" style={{ '--rev-delay': '0.08s' } as React.CSSProperties}>
-                    Đêm nhạc
+                    {cms.hero.titleLine1}
                   </span>
                 </span>
                 <span className="mmv30-hl">
                   <span className="mmv30-hl-inner" style={{ '--rev-delay': '0.18s' } as React.CSSProperties}>
-                    trên mây.
+                    {cms.hero.titleLine2}
                   </span>
                 </span>
               </h1>
               <p className="mmv30-hero-desc mmv30-reveal-item" style={{ '--rev-delay': '0.42s' } as React.CSSProperties}>
-                Một chút hoàng hôn, những giai điệu yêu thích và người mình thương — giữa thị trấn
-                mây Tam Đảo.
+                {cms.hero.description}
               </p>
               <div className="mmv30-hero-actions mmv30-reveal-item" style={{ '--rev-delay': '0.52s' } as React.CSSProperties}>
                 <a
@@ -731,7 +644,7 @@ export function MomangLandingV30({
                     onOpenSchedule();
                   }}
                 >
-                  Đặt Vé Mơ&nbsp;Màng&nbsp;Show
+                  {cms.hero.cta1Label}
                 </a>
                 <a
                   href="#tiem-nuong"
@@ -741,7 +654,7 @@ export function MomangLandingV30({
                     scrollTo('tiem-nuong');
                   }}
                 >
-                  Tiệm Nướng Mơ Màng
+                  {cms.hero.cta2Label}
                 </a>
                 <a
                   href="#mo-mang-house"
@@ -751,7 +664,7 @@ export function MomangLandingV30({
                     scrollTo('mo-mang-house');
                   }}
                 >
-                  Mơ Màng House
+                  {cms.hero.cta3Label}
                 </a>
                 <a
                   href="#experience"
@@ -761,7 +674,7 @@ export function MomangLandingV30({
                     scrollTo('experience');
                   }}
                 >
-                  Một Đêm trên mây →
+                  {cms.hero.cta4Label}
                 </a>
               </div>
             </div>
@@ -1180,12 +1093,9 @@ export function MomangLandingV30({
         <section id="services" className="mmv30-cream-band">
           <div className="mmv30-shell">
             <div className="mmv30-cream-head">
-              <p className="mmv30-cream-kicker">ẨM THỰC &amp; LƯU TRÚ · TAM ĐẢO</p>
-              <h2>Ở lại thêm một chút.</h2>
-              <p>
-                Từ bữa tối bên bếp nướng than hồng giữa se lạnh phố núi đến một sớm thức dậy ngắm
-                mây Tam Đảo qua{'\u00A0'}ô{'\u00A0'}kính.
-              </p>
+              <p className="mmv30-cream-kicker">{cms.creamBand.kicker}</p>
+              <h2>{cms.creamBand.heading}</h2>
+              <p>{cms.creamBand.description}</p>
             </div>
           </div>
 
@@ -1203,7 +1113,7 @@ export function MomangLandingV30({
                     className="mmv30-marquee-set"
                     aria-hidden={dupIdx === 1 ? 'true' : undefined}
                   >
-                    {MARQUEE_ROW_TOP.map((photo, idx) => (
+                    {cms.creamBand.marqueeTop.map((photo, idx) => (
                       <figure
                         key={`top-${dupIdx}-${idx}`}
                         className={`mmv30-marquee-card is-${photo.variant}`}
@@ -1235,7 +1145,7 @@ export function MomangLandingV30({
                     className="mmv30-marquee-set"
                     aria-hidden={dupIdx === 1 ? 'true' : undefined}
                   >
-                    {MARQUEE_ROW_BOTTOM.map((photo, idx) => (
+                    {cms.creamBand.marqueeBottom.map((photo, idx) => (
                       <figure
                         key={`bot-${dupIdx}-${idx}`}
                         className={`mmv30-marquee-card is-${photo.variant}`}
@@ -1266,31 +1176,28 @@ export function MomangLandingV30({
               <article id="tiem-nuong" className="mmv30-hosp-card">
                 <figure className="mmv30-hosp-media">
                   <img
-                    src="/landing-v29/grill-illustration.webp"
-                    alt="Tiệm Nướng Mơ Màng Tam Đảo bên bếp than hồng"
+                    src={cms.tiemNuong.image}
+                    alt={cms.tiemNuong.imageAlt}
                     loading="lazy"
                   />
                 </figure>
                 <div className="mmv30-hosp-body">
-                  <p className="mmv30-hosp-kicker">ẨM THỰC · TAM ĐẢO</p>
+                  <p className="mmv30-hosp-kicker">{cms.tiemNuong.kicker}</p>
                   <h3>
-                    Tiệm Nướng <em>Mơ Màng</em>
+                    {cms.tiemNuong.titlePrefix} <em>{cms.tiemNuong.titleAccent}</em>
                   </h3>
-                  <p>
-                    Quây quần bên bếp nướng nóng hổi cùng bạn bè và gia đình trước giờ lên nhạc.
-                    Một bữa tối thân mật để buổi tối ở Tam Đảo bắt đầu thật chậm rãi và ấm áp.
-                  </p>
+                  <p>{cms.tiemNuong.description}</p>
                   <div className="mmv30-hosp-meta">
-                    <span>17:00 – 22:30</span>
+                    <span>{cms.tiemNuong.meta1}</span>
                     <span>·</span>
-                    <span>Đặt bàn trước giữ chỗ đẹp</span>
+                    <span>{cms.tiemNuong.meta2}</span>
                   </div>
                   <div className="mmv30-hosp-actions">
-                    <a href="tel:0963310889" className="mmv30-btn mmv30-btn-dark">
-                      Đặt bàn Tiệm Nướng
+                    <a href={toTelHref(cms.tiemNuong.phone)} className="mmv30-btn mmv30-btn-dark">
+                      {cms.tiemNuong.ctaLabel}
                     </a>
-                    <a href="tel:0963310889" className="mmv30-hosp-phone">
-                      0963 310 889
+                    <a href={toTelHref(cms.tiemNuong.phone)} className="mmv30-hosp-phone">
+                      {cms.tiemNuong.phone}
                     </a>
                   </div>
                 </div>
@@ -1299,31 +1206,28 @@ export function MomangLandingV30({
               <article id="mo-mang-house" className="mmv30-hosp-card">
                 <figure className="mmv30-hosp-media">
                   <img
-                    src="/landing-v30/house-hd.webp"
-                    alt="Mơ Màng House Tam Đảo — không gian nghỉ dưỡng nhà tròn kính giữa rừng thông"
+                    src={cms.moMangHouse.image}
+                    alt={cms.moMangHouse.imageAlt}
                     loading="lazy"
                   />
                 </figure>
                 <div className="mmv30-hosp-body">
-                  <p className="mmv30-hosp-kicker">LƯU TRÚ · TAM ĐẢO</p>
+                  <p className="mmv30-hosp-kicker">{cms.moMangHouse.kicker}</p>
                   <h3>
-                    Mơ Màng <em>House</em>
+                    {cms.moMangHouse.titlePrefix} <em>{cms.moMangHouse.titleAccent}</em>
                   </h3>
-                  <p>
-                    Thức dậy giữa sương mây, ngắm đồi núi qua ô kính và giữ trọn dư âm đêm nhạc
-                    bằng một giấc ngủ yên lành ngay gần không gian sân khấu.
-                  </p>
+                  <p>{cms.moMangHouse.description}</p>
                   <div className="mmv30-hosp-meta">
-                    <span>Nhận phòng từ 14:00</span>
+                    <span>{cms.moMangHouse.meta1}</span>
                     <span>·</span>
-                    <span>Gần sân khấu Mơ Màng Show</span>
+                    <span>{cms.moMangHouse.meta2}</span>
                   </div>
                   <div className="mmv30-hosp-actions">
-                    <a href="tel:0963310889" className="mmv30-btn mmv30-btn-dark">
-                      Đặt phòng Mơ Màng House
+                    <a href={toTelHref(cms.moMangHouse.phone)} className="mmv30-btn mmv30-btn-dark">
+                      {cms.moMangHouse.ctaLabel}
                     </a>
-                    <a href="tel:0963310889" className="mmv30-hosp-phone">
-                      0963 310 889
+                    <a href={toTelHref(cms.moMangHouse.phone)} className="mmv30-hosp-phone">
+                      {cms.moMangHouse.phone}
                     </a>
                   </div>
                 </div>
@@ -1333,8 +1237,8 @@ export function MomangLandingV30({
             {/* FLOATING DARK EDITORIAL CARD ON CREAM PAPER ("4 khoảnh khắc trên mây.") */}
             <div id="experience" className="mmv30-door-card">
               <div className="mmv30-door-copy">
-                <p className="mmv30-kicker-accent">MỘT ĐÊM Ở MƠ MÀNG</p>
-                <h2>4 khoảnh khắc trên mây.</h2>
+                <p className="mmv30-kicker-accent">{cms.moments.kicker}</p>
+                <h2>{cms.moments.heading}</h2>
                 <a
                   href="/"
                   className="mmv30-btn mmv30-btn-ivory"
@@ -1343,69 +1247,27 @@ export function MomangLandingV30({
                     onOpen2D3D();
                   }}
                 >
-                  Khám phá sân khấu 3D →
+                  {cms.moments.ctaLabel}
                 </a>
               </div>
 
               <div className="mmv30-door-cards">
-                <div className="mmv30-moment-card">
-                  <img
-                    src="/landing-v30/hero-desktop.webp?v=3"
-                    alt="Hoàng hôn Tam Đảo trước giờ diễn"
-                    loading="lazy"
-                  />
-                  <div className="mmv30-moment-body">
-                    <span className="mmv30-moment-tag">TRƯỚC SHOW</span>
-                    <ul className="mmv30-moment-list">
-                      <li>
-                        <span className="mmv30-moment-dot" style={{ background: '#F8C8A8' }} />
-                        <span>17:30 · Đón hoàng hôn &amp; check-in</span>
-                      </li>
-                      <li>
-                        <span className="mmv30-moment-dot" style={{ background: '#F29CC2' }} />
-                        <span>18:30 · Bữa tối Tiệm Nướng</span>
-                      </li>
-                    </ul>
+                {cms.moments.cards.map((card, cardIdx) => (
+                  <div key={cardIdx} className="mmv30-moment-card">
+                    <img src={card.image} alt={card.imageAlt} loading="lazy" />
+                    <div className="mmv30-moment-body">
+                      <span className="mmv30-moment-tag">{card.tag}</span>
+                      <ul className="mmv30-moment-list">
+                        {card.items.map((it, itemIdx) => (
+                          <li key={itemIdx}>
+                            <span className="mmv30-moment-dot" style={{ background: it.color || '#F8C8A8' }} />
+                            <span>{it.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
-                </div>
-
-                <div className="mmv30-moment-card">
-                  <img
-                    src="/images/official/gallery-08-glass-canopy.webp"
-                    alt="Đêm nhạc sân khấu mái kính Mơ Màng Show"
-                    loading="lazy"
-                  />
-                  <div className="mmv30-moment-body">
-                    <span className="mmv30-moment-tag">TRONG SHOW · 20:00 – 22:30</span>
-                    <ul className="mmv30-moment-list">
-                      <li>
-                        <span className="mmv30-moment-dot" style={{ background: '#F29CC2' }} />
-                        <span>20:00 · Nhạc lên dưới tán thông</span>
-                      </li>
-                      <li>
-                        <span className="mmv30-moment-dot" style={{ background: '#7EA6FF' }} />
-                        <span>21:15 · Cả khán đài hòa giọng</span>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="mmv30-moment-card">
-                  <img
-                    src="/landing-v30/house-hd.webp"
-                    alt="Nghỉ dưỡng yên bình tại Mơ Màng House Tam Đảo"
-                    loading="lazy"
-                  />
-                  <div className="mmv30-moment-body">
-                    <span className="mmv30-moment-tag">SAU SHOW</span>
-                    <ul className="mmv30-moment-list">
-                      <li>
-                        <span className="mmv30-moment-dot" style={{ background: '#5ED2C0' }} />
-                        <span>Sau 22:30 · Chill &amp; nghỉ tại Mơ Màng House</span>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           </div>
@@ -1417,25 +1279,25 @@ export function MomangLandingV30({
             <div className="mmv30-visit-grid">
               <div className="mmv30-visit-photo">
                 <img
-                  src="/landing-v30/visit-sparkle.webp"
+                  src={cms.visit.image}
                   alt="Không gian đêm nhạc lung linh ánh đèn giữa rừng thông Mơ Màng Show Tam Đảo"
                   loading="lazy"
                 />
                 <div className="mmv30-visit-photo-copy">
-                  <p className="mmv30-kicker-accent">GHÉ THĂM</p>
-                  <h2>Hẹn bạn ở Tam Đảo.</h2>
-                  <address>Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ</address>
+                  <p className="mmv30-kicker-accent">{cms.visit.kicker}</p>
+                  <h2>{cms.visit.heading}</h2>
+                  <address>{cms.visit.address}</address>
                   <div className="mmv30-visit-btns">
                     <a
-                      href={MAPS_URL}
+                      href={cms.visit.mapsUrl || MAPS_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="mmv30-btn mmv30-btn-amber"
                     >
                       Chỉ đường
                     </a>
-                    <a href="tel:0963310889" className="mmv30-btn mmv30-btn-glass">
-                      Gọi 0963 310 889
+                    <a href={toTelHref(cms.visit.hotline)} className="mmv30-btn mmv30-btn-glass">
+                      Gọi {cms.visit.hotline}
                     </a>
                     <a
                       href="/"
@@ -1449,38 +1311,13 @@ export function MomangLandingV30({
               </div>
 
               <div className="mmv30-timeline-side">
-                <h3>Từ ly nước đầu tiên đến bài hát cuối cùng.</h3>
+                <h3>{cms.visit.timelineHeading}</h3>
                 <div className="mmv30-timeline">
-                  {[
-                    {
-                      time: '17:30',
-                      color: '#F8C8A8',
-                      title: 'Hoàng hôn Tam Đảo',
-                      desc: 'Đón gió núi, dạo quanh sân khấu kính và chụp những khung hình sớm.',
-                    },
-                    {
-                      time: '18:30',
-                      color: '#F29CC2',
-                      title: 'Bữa tối ấm áp',
-                      desc: 'Quây quần bên bếp than Tiệm\u00A0Nướng\u00A0Mơ\u00A0Màng trước giờ lên nhạc.',
-                    },
-                    {
-                      time: '20:00',
-                      color: '#7EA6FF',
-                      title: 'Đêm nhạc lên đèn',
-                      desc: 'Đổi đồ uống đi kèm vé và hòa mình vào không gian live giữa rừng thông.',
-                    },
-                    {
-                      time: '22:30',
-                      color: '#5ED2C0',
-                      title: 'Ở lại giữa mây',
-                      desc: 'Khép lại buổi tối trọn vẹn với giấc ngủ yên lành tại Mơ\u00A0Màng\u00A0House.',
-                    },
-                  ].map((step) => (
-                    <div key={step.time} className="mmv30-tl-item">
+                  {cms.visit.timelineSteps.map((step, idx) => (
+                    <div key={`${step.time}-${idx}`} className="mmv30-tl-item">
                       <span className="mmv30-tl-time">{step.time}</span>
                       <div className="mmv30-tl-axis" aria-hidden="true">
-                        <span className="mmv30-tl-dot" style={{ background: step.color }} />
+                        <span className="mmv30-tl-dot" style={{ background: step.color || '#F8C8A8' }} />
                         <span className="mmv30-tl-line" />
                       </div>
                       <div className="mmv30-tl-body">
@@ -1491,10 +1328,7 @@ export function MomangLandingV30({
                   ))}
                 </div>
 
-                <div className="mmv30-tip-box">
-                  Tam Đảo về đêm khá se lạnh (15–19°C) — bạn nhớ mang theo một chiếc áo khoác mỏng
-                  để thưởng thức trọn vẹn đêm nhạc nhé.
-                </div>
+                <div className="mmv30-tip-box">{cms.visit.tipText}</div>
               </div>
             </div>
           </div>
@@ -1505,20 +1339,14 @@ export function MomangLandingV30({
           <div className="mmv30-shell">
             <div className="mmv30-faq-grid">
               <div className="mmv30-faq-intro">
-                <p className="mmv30-kicker-accent">HỎI NHANH</p>
-                <h2>Câu hỏi thường gặp</h2>
-                <p>
-                  Vé điện tử, góc nhìn 3D, đồ uống, giờ đón khách — những điều bạn hay hỏi trước
-                  khi lên Tam Đảo.
-                </p>
+                <p className="mmv30-kicker-accent">{cms.faq.kicker}</p>
+                <h2>{cms.faq.heading}</h2>
+                <p>{cms.faq.description}</p>
                 <div className="mmv30-faq-help-card">
-                  <p>
-                    Cần đặt bàn nhóm đông, tổ chức sinh nhật hay chọn vị trí riêng tư? Liên hệ trực
-                    tiếp đội ngũ Mơ Màng Show.
-                  </p>
+                  <p>{cms.faq.helpText}</p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                    <a href="tel:0963310889" className="mmv30-btn mmv30-btn-amber" style={{ minHeight: 40, padding: '8px 18px', fontSize: 12.5 }}>
-                      Gọi 0963 310 889
+                    <a href={toTelHref(cms.footer.hotline)} className="mmv30-btn mmv30-btn-amber" style={{ minHeight: 40, padding: '8px 18px', fontSize: 12.5 }}>
+                      Gọi {cms.footer.hotline}
                     </a>
                     <a
                       href="/?view=my-tickets"
@@ -1536,11 +1364,11 @@ export function MomangLandingV30({
               </div>
 
               <div className="mmv30-faq-list">
-                {FAQ_ITEMS.map((item, idx) => {
+                {cms.faq.items.map((item, idx) => {
                   const isOpen = openFaqIndex === idx;
                   const num = String(idx + 1).padStart(2, '0');
                   return (
-                    <div key={item.q} className={`mmv30-faq-item${isOpen ? ' is-open' : ''}`}>
+                    <div key={`${item.q}-${idx}`} className={`mmv30-faq-item${isOpen ? ' is-open' : ''}`}>
                       <button
                         type="button"
                         className="mmv30-faq-btn"
@@ -1581,12 +1409,8 @@ export function MomangLandingV30({
                 loading="lazy"
               />
               <div className="mmv30-ft-banner-copy">
-                <p className="mmv30-footer-quote">
-                  “Một chút hoàng hôn, một chút âm nhạc, và người mình thương.”
-                </p>
-                <span className="mmv30-ft-banner-sub">
-                  Mơ Màng Coffee &amp; Show · Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ
-                </span>
+                <p className="mmv30-footer-quote">{cms.footer.quote}</p>
+                <span className="mmv30-ft-banner-sub">{cms.footer.subAddress}</span>
               </div>
             </div>
             <div className="mmv30-ft-banner-actions">
@@ -1621,15 +1445,12 @@ export function MomangLandingV30({
                   className="mmv30-ft-brand-script"
                   loading="lazy"
                 />
-                <span className="mmv30-ft-brand-tag">Tam Đảo · Phú Thọ</span>
+                <span className="mmv30-ft-brand-tag">{cms.footer.brandTag}</span>
               </div>
-              <p className="mmv30-ft-desc">
-                Sân khấu âm nhạc ngoài trời giữa biển mây Tam Đảo — nơi âm nhạc live, Tiệm Nướng
-                than hồng và Mơ Màng House hòa làm một đêm trọn vẹn.
-              </p>
+              <p className="mmv30-ft-desc">{cms.footer.brandDesc}</p>
               <div className="mmv30-ft-quick-links">
                 <a
-                  href={MAPS_URL}
+                  href={cms.visit.mapsUrl || MAPS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mmv30-ft-chip"
@@ -1640,14 +1461,14 @@ export function MomangLandingV30({
                   </svg>
                   Google Maps
                 </a>
-                <a href="tel:0963310889" className="mmv30-ft-chip">
+                <a href={toTelHref(cms.footer.hotline)} className="mmv30-ft-chip">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92Z" />
                   </svg>
-                  0963 310 889
+                  {cms.footer.hotline}
                 </a>
               </div>
-              <MomangSocialLinks />
+              <MomangSocialLinks overrides={cms.footer.socials} />
             </div>
 
             {/* Col 2: Navigation */}
@@ -1748,33 +1569,21 @@ export function MomangLandingV30({
             <div className="mmv30-ft-col mmv30-ft-col-hours">
               <h3>Giờ đón khách</h3>
               <dl className="mmv30-ft-hours">
-                <div>
-                  <dt>Mở cổng ngắm hoàng hôn</dt>
-                  <dd>15:00 – 23:00</dd>
-                </div>
-                <div>
-                  <dt>Tiệm Nướng Mơ Màng</dt>
-                  <dd>17:00 – 22:30</dd>
-                </div>
-                <div>
-                  <dt>Đêm nhạc Live mỗi tối</dt>
-                  <dd>20:00 – 22:30</dd>
-                </div>
-                <div>
-                  <dt>Mơ Màng House</dt>
-                  <dd>Từ 14:00</dd>
-                </div>
+                {cms.footer.hours.map((h, i) => (
+                  <div key={i}>
+                    <dt>{h.label}</dt>
+                    <dd>{h.value}</dd>
+                  </div>
+                ))}
               </dl>
-              <p className="mmv30-ft-address">
-                Thôn 2, Xã Tam Đảo, Tỉnh Phú Thọ · Cách Hà Nội khoảng 1 giờ 30 phút di chuyển.
-              </p>
+              <p className="mmv30-ft-address">{cms.footer.fullAddressNote}</p>
             </div>
 
             {/* Col 4: Direct Support & E-Ticket Card */}
             <div className="mmv30-ft-support-card">
               <span className="mmv30-ft-support-kicker">ĐẶT VÉ · TIỆM NƯỚNG · LƯU TRÚ</span>
-              <a href="tel:0963310889" className="mmv30-ft-hotline">
-                0963 310 889
+              <a href={toTelHref(cms.footer.hotline)} className="mmv30-ft-hotline">
+                {cms.footer.hotline}
               </a>
               <p className="mmv30-ft-support-row">
                 Hỗ trợ đặt chỗ show, bàn Tiệm Nướng &amp; Mơ Màng House

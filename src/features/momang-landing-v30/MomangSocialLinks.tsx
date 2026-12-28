@@ -31,13 +31,32 @@ export const MOMANG_SOCIALS = [
   },
 ] as const;
 
-export function MomangSocialLinks({ compact = false }: { compact?: boolean }) {
+export interface MomangSocialOverrides {
+  facebook?: string;
+  messenger?: string;
+  zalo?: string;
+  youtube?: string;
+  tiktok?: string;
+}
+
+export function MomangSocialLinks({
+  compact = false,
+  overrides,
+}: {
+  compact?: boolean;
+  overrides?: MomangSocialOverrides;
+}) {
+  const links = MOMANG_SOCIALS.map((item) => ({
+    ...item,
+    href: (overrides && overrides[item.id]) || item.href,
+  })).filter((item) => Boolean(item.href && item.href.trim()));
+
   return (
     <div
       className={`mmv30-ft-socials${compact ? ' is-compact' : ''}`}
       aria-label="Kênh mạng xã hội chính thức Mơ Màng Show"
     >
-      {MOMANG_SOCIALS.map((item) => (
+      {links.map((item) => (
         <a
           key={item.id}
           href={item.href}
