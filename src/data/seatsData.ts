@@ -1,5 +1,5 @@
 import { VENUE_CONFIG } from '@/config/venueConfig';
-import type { SeatModelType, SeatRecord, SeatStatus, TicketTier } from '@/types/venue';
+import type { SeatModelType, SeatRecord, SeatShelter, SeatStatus, TicketTier } from '@/types/venue';
 
 const BEANBAG_COLORS = [
   '#B87A2A', // warm matte ochre linen
@@ -56,7 +56,7 @@ function makeSeat(params: {
   x: number;
   y: number;
   z: number;
-  shelter: 'covered' | 'semi-covered' | 'open-air';
+  shelter: SeatShelter;
   aisleProximity: 'aisle' | 'near-aisle' | 'middle';
   mapX: number;
   mapY: number;
@@ -205,7 +205,7 @@ function generateAllSeats(): SeatRecord[] {
         x,
         y: 1.04,
         z: 4.12,
-        shelter: 'open-air',
+        shelter: 'covered',
         aisleProximity: prox,
         mapX: 285 + i * 12.2,
         mapY: 260.5,
@@ -317,7 +317,7 @@ function generateAllSeats(): SeatRecord[] {
         x: -17.3,
         y: 1.45,
         z: -4.05 - i * 0.6,
-        shelter: 'open-air',
+        shelter: 'covered',
         aisleProximity: i === 0 || i === 8 ? 'aisle' : 'middle',
         mapX: 93,
         mapY: 216 - i * 8.2,
@@ -337,7 +337,7 @@ function generateAllSeats(): SeatRecord[] {
         x: -18.35,
         y: 1.84,
         z: -4.05 - i * 0.6,
-        shelter: 'open-air',
+        shelter: 'covered',
         aisleProximity: i === 0 || i === 7 ? 'aisle' : 'middle',
         mapX: 83,
         mapY: 216 - i * 8.2,
@@ -372,7 +372,7 @@ function generateAllSeats(): SeatRecord[] {
           x: spec.x,
           y: spec.y,
           z: -6.0 + spec.zOff - i * 0.61,
-          shelter: 'semi-covered',
+          shelter: 'open-air',
           aisleProximity: i === 0 || i === spec.count - 1 ? 'aisle' : 'middle',
           mapX: mx,
           mapY: 198 - i * 8.4,
@@ -657,7 +657,7 @@ function generateAllSeats(): SeatRecord[] {
           x,
           y,
           z,
-          shelter: 'covered',
+          shelter: 'open-flexible',
           aisleProximity:
             seatNum === 1 || (!isD10 && (seatNum === 12 || seatNum === 13)) || seatNum === count
               ? 'aisle'
@@ -717,7 +717,7 @@ function generateAllSeats(): SeatRecord[] {
           x,
           y,
           z,
-          shelter: 'covered',
+          shelter: 'flexible-roof',
           aisleProximity:
             seatNum === 1 ||
             seatNum === 13 ||
@@ -765,7 +765,7 @@ function generateAllSeats(): SeatRecord[] {
           x: col.x,
           y: col.y,
           z: 9.24 - i * 0.61 - col.stagger,
-          shelter: 'covered',
+          shelter: 'flexible-roof',
           aisleProximity: i === 0 || i === col.count - 1 ? 'aisle' : 'middle',
           mapX: col.mapX,
           mapY: 426 - i * 8.6,

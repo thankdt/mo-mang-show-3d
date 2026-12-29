@@ -27,6 +27,7 @@ import {
 } from '@/features/tickets/MoMangETicketCard';
 import { VOUCHERS } from '@/config/venueConfig';
 import { SEATS_BY_ID } from '@/data/seatsData';
+import { formatDisplayZoneLabel, getSeatZoneInfo } from '@/data/zoneDescriptions';
 import {
   autoApplyVoucherApi,
   cancelPendingOrderApi,
@@ -989,24 +990,34 @@ export function BookingModal() {
                       const seat = SEATS_BY_ID[id];
                       if (!seat) return null;
                       const eff = getEffectiveSeatPricing(show, seat, showOverrides);
+                      const zi = getSeatZoneInfo(seat, eff.tier);
                       return (
-                        <div key={id} className="py-1.5 flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className="w-2.5 h-2.5 rounded-full"
-                              style={{ backgroundColor: getShowTierColor(show, eff.tier) }}
-                            />
-                            <span className="font-bold text-white">{seat.id}</span>
-                            <span className="text-[#A1A8B3]">
-                              Khu {seat.zoneLabel} • {eff.tier}
-                            </span>
-                            {eff.hasCustomPrice && (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[#F9DE91] text-[9.5px] font-semibold">
-                                Giá riêng
+                        <div key={id} className="py-1.5 flex items-start justify-between gap-2 text-xs">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center flex-wrap gap-1.5">
+                              <span
+                                className="w-2.5 h-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: getShowTierColor(show, eff.tier) }}
+                              />
+                              <span className="font-bold text-white">{seat.id}</span>
+                              <span className="text-[#A1A8B3]">
+                                Khu {formatDisplayZoneLabel(seat.zoneLabel)} • {eff.tier}
                               </span>
-                            )}
+                              {eff.hasCustomPrice && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[#F9DE91] text-[9.5px] font-semibold">
+                                  Giá riêng
+                                </span>
+                              )}
+                            </div>
+                            <div
+                              className={`text-[10px] leading-snug mt-0.5 pl-4 ${
+                                zi.limitedSightline ? 'text-amber-200/85' : 'text-white/50'
+                              }`}
+                            >
+                              {zi.compactLine}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-3 shrink-0 pt-0.5">
                             <span className="font-semibold text-[#F9DE91]">
                               {eff.price.toLocaleString('vi-VN')}đ
                             </span>

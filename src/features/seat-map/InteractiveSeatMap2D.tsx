@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Copy, Maximize2, Minus, Plus, RotateCcw, Save, X } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { ALL_SEATS, MACRO_ZONES } from '@/data/seatsData';
+import {
+  formatDisplayZoneLabel,
+  getMacroZoneDescription,
+  getSeatZoneInfo,
+} from '@/data/zoneDescriptions';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import {
@@ -1354,17 +1359,20 @@ export function InteractiveSeatMap2D({
                       {seat.seatNumber}
                     </text>
                   )}
-                  <title>{`${seat.id} (${seat.zoneLabel} • ${eff.tier} • ${eff.price.toLocaleString('vi-VN')}đ) — ${
-                    isInCart
-                      ? 'Đang chọn (giữ 5 phút)'
-                      : status === 'available'
-                        ? 'Còn trống (Chạm để chọn • Nhấn đúp ngồi thử 3D)'
-                        : isSold
-                          ? 'Đã có khách đặt'
-                          : isBlocked
-                            ? 'Ghế dự phòng / Tạm khóa'
-                            : 'Đang có khách giữ chỗ'
-                  }`}</title>
+                  <title>{(() => {
+                    const zi = getSeatZoneInfo(seat, eff.tier);
+                    return `${seat.id} (Khu ${formatDisplayZoneLabel(seat.zoneLabel)} • ${eff.tier} • ${eff.price.toLocaleString('vi-VN')}đ) — ${zi.compactLine} — ${
+                      isInCart
+                        ? 'Đang chọn (giữ chỗ)'
+                        : status === 'available'
+                          ? 'Còn trống (Chạm để chọn • Nhấn đúp ngồi thử 3D)'
+                          : isSold
+                            ? 'Đã có khách đặt'
+                            : isBlocked
+                              ? 'Ghế dự phòng / Tạm khóa'
+                              : 'Đang có khách giữ chỗ'
+                    }`;
+                  })()}</title>
                 </g>
               );
             })}
@@ -1604,6 +1612,27 @@ export function InteractiveSeatMap2D({
           </div>
         )}
       </div>
+
+      {/* Compact 1-line Official Zone Info Strip when customer filters a specific zone */}
+      {(() => {
+        const zoneDesc = getMacroZoneDescription(filterZone);
+        if (!zoneDesc) return null;
+        return (
+          <div
+            className={`shrink-0 flex items-center gap-1.5 border-t border-white/10 px-2.5 py-1 text-[10px] leading-snug ${
+              zoneDesc.limitedSightline
+                ? 'bg-amber-950/55 text-amber-200/95'
+                : 'bg-[#071538]/95 text-white/75'
+            }`}
+          >
+            <span className="font-bold text-[#F9DE91] shrink-0">{zoneDesc.title}:</span>
+            <span className="truncate">{zoneDesc.note}</span>
+            <span className="ml-auto shrink-0 rounded bg-white/[0.08] px-1.5 py-0.5 text-[9px] font-semibold text-white/80">
+              {zoneDesc.shelterLabel}
+            </span>
+          </div>
+        );
+      })()}
 
       {/* Bottom Legend Bar: Single Slim Row on Desktop Popup (`fillHeight`) & Mobile Hero (`mobileHero`); Original 2-Row on Drawer/Admin */}
       {fillHeight && !mobileHero ? (

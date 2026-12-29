@@ -247,22 +247,24 @@ Sân khấu Mơ Màng Show được thiết kế theo dạng lòng chảo giật
 
 ![Góc nhìn từ sân khấu ra khán đài 3 tầng đông kín khán giả tại Mơ Màng Show](/images/official/gallery-07-audience-3tier.webp)
 
-## 2. So sánh chi tiết 4 hạng ghế tại Mơ Màng Show
+## 2. So sánh chi tiết 4 hạng ghế & 17 phân khu tại Mơ Màng Show
 
-### Hạng VVIP (Hàng A1 – A2 trung tâm trước sân khấu)
-- **Ưu điểm:** Vị trí “vàng” gần nghệ sĩ nhất, trục âm thanh chuẩn phòng thu ngoài trời, dễ giao lưu trực tiếp và ghi lại những khung hình sắc nét không cần zoom.
-- **Phù hợp với:** Fan cứng của ca sĩ khách mời (Khắc Việt, Phương Linh, Quốc Thiên, Lệ Quyên...), khách muốn trải nghiệm đêm nhạc ở khoảng cách thân mật nhất.
+### Hạng VVIP (Khu A1 & Võng lưới A2 — Chính diện sân khấu)
+- **Khu A1 (Ngoài trời):** 2 hàng ghế tầng 1 đối diện sân khấu, hàng sau cao hơn hàng trước, view thoáng và dễ quan sát.
+- **Khu A2 (Có mái che):** Hàng võng lưới tầng 2 đối diện sân khấu, view thoáng đẹp và che nắng/mưa tốt.
 
-### Hạng VIP (Khu chính diện A3–A4, A7–A9, E0–E3 và cụm trung tâm)
-- **Ưu điểm:** Cân bằng hoàn hảo giữa tầm nhìn toàn cảnh sân khấu, ánh sáng đèn dây và mức chi phí hợp lý. Đặc biệt các dãy bậc cao hơn một chút cho góc nhìn bao quát cả nghệ sĩ lẫn ban nhạc.
-- **Phù hợp với:** Cặp đôi, nhóm bạn muốn góc chụp ảnh đẹp toàn sân khấu và chất lượng âm thanh tròn đầy.
+### Hạng VIP (Các dãy đỏ view thoáng đẹp)
+- **A7–A9 (Ngoài trời):** Cánh trái sân khấu, view thoáng đẹp và có thể giao lưu trực tiếp với ca sĩ.
+- **A4 & D1–D2 (Ngoài trời):** A4 ghế nhựa trắng cánh phải gần dễ quan sát; D1–D2 đối diện sân khấu view thoáng đẹp.
+- **B1, băng sau B4, ghế đỏ B5–B12 & Khu C (Có mái che):** Tầng 2 đối diện & hai cánh, tầm nhìn thoáng đẹp hơn hẳn hạng xanh dương cùng khu.
+- **Ghế đỏ D3–D10 & Tầng 3 E0–E5, E7–E12 (Mái che linh hoạt):** Hàng ghế giật cấp view thoáng, dễ quan sát.
 
-### Hạng Standard (Các khu cánh, Tầng 1 và dãy cao)
-- **Ưu điểm:** Không gian thoáng rộng, ngắm được toàn bộ “biển đèn” 3 tầng khán đài vô cùng lung linh khi cả sân khấu cùng bật flash hòa giọng.
-- **Phù hợp với:** Nhóm bạn đông người đi trải nghiệm không khí âm nhạc Tam Đảo với ngân sách nhẹ nhàng, hoặc đêm nhạc **Show Thường Ngày** (20:00 mỗi tối).
+### Hạng Standard (Ghế xanh dương — Tiêu chuẩn)
+- Gồm **B2–B3**, băng trước **B4**, các hàng xanh dương thuộc **B5–B12, Khu C (cánh trái có mái che), D3–D10 (cánh trái ngoài trời & mái che linh hoạt), E0–E5 & E7–E12 (tầng 3 mái che linh hoạt)** và **A5** (hàng ghế đen cánh phải ngoài trời).
+- **Lưu ý minh bạch:** **Khu A3** (võng lưới ngoài trời cánh phải ca sĩ, khá thấp) và **Khu A6** (cánh phải sân khấu có mái che) có tầm nhìn hạn chế hơn các khu chính diện — bạn nên xem thử góc nhìn 3D trước khi chọn.
 
-### Hạng Economy (B10–B12, E5)
-- **Ưu điểm:** Mức giá dễ tiếp cận nhất tại Mơ Màng Show, vẫn được hưởng trọn vẹn không khí đêm nhạc và **01 đồ uống miễn phí tại Quầy Nước**.
+### Hạng Economy (B11–B12 & E5)
+- **Ưu điểm:** Mức giá tiết kiệm nhất tại Mơ Màng Show (tầng 2 có mái che & tầng 3 giật cấp có mái che linh hoạt), vẫn bao gồm **01 đồ uống miễn phí tại Quầy Nước**.
 
 ![Không gian bậc gỗ vàng và khán đài ngoài trời Mơ Màng Show Tam Đảo](/images/official/gallery-02.webp)
 

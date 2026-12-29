@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { TIER_META } from '@/config/venueConfig';
 import { OFFICIAL_BRAND_INFO } from '@/data/showsData';
+import { formatDisplayZoneLabel, getSeatZoneInfo } from '@/data/zoneDescriptions';
 import { assetUrl } from '@/utils/assetUrl';
 import {
   canvasToJpegBlob,
@@ -1053,7 +1054,10 @@ export function MoMangETicketCard({
             </div>
             <div>
               <span className="text-[#EA580C] font-semibold">Khu vực:</span>{' '}
-              <strong className="text-slate-900">{ticket.zoneLabel}</strong>
+              <strong className="text-slate-900">{formatDisplayZoneLabel(ticket.zoneLabel)}</strong>
+              <div className="text-[10px] leading-snug text-slate-500 mt-0.5">
+                {getSeatZoneInfo(ticket.seatId, ticket.tier).compactLine}
+              </div>
             </div>
             <div>
               <span className="text-[#EA580C] font-semibold">Hàng:</span>{' '}

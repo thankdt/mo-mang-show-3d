@@ -18,15 +18,10 @@ import {
 import { CINEMATIC_TOUR_STOPS } from '@/config/cameraPresets';
 import { formatShowDisplayName } from '@/components/ui/SmartPosterImage';
 import { SEATS_BY_ID } from '@/data/seatsData';
+import { formatDisplayZoneLabel, getSeatZoneInfo } from '@/data/zoneDescriptions';
 import { useVenueStore } from '@/store/useVenueStore';
 import { getEffectiveSeatPricing, getShowTierColor } from '@/utils/seatPricing';
 import { EMPTY_UPCOMING_SHOW, getShowLifecycle } from '@/utils/showLifecycle';
-
-const SHELTER_TEXT = {
-  covered: 'Có mái che',
-  'semi-covered': 'Bán ngoài trời',
-  'open-air': 'Ngoài trời',
-};
 
 /**
  * V4.0 SPATIAL CONTEXT HUD:
@@ -206,27 +201,41 @@ export function SeatViewHud() {
                     {price.toLocaleString('vi-VN')}đ
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10.5px] sm:text-[11px] text-white/70 mt-0.5">
-                  <span className="inline-flex items-center gap-1">
-                    <Ruler className="w-3 h-3 text-[#E8B951]" /> ~{seat.distanceToStage}m
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Compass className="w-3 h-3 text-[#E8B951]" /> Cao +{seat.elevation.toFixed(1)}m • {seat.viewAngleOffsetDeg}°
-                  </span>
-                  <span className="hidden sm:inline">{SHELTER_TEXT[seat.shelter]}</span>
-                  {seat.obstructionNote ? (
-                    <span className="inline-flex items-center gap-1 text-amber-300">
-                      <AlertTriangle className="w-3 h-3 text-amber-400" /> {seat.obstructionNote}
-                    </span>
-                  ) : (
-                    <span
-                      className="inline-flex items-center gap-1 text-emerald-300"
-                      title="Thông số tầm nhìn mô phỏng từ mô hình 3D tham khảo"
-                    >
-                      <ShieldCheck className="w-3 h-3" /> Thông thoáng
-                    </span>
-                  )}
-                </div>
+                {(() => {
+                  const zi = getSeatZoneInfo(seat, effPricing.tier);
+                  return (
+                    <>
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10.5px] sm:text-[11px] text-white/70 mt-0.5">
+                        <span className="inline-flex items-center gap-1">
+                          <Ruler className="w-3 h-3 text-[#E8B951]" /> ~{seat.distanceToStage}m
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Compass className="w-3 h-3 text-[#E8B951]" /> Cao +{seat.elevation.toFixed(1)}m • {seat.viewAngleOffsetDeg}°
+                        </span>
+                        <span className="hidden sm:inline">{zi.shelterLabel}</span>
+                        {seat.obstructionNote ? (
+                          <span className="inline-flex items-center gap-1 text-amber-300">
+                            <AlertTriangle className="w-3 h-3 text-amber-400" /> {seat.obstructionNote}
+                          </span>
+                        ) : (
+                          <span
+                            className="inline-flex items-center gap-1 text-emerald-300"
+                            title="Thông số tầm nhìn mô phỏng từ mô hình 3D tham khảo"
+                          >
+                            <ShieldCheck className="w-3 h-3" /> Thông thoáng
+                          </span>
+                        )}
+                      </div>
+                      <div
+                        className={`text-[10px] leading-snug mt-0.5 line-clamp-1 ${
+                          zi.limitedSightline ? 'text-amber-200/90' : 'text-white/55'
+                        }`}
+                      >
+                        {zi.note}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 
@@ -312,9 +321,23 @@ export function SeatViewHud() {
                   {effPricing.tier}
                 </span>
               </div>
-              <div className="text-[11px] text-white/65 mt-1">
-                Khu {seat.zoneLabel} • ~{seat.distanceToStage}m • {SHELTER_TEXT[seat.shelter]}
-              </div>
+              {(() => {
+                const zi = getSeatZoneInfo(seat, effPricing.tier);
+                return (
+                  <>
+                    <div className="text-[11px] text-white/65 mt-1">
+                      Khu {formatDisplayZoneLabel(seat.zoneLabel)} • ~{seat.distanceToStage}m • {zi.shelterLabel}
+                    </div>
+                    <div
+                      className={`text-[10px] leading-snug mt-0.5 ${
+                        zi.limitedSightline ? 'text-amber-200/90' : 'text-white/55'
+                      }`}
+                    >
+                      {zi.note}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
             <div className="flex items-start gap-2">
               <div className="text-right">
@@ -415,9 +438,9 @@ export function SeatViewHud() {
                   'zone-a4-a5': 'Khu A4–A6',
                   'zone-a7-a9': 'Khu A7–A9',
                   'zone-b': 'Khu B (B1–B12)',
-                  'zone-c': 'Khu C (Trong nhà)',
-                  'zone-d': 'Khu D (Khán đài mái che)',
-                  'zone-e': 'Khu E (Tầng 2–3 mái che)',
+                  'zone-c': 'Khu C (Cánh trái · Có mái che)',
+                  'zone-d': 'Khu D (Ngoài trời · Mái che linh hoạt)',
+                  'zone-e': 'Khu E (Tầng 3 · Mái che linh hoạt)',
                 } as Record<string, string>
               )[activePresetId] ?? 'Khu vực chọn ghế'
             }

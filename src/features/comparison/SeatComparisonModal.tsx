@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { LIGHTING_CONFIGS } from '@/config/lightingConfig';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
+import { formatDisplayZoneLabel, getSeatZoneInfo } from '@/data/zoneDescriptions';
 import { AmphitheaterTiers } from '@/scene/architecture/AmphitheaterTiers';
 import { StructuralAndFacilities } from '@/scene/architecture/StructuralAndFacilities';
 import { SeatingSystem } from '@/scene/seating/SeatingSystem';
@@ -181,12 +182,6 @@ function LightComparisonScene() {
   );
 }
 
-const SHELTER_LABELS: Record<SeatRecord['shelter'], string> = {
-  covered: 'Dưới mái che',
-  'semi-covered': 'Mái bạt / Bán ngoài trời',
-  'open-air': 'Ngoài trời thoáng đãng',
-};
-
 export function SeatComparisonModal() {
   const isOpen = useVenueStore((s) => s.isCompareOpen);
   const close = useVenueStore((s) => s.closeCompareModal);
@@ -234,6 +229,7 @@ export function SeatComparisonModal() {
     const status = statuses[seat.id] ?? 'available';
     const inCart = cartSeatIds.includes(seat.id);
     const tierColor = getShowTierColor(show, eff.tier);
+    const zoneInfo = getSeatZoneInfo(seat, eff.tier);
 
     return (
       <div className="flex flex-col gap-2.5 p-3.5 bg-[#0C131D]/90 border-t border-white/10">
@@ -254,7 +250,7 @@ export function SeatComparisonModal() {
             >
               {seatOptions.map((s) => (
                 <option key={s.id} value={s.id} className="bg-[#0B1118] text-white">
-                  {s.id} • {s.zoneLabel} ({s.tier})
+                  {s.id} • Khu {formatDisplayZoneLabel(s.zoneLabel)} ({s.tier})
                 </option>
               ))}
             </select>
@@ -309,7 +305,7 @@ export function SeatComparisonModal() {
           </div>
           <div className="rounded-lg bg-white/[0.04] border border-white/10 p-2">
             <div className="text-[10px] text-[#A1A8B3]">Không gian</div>
-            <div className="font-medium text-[#E5E7EB] mt-0.5 truncate">{SHELTER_LABELS[seat.shelter]}</div>
+            <div className="font-medium text-[#E5E7EB] mt-0.5 truncate">{zoneInfo.shelterLabel}</div>
           </div>
           <div className="rounded-lg bg-white/[0.04] border border-white/10 p-2">
             <div className="text-[10px] text-[#A1A8B3]">Giá vé (mẫu)</div>
@@ -317,22 +313,22 @@ export function SeatComparisonModal() {
           </div>
         </div>
 
-        {/* Modeled obstruction disclaimer */}
+        {/* Concise official zone note (small text) */}
         <div
-          className={`flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-[11px] border ${
-            seat.obstructionNote
+          className={`flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-[10.5px] leading-snug border ${
+            zoneInfo.limitedSightline || seat.obstructionNote
               ? 'bg-amber-500/10 border-amber-400/35 text-amber-200'
               : 'bg-emerald-500/10 border-emerald-400/25 text-emerald-200'
           }`}
         >
-          {seat.obstructionNote ? (
+          {zoneInfo.limitedSightline || seat.obstructionNote ? (
             <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
           ) : (
             <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-400" />
           )}
           <span>
-            {seat.obstructionNote ??
-              'Không phát hiện vật cản chính trong mô hình 3D (thông số mô phỏng tham khảo).'}
+            {zoneInfo.compactLine}
+            {seat.obstructionNote ? ` · ${seat.obstructionNote}` : ''}
           </span>
         </div>
 
@@ -419,10 +415,10 @@ export function SeatComparisonModal() {
           <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-gradient-to-b from-[#E8B951]/10 via-[#E8B951]/80 to-[#E8B951]/10" />
           {/* Overlay Badges */}
           <div className="pointer-events-none absolute top-3 left-3 max-w-[46%] truncate px-2.5 py-1 rounded-md bg-black/75 border border-[#E8B951]/40 text-[11px] sm:text-xs font-bold text-[#F9DE91]">
-            Ghế 1: {seatA.id} • {seatA.zoneLabel}
+            Ghế 1: {seatA.id} • Khu {formatDisplayZoneLabel(seatA.zoneLabel)}
           </div>
           <div className="pointer-events-none absolute top-3 right-3 max-w-[46%] truncate px-2.5 py-1 rounded-md bg-black/75 border border-[#E8B951]/40 text-[11px] sm:text-xs font-bold text-[#F9DE91]">
-            Ghế 2: {seatB.id} • {seatB.zoneLabel}
+            Ghế 2: {seatB.id} • Khu {formatDisplayZoneLabel(seatB.zoneLabel)}
           </div>
         </div>
 

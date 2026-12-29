@@ -9,6 +9,8 @@ export type SeatModelType =
 
 export type SeatStatus = 'available' | 'selected' | 'reserved' | 'sold' | 'unavailable';
 
+export type SeatShelter = 'open-air' | 'covered' | 'flexible-roof' | 'open-flexible';
+
 export type LightingMood = 'night' | 'sunset' | 'day';
 
 export type RenderViewMode = 'realistic' | 'ticket';
@@ -272,8 +274,8 @@ export interface SeatRecord {
   distanceToStage: number;
   /** Horizontal off-axis angle from stage center line (degrees) */
   viewAngleOffsetDeg: number;
-  /** Whether seat is under roof/awning or open-air */
-  shelter: 'covered' | 'semi-covered' | 'open-air';
+  /** Whether seat is under roof/awning, flexible roof, or open-air */
+  shelter: SeatShelter;
   /** Relative proximity to walkway / aisle */
   aisleProximity: 'aisle' | 'near-aisle' | 'middle';
   /** Modeled sightline obstruction note if ray intersects hero pine or structural steel */

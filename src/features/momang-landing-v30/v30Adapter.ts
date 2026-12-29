@@ -360,9 +360,9 @@ export function adaptLiveShowsForV30(rawShows: ShowEvent[]): {
     {
       tier: 'VVIP',
       name: 'VVIP',
-      poeticTag: 'Sát sân khấu & Lưới võng',
+      poeticTag: 'Chính diện A1 & Võng lưới A2',
       description:
-        'Hàng A1–A2 trực diện bậc sân khấu, ngay cạnh cây thông cổ thụ. Gần nhất, rõ nhất từng cảm xúc nghệ sĩ.',
+        'A1 (tầng 1 ngoài trời giật cấp) & A2 (võng lưới tầng 2 có mái che) trực diện sân khấu, view thoáng dễ quan sát nhất.',
       colorHex: getShowTierColor(colorRef, 'VVIP'),
       regularSeatCount: regularCounts.VVIP,
       specialSeatCount: specialCounts.VVIP,
@@ -372,9 +372,9 @@ export function adaptLiveShowsForV30(rawShows: ShowEvent[]): {
     {
       tier: 'VIP',
       name: 'VIP',
-      poeticTag: 'Trung tâm khán đài',
+      poeticTag: 'View thoáng đẹp & Giao lưu ca sĩ',
       description:
-        'Khu trung tâm sát sân khấu, cánh D1–D8, E0–E3 và các hàng đẹp nhất. Tầm nhìn trực diện, âm thanh cân bằng tròn đầy.',
+        'Gồm A4, A7–A9 (cánh trái giao lưu ca sĩ), D1–D2 chính diện ngoài trời và các hàng đỏ view thoáng thuộc khu B, C (có mái che), D, tầng 3 E.',
       colorHex: getShowTierColor(colorRef, 'VIP'),
       regularSeatCount: regularCounts.VIP,
       specialSeatCount: specialCounts.VIP,
@@ -384,9 +384,9 @@ export function adaptLiveShowsForV30(rawShows: ShowEvent[]): {
     {
       tier: 'Standard',
       name: 'Tiêu chuẩn (Standard)',
-      poeticTag: 'Thoáng rộng & Khu C',
+      poeticTag: 'Đa dạng khu có mái che & ngoài trời',
       description:
-        'Khu A3 lưới, A5–A6, B1–B3, khu C (Tầng 1), cánh D9–D10 và dãy E4. Tầm nhìn rộng, hợp đi nhóm bạn và gia đình.',
+        'Gồm B2–B3, băng trước B4, hàng xanh dương khu B/C/D3–D10/tầng 3 E và A3, A5–A6 (lưu ý A3, A6 tầm nhìn hạn chế hơn).',
       colorHex: getShowTierColor(colorRef, 'Standard'),
       regularSeatCount: regularCounts.Standard,
       specialSeatCount: specialCounts.Standard,
@@ -396,9 +396,9 @@ export function adaptLiveShowsForV30(rawShows: ShowEvent[]): {
     {
       tier: 'Economy',
       name: 'Phổ thông (Economy)',
-      poeticTag: 'Khán đài cao ngắm mây',
+      poeticTag: 'Tầng 2 & Tầng 3 tiết kiệm',
       description:
-        'Khán đài nâng bậc B11–B12 và dãy E5 không bị che tầm nhìn. Bao quát trọn sân khấu, rừng thông và thung lũng Tam Đảo.',
+        'Khu B11–B12 (tầng 2 cánh phải có mái che) và dãy E5 (tầng 3 giật cấp có mái che linh hoạt), mức giá nhẹ nhàng nhất.',
       colorHex: getShowTierColor(colorRef, 'Economy'),
       regularSeatCount: regularCounts.Economy,
       specialSeatCount: specialCounts.Economy,

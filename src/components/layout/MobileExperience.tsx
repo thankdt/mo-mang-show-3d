@@ -42,6 +42,7 @@ const RightBookingSidebar = lazy(() =>
 );
 import { CAMERA_PRESETS } from '@/config/cameraPresets';
 import { ALL_SEATS, SEATS_BY_ID } from '@/data/seatsData';
+import { formatDisplayZoneLabel, getSeatZoneInfo } from '@/data/zoneDescriptions';
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import { getEffectiveSeatPricing, getShowPriceRange, getShowTierColor } from '@/utils/seatPricing';
@@ -57,12 +58,6 @@ const MOOD_LABEL = {
   night: 'Đêm',
   sunset: 'Hoàng hôn',
   day: 'Ngày',
-} as const;
-
-const SHELTER_TEXT = {
-  covered: 'Có mái che',
-  'semi-covered': 'Bán ngoài trời',
-  'open-air': 'Ngoài trời',
 } as const;
 
 const ZONE_PRESET_LABELS: Record<string, string> = {
@@ -837,9 +832,23 @@ export function MobileExperience() {
                           • {activeEff.price.toLocaleString('vi-VN')}đ
                         </span>
                       </div>
-                      <div className="text-[10.5px] text-white/65 truncate mt-0.5">
-                        Khu {activeSeat.zoneLabel} • ~{activeSeat.distanceToStage}m • {SHELTER_TEXT[activeSeat.shelter]}
-                      </div>
+                      {(() => {
+                        const zi = getSeatZoneInfo(activeSeat, activeEff.tier);
+                        return (
+                          <>
+                            <div className="text-[10.5px] text-white/65 truncate mt-0.5">
+                              Khu {formatDisplayZoneLabel(activeSeat.zoneLabel)} • ~{activeSeat.distanceToStage}m • {zi.shelterLabel}
+                            </div>
+                            <div
+                              className={`text-[10px] leading-snug mt-0.5 line-clamp-2 ${
+                                zi.limitedSightline ? 'text-amber-200/90' : 'text-white/55'
+                              }`}
+                            >
+                              {zi.note}
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                     <button
                       type="button"

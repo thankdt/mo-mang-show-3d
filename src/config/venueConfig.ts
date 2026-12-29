@@ -152,7 +152,7 @@ export const TIER_META: Record<
     shortLabel: 'VVIP',
     color: '#EC008C',
     glow: 'rgba(236, 0, 140, 0.45)',
-    description: 'Dãy ghế hồng A1 & A2 thẳng chính diện sân khấu, gần nghệ sĩ nhất (gồm 01 đồ uống)',
+    description: 'Khu A1 (tầng 1 ngoài trời giật cấp) & A2 (võng lưới tầng 2 có mái che) chính diện sân khấu',
     defaultPrice: 550000,
   },
   VIP: {
@@ -160,7 +160,7 @@ export const TIER_META: Record<
     shortLabel: 'VIP',
     color: '#E72D35',
     glow: 'rgba(231, 45, 53, 0.45)',
-    description: 'Khu trung tâm A4, A7–A9, hàng đầu B/C/D/E tầm nhìn đẹp (gồm 01 đồ uống)',
+    description: 'Các hàng view thoáng đẹp: A4, A7–A9 (giao lưu ca sĩ), D1–D2 và hạng đỏ khu B, C, D, E',
     defaultPrice: 450000,
   },
   Standard: {
@@ -168,7 +168,7 @@ export const TIER_META: Record<
     shortLabel: 'Standard',
     color: '#244DFF',
     glow: 'rgba(36, 77, 255, 0.45)',
-    description: 'Khu Lưới A3, A5–A6, tầng giữa & khán đài thoáng rộng (gồm 01 đồ uống)',
+    description: 'Khu A3, A5–A6, B2–B3 và các hàng xanh dương thuộc khu B, C, D3–D10, tầng 3 khu E',
     defaultPrice: 350000,
   },
   Economy: {
@@ -176,7 +176,7 @@ export const TIER_META: Record<
     shortLabel: 'Economy',
     color: '#FFA51F',
     glow: 'rgba(255, 165, 31, 0.45)',
-    description: 'Hàng ghế tiết kiệm ngắm trọn không gian & mây núi Tam Đảo (gồm 01 đồ uống)',
+    description: 'Hàng ghế tiết kiệm B11–B12 (tầng 2 có mái che) & E5 (tầng 3 mái che linh hoạt)',
     defaultPrice: 250000,
   },
 };

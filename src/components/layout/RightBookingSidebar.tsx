@@ -22,6 +22,7 @@ import {
 import { TIER_META } from '@/config/venueConfig';
 import { formatShowDisplayName } from '@/components/ui/SmartPosterImage';
 import { ALL_SEATS, MACRO_ZONES, SEATS_BY_ID } from '@/data/seatsData';
+import { formatDisplayZoneLabel, getSeatZoneInfo } from '@/data/zoneDescriptions';
 import { InteractiveSeatMap2D } from '@/features/seat-map/InteractiveSeatMap2D';
 import { useVenueStore } from '@/store/useVenueStore';
 import {
@@ -368,13 +369,25 @@ export function RightBookingSidebar({
                         />
                         <span>{seat.id}</span>
                         <span className="text-[10.5px] text-white/55 font-normal truncate">
-                          • {seat.zoneLabel}
+                          • Khu {formatDisplayZoneLabel(seat.zoneLabel)}
                         </span>
                       </div>
                       <div className="text-[10.5px] text-[#F9DE91]/90 font-medium mt-0.5">
                         {eff.price.toLocaleString('vi-VN')}đ{' '}
                         <span className="text-white/45 font-normal">• ~{seat.distanceToStage}m</span>
                       </div>
+                      {(() => {
+                        const zi = getSeatZoneInfo(seat, eff.tier);
+                        return (
+                          <div
+                            className={`text-[9.5px] leading-snug mt-0.5 line-clamp-1 ${
+                              zi.limitedSightline ? 'text-amber-200/80' : 'text-white/50'
+                            }`}
+                          >
+                            {zi.compactLine}
+                          </div>
+                        );
+                      })()}
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
@@ -626,8 +639,20 @@ export function RightBookingSidebar({
                               GHẾ {previewSeat.id}
                             </div>
                             <div className="text-[10.5px] text-white/65 truncate mt-1">
-                              Khu {previewSeat.zoneLabel} • ~{previewSeat.distanceToStage}m sân khấu
+                              Khu {formatDisplayZoneLabel(previewSeat.zoneLabel)} • ~{previewSeat.distanceToStage}m sân khấu
                             </div>
+                            {(() => {
+                              const zi = getSeatZoneInfo(previewSeat, previewEff.tier);
+                              return (
+                                <div
+                                  className={`text-[9.5px] leading-snug mt-0.5 line-clamp-2 ${
+                                    zi.limitedSightline ? 'text-amber-200/90' : 'text-white/55'
+                                  }`}
+                                >
+                                  {zi.compactLine}
+                                </div>
+                              );
+                            })()}
                           </div>
 
                           <div className="space-y-0.5">
@@ -843,9 +868,21 @@ export function RightBookingSidebar({
                     • {activeEff.price.toLocaleString('vi-VN')}đ
                   </span>
                 </div>
-                <div className="text-[10px] text-white/60 truncate">
-                  {activeSeat.zoneLabel} • ~{activeSeat.distanceToStage}m tới sân khấu
+                <div className="text-[10px] text-white/65 truncate">
+                  Khu {formatDisplayZoneLabel(activeSeat.zoneLabel)} • ~{activeSeat.distanceToStage}m • {getSeatZoneInfo(activeSeat, activeEff.tier).shelterLabel}
                 </div>
+                {(() => {
+                  const zi = getSeatZoneInfo(activeSeat, activeEff.tier);
+                  return (
+                    <div
+                      className={`text-[9.5px] leading-snug truncate mt-0.5 ${
+                        zi.limitedSightline ? 'text-amber-200/90' : 'text-white/50'
+                      }`}
+                    >
+                      {zi.note}
+                    </div>
+                  );
+                })()}
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <button
@@ -1094,12 +1131,24 @@ export function RightBookingSidebar({
                               />
                               <span>{seat.id}</span>
                               <span className="text-[10px] text-white/50 font-normal truncate">
-                                • {seat.zoneLabel}
+                                • Khu {formatDisplayZoneLabel(seat.zoneLabel)}
                               </span>
                             </div>
                             <div className="text-[10.5px] text-white/60 tabular-nums mt-0.5">
                               ~{seat.distanceToStage}m • {price.toLocaleString('vi-VN')}đ
                             </div>
+                            {(() => {
+                              const zi = getSeatZoneInfo(seat, eff.tier);
+                              return (
+                                <div
+                                  className={`text-[9.5px] leading-snug truncate mt-0.5 ${
+                                    zi.limitedSightline ? 'text-amber-200/80' : 'text-white/45'
+                                  }`}
+                                >
+                                  {zi.compactLine}
+                                </div>
+                              );
+                            })()}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             <button
@@ -1328,7 +1377,7 @@ export function RightBookingSidebar({
                         </span>
                       </div>
                       <div className="text-[10.5px] text-white/65 flex items-center justify-between">
-                        <span>Khu {activeSeat.zoneLabel} • ~{activeSeat.distanceToStage}m</span>
+                        <span>Khu {formatDisplayZoneLabel(activeSeat.zoneLabel)} • ~{activeSeat.distanceToStage}m</span>
                         <span
                           className={
                             activeInCart
@@ -1347,6 +1396,18 @@ export function RightBookingSidebar({
                                 : 'Không khả dụng'}
                         </span>
                       </div>
+                      {(() => {
+                        const zi = getSeatZoneInfo(activeSeat, activeEff.tier);
+                        return (
+                          <div
+                            className={`text-[10px] leading-snug ${
+                              zi.limitedSightline ? 'text-amber-200/90' : 'text-white/55'
+                            }`}
+                          >
+                            {zi.compactLine}
+                          </div>
+                        );
+                      })()}
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
@@ -1622,11 +1683,23 @@ export function RightBookingSidebar({
                         style={{ backgroundColor: getShowTierColor(show, eff.tier) }}
                       />
                       <span>{seat.id}</span>
-                      <span className="text-[10px] text-white/50 font-normal">• {seat.zoneLabel}</span>
+                      <span className="text-[10px] text-white/50 font-normal">• Khu {formatDisplayZoneLabel(seat.zoneLabel)}</span>
                     </div>
                     <div className="text-[10px] text-white/55">
                       ~{seat.distanceToStage}m • {price.toLocaleString('vi-VN')}đ
                     </div>
+                    {(() => {
+                      const zi = getSeatZoneInfo(seat, eff.tier);
+                      return (
+                        <div
+                          className={`text-[9.5px] leading-snug truncate mt-0.5 ${
+                            zi.limitedSightline ? 'text-amber-200/80' : 'text-white/45'
+                          }`}
+                        >
+                          {zi.compactLine}
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
