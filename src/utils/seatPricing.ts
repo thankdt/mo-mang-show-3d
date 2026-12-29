@@ -127,6 +127,32 @@ export function resolveOfficialTamDaoTier(
 }
 
 /**
+ * Formats VND into a compact label WITHOUT ever rounding away tens-of-thousands
+ * (e.g. 1.250.000 -> "1.25tr", 1.350.000 -> "1.35tr", 1.600.000 -> "1.6tr", 950.000 -> "950k").
+ * Prevents the `.toFixed(1)` bug where 1.250.000đ was rounded up to "1.3tr" (+50.000đ).
+ */
+export function formatExactCompactVnd(
+  amount: number,
+  options?: { decimalSeparator?: '.' | ',' }
+): string {
+  const sep = options?.decimalSeparator ?? '.';
+  if (!Number.isFinite(amount) || amount <= 0) return '—';
+  const rounded = Math.round(amount);
+  if (rounded >= 1_000_000) {
+    if (rounded % 1_000_000 === 0) return `${rounded / 1_000_000}tr`;
+    if (rounded % 1_000 === 0) {
+      const trExact = (rounded / 1_000_000).toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+      return `${sep === ',' ? trExact.replace('.', ',') : trExact}tr`;
+    }
+    return `${rounded.toLocaleString('vi-VN')}đ`;
+  }
+  if (rounded % 1_000 === 0) {
+    return `${rounded / 1_000}k`;
+  }
+  return `${rounded.toLocaleString('vi-VN')}đ`;
+}
+
+/**
  * Computes the true lowest and highest ticket price across the show's active tiers.
  */
 export function getShowPriceRange(show: Pick<ShowEvent, 'tierPrices' | 'activeTiers'>): {

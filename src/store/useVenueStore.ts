@@ -791,8 +791,33 @@ function enqueueCartMutation(task: () => Promise<void>): Promise<void> {
         : [];
       const nextCart =
         evicted.length > 0 ? s.cartSeatIds.filter((id) => !evicted.includes(id)) : s.cartSeatIds;
+      const hasLiveTierPatch =
+        (serverState.tierPrices && Object.keys(serverState.tierPrices).length > 0) ||
+        (serverState.activeTiers && serverState.activeTiers.length > 0) ||
+        (serverState.tierColors && Object.keys(serverState.tierColors).length > 0);
+      const nextShows = hasLiveTierPatch
+        ? s.shows.map((sh) => {
+            if (sh.id !== showId) return sh;
+            const mergedTierPrices = serverState.tierPrices
+              ? { ...sh.tierPrices, ...serverState.tierPrices }
+              : sh.tierPrices;
+            const mergedTierColors = serverState.tierColors
+              ? { ...(sh.tierColors ?? {}), ...serverState.tierColors }
+              : sh.tierColors;
+            return {
+              ...sh,
+              tierPrices: mergedTierPrices,
+              baseTierPrices: { ...mergedTierPrices },
+              ...(serverState.activeTiers && serverState.activeTiers.length > 0
+                ? { activeTiers: serverState.activeTiers }
+                : {}),
+              ...(mergedTierColors ? { tierColors: mergedTierColors } : {}),
+            };
+          })
+        : s.shows;
       return {
         backendConnected: true,
+        shows: nextShows,
         seatStatusesByShow: {
           ...s.seatStatusesByShow,
           [showId]: nextStatuses,

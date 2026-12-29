@@ -2,6 +2,7 @@ import { ALL_SEATS } from '@/data/seatsData';
 import type { ShowEvent, TicketTier } from '@/types/venue';
 import { assetUrl } from '@/utils/assetUrl';
 import {
+  formatExactCompactVnd,
   getShowActiveTiers,
   getShowTierColor,
   resolveOfficialTamDaoTier,
@@ -212,12 +213,7 @@ export function formatVndShort(amount: number): string {
 }
 
 export function formatVndK(amount: number): string {
-  if (!Number.isFinite(amount) || amount <= 0) return '—';
-  if (amount >= 1_000_000) {
-    const tr = amount / 1_000_000;
-    return `${Number.isInteger(tr) ? tr : tr.toFixed(1).replace('.', ',')}tr`;
-  }
-  return `${Math.round(amount / 1000)}k`;
+  return formatExactCompactVnd(amount, { decimalSeparator: ',' });
 }
 
 export function adaptLiveShowsForV30(rawShows: ShowEvent[]): {

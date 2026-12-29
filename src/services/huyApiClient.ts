@@ -1289,13 +1289,23 @@ export async function huyGetSeatMap(showId: string): Promise<{
   showId: string;
   statuses: Record<string, SeatStatus>;
   overrides: SeatOverrideRecord[];
+  tierPrices?: Partial<Record<TicketTier, number>>;
+  activeTiers?: TicketTier[];
+  tierColors?: Partial<Record<TicketTier, string>>;
 }> {
   const payload = await huyRequest<HuySeatMapPayload>(`/shows/${encodeURIComponent(showId)}/seat-map`);
   const reg = getOrCreateRegistry(showId);
 
   const configuredTiers: TicketTier[] = [];
+  const liveTierPrices: Partial<Record<TicketTier, number>> = {};
+  const liveTierColors: Partial<Record<TicketTier, string>> = {};
   for (const t of payload.tiers ?? []) {
-    reg.baseTierPrices[t.code] = Number(t.priceVnd);
+    const p = Number(t.priceVnd);
+    reg.baseTierPrices[t.code] = p;
+    liveTierPrices[t.code] = p;
+    if (typeof t.colorHex === 'string' && /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(t.colorHex.trim())) {
+      liveTierColors[t.code] = t.colorHex.trim();
+    }
     if (!configuredTiers.includes(t.code)) {
       configuredTiers.push(t.code);
     }
@@ -1347,7 +1357,14 @@ export async function huyGetSeatMap(showId: string): Promise<{
     }
   }
 
-  return { showId, statuses, overrides };
+  return {
+    showId,
+    statuses,
+    overrides,
+    ...(Object.keys(liveTierPrices).length > 0 ? { tierPrices: liveTierPrices } : {}),
+    ...(configuredTiers.length > 0 ? { activeTiers: reg.activeTiers } : {}),
+    ...(Object.keys(liveTierColors).length > 0 ? { tierColors: liveTierColors } : {}),
+  };
 }
 
 /** Step 2b: GET /api/v1/shows/:showId/seats — lightweight resync after reconnect */

@@ -10,6 +10,7 @@ import {
 import { useVenueStore } from '@/store/useVenueStore';
 import { assetUrl } from '@/utils/assetUrl';
 import {
+  formatExactCompactVnd,
   getEffectiveSeatPricing,
   getOfficialPresetDisplayName,
   getShowActiveTiers,
@@ -1691,11 +1692,7 @@ export function InteractiveSeatMap2D({
           {/* Clickable 1-line Tier Filter Chips */}
           {activeTiers.map((tier) => {
             const price = show.tierPrices[tier];
-            const priceK = Math.round(price / 1000);
-            const priceLabel =
-              priceK >= 1000
-                ? `${(priceK / 1000).toFixed(priceK % 1000 === 0 ? 0 : 1)}tr`
-                : `${priceK}k`;
+            const priceLabel = formatExactCompactVnd(price);
             const isSelected = filterTier === tier;
             const isDimmed = filterTier !== 'ALL' && !isSelected;
             return (
@@ -1781,7 +1778,6 @@ export function InteractiveSeatMap2D({
               <div className={`border-t border-white/10 grid ${gridColsClass} shrink-0 gap-1 px-2.5 py-2 bg-[#060F28]/95`}>
                 {activeTiers.map((tier) => {
                   const price = show.tierPrices[tier];
-                  const priceK = Math.round(price / 1000);
                   const isSelected = filterTier === tier;
                   const isDimmed = filterTier !== 'ALL' && !isSelected;
                   return (
@@ -1805,9 +1801,7 @@ export function InteractiveSeatMap2D({
                         </span>
                       </div>
                       <span className="text-[9.5px] font-semibold pl-4 mt-0.5 text-[#F9DE91] leading-none truncate">
-                        {priceK >= 1000
-                          ? `${(priceK / 1000).toFixed(priceK % 1000 === 0 ? 0 : 1)}tr`
-                          : `${priceK}k`}
+                        {formatExactCompactVnd(price)}
                       </span>
                     </button>
                   );

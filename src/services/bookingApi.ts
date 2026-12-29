@@ -77,6 +77,9 @@ export interface ServerShowState {
   showId: string;
   statuses: Record<string, SeatStatus>;
   overrides?: SeatOverrideRecord[];
+  tierPrices?: Partial<Record<TicketTier, number>>;
+  activeTiers?: TicketTier[];
+  tierColors?: Partial<Record<TicketTier, string>>;
   clientId?: string;
 }
 

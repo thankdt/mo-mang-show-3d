@@ -980,7 +980,9 @@ export function RightBookingSidebar({
               <div className="text-[10px] text-white/60 truncate">
                 {cartSeatIds.length > 0
                   ? `Tạm tính (${cartSeatIds.length} ghế)`
-                  : 'Chạm ghế trên sơ đồ • Từ'}
+                  : activeSeat
+                    ? `Giá ghế đang xem (${activeSeat.id})`
+                    : 'Chạm ghế trên sơ đồ • Giá từ'}
               </div>
               <div className="text-[16px] font-bold text-[#F9DE91] tracking-tight truncate">
                 {displayPrice.toLocaleString('vi-VN')}đ
