@@ -140,6 +140,8 @@ export function BookingModal() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [completedOrder, setCompletedOrder] = useState<BookingOrder | null>(null);
+  const [visibleTicketCount, setVisibleTicketCount] = useState(6);
+  const [ticketSeatFilter, setTicketSeatFilter] = useState('');
   const [now, setNow] = useState(Date.now());
   const expiredQrTriggeredRef = useRef<string | null>(null);
 
@@ -251,6 +253,8 @@ export function BookingModal() {
       setVoucherInput('');
       setVoucherMsg(null);
       setUpcomingPromoHint(null);
+      setVisibleTicketCount(6);
+      setTicketSeatFilter('');
     }
   }, [completedOrder]);
 
@@ -757,38 +761,114 @@ export function BookingModal() {
                   />
                 )}
 
-                {/* N INDIVIDUAL GATE ENTRY TICKETS */}
-                <div className="flex items-center gap-2 pt-1 text-xs font-bold uppercase tracking-wider text-[#F9DE91]">
-                  <Ticket className="w-4 h-4" />
-                  <span>
-                    Danh sách {issuedTickets.length} Vé Vào Cổng (mỗi khách 01 vé · quét 01 lần)
-                  </span>
+                {/* N INDIVIDUAL GATE ENTRY TICKETS (paginated + searchable so 60–100+ ticket orders stay silky-smooth on mobile Safari!) */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#F9DE91]">
+                    <Ticket className="w-4 h-4 shrink-0" />
+                    <span>
+                      Danh sách {issuedTickets.length} Vé Vào Cổng (mỗi khách 01 vé · quét 01 lần)
+                    </span>
+                  </div>
+                  {completedOrder.orderA4DownloadUrl && issuedTickets.length > 4 && (
+                    <a
+                      href={completedOrder.orderA4DownloadUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1.5 rounded-xl bg-[#E8B951]/25 hover:bg-[#E8B951]/35 border border-[#E8B951]/55 text-[11px] font-bold text-[#F9DE91] inline-flex items-center gap-1.5"
+                    >
+                      <FileText className="w-3.5 h-3.5" /> Tải trọn bộ {issuedTickets.length} vé A4 (PDF)
+                    </a>
+                  )}
                 </div>
-                {issuedTickets.map((t) => {
-                  const matchedShow = shows.find((s) => s.id === completedOrder.showId) ?? show;
-                  return (
-                    <MoMangETicketCard
-                      key={t.ticketCode}
-                      ticket={t}
-                      showTitle={completedOrder.showTitle}
-                      showDate={completedOrder.showDateLabel}
-                      showTime={completedOrder.showTimeLabel}
-                      venue={matchedShow?.venue}
-                      posterImage={matchedShow?.posterImage}
-                      showTerms={issuedTickets.length === 1}
-                      hidePerTicketDrinkStub={Boolean(completedBeverageVoucher)}
-                      orderBeverageSummary={
-                        completedBeverageVoucher
-                          ? {
-                              voucherCode: completedBeverageVoucher.voucherCode,
-                              totalQuantity: completedBeverageVoucher.totalQuantity,
-                              seatCount: completedBeverageVoucher.seatCount,
-                            }
-                          : null
-                      }
+
+                {issuedTickets.length > 8 && (
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input
+                      type="text"
+                      value={ticketSeatFilter}
+                      onChange={(e) => {
+                        setTicketSeatFilter(e.target.value);
+                        setVisibleTicketCount(12);
+                      }}
+                      placeholder="Tìm nhanh theo mã ghế (VD: A1-05, B4, E0)..."
+                      className="flex-1 px-3 py-2 rounded-xl bg-black/45 border border-white/15 text-xs text-white placeholder:text-white/40 focus:border-[#E8B951] outline-none"
                     />
+                    <span className="text-[11px] text-white/65 shrink-0">
+                      Khuyên dùng nút <strong>Tải trọn bộ vé A4 (PDF)</strong> cho đơn đoàn lớn.
+                    </span>
+                  </div>
+                )}
+
+                {(() => {
+                  const q = ticketSeatFilter.trim().toLowerCase();
+                  const filteredTickets = q
+                    ? issuedTickets.filter(
+                        (t) =>
+                          t.seatId.toLowerCase().includes(q) ||
+                          t.ticketCode.toLowerCase().includes(q) ||
+                          t.zoneLabel.toLowerCase().includes(q)
+                      )
+                    : issuedTickets;
+                  const slicedTickets = filteredTickets.slice(0, visibleTicketCount);
+                  const remaining = Math.max(0, filteredTickets.length - slicedTickets.length);
+                  const matchedShow = shows.find((s) => s.id === completedOrder.showId) ?? show;
+                  const isBulkOrder = issuedTickets.length > 4;
+
+                  return (
+                    <>
+                      {slicedTickets.map((t) => (
+                        <MoMangETicketCard
+                          key={t.ticketCode}
+                          ticket={t}
+                          showTitle={completedOrder.showTitle}
+                          showDate={completedOrder.showDateLabel}
+                          showTime={completedOrder.showTimeLabel}
+                          venue={matchedShow?.venue}
+                          posterImage={matchedShow?.posterImage}
+                          showTerms={issuedTickets.length === 1}
+                          hidePerTicketDrinkStub={Boolean(completedBeverageVoucher)}
+                          disableAutoPreRender={isBulkOrder}
+                          orderBeverageSummary={
+                            completedBeverageVoucher
+                              ? {
+                                  voucherCode: completedBeverageVoucher.voucherCode,
+                                  totalQuantity: completedBeverageVoucher.totalQuantity,
+                                  seatCount: completedBeverageVoucher.seatCount,
+                                }
+                              : null
+                          }
+                        />
+                      ))}
+
+                      {filteredTickets.length === 0 && (
+                        <div className="rounded-xl bg-white/[0.04] border border-white/10 p-4 text-center text-xs text-white/65">
+                          Không tìm thấy vé nào khớp với &ldquo;{ticketSeatFilter}&rdquo;.
+                        </div>
+                      )}
+
+                      {remaining > 0 && (
+                        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setVisibleTicketCount((c) => c + 10)}
+                            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-[#F9DE91] cursor-pointer"
+                          >
+                            Xem thêm {Math.min(10, remaining)} vé (còn {remaining} vé)
+                          </button>
+                          {remaining <= 20 && (
+                            <button
+                              type="button"
+                              onClick={() => setVisibleTicketCount(filteredTickets.length)}
+                              className="px-3.5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/15 text-xs font-semibold text-white/80 cursor-pointer"
+                            >
+                              Hiện tất cả ({filteredTickets.length})
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </>
                   );
-                })}
+                })()}
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
@@ -900,7 +980,11 @@ export function BookingModal() {
                 {cartSeatIds.length === 0 ? (
                   <div className="text-xs text-[#A1A8B3]">Chưa có ghế nào trong giỏ vé.</div>
                 ) : (
-                  <div className="divide-y divide-white/5">
+                  <div
+                    className={`divide-y divide-white/5 ${
+                      cartSeatIds.length > 6 ? 'max-h-[210px] sm:max-h-[240px] overflow-y-auto pr-1' : ''
+                    }`}
+                  >
                     {cartSeatIds.map((id) => {
                       const seat = SEATS_BY_ID[id];
                       if (!seat) return null;

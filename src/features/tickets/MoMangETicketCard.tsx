@@ -41,6 +41,8 @@ export interface MoMangETicketCardProps {
   theme?: 'dark' | 'light';
   /** When true, hides the per-ticket drink coupon (using 1 single order-level OrderBeverageVoucherCard instead). */
   hidePerTicketDrinkStub?: boolean;
+  /** When true, skips eager 1080×1160 canvas JPEG pre-rendering on mount (prevents mobile Safari OOM on bulk 20–100+ ticket orders). */
+  disableAutoPreRender?: boolean;
   /** Optional summary of the shared order-level beverage voucher shown as a subtle footer note. */
   orderBeverageSummary?: {
     voucherCode: string;
@@ -785,6 +787,7 @@ export function MoMangETicketCard({
   compact = false,
   theme = 'dark',
   hidePerTicketDrinkStub = false,
+  disableAutoPreRender = false,
   orderBeverageSummary = null,
 }: MoMangETicketCardProps) {
   const isLightSurface = theme === 'light';
@@ -808,20 +811,21 @@ export function MoMangETicketCard({
 
   useEffect(() => {
     let active = true;
-    void Promise.all([
-      QRCode.toDataURL(ticket.qrPayload || ticket.ticketCode, {
-        width: 320,
-        margin: 1,
-        errorCorrectionLevel: 'H',
-        color: { dark: '#0F172A', light: '#FFFFFF' },
-      }),
-      QRCode.toDataURL(beverageCode, {
-        width: 240,
-        margin: 1,
-        errorCorrectionLevel: 'M',
-        color: { dark: '#78350F', light: '#FFFFFF' },
-      }),
-    ]).then(([eq, dq]) => {
+    const entryPromise = QRCode.toDataURL(ticket.qrPayload || ticket.ticketCode, {
+      width: 320,
+      margin: 1,
+      errorCorrectionLevel: 'H',
+      color: { dark: '#0F172A', light: '#FFFFFF' },
+    });
+    const drinkPromise = hidePerTicketDrinkStub
+      ? Promise.resolve('')
+      : QRCode.toDataURL(beverageCode, {
+          width: 240,
+          margin: 1,
+          errorCorrectionLevel: 'M',
+          color: { dark: '#78350F', light: '#FFFFFF' },
+        });
+    void Promise.all([entryPromise, drinkPromise]).then(([eq, dq]) => {
       if (!active) return;
       setEntryQrUrl(eq);
       setDrinkQrUrl(dq);
@@ -829,10 +833,20 @@ export function MoMangETicketCard({
     return () => {
       active = false;
     };
-  }, [ticket.qrPayload, ticket.ticketCode, beverageCode]);
+  }, [ticket.qrPayload, ticket.ticketCode, beverageCode, hidePerTicketDrinkStub]);
 
   const buildTicketPhoto = useCallback(async (): Promise<PreparedJpegPhoto | null> => {
-    if (!entryQrUrl || !drinkQrUrl) return null;
+    if (!entryQrUrl) return null;
+    const resolvedDrinkQr =
+      drinkQrUrl ||
+      (hidePerTicketDrinkStub
+        ? ''
+        : await QRCode.toDataURL(beverageCode, {
+            width: 240,
+            margin: 1,
+            errorCorrectionLevel: 'M',
+            color: { dark: '#78350F', light: '#FFFFFF' },
+          }));
     return buildOfficialTicketJpeg({
       ticket,
       showTitle,
@@ -841,7 +855,7 @@ export function MoMangETicketCard({
       venue,
       posterImage,
       entryQrUrl,
-      drinkQrUrl,
+      drinkQrUrl: resolvedDrinkQr,
       hidePerTicketDrinkStub,
       orderBeverageSummary,
     });
@@ -854,16 +868,17 @@ export function MoMangETicketCard({
     posterImage,
     entryQrUrl,
     drinkQrUrl,
+    beverageCode,
     hidePerTicketDrinkStub,
     orderBeverageSummary,
   ]);
 
-  // Pre-render ticket JPEG ahead of time so iOS Safari `navigator.share({ files })` runs
-  // synchronously inside the tap gesture without losing transient user activation!
+  // Pre-render ticket JPEG ahead of time ONLY for small orders (<= 4 tickets) so iOS Safari
+  // never allocates 60× 1080×1160 canvas bitmaps simultaneously (~300MB RAM OOM on bulk orders!).
   useEffect(() => {
     let active = true;
     preparedTicketRef.current = null;
-    if (!entryQrUrl || !drinkQrUrl) return;
+    if (disableAutoPreRender || !entryQrUrl || (!hidePerTicketDrinkStub && !drinkQrUrl)) return;
     void buildTicketPhoto()
       .then((photo) => {
         if (active && photo) {
@@ -876,10 +891,10 @@ export function MoMangETicketCard({
     return () => {
       active = false;
     };
-  }, [entryQrUrl, drinkQrUrl, buildTicketPhoto]);
+  }, [disableAutoPreRender, entryQrUrl, drinkQrUrl, hidePerTicketDrinkStub, buildTicketPhoto]);
 
   const handleDownloadPng = async () => {
-    if (!entryQrUrl || !drinkQrUrl || downloadingPng) return;
+    if (!entryQrUrl || (!hidePerTicketDrinkStub && !drinkQrUrl) || downloadingPng) return;
     setDownloadingPng(true);
     try {
       const prepared = preparedTicketRef.current ?? (await buildTicketPhoto());
@@ -908,7 +923,7 @@ export function MoMangETicketCard({
   };
 
   const handlePrintPdf = () => {
-    if (!entryQrUrl || !drinkQrUrl) return;
+    if (!entryQrUrl || (!hidePerTicketDrinkStub && !drinkQrUrl)) return;
     openPrintableTicketPdf({
       ticket,
       showTitle,
@@ -917,7 +932,7 @@ export function MoMangETicketCard({
       venue,
       posterImage,
       entryQrUrl,
-      drinkQrUrl,
+      drinkQrUrl: drinkQrUrl || '',
       hidePerTicketDrinkStub,
       orderBeverageSummary,
     });

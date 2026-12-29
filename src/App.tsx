@@ -1,5 +1,6 @@
-import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
+import { Component, type ComponentType, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, CreditCard, ExternalLink, Minimize2, QrCode, ShieldCheck } from 'lucide-react';
+import { isChunkLoadError, triggerSafeChunkReload } from '@/utils/chunkRecovery';
 import { MobileExperience } from '@/components/layout/MobileExperience';
 import { FloatingSupportWidget } from '@/components/ui/FloatingSupportWidget';
 import { LoadingOverlay } from '@/components/ui/LoadingOverlay';
@@ -35,65 +36,84 @@ import {
 } from '@/utils/showUrl';
 import { isStaticDemoHost } from '@/services/bookingApi';
 
+function lazyWithRetry<T extends ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+) {
+  return lazy(() =>
+    factory().catch(async (err) => {
+      if (isChunkLoadError(err)) {
+        // Retry once cleanly before triggering a single safe reload (which recovers all held seats)
+        try {
+          return await factory();
+        } catch (retryErr) {
+          triggerSafeChunkReload();
+          throw retryErr;
+        }
+      }
+      throw err;
+    })
+  );
+}
+
 // Lazy-load the 1.4MB Three.js/R3F 3D engine so Mobile & Desktop UI + Show Posters paint instantaneously (< 0.2s)!
-const MoMangCanvas = lazy(() =>
+const MoMangCanvas = lazyWithRetry(() =>
   import('@/scene/MoMangCanvas').then((m) => ({ default: m.MoMangCanvas }))
 );
 
 // Lazy-load Desktop-only & post-selection UI chunks so Mobile initial boot only parses the lightweight Show Picker!
-const TopNavBar = lazy(() =>
+const TopNavBar = lazyWithRetry(() =>
   import('@/components/layout/TopNavBar').then((m) => ({ default: m.TopNavBar }))
 );
-const BottomPresetStrip = lazy(() =>
+const BottomPresetStrip = lazyWithRetry(() =>
   import('@/components/layout/BottomPresetStrip').then((m) => ({ default: m.BottomPresetStrip }))
 );
-const RightBookingSidebar = lazy(() =>
+const RightBookingSidebar = lazyWithRetry(() =>
   import('@/components/layout/RightBookingSidebar').then((m) => ({ default: m.RightBookingSidebar }))
 );
-const SeatViewHud = lazy(() =>
+const SeatViewHud = lazyWithRetry(() =>
   import('@/features/seat-view/SeatViewHud').then((m) => ({ default: m.SeatViewHud }))
 );
-const InteractiveSeatMap2D = lazy(() =>
+const InteractiveSeatMap2D = lazyWithRetry(() =>
   import('@/features/seat-map/InteractiveSeatMap2D').then((m) => ({ default: m.InteractiveSeatMap2D }))
 );
 
 // Lazy-load heavy non-initial modals & editorial views (defers qrcode + 2nd WebGL Canvas until opened!)
-const SecondaryViews = lazy(() =>
+const SecondaryViews = lazyWithRetry(() =>
   import('@/components/pages/SecondaryViews').then((m) => ({ default: m.SecondaryViews }))
 );
-const BookingModal = lazy(() =>
+const BookingModal = lazyWithRetry(() =>
   import('@/features/booking/BookingModal').then((m) => ({ default: m.BookingModal }))
 );
-const SeatComparisonModal = lazy(() =>
+const SeatComparisonModal = lazyWithRetry(() =>
   import('@/features/comparison/SeatComparisonModal').then((m) => ({ default: m.SeatComparisonModal }))
 );
-const AdminPortal = lazy(() =>
+const AdminPortal = lazyWithRetry(() =>
   import('@/features/admin/AdminPortal').then((m) => ({ default: m.AdminPortal }))
 );
-const SellerPortalModal = lazy(() =>
+const SellerPortalModal = lazyWithRetry(() =>
   import('@/features/seller/SellerPortalModal').then((m) => ({ default: m.SellerPortalModal }))
 );
-const MomangLandingV30 = lazy(() =>
+const MomangLandingV30 = lazyWithRetry(() =>
   import('@/features/momang-landing-v30/MomangLandingV30').then((m) => ({
     default: m.MomangLandingV30,
   }))
 );
-const MomangScheduleV30 = lazy(() =>
+const MomangScheduleV30 = lazyWithRetry(() =>
   import('@/features/momang-landing-v30/MomangScheduleV30').then((m) => ({
     default: m.MomangScheduleV30,
   }))
 );
-const MomangPolicyV30 = lazy(() =>
+const MomangPolicyV30 = lazyWithRetry(() =>
   import('@/features/momang-landing-v30/MomangPolicyV30').then((m) => ({
     default: m.MomangPolicyV30,
   }))
 );
-const MomangRulesV30 = lazy(() =>
+const MomangRulesV30 = lazyWithRetry(() =>
   import('@/features/momang-landing-v30/MomangRulesV30').then((m) => ({
     default: m.MomangRulesV30,
   }))
 );
-const MomangBlogV30 = lazy(() =>
+const MomangBlogV30 = lazyWithRetry(() =>
   import('@/features/momang-landing-v30/MomangBlogV30').then((m) => ({
     default: m.MomangBlogV30,
   }))
@@ -1559,7 +1579,18 @@ export function App() {
         </Suspense>
       )}
       {!isAnyPreview && isBookingModalOpen && (
-        <Suspense fallback={null}>
+        <Suspense
+          fallback={
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-6">
+              <div className="rounded-2xl bg-[#0D1526] border border-[#E8B951]/45 px-6 py-4 text-center shadow-2xl">
+                <div className="w-6 h-6 mx-auto mb-2 rounded-full border-2 border-[#E8B951] border-t-transparent animate-spin" />
+                <div className="text-xs font-semibold text-[#F9DE91]">
+                  Đang mở khung xác nhận &amp; thanh toán...
+                </div>
+              </div>
+            </div>
+          }
+        >
           <BookingModal />
         </Suspense>
       )}

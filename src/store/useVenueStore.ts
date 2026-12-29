@@ -275,7 +275,16 @@ function isInitialAdminRoute(): boolean {
   return window.location.pathname === '/admin' || window.location.hash === '#admin';
 }
 
-export const useVenueStore = create<VenueState>((set, get) => ({
+// Serialize seat hold / release mutations sequentially so rapid taps (e.g. picking 60 seats quickly)
+// never race each other on the same expectedTabVersion or drop clicks.
+let cartMutationChain: Promise<void> = Promise.resolve();
+function enqueueCartMutation(task: () => Promise<void>): Promise<void> {
+  const next = cartMutationChain.then(task, task);
+  cartMutationChain = next.catch(() => undefined);
+  return next;
+}
+
+  export const useVenueStore = create<VenueState>((set, get) => ({
   activeNav: isInitialAdminRoute() ? 'admin' : 'seats',
   sidebarTab: 'map',
   isMapPanelOpen: false,
@@ -970,91 +979,101 @@ export const useVenueStore = create<VenueState>((set, get) => ({
   setHoveredSeat: (seatId) => set({ hoveredSeatId: seatId }),
   setHoveredZoneId: (zoneId) => set({ hoveredZoneId: zoneId }),
 
-  toggleSeatInCart: async (seatId) => {
-    const state = get();
-    const seat = SEATS_BY_ID[seatId];
-    if (!seat) return;
+  toggleSeatInCart: (seatId) =>
+    enqueueCartMutation(async () => {
+      const state = get();
+      const seat = SEATS_BY_ID[seatId];
+      if (!seat) return;
 
-    const showId = state.selectedShowId;
-    const currentShow = state.shows.find((x) => x.id === showId);
-    if (currentShow) {
-      const lc = getShowLifecycle(currentShow);
-      if (lc.isClosed) {
-        set({ toastMessage: lc.noticeText || 'Suất diễn này hiện đã đóng mở bán.' });
-        return;
+      const showId = state.selectedShowId;
+      const currentShow = state.shows.find((x) => x.id === showId);
+      if (currentShow) {
+        const lc = getShowLifecycle(currentShow);
+        if (lc.isClosed) {
+          set({ toastMessage: lc.noticeText || 'Suất diễn này hiện đã đóng mở bán.' });
+          return;
+        }
       }
-    }
-    const statusMap = state.seatStatusesByShow[showId] ?? {};
-    const isInCart = state.cartSeatIds.includes(seatId);
+      const statusMap = state.seatStatusesByShow[showId] ?? {};
+      const isInCart = state.cartSeatIds.includes(seatId);
 
-    if (isInCart) {
-      await get().removeSeatFromCart(seatId);
-      return;
-    }
-
-    const currentStatus = statusMap[seatId] ?? 'available';
-    if (currentStatus !== 'available') {
-      set({
-        toastMessage: `Ghế ${seatId} hiện không khả dụng (${
-          currentStatus === 'sold'
-            ? 'Đã bán'
-            : currentStatus === 'reserved'
-              ? 'Đang được giữ chỗ'
-              : 'Tạm khóa'
-        }).`,
-      });
-      return;
-    }
-
-    // Unlimited seats per order: customers can book as many available seats as desired
-    const nextCart = [...state.cartSeatIds, seatId];
-    const holdRes = await requestSeatHold(showId, nextCart);
-    if (!holdRes.ok) {
-      if (holdRes.tabVersionConflict && holdRes.syncedHold) {
+      if (isInCart) {
+        const nextCart = state.cartSeatIds.filter((id) => id !== seatId);
+        await releaseSeatHold(showId, [seatId]);
         set({
-          cartSeatIds: holdRes.syncedHold.seatCodes,
-          holdExpiresAt: holdRes.syncedHold.expiresAt,
-          toastMessage: holdRes.error || 'Giỏ ghế đã được đồng bộ từ tab khác.',
+          cartSeatIds: nextCart,
+          holdExpiresAt: nextCart.length > 0 ? get().holdExpiresAt : null,
+          toastMessage: `Đã bỏ ghế ${seatId} khỏi giỏ vé.`,
         });
         return;
       }
-      if (holdRes.conflictSeats && holdRes.conflictSeats.length > 0) {
-        void get().syncServerShowState(showId, { lightweightResync: true });
+
+      const currentStatus = statusMap[seatId] ?? 'available';
+      if (currentStatus !== 'available') {
+        set({
+          toastMessage: `Ghế ${seatId} hiện không khả dụng (${
+            currentStatus === 'sold'
+              ? 'Đã bán'
+              : currentStatus === 'reserved'
+                ? 'Đang được giữ chỗ'
+                : 'Tạm khóa'
+          }).`,
+        });
+        return;
       }
+
+      // Unlimited seats per order: customers can book as many available seats as desired
+      const nextCart = [...state.cartSeatIds, seatId];
+      const holdRes = await requestSeatHold(showId, nextCart);
+      if (!holdRes.ok) {
+        if (holdRes.tabVersionConflict && holdRes.syncedHold) {
+          set({
+            cartSeatIds: holdRes.syncedHold.seatCodes,
+            holdExpiresAt: holdRes.syncedHold.expiresAt,
+            toastMessage: holdRes.error || 'Giỏ ghế đã được đồng bộ từ tab khác.',
+          });
+          return;
+        }
+        if (holdRes.conflictSeats && holdRes.conflictSeats.length > 0) {
+          void get().syncServerShowState(showId, { lightweightResync: true });
+        }
+        set({
+          toastMessage:
+            holdRes.error ||
+            `Ghế ${holdRes.conflictSeats?.join(', ') || seatId} vừa được khách khác giữ chỗ.`,
+        });
+        return;
+      }
+
       set({
-        toastMessage:
-          holdRes.error ||
-          `Ghế ${holdRes.conflictSeats?.join(', ') || seatId} vừa được khách khác giữ chỗ.`,
+        activeSeatId: seatId,
+        cartSeatIds: holdRes.heldSeats && holdRes.heldSeats.length > 0 ? holdRes.heldSeats : nextCart,
+        holdExpiresAt: holdRes.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
+        toastMessage: `Đã thêm ghế ${seatId} (${seat.tier}) vào giỏ vé.`,
       });
-      return;
-    }
+    }),
 
-    set({
-      activeSeatId: seatId,
-      cartSeatIds: holdRes.heldSeats && holdRes.heldSeats.length > 0 ? holdRes.heldSeats : nextCart,
-      holdExpiresAt: holdRes.expiresAt ?? Date.now() + VENUE_CONFIG.seatHoldDurationSeconds * 1000,
-      toastMessage: `Đã thêm ghế ${seatId} (${seat.tier}) vào giỏ vé.`,
-    });
-  },
+  removeSeatFromCart: (seatId) =>
+    enqueueCartMutation(async () => {
+      const state = get();
+      if (!state.cartSeatIds.includes(seatId)) return;
+      const nextCart = state.cartSeatIds.filter((id) => id !== seatId);
+      await releaseSeatHold(state.selectedShowId, [seatId]);
+      set({
+        cartSeatIds: nextCart,
+        holdExpiresAt: nextCart.length > 0 ? get().holdExpiresAt : null,
+        toastMessage: `Đã bỏ ghế ${seatId} khỏi giỏ vé.`,
+      });
+    }),
 
-  removeSeatFromCart: async (seatId) => {
-    const state = get();
-    const nextCart = state.cartSeatIds.filter((id) => id !== seatId);
-    await releaseSeatHold(state.selectedShowId, [seatId]);
-    set({
-      cartSeatIds: nextCart,
-      holdExpiresAt: nextCart.length > 0 ? state.holdExpiresAt : null,
-      toastMessage: `Đã bỏ ghế ${seatId} khỏi giỏ vé.`,
-    });
-  },
-
-  clearCart: async () => {
-    const state = get();
-    if (state.cartSeatIds.length > 0) {
-      await releaseAllSeatHolds(state.selectedShowId, state.cartSeatIds);
-    }
-    set({ cartSeatIds: [], holdExpiresAt: null, appliedVoucher: null, appliedVoucherInfo: null });
-  },
+  clearCart: () =>
+    enqueueCartMutation(async () => {
+      const state = get();
+      if (state.cartSeatIds.length > 0) {
+        await releaseAllSeatHolds(state.selectedShowId, state.cartSeatIds);
+      }
+      set({ cartSeatIds: [], holdExpiresAt: null, appliedVoucher: null, appliedVoucherInfo: null });
+    }),
 
   findAdjacentSeats: (count) => {
     const state = get();
