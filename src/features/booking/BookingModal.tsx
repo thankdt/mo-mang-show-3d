@@ -42,6 +42,7 @@ import {
   type AutoApplyVoucherResult,
   type PartnerDiscountInfo,
 } from '@/services/bookingApi';
+import { getSavedSellerSession } from '@/services/sellerPortalApi';
 import { useVenueStore } from '@/store/useVenueStore';
 import { getOrderBeverageCode } from '@/utils/code128';
 import { getEffectiveSeatPricing, getShowTierColor } from '@/utils/seatPricing';
@@ -116,6 +117,7 @@ export function BookingModal() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [sellerAccountEmail, setSellerAccountEmail] = useState<string | null>(null);
   const [voucherInput, setVoucherInput] = useState('');
   const [manualVoucherCode, setManualVoucherCode] = useState<string | null>(null);
   const [upcomingPromoHint, setUpcomingPromoHint] = useState<
@@ -181,6 +183,12 @@ export function BookingModal() {
       setPartnerDiscount(null);
       setServerTotals(null);
       return;
+    }
+    const savedSeller = getSavedSellerSession();
+    const sEmail = savedSeller?.email?.trim() || null;
+    setSellerAccountEmail(sEmail);
+    if (sEmail) {
+      setEmail((prev) => (prev.trim() ? prev : sEmail));
     }
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -1150,6 +1158,15 @@ export function BookingModal() {
                     value={email}
                     onChange={setEmail}
                   />
+                  {sellerAccountEmail && (
+                    <p className="mt-1 text-[10.5px] leading-snug text-emerald-300/90">
+                      {email.trim().toLowerCase() === sellerAccountEmail.toLowerCase()
+                        ? `Đang điền sẵn email tài khoản CTV (${sellerAccountEmail}) để tự động nhận vé — bạn có thể đổi sang email khách hàng nếu muốn.`
+                        : !email.trim()
+                          ? `Nếu để trống ô Email, vé điện tử sẽ tự động gửi về email tài khoản CTV (${sellerAccountEmail}).`
+                          : `Vé sẽ gửi về email vừa nhập (${email.trim()}).`}
+                    </p>
+                  )}
                 </div>
               </div>
 
