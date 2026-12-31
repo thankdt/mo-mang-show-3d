@@ -74,9 +74,9 @@ describe('Mơ Màng Show Digital Twin — 869-Seat & 44-Group Data Integrity', (
     expect(a2Seats[11].id).toBe('A2-12');
     expect(new Set(a1Seats.map((s) => s.zoneLabel))).toEqual(new Set(['A1']));
     expect(new Set(a2Seats.map((s) => s.zoneLabel))).toEqual(new Set(['A2']));
-    expect(new Set(a2Seats.map((s) => s.seatType))).toEqual(new Set(['orange-shell']));
+    expect(new Set(a2Seats.map((s) => s.seatType))).toEqual(new Set(['hammock-beanbag']));
     expect(new Set(a2Seats.map((s) => s.tier))).toEqual(new Set(['VVIP']));
-    expect(a2Seats[0].position.z).toBeCloseTo(2.25, 2);
+    expect(a2Seats[0].position.z).toBeCloseTo(4.12, 2);
     expect(a2Seats[0].map2D.y).toBeCloseTo(260.5, 1);
     expect(new Set(a1Seats.map((s) => s.rowIndex))).toEqual(new Set([0, 1]));
   });
@@ -155,10 +155,10 @@ describe('Mơ Màng Show Digital Twin — 869-Seat & 44-Group Data Integrity', (
     }
   });
 
-  it('exposes all 9 bottom camera presets (without zone-a2) and places hero stage pine clearly on stage left', () => {
-    expect(CAMERA_PRESETS.length).toBe(9);
+  it('exposes all 10 bottom camera presets (including zone-a1 & zone-a2) and places hero stage pine clearly on stage left', () => {
+    expect(CAMERA_PRESETS.length).toBe(10);
     expect(CAMERA_PRESETS.some((p) => p.id === 'zone-a1')).toBe(true);
-    expect(CAMERA_PRESETS.some((p) => p.id === 'zone-a2')).toBe(false);
+    expect(CAMERA_PRESETS.some((p) => p.id === 'zone-a2')).toBe(true);
     expect(VENUE_CONFIG.heroPines.length).toBeGreaterThanOrEqual(4);
     const stagePine = VENUE_CONFIG.heroPines.find((p) => p.id === 'pine-stage-hero');
     expect(stagePine).toBeDefined();

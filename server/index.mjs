@@ -31,13 +31,14 @@ if (fs.existsSync(ENV_PATH)) {
   }
 }
 
-import { DB_PATH } from './db.mjs';
+import { DB_PATH, db, serializeShowRow } from './db.mjs';
 import { extractUserFromTokenString } from './auth.mjs';
 import { buildCorsOptions, securityHeadersMiddleware } from './security.mjs';
 import { purgeExpiredLocksAndOrders, setBroadcaster } from './orderService.mjs';
 import { createPublicRouter } from './routes/publicRoutes.mjs';
 import { createAdminRouter } from './routes/adminRoutes.mjs';
 import { createCheckinRouter } from './routes/checkinRoutes.mjs';
+import { createOgPreviewSystem } from './og/ogMiddleware.mjs';
 
 const PORT = Number(process.env.PORT || 4001);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -123,16 +124,31 @@ app.use((req, res, next) => {
   next();
 });
 
-// In VPS production mode (when dist/ exists), serve the SPA frontend directly from Express too!
+// Dynamic Open Graph preview routes (/og/show/:slug.jpg, /og/blog/:slug.jpg) + SPA HTML meta injection
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
+const ogSystem = createOgPreviewSystem({
+  rootDir: ROOT_DIR,
+  publicOrigin: process.env.PUBLIC_BASE_URL || 'https://momangshow.vn',
+  apiBaseUrl: process.env.OG_API_BASE_URL || process.env.VITE_API_URL || '',
+  internalMediaOrigin: process.env.OG_INTERNAL_MEDIA_ORIGIN || '',
+  htmlPaths: [path.join(DIST_DIR, 'index.html'), path.join(ROOT_DIR, 'index.html')],
+  localShowLookup(slugOrId) {
+    const needle = String(slugOrId || '').trim().toLowerCase();
+    if (!needle) return null;
+    const row = db
+      .prepare('SELECT * FROM shows WHERE LOWER(slug) = ? OR LOWER(id) = ? LIMIT 1')
+      .get(needle, needle);
+    return row ? serializeShowRow(row) : null;
+  },
+});
+
+app.use('/og', ogSystem.router);
+
+// In VPS production mode (when dist/ exists), serve the SPA frontend directly from Express too!
 if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
   app.use('/assets', express.static(path.join(DIST_DIR, 'assets'), { maxAge: '365d', immutable: true }));
   app.use(express.static(DIST_DIR, { maxAge: '7d', index: false }));
-  app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api') || req.path.startsWith('/ws')) return next();
-    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.sendFile(path.join(DIST_DIR, 'index.html'));
-  });
+  app.get('*', ogSystem.handleSpaHtmlRequest);
 }
 
 const server = http.createServer(app);
