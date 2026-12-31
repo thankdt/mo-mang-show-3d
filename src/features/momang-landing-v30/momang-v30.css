@@ -5408,6 +5408,44 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
     font-size: 11.5px;
     line-height: 1.48;
   }
+  .mmv30-ft-support-card {
+    align-items: center;
+    text-align: center;
+    padding: 22px 20px 20px;
+    background:
+      radial-gradient(ellipse 78% 55% at 50% 0%, rgba(248, 200, 168, 0.12) 0%, transparent 68%),
+      rgba(21, 27, 59, 0.72);
+    border-color: rgba(248, 200, 168, 0.22);
+    box-shadow: 0 14px 36px rgba(4, 7, 20, 0.38);
+  }
+  .mmv30-ft-support-kicker {
+    letter-spacing: 0.2em;
+    margin-bottom: 6px;
+  }
+  .mmv30-ft-hotline {
+    font-size: 30px;
+    letter-spacing: 0.03em;
+    color: var(--v30-gold);
+  }
+  .mmv30-ft-support-row {
+    max-width: 280px;
+    margin: 6px auto 0;
+    line-height: 1.48;
+  }
+  .mmv30-ft-divider {
+    width: 100%;
+    margin: 15px 0;
+    background: linear-gradient(90deg, transparent, rgba(248, 200, 168, 0.3), transparent);
+  }
+  .mmv30-ft-trust-note {
+    max-width: 310px;
+    margin: 0 auto 16px;
+    text-align: center;
+  }
+  .mmv30-ft-ticket-btn {
+    background: linear-gradient(180deg, rgba(255, 251, 248, 0.12), rgba(255, 251, 248, 0.05));
+    border-color: rgba(248, 200, 168, 0.34);
+  }
   .mmv30-footer-bottom {
     padding-top: 16px;
     gap: 10px;
