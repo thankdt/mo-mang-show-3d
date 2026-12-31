@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useVenueStore } from '@/store/useVenueStore';
 import type { ShowEvent } from '@/types/venue';
+import type { ScheduleRouteCategory } from '@/utils/showUrl';
 import { MomangLiveSeatModal } from './MomangLiveSeatModal';
 import { MomangSocialLinks } from './MomangSocialLinks';
 import { adaptLiveShowsForV30, type V30ShowItem } from './v30Adapter';
 import './momang-v30.css';
 
 export interface MomangScheduleV30Props {
+  routeCategory?: ScheduleRouteCategory;
+  onChangeRouteCategory?: (category: ScheduleRouteCategory) => void;
   onBackHome: () => void;
   onSelectShow3D: (show: ShowEvent) => void;
   onOpenMyTickets: () => void;
@@ -42,6 +45,8 @@ function formatMonthHeading(monthKey: string): string {
  * Clicking ANY show launches directly into the 3D Stage seat picker for that exact show!
  */
 export function MomangScheduleV30({
+  routeCategory = 'all',
+  onChangeRouteCategory,
   onBackHome,
   onSelectShow3D,
   onOpenMyTickets,
@@ -56,22 +61,45 @@ export function MomangScheduleV30({
     [shows],
   );
 
-  const [category, setCategory] = useState<CategoryTab>('all');
+  const [category, setCategory] = useState<CategoryTab>(routeCategory);
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [quickMapShowId, setQuickMapShowId] = useState<string | null>(null);
+  const listingSectionRef = useRef<HTMLElement | null>(null);
+  const didMountRouteSyncRef = useRef(false);
 
-  // Page title & clean scroll reset (html/body.mmv30-active is managed centrally in App.tsx)
+  // Sync internal category state whenever routeCategory changes (e.g. Back/Forward browser buttons)
+  useEffect(() => {
+    setCategory(routeCategory);
+    setSelectedMonth('all');
+    setSearchQuery('');
+    if (didMountRouteSyncRef.current) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    } else {
+      didMountRouteSyncRef.current = true;
+    }
+  }, [routeCategory]);
+
+  // Dynamic page title & initial clean scroll reset
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = 'Toàn bộ lịch diễn — Mơ Màng Show Tam Đảo';
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    if (category === 'special') {
+      document.title = 'Show Đặc Biệt — Mơ Màng Show Tam Đảo';
+    } else if (category === 'regular') {
+      document.title = 'Show Thường Ngày — Mơ Màng Show Tam Đảo';
+    } else {
+      document.title = 'Toàn bộ lịch diễn — Mơ Màng Show Tam Đảo';
+    }
     return () => {
       document.title = prevTitle;
     };
+  }, [category]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
   }, []);
 
   useEffect(() => {
@@ -133,10 +161,41 @@ export function MomangScheduleV30({
   const hasActiveFilters =
     category !== 'all' || selectedMonth !== 'all' || searchQuery.trim().length > 0;
 
+  const isDedicatedCategoryPage = category === 'special' || category === 'regular';
+
+  const handleSelectStatCategory = (next: ScheduleRouteCategory) => {
+    const wasSameRoute = routeCategory === next && category === next;
+    setSelectedMonth('all');
+    setSearchQuery('');
+    setCategory(next);
+    if (next !== routeCategory) {
+      onChangeRouteCategory?.(next);
+    }
+    if (wasSameRoute && listingSectionRef.current) {
+      listingSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (next !== routeCategory) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    } else if (listingSectionRef.current) {
+      listingSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleSelectCategoryPill = (next: CategoryTab) => {
+    setCategory(next);
+    if (next === 'all' || next === 'special' || next === 'regular') {
+      if (next !== routeCategory) {
+        onChangeRouteCategory?.(next);
+      }
+    }
+  };
+
   const resetFilters = () => {
     setCategory('all');
     setSelectedMonth('all');
     setSearchQuery('');
+    if (routeCategory !== 'all') {
+      onChangeRouteCategory?.('all');
+    }
   };
 
   return (
@@ -175,8 +234,11 @@ export function MomangScheduleV30({
             </a>
             <a
               href="/lich-dien"
-              aria-current="location"
-              onClick={(e) => e.preventDefault()}
+              aria-current={routeCategory === 'all' ? 'location' : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                handleSelectStatCategory('all');
+              }}
             >
               Toàn bộ lịch diễn
             </a>
@@ -296,45 +358,100 @@ export function MomangScheduleV30({
 
       <main className="mmv30-starry mmv30-sched-main">
         {/* HERO HEADER & SPOTLIGHT SPECIAL SHOW */}
-        <section className="mmv30-sched-hero">
+        <section className={`mmv30-sched-hero${isDedicatedCategoryPage ? ' is-category-view' : ''}`}>
           <div className="mmv30-shell">
             <div className="mmv30-sched-hero-top">
               <div>
                 <button
                   type="button"
                   className="mmv30-sched-back-pill"
-                  onClick={onBackHome}
+                  onClick={() => {
+                    if (isDedicatedCategoryPage) {
+                      handleSelectStatCategory('all');
+                    } else {
+                      onBackHome();
+                    }
+                  }}
                 >
-                  ← Về trang chủ
+                  {isDedicatedCategoryPage ? '← Tất cả lịch diễn' : '← Về trang chủ'}
                 </button>
                 <p className="mmv30-kicker-accent mmv30-sched-kicker">
-                  LỊCH DIỄN CHÍNH THỨC · MƠ MÀNG SHOW TAM ĐẢO
+                  {category === 'special'
+                    ? '★ SHOW ĐẶC BIỆT · MƠ MÀNG SHOW TAM ĐẢO'
+                    : category === 'regular'
+                      ? 'ĐÊM NHẠC THƯỜNG NGÀY · MƠ MÀNG SHOW TAM ĐẢO'
+                      : 'LỊCH DIỄN CHÍNH THỨC · MƠ MÀNG SHOW TAM ĐẢO'}
                 </p>
-                <h1 className="mmv30-sched-h1">Toàn bộ lịch diễn</h1>
+                <h1 className="mmv30-sched-h1">
+                  {category === 'special'
+                    ? 'Show Đặc Biệt'
+                    : category === 'regular'
+                      ? 'Show Thường Ngày'
+                      : 'Toàn bộ lịch diễn'}
+                </h1>
                 <p className="mmv30-sched-lead">
-                  Chọn đêm nhạc bạn yêu thích để xem ngay <strong>sơ đồ 869 ghế 2D trực quan</strong>{' '}
-                  và chuyển sang <strong>Sơ Đồ 3D 360°</strong> bất cứ lúc nào trước khi đặt vé.
+                  {category === 'special' ? (
+                    <>
+                      Quy tụ các nghệ sĩ khách mời đặc biệt trên sân khấu mây Tam Đảo. Chọn đêm nhạc
+                      để xem <strong>sơ đồ 869 ghế 2D/3D trực quan</strong> và nhận vé QR ngay.
+                    </>
+                  ) : category === 'regular' ? (
+                    <>
+                      Những đêm nhạc gần gũi giữa thị trấn sương mù Tam Đảo. Chọn ngày yêu thích để
+                      xem <strong>sơ đồ 869 ghế 2D/3D</strong> và giữ chỗ ngồi đẹp nhất.
+                    </>
+                  ) : (
+                    <>
+                      Chọn đêm nhạc bạn yêu thích để xem ngay{' '}
+                      <strong>sơ đồ 869 ghế 2D trực quan</strong> và chuyển sang{' '}
+                      <strong>Sơ Đồ 3D 360°</strong> bất cứ lúc nào trước khi đặt vé.
+                    </>
+                  )}
                 </p>
               </div>
 
-              <div className="mmv30-sched-stats">
-                <div className="mmv30-sched-stat">
-                  <strong>{allItems.length}</strong>
-                  <span>Đêm nhạc mở bán</span>
-                </div>
-                <div className="mmv30-sched-stat">
-                  <strong>{specialShows.length}</strong>
-                  <span>Show Đặc Biệt</span>
-                </div>
-                <div className="mmv30-sched-stat">
-                  <strong>{regularShows.length}</strong>
-                  <span>Show Thường Ngày</span>
-                </div>
+              <div className="mmv30-sched-stats" role="navigation" aria-label="Chọn nhanh danh mục lịch diễn">
+                <button
+                  type="button"
+                  className={`mmv30-sched-stat${category === 'all' ? ' is-active' : ''}`}
+                  aria-pressed={category === 'all'}
+                  onClick={() => handleSelectStatCategory('all')}
+                >
+                  <div className="mmv30-sched-stat-top">
+                    <strong>{allItems.length}</strong>
+                    <span className="mmv30-sched-stat-arrow" aria-hidden="true">›</span>
+                  </div>
+                  <span className="mmv30-sched-stat-label">Đêm nhạc mở bán</span>
+                </button>
+                <button
+                  type="button"
+                  className={`mmv30-sched-stat${category === 'special' ? ' is-active' : ''}`}
+                  aria-pressed={category === 'special'}
+                  onClick={() => handleSelectStatCategory('special')}
+                >
+                  <div className="mmv30-sched-stat-top">
+                    <strong>{specialShows.length}</strong>
+                    <span className="mmv30-sched-stat-arrow" aria-hidden="true">›</span>
+                  </div>
+                  <span className="mmv30-sched-stat-label">Show Đặc Biệt</span>
+                </button>
+                <button
+                  type="button"
+                  className={`mmv30-sched-stat${category === 'regular' ? ' is-active' : ''}`}
+                  aria-pressed={category === 'regular'}
+                  onClick={() => handleSelectStatCategory('regular')}
+                >
+                  <div className="mmv30-sched-stat-top">
+                    <strong>{regularShows.length}</strong>
+                    <span className="mmv30-sched-stat-arrow" aria-hidden="true">›</span>
+                  </div>
+                  <span className="mmv30-sched-stat-label">Show Thường Ngày</span>
+                </button>
               </div>
             </div>
 
-            {/* Featured Nearest Special Show Spotlight */}
-            {spotlightShow && (
+            {/* Featured Nearest Special Show Spotlight (hidden on dedicated category sub-pages so filtered shows appear immediately!) */}
+            {spotlightShow && !isDedicatedCategoryPage && (
               <div className="mmv30-sched-spotlight">
                 <div className="mmv30-spot-poster">
                   <img
@@ -396,7 +513,7 @@ export function MomangScheduleV30({
         </section>
 
         {/* STICKY SMART FILTER, SEARCH & VIEW MODE TOOLBAR */}
-        <section className="mmv30-sched-controls-wrap">
+        <section ref={listingSectionRef} className="mmv30-sched-controls-wrap">
           <div className="mmv30-shell">
             <div className="mmv30-sched-toolbar">
               {/* Search Box */}
@@ -457,35 +574,35 @@ export function MomangScheduleV30({
                 <button
                   type="button"
                   className={`mmv30-pill${category === 'all' ? ' is-active' : ''}`}
-                  onClick={() => setCategory('all')}
+                  onClick={() => handleSelectCategoryPill('all')}
                 >
                   Tất cả ({allItems.length})
                 </button>
                 <button
                   type="button"
                   className={`mmv30-pill${category === 'special' ? ' is-active' : ''}`}
-                  onClick={() => setCategory('special')}
+                  onClick={() => handleSelectCategoryPill('special')}
                 >
                   ★ Show Đặc Biệt ({specialShows.length})
                 </button>
                 <button
                   type="button"
                   className={`mmv30-pill${category === 'regular' ? ' is-active' : ''}`}
-                  onClick={() => setCategory('regular')}
+                  onClick={() => handleSelectCategoryPill('regular')}
                 >
                   Show Thường Ngày ({regularShows.length})
                 </button>
                 <button
                   type="button"
                   className={`mmv30-pill${category === 'weekend' ? ' is-active' : ''}`}
-                  onClick={() => setCategory('weekend')}
+                  onClick={() => handleSelectCategoryPill('weekend')}
                 >
                   Cuối tuần này
                 </button>
                 <button
                   type="button"
                   className={`mmv30-pill${category === '7days' ? ' is-active' : ''}`}
-                  onClick={() => setCategory('7days')}
+                  onClick={() => handleSelectCategoryPill('7days')}
                 >
                   7 ngày tới
                 </button>

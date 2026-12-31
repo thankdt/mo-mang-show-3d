@@ -21,8 +21,10 @@ import {
   BLOG_PAGE_PATH,
   buildCleanShowSearch,
   extractBlogSlugFromLocation,
+  extractScheduleCategoryFromLocation,
   extractShowSlugFromLocation,
   findShowBySlugOrId,
+  getSchedulePathForCategory,
   isBlogPreviewPath,
   isLandingPreviewPath,
   isPolicyPreviewPath,
@@ -33,6 +35,7 @@ import {
   RESERVED_STOREFRONT_PATHS,
   RULES_PAGE_PATH,
   SCHEDULE_PAGE_PATH,
+  type ScheduleRouteCategory,
 } from '@/utils/showUrl';
 import { isStaticDemoHost } from '@/services/bookingApi';
 
@@ -322,6 +325,11 @@ export function App() {
   const [isSchedulePreview, setIsSchedulePreview] = useState(() =>
     typeof window !== 'undefined' ? isSchedulePreviewPath(window.location.pathname) : false,
   );
+  const [scheduleCategory, setScheduleCategory] = useState<ScheduleRouteCategory>(() =>
+    typeof window !== 'undefined'
+      ? extractScheduleCategoryFromLocation(window.location.pathname, window.location.search)
+      : 'all',
+  );
   const [isPolicyPreview, setIsPolicyPreview] = useState(() =>
     typeof window !== 'undefined' ? isPolicyPreviewPath(window.location.pathname) : false,
   );
@@ -422,6 +430,7 @@ export function App() {
       setIsRulesPreview(false);
       setIsBlogPreview(false);
       setBlogSlug(null);
+      setScheduleCategory('all');
       setIsSchedulePreview(true);
       if (typeof window !== 'undefined') {
         const nextUrl = `${SCHEDULE_PAGE_PATH}${cleanSearch}`;
@@ -610,12 +619,15 @@ export function App() {
       const curSearch = window.location.search;
       const curHash = window.location.hash;
 
-      // 1. Navigating to Full Schedule `/lich-dien`, Terms `/chinh-sach`, or Show Rules `/quy-dinh-tham-gia-show`
+      // 1. Navigating to Full Schedule `/lich-dien` (and category sub-pages), Terms `/chinh-sach`, or Show Rules `/quy-dinh-tham-gia-show`
       if (isSchedulePreviewPath(curPath)) {
         setLandingVisitedOnce(true);
         setIsLandingPreview(false);
         setIsPolicyPreview(false);
         setIsRulesPreview(false);
+        setIsBlogPreview(false);
+        setBlogSlug(null);
+        setScheduleCategory(extractScheduleCategoryFromLocation(curPath, curSearch));
         setIsSchedulePreview(true);
         return;
       }
@@ -920,19 +932,28 @@ export function App() {
     setBlogSlug(null);
   };
 
-  const handleLandingOpenSchedule = () => {
+  const navigateToScheduleCategory = (category: ScheduleRouteCategory) => {
     const cleanSearch = typeof window !== 'undefined' ? buildCleanShowSearch(window.location.search) : '';
+    const nextPath = getSchedulePathForCategory(category);
     setLandingVisitedOnce(true);
     skipNextUrlPushRef.current = true;
     if (typeof window !== 'undefined') {
-      window.history.pushState({ momangScheduleV30: true }, '', `${SCHEDULE_PAGE_PATH}${cleanSearch}`);
+      const nextUrl = `${nextPath}${cleanSearch}`;
+      if (window.location.pathname + window.location.search !== nextUrl) {
+        window.history.pushState({ momangScheduleV30: true, scheduleCategory: category }, '', nextUrl);
+      }
     }
     setIsLandingPreview(false);
     setIsPolicyPreview(false);
     setIsRulesPreview(false);
     setIsBlogPreview(false);
     setBlogSlug(null);
+    setScheduleCategory(category);
     setIsSchedulePreview(true);
+  };
+
+  const handleLandingOpenSchedule = () => {
+    navigateToScheduleCategory('all');
   };
 
   const handleLandingOpenPolicy = () => {
@@ -1295,6 +1316,8 @@ export function App() {
       {isSchedulePreview && (
         <Suspense fallback={<div style={{ minHeight: '100svh', background: '#0d1128' }} />}>
           <MomangScheduleV30
+            routeCategory={scheduleCategory}
+            onChangeRouteCategory={navigateToScheduleCategory}
             onBackHome={handleScheduleBackToLanding}
             onSelectShow3D={handleLandingSelectShow}
             onOpenMyTickets={handleLandingOpenMyTickets}

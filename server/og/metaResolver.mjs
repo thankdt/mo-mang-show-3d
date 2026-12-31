@@ -26,6 +26,8 @@ const RESERVED_STOREFRONT_PATHS = new Set([
   '/ctv',
   '/theq',
   '/lich-dien',
+  '/lich-dien/show-dac-biet',
+  '/lich-dien/show-thuong-ngay',
   '/chinh-sach',
   '/quy-dinh-tham-gia-show',
   '/blog',
@@ -64,6 +66,16 @@ const STATIC_PAGE_META = Object.freeze({
     title: 'Lịch diễn Mơ Màng Show · Tam Đảo — Đặt vé đêm nhạc trên mây',
     description:
       'Xem toàn bộ lịch diễn ca sĩ mới nhất tại Mơ Màng Show Tam Đảo. Chọn chỗ ngồi trực quan trên sơ đồ 2D/3D 869 ghế thật và nhận vé điện tử QR ngay.',
+  },
+  '/lich-dien/show-dac-biet': {
+    title: 'Show Đặc Biệt — Mơ Màng Show · Tam Đảo',
+    description:
+      'Danh sách các đêm nhạc Show Đặc Biệt quy tụ nghệ sĩ khách mời tại Mơ Màng Show Tam Đảo. Xem sơ đồ 2D/3D 869 ghế thật và đặt vé điện tử QR ngay.',
+  },
+  '/lich-dien/show-thuong-ngay': {
+    title: 'Show Thường Ngày — Mơ Màng Show · Tam Đảo',
+    description:
+      'Lịch diễn các đêm nhạc Show Thường Ngày giữa thị trấn sương mù Tam Đảo. Chọn ghế trực quan trên sơ đồ 2D/3D 869 ghế thật và nhận vé điện tử QR ngay.',
   },
   '/lich-dien-moi': {
     title: 'Lịch diễn Mơ Màng Show · Tam Đảo — Đặt vé đêm nhạc trên mây',

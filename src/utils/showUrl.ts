@@ -2,11 +2,21 @@ import type { ShowEvent } from '@/types/venue';
 
 export const LANDING_HOME_PATH = '/';
 export const SCHEDULE_PAGE_PATH = '/lich-dien';
+export const SCHEDULE_SPECIAL_PAGE_PATH = '/lich-dien/show-dac-biet';
+export const SCHEDULE_REGULAR_PAGE_PATH = '/lich-dien/show-thuong-ngay';
 export const POLICY_PAGE_PATH = '/chinh-sach';
 export const RULES_PAGE_PATH = '/quy-dinh-tham-gia-show';
 export const BLOG_PAGE_PATH = '/blog';
 export const LANDING_PREVIEW_PATH = '/trang-chu-moi';
 export const SCHEDULE_PREVIEW_PATH = '/lich-dien-moi';
+
+export type ScheduleRouteCategory = 'all' | 'special' | 'regular';
+
+export function getSchedulePathForCategory(category: ScheduleRouteCategory): string {
+  if (category === 'special') return SCHEDULE_SPECIAL_PAGE_PATH;
+  if (category === 'regular') return SCHEDULE_REGULAR_PAGE_PATH;
+  return SCHEDULE_PAGE_PATH;
+}
 
 export function isLandingPreviewPath(
   pathname: string,
@@ -46,7 +56,32 @@ export function isLandingPreviewPath(
 
 export function isSchedulePreviewPath(pathname: string): boolean {
   const clean = pathname.replace(/\/+$/, '').toLowerCase();
-  return clean === SCHEDULE_PAGE_PATH || clean === SCHEDULE_PREVIEW_PATH;
+  return (
+    clean === SCHEDULE_PAGE_PATH ||
+    clean === SCHEDULE_PREVIEW_PATH ||
+    clean === SCHEDULE_SPECIAL_PAGE_PATH ||
+    clean === SCHEDULE_REGULAR_PAGE_PATH
+  );
+}
+
+export function extractScheduleCategoryFromLocation(
+  pathname: string,
+  search = '',
+): ScheduleRouteCategory {
+  const clean = pathname.replace(/\/+$/, '').toLowerCase();
+  if (clean === SCHEDULE_SPECIAL_PAGE_PATH) return 'special';
+  if (clean === SCHEDULE_REGULAR_PAGE_PATH) return 'regular';
+  if (search) {
+    try {
+      const params = new URLSearchParams(search);
+      const raw = (params.get('loai') || params.get('category') || '').trim().toLowerCase();
+      if (raw === 'dac-biet' || raw === 'special' || raw === 'show-dac-biet') return 'special';
+      if (raw === 'thuong-ngay' || raw === 'regular' || raw === 'show-thuong-ngay') return 'regular';
+    } catch {
+      // ignore malformed query strings
+    }
+  }
+  return 'all';
 }
 
 export function isPolicyPreviewPath(pathname: string): boolean {
@@ -85,6 +120,8 @@ export const RESERVED_STOREFRONT_PATHS = new Set([
   '/ctv',
   '/theq',
   SCHEDULE_PAGE_PATH,
+  SCHEDULE_SPECIAL_PAGE_PATH,
+  SCHEDULE_REGULAR_PAGE_PATH,
   POLICY_PAGE_PATH,
   RULES_PAGE_PATH,
   BLOG_PAGE_PATH,
@@ -183,6 +220,8 @@ export function buildCleanShowSearch(search: string): string {
     params.delete('show');
     params.delete('showId');
     params.delete('view');
+    params.delete('loai');
+    params.delete('category');
     const serialized = params.toString();
     return serialized ? `?${serialized}` : '';
   } catch {

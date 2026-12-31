@@ -5,6 +5,12 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
+import {
+  extractScheduleCategoryFromLocation,
+  extractShowSlugFromLocation,
+  getSchedulePathForCategory,
+  isSchedulePreviewPath,
+} from '@/utils/showUrl';
 
 // @ts-expect-error ESM server modules are plain JS
 import { injectOgMetaIntoHtml } from '../server/og/htmlInjector.mjs';
@@ -55,11 +61,35 @@ describe('OG Route & Bot Classification', () => {
       slug: 'kinh-nghiem-di-mo-mang-show-tam-dao',
     });
     expect(extractOgRouteTarget('/lich-dien')).toEqual({ kind: 'static', path: '/lich-dien' });
+    expect(extractOgRouteTarget('/lich-dien/show-dac-biet')).toEqual({
+      kind: 'static',
+      path: '/lich-dien/show-dac-biet',
+    });
+    expect(extractOgRouteTarget('/lich-dien/show-thuong-ngay')).toEqual({
+      kind: 'static',
+      path: '/lich-dien/show-thuong-ngay',
+    });
     expect(extractOgRouteTarget('/')).toEqual({ kind: 'static', path: '/' });
     expect(extractOgRouteTarget('/assets/index-abc123.js')).toEqual({ kind: 'skip' });
     expect(extractOgRouteTarget('/api/v1/shows')).toEqual({ kind: 'skip' });
     expect(extractOgRouteTarget('/og/show/abc.jpg')).toEqual({ kind: 'skip' });
     expect(extractOgRouteTarget('/favicon.png')).toEqual({ kind: 'skip' });
+  });
+
+  it('maps storefront schedule category sub-routes cleanly without treating them as show slugs', () => {
+    expect(isSchedulePreviewPath('/lich-dien')).toBe(true);
+    expect(isSchedulePreviewPath('/lich-dien/show-dac-biet')).toBe(true);
+    expect(isSchedulePreviewPath('/lich-dien/show-thuong-ngay/')).toBe(true);
+    expect(extractScheduleCategoryFromLocation('/lich-dien')).toBe('all');
+    expect(extractScheduleCategoryFromLocation('/lich-dien/show-dac-biet')).toBe('special');
+    expect(extractScheduleCategoryFromLocation('/lich-dien/show-thuong-ngay')).toBe('regular');
+    expect(extractScheduleCategoryFromLocation('/lich-dien', '?loai=dac-biet')).toBe('special');
+    expect(extractScheduleCategoryFromLocation('/lich-dien', '?loai=thuong-ngay')).toBe('regular');
+    expect(getSchedulePathForCategory('all')).toBe('/lich-dien');
+    expect(getSchedulePathForCategory('special')).toBe('/lich-dien/show-dac-biet');
+    expect(getSchedulePathForCategory('regular')).toBe('/lich-dien/show-thuong-ngay');
+    expect(extractShowSlugFromLocation('/lich-dien/show-dac-biet')).toBeNull();
+    expect(extractShowSlugFromLocation('/lich-dien/show-thuong-ngay')).toBeNull();
   });
 
   it('recognizes major social and search crawler User-Agents', () => {
@@ -176,6 +206,15 @@ describe('Meta Resolver (Caching, Coalescing, Blog & Fallback)', () => {
     const missingMeta = await resolver.resolvePageMeta('/khong-ton-tai-12345');
     expect(missingMeta.kind).toBe('static');
     expect(missingMeta.ogImage).toBe('https://momangshow.vn/landing-v30/og-cover.jpg?v=1');
+
+    // Dedicated schedule category sub-pages receive specific Vietnamese titles & URLs
+    const specialSchedMeta = await resolver.resolvePageMeta('/lich-dien/show-dac-biet');
+    expect(specialSchedMeta.title).toContain('Show Đặc Biệt');
+    expect(specialSchedMeta.ogUrl).toBe('https://momangshow.vn/lich-dien/show-dac-biet');
+
+    const regularSchedMeta = await resolver.resolvePageMeta('/lich-dien/show-thuong-ngay');
+    expect(regularSchedMeta.title).toContain('Show Thường Ngày');
+    expect(regularSchedMeta.ogUrl).toBe('https://momangshow.vn/lich-dien/show-thuong-ngay');
   });
 });
 
