@@ -11,6 +11,8 @@ import {
   getSchedulePathForCategory,
   isSchedulePreviewPath,
 } from '@/utils/showUrl';
+import { adaptLiveShowsForV30 } from '@/features/momang-landing-v30/v30Adapter';
+import type { ShowEvent } from '@/types/venue';
 
 // @ts-expect-error ESM server modules are plain JS
 import { injectOgMetaIntoHtml } from '../server/og/htmlInjector.mjs';
@@ -90,6 +92,37 @@ describe('OG Route & Bot Classification', () => {
     expect(getSchedulePathForCategory('regular')).toBe('/lich-dien/show-thuong-ngay');
     expect(extractShowSlugFromLocation('/lich-dien/show-dac-biet')).toBeNull();
     expect(extractShowSlugFromLocation('/lich-dien/show-thuong-ngay')).toBeNull();
+  });
+
+  it('cleans special show titles cleanly even when backend artists[] is empty (Thanh Va case)', () => {
+    const mockShow: ShowEvent = {
+      id: 'thanh-va-id',
+      slug: '09-02-2027-thanh-va-minishow-loving-you-b42m',
+      title: '09.02.2027: THÀNH VÁ - MINISHOW "LOVING YOU"',
+      artist: '09.02.2027: THÀNH VÁ - MINISHOW "LOVING YOU"',
+      subtitle: '01.01.2027 • Đêm nhạc Chào Năm Mới 2027',
+      dateLabel: '09/02/2027',
+      showDate: '2027-02-09',
+      timeLabel: '20:00 - 22:30',
+      checkInLabel: '18:00',
+      venue: 'Mơ Màng Coffee & Show',
+      hotline: '0963 310 889',
+      posterImage: 'https://momangshow.vn/api/v1/media/posters/01a2cb3f-84c4-7c79-b59e-5c7b1f06660f.jpg',
+      tierPrices: { VVIP: 750000, VIP: 750000, Standard: 550000, Economy: 550000 },
+      activeTiers: ['VIP', 'Standard'],
+      showType: 'SPECIAL',
+      status: 'open',
+      isDemoData: false,
+      genre: 'Acoustic / Pop',
+      description: 'Đêm nhạc đặc biệt tại Tam Đảo.',
+      soldSeedOffset: 0,
+      accentColor: '#E8B951',
+      artistInitials: 'TV',
+    };
+    const adapted = adaptLiveShowsForV30([mockShow]);
+    expect(adapted.specialShows).toHaveLength(1);
+    expect(adapted.specialShows[0].titleClean).toBe('Thành Vá');
+    expect(adapted.specialShows[0].subtitleClean).toBe('Minishow “Loving You”');
   });
 
   it('recognizes major social and search crawler User-Agents', () => {

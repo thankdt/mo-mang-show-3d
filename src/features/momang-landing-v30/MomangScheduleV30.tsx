@@ -19,7 +19,7 @@ export interface MomangScheduleV30Props {
   onOpenSellerPortal?: () => void;
 }
 
-type CategoryTab = 'all' | 'special' | 'regular' | 'weekend' | '7days';
+type TimeFilter = 'all' | 'weekend' | '7days';
 type ViewMode = 'grid' | 'list';
 
 const MAPS_URL =
@@ -61,7 +61,8 @@ export function MomangScheduleV30({
     [shows],
   );
 
-  const [category, setCategory] = useState<CategoryTab>(routeCategory);
+  const [category, setCategory] = useState<ScheduleRouteCategory>(routeCategory);
+  const [timeFilter, setTimeFilter] = useState<TimeFilter>('all');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
@@ -74,6 +75,7 @@ export function MomangScheduleV30({
   // Sync internal category state whenever routeCategory changes (e.g. Back/Forward browser buttons)
   useEffect(() => {
     setCategory(routeCategory);
+    setTimeFilter('all');
     setSelectedMonth('all');
     setSearchQuery('');
     if (didMountRouteSyncRef.current) {
@@ -116,8 +118,8 @@ export function MomangScheduleV30({
     return allItems.filter((item) => {
       if (category === 'special' && !item.isSpecial) return false;
       if (category === 'regular' && item.isSpecial) return false;
-      if (category === 'weekend' && !item.isWeekend) return false;
-      if (category === '7days' && !(item.daysFromNow >= 0 && item.daysFromNow <= 7)) return false;
+      if (timeFilter === 'weekend' && !item.isWeekend) return false;
+      if (timeFilter === '7days' && !(item.daysFromNow >= 0 && item.daysFromNow <= 7)) return false;
       if (selectedMonth !== 'all' && item.monthKey !== selectedMonth) return false;
       if (q) {
         const hay = normalizeSearch(
@@ -127,7 +129,7 @@ export function MomangScheduleV30({
       }
       return true;
     });
-  }, [allItems, category, selectedMonth, searchQuery]);
+  }, [allItems, category, timeFilter, selectedMonth, searchQuery]);
 
   const filteredSpecial = useMemo(
     () => filteredItems.filter((i) => i.isSpecial),
@@ -159,12 +161,16 @@ export function MomangScheduleV30({
   }, [filteredItems]);
 
   const hasActiveFilters =
-    category !== 'all' || selectedMonth !== 'all' || searchQuery.trim().length > 0;
+    category !== 'all' ||
+    timeFilter !== 'all' ||
+    selectedMonth !== 'all' ||
+    searchQuery.trim().length > 0;
 
   const isDedicatedCategoryPage = category === 'special' || category === 'regular';
 
   const handleSelectStatCategory = (next: ScheduleRouteCategory) => {
     const wasSameRoute = routeCategory === next && category === next;
+    setTimeFilter('all');
     setSelectedMonth('all');
     setSearchQuery('');
     setCategory(next);
@@ -175,22 +181,12 @@ export function MomangScheduleV30({
       listingSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (next !== routeCategory) {
       window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
-    } else if (listingSectionRef.current) {
-      listingSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const handleSelectCategoryPill = (next: CategoryTab) => {
-    setCategory(next);
-    if (next === 'all' || next === 'special' || next === 'regular') {
-      if (next !== routeCategory) {
-        onChangeRouteCategory?.(next);
-      }
     }
   };
 
   const resetFilters = () => {
     setCategory('all');
+    setTimeFilter('all');
     setSelectedMonth('all');
     setSearchQuery('');
     if (routeCategory !== 'all') {
@@ -410,105 +406,54 @@ export function MomangScheduleV30({
                 </p>
               </div>
 
-              <div className="mmv30-sched-stats" role="navigation" aria-label="Chọn nhanh danh mục lịch diễn">
+              <div className="mmv30-sched-stats" role="tablist" aria-label="Chọn danh mục lịch diễn">
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={category === 'all'}
                   className={`mmv30-sched-stat${category === 'all' ? ' is-active' : ''}`}
-                  aria-pressed={category === 'all'}
                   onClick={() => handleSelectStatCategory('all')}
                 >
                   <div className="mmv30-sched-stat-top">
                     <strong>{allItems.length}</strong>
-                    <span className="mmv30-sched-stat-arrow" aria-hidden="true">›</span>
+                    <svg className="mmv30-sched-stat-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 3.5L10.5 8L6 12.5" />
+                    </svg>
                   </div>
                   <span className="mmv30-sched-stat-label">Đêm nhạc mở bán</span>
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={category === 'special'}
                   className={`mmv30-sched-stat${category === 'special' ? ' is-active' : ''}`}
-                  aria-pressed={category === 'special'}
                   onClick={() => handleSelectStatCategory('special')}
                 >
                   <div className="mmv30-sched-stat-top">
                     <strong>{specialShows.length}</strong>
-                    <span className="mmv30-sched-stat-arrow" aria-hidden="true">›</span>
+                    <svg className="mmv30-sched-stat-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 3.5L10.5 8L6 12.5" />
+                    </svg>
                   </div>
                   <span className="mmv30-sched-stat-label">Show Đặc Biệt</span>
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={category === 'regular'}
                   className={`mmv30-sched-stat${category === 'regular' ? ' is-active' : ''}`}
-                  aria-pressed={category === 'regular'}
                   onClick={() => handleSelectStatCategory('regular')}
                 >
                   <div className="mmv30-sched-stat-top">
                     <strong>{regularShows.length}</strong>
-                    <span className="mmv30-sched-stat-arrow" aria-hidden="true">›</span>
+                    <svg className="mmv30-sched-stat-arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M6 3.5L10.5 8L6 12.5" />
+                    </svg>
                   </div>
                   <span className="mmv30-sched-stat-label">Show Thường Ngày</span>
                 </button>
               </div>
             </div>
-
-            {/* Featured Nearest Special Show Spotlight (hidden on dedicated category sub-pages so filtered shows appear immediately!) */}
-            {spotlightShow && !isDedicatedCategoryPage && (
-              <div className="mmv30-sched-spotlight">
-                <div className="mmv30-spot-poster">
-                  <img
-                    src={spotlightShow.posterUrl}
-                    alt={spotlightShow.titleClean}
-                    onError={(e) => {
-                      const img = e.currentTarget;
-                      if (img.dataset.fb) return;
-                      img.dataset.fb = '1';
-                      img.src = spotlightShow.fallbackPosterUrl;
-                    }}
-                  />
-                </div>
-                <div className="mmv30-spot-body">
-                  <div className="mmv30-spot-badges">
-                    <span className="mmv30-spot-badge-star">
-                      {spotlightShow.isSpecial ? '★ SHOW ĐẶC BIỆT GẦN NHẤT' : 'ĐÊM NHẠC GẦN NHẤT'}
-                    </span>
-                    <span className="mmv30-spot-badge-live">{spotlightShow.statusBadge}</span>
-                  </div>
-
-                  <div className="mmv30-spot-date-row">
-                    <strong>{spotlightShow.dayMonthShort}</strong>
-                    <span>
-                      {spotlightShow.weekdayShort} · {spotlightShow.startTime} – 22:30 · Sân khấu
-                      Mơ Màng Tam Đảo
-                    </span>
-                  </div>
-
-                  <h2>{spotlightShow.titleClean}</h2>
-                  <p className="mmv30-spot-sub">{spotlightShow.subtitleClean}</p>
-
-                  <div className="mmv30-spot-meta-row">
-                    <div className="mmv30-spot-price">
-                      <small>Giá vé (đã gồm 01 đồ uống)</small>
-                      <strong>từ {spotlightShow.minPriceLabel}</strong>
-                    </div>
-                    <div className="mmv30-spot-actions">
-                      <button
-                        type="button"
-                        className="mmv30-btn mmv30-btn-ivory"
-                        onClick={() => onSelectShow3D(spotlightShow.raw)}
-                      >
-                        Chọn ghế ngay →
-                      </button>
-                      <button
-                        type="button"
-                        className="mmv30-btn mmv30-btn-glass"
-                        onClick={() => setQuickMapShowId(spotlightShow.id)}
-                      >
-                        Sơ đồ 2D nhanh
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </section>
 
@@ -568,41 +513,27 @@ export function MomangScheduleV30({
               </div>
             </div>
 
-            {/* Category & Month Pills */}
+            {/* Time & Month Filter Pills (no duplicate category pills since the 3 top cards act as primary category switcher!) */}
             <div className="mmv30-sched-pills-row">
-              <div className="mmv30-sched-pill-group" role="group" aria-label="Loại chương trình">
+              <div className="mmv30-sched-pill-group" role="group" aria-label="Lọc theo thời gian">
                 <button
                   type="button"
-                  className={`mmv30-pill${category === 'all' ? ' is-active' : ''}`}
-                  onClick={() => handleSelectCategoryPill('all')}
+                  className={`mmv30-pill${timeFilter === 'all' ? ' is-active' : ''}`}
+                  onClick={() => setTimeFilter('all')}
                 >
-                  Tất cả ({allItems.length})
+                  Mọi lịch
                 </button>
                 <button
                   type="button"
-                  className={`mmv30-pill${category === 'special' ? ' is-active' : ''}`}
-                  onClick={() => handleSelectCategoryPill('special')}
-                >
-                  ★ Show Đặc Biệt ({specialShows.length})
-                </button>
-                <button
-                  type="button"
-                  className={`mmv30-pill${category === 'regular' ? ' is-active' : ''}`}
-                  onClick={() => handleSelectCategoryPill('regular')}
-                >
-                  Show Thường Ngày ({regularShows.length})
-                </button>
-                <button
-                  type="button"
-                  className={`mmv30-pill${category === 'weekend' ? ' is-active' : ''}`}
-                  onClick={() => handleSelectCategoryPill('weekend')}
+                  className={`mmv30-pill${timeFilter === 'weekend' ? ' is-active' : ''}`}
+                  onClick={() => setTimeFilter('weekend')}
                 >
                   Cuối tuần này
                 </button>
                 <button
                   type="button"
-                  className={`mmv30-pill${category === '7days' ? ' is-active' : ''}`}
-                  onClick={() => handleSelectCategoryPill('7days')}
+                  className={`mmv30-pill${timeFilter === '7days' ? ' is-active' : ''}`}
+                  onClick={() => setTimeFilter('7days')}
                 >
                   7 ngày tới
                 </button>
@@ -683,7 +614,6 @@ export function MomangScheduleV30({
                                 img.src = item.fallbackPosterUrl;
                               }}
                             />
-                            <span className="mmv30-sched-card-pill-3d">3D 360°</span>
                           </div>
 
                           <div className="mmv30-art-body">

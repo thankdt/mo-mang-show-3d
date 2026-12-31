@@ -124,13 +124,18 @@ function cleanShowTitleAndSubtitle(
     }
 
     const minishowMatch = cleanedTitle.match(/MINISHOW\s*["“]([^"”]+)["”]/i);
+    // Strip leading date prefix & "- MINISHOW ..." when rawArtist fell back to rawTitle (e.g. artists: [])
+    const normalizedArtist = rawArtist
+      .replace(/^(?:SHOW\s*)?\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?\s*[:\-–—]\s*/i, '')
+      .replace(/\s*[-–—]\s*MINISHOW.*$/i, '')
+      .replace(/\s+-\s+/g, ' – ')
+      .trim();
+    const cleanedPrimaryFromTitle = cleanedTitle
+      .replace(/\s*[-–—]\s*MINISHOW.*$/i, '')
+      .replace(/\s+-\s+/g, ' – ')
+      .trim();
     const primaryName = toEditorialTitleCase(
-      rawArtist ||
-        cleanedTitle
-          .replace(/\s*[-–—]\s*MINISHOW.*$/i, '')
-          .replace(/\s+-\s+/g, ' – ')
-          .trim() ||
-        rawTitle,
+      normalizedArtist || cleanedPrimaryFromTitle || rawTitle,
     );
 
     const subFromTitle = minishowMatch
