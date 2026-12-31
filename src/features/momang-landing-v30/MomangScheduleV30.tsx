@@ -71,6 +71,7 @@ export function MomangScheduleV30({
   const [quickMapShowId, setQuickMapShowId] = useState<string | null>(null);
   const listingSectionRef = useRef<HTMLElement | null>(null);
   const didMountRouteSyncRef = useRef(false);
+  const skipNextRouteScrollTopRef = useRef(false);
 
   // Sync internal category state whenever routeCategory changes (e.g. Back/Forward browser buttons)
   useEffect(() => {
@@ -79,7 +80,11 @@ export function MomangScheduleV30({
     setSelectedMonth('all');
     setSearchQuery('');
     if (didMountRouteSyncRef.current) {
-      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+      if (skipNextRouteScrollTopRef.current) {
+        skipNextRouteScrollTopRef.current = false;
+      } else {
+        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+      }
     } else {
       didMountRouteSyncRef.current = true;
     }
@@ -168,20 +173,43 @@ export function MomangScheduleV30({
 
   const isDedicatedCategoryPage = category === 'special' || category === 'regular';
 
-  const handleSelectStatCategory = (next: ScheduleRouteCategory) => {
-    const wasSameRoute = routeCategory === next && category === next;
+  const scrollToListing = () => {
+    if (typeof window === 'undefined') return;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = listingSectionRef.current;
+        if (!el) return;
+        const headerOffset = window.innerWidth < 768 ? 60 : 68;
+        const targetTop = Math.max(
+          0,
+          el.getBoundingClientRect().top + window.scrollY - headerOffset,
+        );
+        window.scrollTo({ top: targetTop, left: 0, behavior: 'smooth' });
+      });
+    });
+  };
+
+  const navigateScheduleCategory = (
+    next: ScheduleRouteCategory,
+    options: { scrollToList: boolean },
+  ) => {
     setTimeFilter('all');
     setSelectedMonth('all');
     setSearchQuery('');
     setCategory(next);
     if (next !== routeCategory) {
+      skipNextRouteScrollTopRef.current = options.scrollToList;
       onChangeRouteCategory?.(next);
     }
-    if (wasSameRoute && listingSectionRef.current) {
-      listingSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else if (next !== routeCategory) {
+    if (options.scrollToList) {
+      scrollToListing();
+    } else if (next === routeCategory) {
       window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
     }
+  };
+
+  const handleSelectStatCategory = (next: ScheduleRouteCategory) => {
+    navigateScheduleCategory(next, { scrollToList: true });
   };
 
   const resetFilters = () => {
@@ -233,7 +261,7 @@ export function MomangScheduleV30({
               aria-current={routeCategory === 'all' ? 'location' : undefined}
               onClick={(e) => {
                 e.preventDefault();
-                handleSelectStatCategory('all');
+                navigateScheduleCategory('all', { scrollToList: false });
               }}
             >
               Toàn bộ lịch diễn
@@ -363,7 +391,7 @@ export function MomangScheduleV30({
                   className="mmv30-sched-back-pill"
                   onClick={() => {
                     if (isDedicatedCategoryPage) {
-                      handleSelectStatCategory('all');
+                      navigateScheduleCategory('all', { scrollToList: false });
                     } else {
                       onBackHome();
                     }
