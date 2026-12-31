@@ -3784,20 +3784,20 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   position: sticky;
   top: 64px;
   z-index: 60;
-  background: rgba(13, 17, 40, 0.9);
+  background: rgba(13, 17, 40, 0.92);
   backdrop-filter: blur(20px) saturate(135%);
   -webkit-backdrop-filter: blur(20px) saturate(135%);
   border-top: 1px solid rgba(196, 210, 255, 0.1);
   border-bottom: 1px solid rgba(196, 210, 255, 0.12);
-  padding: 16px 0;
+  padding: 12px 0;
 }
 
 .mmv30-sched-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 .mmv30-sched-search {
@@ -3805,21 +3805,22 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   display: flex;
   align-items: center;
   flex: 1;
+  min-width: 0;
   max-width: 520px;
   color: rgba(216, 224, 255, 0.65);
 }
 .mmv30-sched-search svg {
   position: absolute;
-  left: 14px;
+  left: 13px;
   pointer-events: none;
 }
 .mmv30-sched-search input {
   width: 100%;
-  height: 42px;
-  padding: 0 38px 0 42px;
+  height: 40px;
+  padding: 0 36px 0 38px;
   border-radius: 999px;
-  border: 1px solid rgba(208, 220, 255, 0.2);
-  background: rgba(21, 27, 59, 0.72);
+  border: 1px solid rgba(208, 220, 255, 0.18);
+  background: rgba(21, 27, 59, 0.74);
   color: #ffffff;
   font-family: inherit;
   font-size: 13.5px;
@@ -3831,11 +3832,11 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 }
 .mmv30-sched-search input:focus {
   border-color: var(--v30-amber);
-  background: rgba(24, 31, 68, 0.92);
+  background: rgba(24, 31, 68, 0.94);
 }
 .mmv30-sched-search-clear {
   position: absolute;
-  right: 10px;
+  right: 9px;
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -3851,62 +3852,88 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
 
 .mmv30-sched-view-toggle {
   display: inline-flex;
+  align-items: center;
   padding: 3px;
+  height: 40px;
   border-radius: 999px;
   background: rgba(21, 27, 59, 0.85);
-  border: 1px solid rgba(196, 210, 255, 0.16);
+  border: 1px solid rgba(196, 210, 255, 0.18);
   flex: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .mmv30-sched-view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 100%;
   border: 0;
   background: transparent;
-  color: rgba(226, 232, 255, 0.74);
+  color: rgba(226, 232, 255, 0.76);
+  font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  padding: 7px 14px;
+  padding: 0 13px;
   border-radius: 999px;
-  transition: background-color 0.2s, color 0.2s;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 .mmv30-sched-view-toggle button.is-active {
   background: var(--v30-ivory);
   color: var(--v30-ink-dark);
 }
 
-.mmv30-sched-pills-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 18px;
-}
-
-.mmv30-sched-pill-group,
-.mmv30-sched-month-group {
+.mmv30-sched-filter-strip {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 7px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 1px;
+}
+.mmv30-sched-filter-strip::-webkit-scrollbar {
+  display: none;
 }
 
-.mmv30-sched-month-chip {
+.mmv30-sched-filter-chip {
+  flex: 0 0 auto;
   height: 32px;
   padding: 0 13px;
   border-radius: 999px;
-  border: 1px solid rgba(196, 210, 255, 0.16);
-  background: rgba(21, 27, 59, 0.52);
-  color: rgba(226, 232, 255, 0.78);
+  border: 1px solid rgba(196, 210, 255, 0.18);
+  background: rgba(24, 31, 66, 0.68);
+  color: rgba(232, 238, 255, 0.84);
+  font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
-.mmv30-sched-month-chip:hover {
+.mmv30-sched-filter-chip:hover {
   border-color: rgba(248, 200, 168, 0.5);
   color: #ffffff;
 }
-.mmv30-sched-month-chip.is-active {
-  background: rgba(248, 200, 168, 0.18);
-  border-color: var(--v30-gold);
-  color: var(--v30-gold);
+.mmv30-sched-filter-chip.is-active {
+  background: var(--v30-ivory);
+  border-color: var(--v30-ivory);
+  color: var(--v30-ink-dark);
+}
+
+.mmv30-sched-filter-sep {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background: rgba(196, 210, 255, 0.22);
 }
 
 /* Main Listings */
@@ -4546,27 +4573,34 @@ html.mmv30-active.mmv30-lock-scroll body.mmv30-active {
   /* Unstick heavy 4-row filter block on mobile so full viewport stays readable while scrolling */
   .mmv30-sched-controls-wrap {
     position: static;
-    padding: 14px 0;
+    padding: 10px 0;
   }
   .mmv30-sched-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .mmv30-sched-search input {
+    height: 38px;
+    font-size: 13px;
+    padding: 0 32px 0 36px;
   }
   .mmv30-sched-view-toggle {
-    align-self: flex-start;
+    height: 38px;
+    padding: 3px;
   }
-  .mmv30-sched-pill-group,
-  .mmv30-sched-month-group {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    width: 100%;
-    padding-bottom: 2px;
-    scrollbar-width: none;
+  .mmv30-sched-view-toggle button {
+    width: 34px;
+    padding: 0;
   }
-  .mmv30-sched-pill-group::-webkit-scrollbar,
-  .mmv30-sched-month-group::-webkit-scrollbar {
+  .mmv30-sched-view-label {
     display: none;
+  }
+  .mmv30-sched-filter-chip {
+    height: 30px;
+    padding: 0 11px;
+    font-size: 12px;
   }
   .mmv30-sched-month-chip {
     flex: none;

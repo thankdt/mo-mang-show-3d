@@ -485,7 +485,7 @@ export function MomangScheduleV30({
           </div>
         </section>
 
-        {/* STICKY SMART FILTER, SEARCH & VIEW MODE TOOLBAR */}
+        {/* COMPACT 2-ROW SMART SEARCH, VIEW SWITCHER & FILTER STRIP */}
         <section ref={listingSectionRef} className="mmv30-sched-controls-wrap">
           <div className="mmv30-shell">
             <div className="mmv30-sched-toolbar">
@@ -493,8 +493,8 @@ export function MomangScheduleV30({
               <div className="mmv30-sched-search">
                 <svg
                   viewBox="0 0 24 24"
-                  width="16"
-                  height="16"
+                  width="15"
+                  height="15"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
@@ -507,7 +507,7 @@ export function MomangScheduleV30({
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm ca sĩ, tên show, ngày diễn (vd: 01/01, Khắc Việt)..."
+                  placeholder="Tìm ca sĩ, tên show, ngày diễn..."
                   aria-label="Tìm kiếm lịch diễn"
                 />
                 {searchQuery && (
@@ -522,71 +522,83 @@ export function MomangScheduleV30({
                 )}
               </div>
 
-              {/* View Mode Switcher */}
+              {/* Compact View Mode Switcher (icons + label on desktop, sleek twin icons on mobile on SAME row!) */}
               <div className="mmv30-sched-view-toggle" role="group" aria-label="Kiểu hiển thị">
                 <button
                   type="button"
                   className={viewMode === 'grid' ? 'is-active' : ''}
+                  aria-label="Xem dạng lưới poster"
+                  aria-pressed={viewMode === 'grid'}
+                  title="Lưới Poster"
                   onClick={() => setViewMode('grid')}
                 >
-                  Lưới Poster
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                    <rect x="2" y="2" width="4.8" height="4.8" rx="1.2" />
+                    <rect x="9.2" y="2" width="4.8" height="4.8" rx="1.2" />
+                    <rect x="2" y="9.2" width="4.8" height="4.8" rx="1.2" />
+                    <rect x="9.2" y="9.2" width="4.8" height="4.8" rx="1.2" />
+                  </svg>
+                  <span className="mmv30-sched-view-label">Lưới</span>
                 </button>
                 <button
                   type="button"
                   className={viewMode === 'list' ? 'is-active' : ''}
+                  aria-label="Xem dạng danh sách lịch"
+                  aria-pressed={viewMode === 'list'}
+                  title="Danh sách lịch"
                   onClick={() => setViewMode('list')}
                 >
-                  Danh sách lịch
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                    <path d="M2.5 4h11M2.5 8h11M2.5 12h11" />
+                  </svg>
+                  <span className="mmv30-sched-view-label">Danh sách</span>
                 </button>
               </div>
             </div>
 
-            {/* Time & Month Filter Pills (no duplicate category pills since the 3 top cards act as primary category switcher!) */}
-            <div className="mmv30-sched-pills-row">
-              <div className="mmv30-sched-pill-group" role="group" aria-label="Lọc theo thời gian">
-                <button
-                  type="button"
-                  className={`mmv30-pill${timeFilter === 'all' ? ' is-active' : ''}`}
-                  onClick={() => setTimeFilter('all')}
-                >
-                  Mọi lịch
-                </button>
-                <button
-                  type="button"
-                  className={`mmv30-pill${timeFilter === 'weekend' ? ' is-active' : ''}`}
-                  onClick={() => setTimeFilter('weekend')}
-                >
-                  Cuối tuần này
-                </button>
-                <button
-                  type="button"
-                  className={`mmv30-pill${timeFilter === '7days' ? ' is-active' : ''}`}
-                  onClick={() => setTimeFilter('7days')}
-                >
-                  7 ngày tới
-                </button>
-              </div>
+            {/* Single Unified Horizontal Scroll Strip for Time & Month Chips */}
+            <div className="mmv30-sched-filter-strip" role="group" aria-label="Bộ lọc thời gian và tháng">
+              <button
+                type="button"
+                className={`mmv30-sched-filter-chip${timeFilter === 'all' && selectedMonth === 'all' ? ' is-active' : ''}`}
+                onClick={() => {
+                  setTimeFilter('all');
+                  setSelectedMonth('all');
+                }}
+              >
+                Tất cả
+              </button>
+              <button
+                type="button"
+                className={`mmv30-sched-filter-chip${timeFilter === 'weekend' ? ' is-active' : ''}`}
+                onClick={() => setTimeFilter((prev) => (prev === 'weekend' ? 'all' : 'weekend'))}
+              >
+                Cuối tuần
+              </button>
+              <button
+                type="button"
+                className={`mmv30-sched-filter-chip${timeFilter === '7days' ? ' is-active' : ''}`}
+                onClick={() => setTimeFilter((prev) => (prev === '7days' ? 'all' : '7days'))}
+              >
+                7 ngày tới
+              </button>
 
               {monthOptions.length > 1 && (
-                <div className="mmv30-sched-month-group" role="group" aria-label="Lọc theo tháng">
-                  <button
-                    type="button"
-                    className={`mmv30-sched-month-chip${selectedMonth === 'all' ? ' is-active' : ''}`}
-                    onClick={() => setSelectedMonth('all')}
-                  >
-                    Mọi tháng
-                  </button>
+                <>
+                  <span className="mmv30-sched-filter-sep" aria-hidden="true" />
                   {monthOptions.map((m) => (
                     <button
                       key={m.key}
                       type="button"
-                      className={`mmv30-sched-month-chip${selectedMonth === m.key ? ' is-active' : ''}`}
-                      onClick={() => setSelectedMonth(m.key)}
+                      className={`mmv30-sched-filter-chip${selectedMonth === m.key ? ' is-active' : ''}`}
+                      onClick={() =>
+                        setSelectedMonth((prev) => (prev === m.key ? 'all' : m.key))
+                      }
                     >
                       {m.label}
                     </button>
                   ))}
-                </div>
+                </>
               )}
             </div>
           </div>
