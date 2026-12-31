@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronRight, MessageCircleMore, Phone, X } from 'lucide-react';
 import {
   DEFAULT_SUPPORT_WIDGET_CONFIG,
@@ -57,12 +57,31 @@ function MessengerBrandIcon() {
 }
 
 function ZaloBrandIcon() {
+  const gradId = useId();
   return (
     <span
-      className="w-8 h-8 rounded-full bg-[#0068FF] text-white font-black text-[13px] tracking-tight flex items-center justify-center shadow-[0_3px_10px_rgba(0,104,255,0.4)] shrink-0"
+      className="w-8 h-8 rounded-[9px] overflow-hidden flex items-center justify-center shadow-[0_3px_10px_rgba(0,104,255,0.42)] shrink-0"
       aria-hidden="true"
     >
-      Z
+      <svg viewBox="0 0 48 48" className="w-8 h-8 block" aria-hidden="true">
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#008FFF" />
+            <stop offset="100%" stopColor="#0068FF" />
+          </linearGradient>
+        </defs>
+        <rect width="48" height="48" rx="11" fill={`url(#${gradId})`} />
+        <path
+          fill="#FFFFFF"
+          d="M24.2 8.5C14.8 8.5 7.4 14.9 7.4 22.9c0 4.4 2.2 8.3 5.7 11-.3 1.9-1.1 3.7-2.2 5-.3.3-.1.8.3.8 2.8.1 5.6-.8 7.8-2.1 1.6.5 3.4.7 5.2.7 9.4 0 16.8-6.4 16.8-14.4S33.6 8.5 24.2 8.5Z"
+        />
+        <g fill="#0068FF">
+          <path d="M11.6 18.8h6.6c.55 0 .95.38.95.88 0 .3-.12.56-.36.84l-4.4 5.48h4.05c.5 0 .88.38.88.88s-.38.88-.88.88h-6.8c-.55 0-.95-.38-.95-.88 0-.3.12-.56.36-.84l4.4-5.48h-3.85c-.5 0-.88-.38-.88-.88s.38-.88.88-.88Z" />
+          <path d="M26.2 21.3c.5 0 .88.38.88.88v4.7c0 .5-.38.88-.88.88s-.86-.32-.88-.78c-.52.56-1.26.88-2.14.88-1.78 0-3.16-1.46-3.16-3.36s1.38-3.36 3.16-3.36c.88 0 1.62.32 2.14.88.02-.44.4-.72.88-.72Zm-2.78 1.62c-.92 0-1.6.72-1.6 1.66s.68 1.66 1.6 1.66 1.62-.72 1.62-1.66-.7-1.66-1.62-1.66Z" />
+          <rect x="28.55" y="18.3" width="1.85" height="9.46" rx="0.92" />
+          <path d="M34.95 21.14c1.94 0 3.35 1.46 3.35 3.36s-1.41 3.36-3.35 3.36-3.35-1.46-3.35-3.36 1.41-3.36 3.35-3.36Zm0 1.68c-.92 0-1.58.72-1.58 1.68s.66 1.68 1.58 1.68 1.58-.72 1.58-1.68-.66-1.68-1.58-1.68Z" />
+        </g>
+      </svg>
     </span>
   );
 }
