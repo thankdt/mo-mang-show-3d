@@ -8,7 +8,7 @@ import {
   getOrderBeverageCode,
   getTicketBeverageCode,
 } from '@/utils/code128';
-import { parseSeatRowAndNumber } from '@/features/tickets/MoMangETicketCard';
+import { parseSeatRowAndNumber, TICKET_TERMS } from '@/features/tickets/MoMangETicketCard';
 // @ts-expect-error Node ESM server module without .d.ts
 import { CODE128_PATTERNS as SERVER_PATTERNS, encodeCode128B as serverEncodeCode128B, renderCode128SvgBuffer } from '../server/code128.mjs';
 
@@ -115,5 +115,11 @@ describe('ISO/IEC 15417 Code 128B Barcode & Vé Nước System', () => {
     const gateTicket = classifyScannedCode('MMS-ABCDEF-A1-01');
     expect(gateTicket.kind).toBe('ticket');
     expect(gateTicket.beverageCode).toBeNull();
+  });
+
+  it('includes the weekend & holiday parking notice as the final line of TICKET_TERMS', () => {
+    expect(TICKET_TERMS[TICKET_TERMS.length - 1]).toBe(
+      'Riêng cuối tuần & ngày lễ Quý khách vui lòng chủ động tìm bãi đậu xe phù hợp.'
+    );
   });
 });

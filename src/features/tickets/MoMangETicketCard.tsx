@@ -108,12 +108,13 @@ export function Code128BarcodeSvg({
   );
 }
 
-const TICKET_TERMS: readonly string[] = [
+export const TICKET_TERMS: readonly string[] = [
   'Mỗi vé vào cổng chỉ có giá trị sử dụng một (01) lần cho một (01) người tham dự đúng suất diễn, thời gian và vị trí ghế ghi trên vé.',
   'Quý khách xuất trình mã QR hoặc mã vạch (Barcode) trên vé vào cổng tại khu vực Check-in (soatve.momangshow.vn) — không quét vé nước tại cổng check-in.',
   'Cả đơn hàng dùng chung MỘT (01) mã Vé Nước riêng ghi rõ tổng số ly nước — chỉ quét 01 lần duy nhất tại Quầy Nước (cafe.momangshow.vn).',
   'Vé đã mua không hỗ trợ hoàn/hủy vì bất kỳ lý do nào, trừ trường hợp chương trình bị hủy hoặc thay đổi từ Ban Tổ Chức.',
   `Quý khách có trách nhiệm bảo mật mã QR và mã vạch trên vé. Mọi hỗ trợ vui lòng liên hệ Hotline/Zalo: ${OFFICIAL_BRAND_INFO.hotline}.`,
+  'Riêng cuối tuần & ngày lễ Quý khách vui lòng chủ động tìm bãi đậu xe phù hợp.',
 ];
 
 function loadImageSafe(src: string): Promise<HTMLImageElement | null> {
@@ -201,25 +202,40 @@ async function buildOfficialTicketJpeg(params: {
   const tierColor = TIER_META[ticket.tier]?.color || '#EA580C';
 
   const W = 1080;
-  const H = hidePerTicketDrinkStub ? 1160 : 1540;
+  const pad = 44;
+  const cardW = W - pad * 2;
+  const card1Y = 36;
+  const card1H = 620;
+  const expectedCard3Y = hidePerTicketDrinkStub
+    ? card1Y + card1H + 22 + 88 + 22
+    : card1Y + card1H + 30 + 28 + 330 + 28;
+
   const canvas = document.createElement('canvas');
   canvas.width = W;
-  canvas.height = H;
+  canvas.height = 100;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas unavailable');
+
+  // Measure Terms & Conditions height dynamically so the last bullet NEVER clips at bottom
+  ctx.font = '500 17px Inter, Arial, sans-serif';
+  const wrappedTerms = TICKET_TERMS.map((rule) =>
+    wrapTextLines(ctx, `•  ${rule}`, cardW - 56, 3)
+  );
+  const measuredTermsContentH = wrappedTerms.reduce(
+    (acc, lines) => acc + lines.length * 26 + 12,
+    0
+  );
+  const minCard3H = Math.max(336, 78 + measuredTermsContentH + 16);
+  const H = Math.max(hidePerTicketDrinkStub ? 1160 : 1540, expectedCard3Y + minCard3H + 36);
+  canvas.height = H;
 
   // Outer light paper backdrop
   ctx.fillStyle = '#F8FAFC';
   ctx.fillRect(0, 0, W, H);
 
-  const pad = 44;
-  const cardW = W - pad * 2;
-
   // =========================================================================
   // 1. MAIN ENTRY E-TICKET CARD (Ticketbox-inspired layout with Mơ Màng Brand)
   // =========================================================================
-  const card1Y = 36;
-  const card1H = 620;
   const headerH = 148;
 
   ctx.save();
@@ -573,8 +589,7 @@ async function buildOfficialTicketJpeg(params: {
   let ty = card3Y + 78;
   ctx.fillStyle = '#334155';
   ctx.font = '500 17px Inter, Arial, sans-serif';
-  for (const rule of TICKET_TERMS) {
-    const lines = wrapTextLines(ctx, `•  ${rule}`, cardW - 56, 3);
+  for (const lines of wrappedTerms) {
     for (const line of lines) {
       ctx.fillText(line, pad + 28, ty);
       ty += 26;
